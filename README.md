@@ -87,6 +87,17 @@ Schritt für Schritt besprochen und weiterentwickelt.
 Wer die App weiterentwickeln möchte, kann das genauso machen: Repo klonen, Claude
 oder einen anderen Assistenten dazunehmen und loslegen.
 
+## Haftungsausschluss
+
+Navi ist ein privates, nicht-kommerzielles und quelloffenes Hobbyprojekt. Die Software
+wird ohne jede Gewähr bereitgestellt, so wie sie ist. Es gibt keine Garantie dafür,
+dass Karten, Routen, Ansagen oder Ankunftszeiten richtig, vollständig oder aktuell sind.
+
+Navi ist nicht dafür gedacht, sich im Straßenverkehr allein darauf zu verlassen.
+Verkehrszeichen, die tatsächliche Verkehrslage und die Straßenverkehrsordnung gehen
+immer vor. Bitte die App während der Fahrt nicht bedienen. Die Nutzung erfolgt auf
+eigene Verantwortung.
+
 ## Lizenz
 
 Der Code steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md).
