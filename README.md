@@ -74,3 +74,14 @@ Alle kostenlos und für privaten Gebrauch mit wenigen Anfragen erlaubt:
 | Suche | photon.komoot.io, Ersatz nominatim.openstreetmap.org |
 
 Die Karte braucht Internet; Offline-Karten wären eine mögliche Erweiterung.
+
+## Lizenz
+
+Der Code steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+Jeder darf die App kostenlos nutzen, weitergeben und verändern, aber nur für
+nicht-kommerzielle Zwecke. Verkaufen oder kommerziell einsetzen ist nicht erlaubt.
+
+Required Notice: Copyright (c) 2026 delorienC (https://github.com/delorienC)
+
+Die Kartendaten stammen von OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL) und
+fallen nicht unter diese Lizenz.
