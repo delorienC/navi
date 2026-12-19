@@ -1,0 +1,348 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/services.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:maplibre_gl/maplibre_gl.dart' as ml;
+import 'package:material_ui/material_ui.dart';
+
+import '../services/api_config.dart';
+
+ml.LatLng _ml(LatLng p) => ml.LatLng(p.latitude, p.longitude);
+LatLng _ll(ml.LatLng p) => LatLng(p.latitude, p.longitude);
+
+/// Steuerung der Karte, unabhängig von der Karten-Bibliothek.
+///
+/// Alle Aufrufe sind sicher, bevor die Karte bereit ist: der letzte Stand
+/// (Route, Ziel, Position) wird gemerkt und beim Laden des Stils gezeichnet.
+class NaviMapController {
+  ml.MapLibreMapController? _ctl;
+  bool _styleReady = false;
+  VoidCallback? _onReady;
+
+  List<List<LatLng>> _routes = const [];
+  int _selected = 0;
+  LatLng? _dest;
+  LatLng? _me;
+  double? _heading;
+
+  bool get isReady => _styleReady;
+
+  double get zoom => _ctl?.cameraPosition?.zoom ?? 6;
+  double get bearing => _ctl?.cameraPosition?.bearing ?? 0;
+  LatLng? get center {
+    final t = _ctl?.cameraPosition?.target;
+    return t == null ? null : _ll(t);
+  }
+
+  Future<void> move(LatLng p, double zoom, {bool animate = true}) async {
+    final c = _ctl;
+    if (c == null) return;
+    final u = ml.CameraUpdate.newLatLngZoom(_ml(p), zoom);
+    animate ? await c.animateCamera(u, duration: const Duration(milliseconds: 500)) : await c.moveCamera(u);
+  }
+
+  /// Kamera für die Navigation: Blick in Fahrtrichtung, leicht geneigt.
+  Future<void> follow(LatLng center, double zoom, double bearing, {double tilt = 45}) async {
+    final c = _ctl;
+    if (c == null) return;
+    await c.animateCamera(
+      ml.CameraUpdate.newCameraPosition(
+        ml.CameraPosition(target: _ml(center), zoom: zoom, bearing: bearing, tilt: tilt),
+      ),
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  Future<void> resetNorth() async {
+    final c = _ctl;
+    final pos = c?.cameraPosition;
+    if (c == null || pos == null) return;
+    await c.animateCamera(ml.CameraUpdate.newCameraPosition(
+        ml.CameraPosition(target: pos.target, zoom: pos.zoom, bearing: 0, tilt: 0)));
+  }
+
+  Future<void> fitPoints(List<LatLng> pts, EdgeInsets padding) async {
+    final c = _ctl;
+    if (c == null || pts.isEmpty) return;
+    var minLat = pts.first.latitude, maxLat = minLat;
+    var minLon = pts.first.longitude, maxLon = minLon;
+    for (final p in pts) {
+      minLat = math.min(minLat, p.latitude);
+      maxLat = math.max(maxLat, p.latitude);
+      minLon = math.min(minLon, p.longitude);
+      maxLon = math.max(maxLon, p.longitude);
+    }
+    // Erst Neigung und Drehung zurücksetzen, dann einpassen.
+    final pos = c.cameraPosition;
+    if (pos != null && (pos.bearing != 0 || pos.tilt != 0)) {
+      await c.moveCamera(ml.CameraUpdate.newCameraPosition(
+          ml.CameraPosition(target: pos.target, zoom: pos.zoom)));
+    }
+    await c.animateCamera(ml.CameraUpdate.newLatLngBounds(
+      ml.LatLngBounds(southwest: ml.LatLng(minLat, minLon), northeast: ml.LatLng(maxLat, maxLon)),
+      left: padding.left,
+      top: padding.top,
+      right: padding.right,
+      bottom: padding.bottom,
+    ));
+  }
+
+  /// Sichtbarer Kartenausschnitt (für Offline-Downloads).
+  Future<(LatLng, LatLng)?> visibleBounds() async {
+    final c = _ctl;
+    if (c == null) return null;
+    final b = await c.getVisibleRegion();
+    return (_ll(b.southwest), _ll(b.northeast));
+  }
+
+  void setRoutes(List<List<LatLng>> routes, int selected) {
+    _routes = routes;
+    _selected = selected;
+    _syncRoutes();
+  }
+
+  void setDestination(LatLng? p) {
+    _dest = p;
+    _syncDest();
+  }
+
+  void setMe(LatLng? p, double? heading) {
+    _me = p;
+    _heading = heading;
+    _syncMe();
+  }
+
+  // ───── intern
+
+  static Map<String, dynamic> _lines(List<List<LatLng>> lines) => {
+        'type': 'FeatureCollection',
+        'features': [
+          for (final l in lines)
+            {
+              'type': 'Feature',
+              'properties': <String, dynamic>{},
+              'geometry': {
+                'type': 'LineString',
+                'coordinates': [for (final p in l) [p.longitude, p.latitude]],
+              },
+            }
+        ],
+      };
+
+  static Map<String, dynamic> _point(LatLng? p, [Map<String, dynamic>? props]) => {
+        'type': 'FeatureCollection',
+        'features': [
+          if (p != null)
+            {
+              'type': 'Feature',
+              'properties': props ?? <String, dynamic>{},
+              'geometry': {
+                'type': 'Point',
+                'coordinates': [p.longitude, p.latitude],
+              },
+            }
+        ],
+      };
+
+  Future<void> _syncRoutes() async {
+    final c = _ctl;
+    if (c == null || !_styleReady) return;
+    final alt = <List<LatLng>>[
+      for (var i = 0; i < _routes.length; i++)
+        if (i != _selected) _routes[i]
+    ];
+    final main = _routes.isEmpty ? <List<LatLng>>[] : [_routes[_selected]];
+    await c.setGeoJsonSource('navi-alt', _lines(alt));
+    await c.setGeoJsonSource('navi-route', _lines(main));
+  }
+
+  Future<void> _syncDest() async {
+    final c = _ctl;
+    if (c == null || !_styleReady) return;
+    await c.setGeoJsonSource('navi-dest', _point(_dest));
+  }
+
+  Future<void> _syncMe() async {
+    final c = _ctl;
+    if (c == null || !_styleReady) return;
+    await c.setGeoJsonSource(
+      'navi-me',
+      _point(_me, {'heading': _heading ?? 0, 'hasHeading': _heading != null}),
+    );
+  }
+
+  Future<void> _onStyleLoaded() async {
+    final c = _ctl;
+    if (c == null) return;
+    try {
+      await c.addImage('navi-arrow', await _arrowImage());
+      await c.addImage('navi-dot', await _dotImage());
+      await c.addImage('navi-pin', await _pinImage());
+
+      final empty = _lines(const []);
+      await c.addGeoJsonSource('navi-alt', empty);
+      await c.addGeoJsonSource('navi-route', empty);
+      await c.addGeoJsonSource('navi-dest', _point(null));
+      await c.addGeoJsonSource('navi-me', _point(null));
+
+      await c.addLineLayer(
+        'navi-alt',
+        'navi-alt-casing',
+        const ml.LineLayerProperties(
+            lineColor: '#FFFFFF', lineWidth: 9, lineJoin: 'round', lineCap: 'round'),
+        enableInteraction: false,
+      );
+      await c.addLineLayer(
+        'navi-alt',
+        'navi-alt-line',
+        const ml.LineLayerProperties(
+            lineColor: '#9AA0A6', lineWidth: 6, lineJoin: 'round', lineCap: 'round'),
+        enableInteraction: false,
+      );
+      await c.addLineLayer(
+        'navi-route',
+        'navi-route-casing',
+        const ml.LineLayerProperties(
+            lineColor: '#0D47A1', lineWidth: 11, lineJoin: 'round', lineCap: 'round'),
+        enableInteraction: false,
+      );
+      await c.addLineLayer(
+        'navi-route',
+        'navi-route-line',
+        const ml.LineLayerProperties(
+            lineColor: '#1A73E8', lineWidth: 7, lineJoin: 'round', lineCap: 'round'),
+        enableInteraction: false,
+      );
+      await c.addSymbolLayer(
+        'navi-dest',
+        'navi-dest-pin',
+        const ml.SymbolLayerProperties(
+          iconImage: 'navi-pin',
+          iconAnchor: 'bottom',
+          iconAllowOverlap: true,
+          iconIgnorePlacement: true,
+        ),
+        enableInteraction: false,
+      );
+      await c.addSymbolLayer(
+        'navi-me',
+        'navi-me-icon',
+        const ml.SymbolLayerProperties(
+          iconImage: [
+            'case',
+            ['get', 'hasHeading'],
+            'navi-arrow',
+            'navi-dot',
+          ],
+          iconRotate: ['get', 'heading'],
+          iconRotationAlignment: 'map',
+          iconPitchAlignment: 'map',
+          iconAllowOverlap: true,
+          iconIgnorePlacement: true,
+        ),
+        enableInteraction: false,
+      );
+    } catch (e) {
+      debugPrint('Kartenebenen konnten nicht angelegt werden: $e');
+    }
+    _styleReady = true;
+    await _syncRoutes();
+    await _syncDest();
+    await _syncMe();
+    _onReady?.call();
+  }
+
+  // ───── Symbole zur Laufzeit zeichnen (keine Bilddateien nötig)
+
+  static Future<Uint8List> _draw(int w, int h, void Function(Canvas c, Size s) paint) async {
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec);
+    paint(canvas, Size(w.toDouble(), h.toDouble()));
+    final img = await rec.endRecording().toImage(w, h);
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    return data!.buffer.asUint8List();
+  }
+
+  static Future<Uint8List> _arrowImage() => _draw(96, 96, (c, s) {
+        final center = Offset(s.width / 2, s.height / 2);
+        c.drawCircle(center + const Offset(0, 2), 40, Paint()..color = const Color(0x55000000));
+        c.drawCircle(center, 40, Paint()..color = Colors.white);
+        final path = Path()
+          ..moveTo(48, 14)
+          ..lineTo(76, 78)
+          ..lineTo(48, 62)
+          ..lineTo(20, 78)
+          ..close();
+        c.drawPath(path, Paint()..color = const Color(0xFF1A73E8));
+      });
+
+  static Future<Uint8List> _dotImage() => _draw(56, 56, (c, s) {
+        final center = Offset(s.width / 2, s.height / 2);
+        c.drawCircle(center, 26, Paint()..color = const Color(0x331A73E8));
+        c.drawCircle(center, 15, Paint()..color = Colors.white);
+        c.drawCircle(center, 11, Paint()..color = const Color(0xFF1A73E8));
+      });
+
+  static Future<Uint8List> _pinImage() => _draw(72, 96, (c, s) {
+        final paint = Paint()..color = const Color(0xFFEA4335);
+        final path = Path()
+          ..moveTo(36, 94)
+          ..quadraticBezierTo(6, 52, 6, 34)
+          ..arcToPoint(const Offset(66, 34), radius: const Radius.circular(30))
+          ..quadraticBezierTo(66, 52, 36, 94)
+          ..close();
+        c.drawPath(path.shift(const Offset(0, 1)), Paint()..color = const Color(0x55000000));
+        c.drawPath(path, paint);
+        c.drawCircle(const Offset(36, 34), 11, Paint()..color = const Color(0xFF8B1A10));
+      });
+}
+
+/// Die Karte (OpenFreeMap-Vektorkarte über MapLibre).
+class NaviMap extends StatelessWidget {
+  final NaviMapController controller;
+  final VoidCallback? onReady;
+  final void Function(LatLng point)? onLongPress;
+  final VoidCallback? onTap;
+
+  /// Wird aufgerufen, wenn der Nutzer die Karte selbst bewegt.
+  final VoidCallback? onUserGesture;
+  final void Function(double bearing)? onBearingChanged;
+
+  const NaviMap({
+    super.key,
+    required this.controller,
+    this.onReady,
+    this.onLongPress,
+    this.onTap,
+    this.onUserGesture,
+    this.onBearingChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ml.MapLibreMap(
+      styleString: ApiConfig.mapStyleUrl,
+      initialCameraPosition: const ml.CameraPosition(
+        target: ml.LatLng(51.1657, 10.4515), // Mitte Deutschlands
+        zoom: 5.5,
+      ),
+      minMaxZoomPreference: const ml.MinMaxZoomPreference(2, 19.5),
+      trackCameraPosition: true,
+      compassEnabled: false,
+      attributionButtonPosition: ml.AttributionButtonPosition.bottomLeft,
+      onMapCreated: (c) => controller._ctl = c,
+      onStyleLoadedCallback: () {
+        controller._onReady = onReady;
+        controller._onStyleLoaded();
+      },
+      onMapLongClick: (_, p) => onLongPress?.call(_ll(p)),
+      onMapClick: (_, _) => onTap?.call(),
+      onCameraMoveStarted: (reason) {
+        if (reason == ml.CameraMoveReason.gesture) onUserGesture?.call();
+      },
+      onCameraMove: (pos) => onBearingChanged?.call(pos.bearing),
+    );
+  }
+}

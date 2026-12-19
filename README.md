@@ -1,0 +1,76 @@
+# Navi – private Navigations-App
+
+Navigations-App für Android und iPhone (Flutter), nur für den privaten Gebrauch.
+Sie nutzt ausschließlich freie OpenStreetMap-Dienste, braucht also keinen API-Schlüssel
+und verursacht keine Kosten.
+
+## Funktionen (Version 1)
+
+- Karte (OpenStreetMap) mit eigenem Standort, Zoomen, Drehen, „Nach Norden“-Knopf
+- Suche nach Adressen, Orten und Geschäften mit Vorschlägen beim Tippen
+  (Ergebnisse in deiner Nähe zuerst), zuletzt gesuchte Ziele
+- Ziel per langem Drücken auf die Karte setzen
+- Favoriten „Zuhause“ und „Arbeit“
+- Routen für Auto, Fahrrad und zu Fuß, mit Alternativrouten, Dauer, Strecke, Ankunftszeit
+- Liste aller Fahranweisungen
+- Navigationsmodus wie bei Google Maps:
+  - Karte folgt dir und dreht sich in Fahrtrichtung, Zoom passt sich der Geschwindigkeit an
+  - grüner Hinweisbalken mit Abbiegesymbol, Entfernung und Anweisung („Dann …“-Vorschau)
+  - deutsche Sprachansagen („In 300 Metern rechts abbiegen auf …“), stummschaltbar
+  - automatische Neuberechnung, wenn du von der Route abweichst
+  - Restzeit, Reststrecke, Ankunftszeit, Geschwindigkeit
+  - Bildschirm bleibt an; Navigation läuft auch bei gesperrtem Bildschirm weiter
+- Simulationsmodus (▶-Knopf neben „Starten“), um eine Route ohne Fahren auszuprobieren
+
+## Android installieren
+
+1. `navi.apk` aufs Handy laden (z. B. über Google Drive oder per USB).
+2. Datei antippen. Android fragt einmal, ob Installationen aus dieser Quelle erlaubt sind: erlauben.
+3. App „Navi“ öffnen und den Standortzugriff erlauben („Bei Nutzung der App“).
+   Für Ansagen bei gesperrtem Bildschirm auch Benachrichtigungen erlauben.
+
+Sprachansagen nutzen die Text-to-Speech-Stimme des Handys (Einstellungen → Sprache →
+Sprachausgabe; Deutsch sollte installiert sein).
+
+## iPhone
+
+Der Code ist für iOS vorbereitet (Standort- und Hintergrund-Rechte sind eingetragen).
+Zum Installieren braucht man einen Mac mit Xcode:
+
+```
+flutter build ios --release
+open ios/Runner.xcworkspace   # in Xcode: Team (eigene Apple-ID) wählen, iPhone anschließen, ▶
+```
+
+Mit einer kostenlosen Apple-ID läuft die App 7 Tage und muss dann neu aufgespielt werden;
+mit einem Apple-Developer-Konto (99 €/Jahr) ein Jahr bzw. über TestFlight.
+
+## Entwickeln
+
+```
+flutter pub get
+flutter test          # Logik-Tests (Geometrie, Anweisungen, Navigation)
+flutter run           # auf angeschlossenem Gerät
+flutter build apk     # Android-APK
+```
+
+Aufbau:
+
+- `lib/screens/map_screen.dart` – gesamte Oberfläche (Karte, Suche, Routen, Navigation)
+- `lib/services/navigation_engine.dart` – Navigationslogik (Position auf Route, Ansagen, Abweichung)
+- `lib/services/routing_service.dart` – Routenberechnung (OSRM)
+- `lib/services/geocoding_service.dart` – Suche (Photon, Ersatz Nominatim)
+- `lib/services/instructions.dart` – deutsche Fahranweisungen
+- `lib/services/api_config.dart` – Adressen der genutzten Dienste
+
+## Genutzte Dienste
+
+Alle kostenlos und für privaten Gebrauch mit wenigen Anfragen erlaubt:
+
+| Zweck | Dienst |
+|---|---|
+| Karte | tile.openstreetmap.org |
+| Routen | routing.openstreetmap.de (FOSSGIS), Ersatz router.project-osrm.org |
+| Suche | photon.komoot.io, Ersatz nominatim.openstreetmap.org |
+
+Die Karte braucht Internet; Offline-Karten wären eine mögliche Erweiterung.
