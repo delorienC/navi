@@ -75,6 +75,18 @@ Alle kostenlos und für privaten Gebrauch mit wenigen Anfragen erlaubt:
 
 Die Karte braucht Internet; Offline-Karten wären eine mögliche Erweiterung.
 
+## Entstehung
+
+Navi ist ein Claude-Projekt. Die Idee, die Anforderungen und alle Entscheidungen
+stammen von [delorienC](https://github.com/delorienC): eine Navigations-App wie
+Google Maps, Android zuerst, kostenlos für alle, aber nicht verkäuflich. Den Code,
+die Tests und diese Anleitung hat Claude (KI-Assistent von Anthropic) im Gespräch
+mit ihm geschrieben. Den Anfang machte ein einziger Prompt, danach wurde die App
+Schritt für Schritt besprochen und weiterentwickelt.
+
+Wer die App weiterentwickeln möchte, kann das genauso machen: Repo klonen, Claude
+oder einen anderen Assistenten dazunehmen und loslegen.
+
 ## Lizenz
 
 Der Code steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md).
