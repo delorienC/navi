@@ -246,6 +246,7 @@ void main() {
       await _settle();
       expect((await storage.ownTrails()).single.sign, 60);
       watch.stop();
+      await _settle();
       expect((await storage.ownTrails()).map((t) => t.sign), [60, 80]);
     });
 
@@ -295,5 +296,56 @@ void main() {
     watch.tapSign(70);
     expect(watch.own.active, isFalse);
     expect(watch.signsAvailable, isFalse);
+  });
+
+  group('remembered stretches', () {
+    const metre = 1 / 111195.0;
+    LatLng at(double m) => LatLng(50 + m * metre, 10.0);
+    void driveTo(double m) => watch.update(at(m), 0, 14, along: m);
+
+    Future<void> setOn(double from, double to, int sign) async {
+      watch.start(route);
+      await _settle();
+      driveTo(from);
+      watch.tapSign(sign);
+      driveTo(to);
+      watch.tapSign(sign); // off
+      watch.stop();
+      await _settle();
+    }
+
+    test('on a later drive the own limit is set again on the same stretch and goes at its end',
+        () async {
+      await setOn(300, 800, 30);
+      watch.start(route);
+      await _settle();
+      driveTo(100);
+      expect(watch.own.active, isFalse);
+      driveTo(400);
+      expect(watch.own.sign, 30);
+      expect(watch.shownLimit, 30);
+      driveTo(900);
+      expect(watch.own.active, isFalse);
+    });
+
+    test('switching a remembered limit off forgets the stretch', () async {
+      await setOn(300, 800, 30);
+      watch.start(route);
+      await _settle();
+      driveTo(400);
+      watch.tapSign(30);
+      await _settle();
+      expect(watch.own.active, isFalse);
+      expect(await storage.ownTrails(), isEmpty);
+      driveTo(500);
+      expect(watch.own.active, isFalse);
+    });
+
+    test('setting the same stretch again replaces the old one', () async {
+      await setOn(300, 800, 30);
+      await setOn(310, 790, 50);
+      final trails = await storage.ownTrails();
+      expect(trails.single.sign, 50);
+    });
   });
 }

@@ -10,6 +10,7 @@ import '../services/route_speed_limits.dart';
 import '../services/speed_limit.dart';
 import '../services/storage_service.dart';
 import 'own_limit.dart';
+import 'remembered_limits.dart';
 
 /// Is the own speed above the limit? A margin of 3 km/h switches it on and
 /// only 1 km/h above the limit switches it off again, so it does not flicker.
@@ -39,6 +40,11 @@ class SpeedWatch {
   LatLng? _blinkPos; // where the blinking began
   RoadClass? _guess;
   _OpenTrail? _trail;
+
+  // Own limits from earlier drives on this route; each is set once per drive.
+  List<RememberedStretch> _remembered = const [];
+  RememberedStretch? _fromMemory;
+  final _used = <String>{}; // the stretches set, by their saved form
 
   SpeedWatch(
     this._service, {
@@ -79,6 +85,38 @@ class SpeedWatch {
     _limits = limits;
     unawaited(limits.load());
     if (!own.active) unawaited(_restore());
+    unawaited(_loadRemembered(route));
+  }
+
+  Future<void> _loadRemembered(RouteResult route) async {
+    final trails = await _storage.ownTrails();
+    if (_route != route) return;
+    _remembered = rememberedStretches(route.points, route.cumulative, trails);
+  }
+
+  /// Sets the limit of a remembered stretch when it begins and takes it away
+  /// at its end. Returns true if something changed.
+  bool _applyMemory(double along) {
+    final m = _fromMemory;
+    if (m != null && !own.active) _fromMemory = null;
+    if (m != null && own.active) {
+      if (along <= m.end) return false;
+      own.clear();
+      _fromMemory = null;
+      unawaited(_storage.clearOwnLimit());
+      return true;
+    }
+    if (own.active) return false;
+    for (final s in _remembered) {
+      final key = s.trail.encode();
+      if (_used.contains(key) || !s.contains(along)) continue;
+      _used.add(key);
+      _fromMemory = s;
+      final t = s.trail;
+      own.restore(t.sign, t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh));
+      return true;
+    }
+    return false;
   }
 
   /// [heading] must be null when standing still; [along] is the distance
@@ -95,7 +133,9 @@ class SpeedWatch {
     own.observe(_osm, road: known);
     if (!wasBlinking && own.blinking) _blinkPos = position;
     if (had && !own.active) _ended(_blinkPos ?? position);
+    final remembered = _applyMemory(along);
     _refresh();
+    if (remembered) _onChange();
   }
 
   /// The driver taps a sign ([liftSign] for lifting).
@@ -104,6 +144,12 @@ class SpeedWatch {
     final before = own.sign;
     if (!own.tap(sign, _roadClass, _osm)) return;
     _blinkPos = null;
+    final memory = _fromMemory;
+    if (memory != null && own.sign != before) {
+      _fromMemory = null;
+      // Switched off: the stretch is forgotten. Another sign: saved anew.
+      if (!own.active) unawaited(_storage.removeOwnTrail(memory.trail));
+    }
     if (own.sign != before) {
       if (before != null) _closeTrail(_pos);
       if (own.active) _openTrail();
@@ -202,6 +248,9 @@ class SpeedWatch {
     if (had) _ended(at);
     _pos = null;
     _guess = null;
+    _remembered = const [];
+    _fromMemory = null;
+    _used.clear();
   }
 }
 

@@ -79,18 +79,28 @@ class StorageService {
 
   Future<void> clearOwnLimit() async => (await _p).remove(_ownLimitKey);
 
-  /// The stretches with an own limit, oldest first. Only collected on the
-  /// device; nothing uses them yet.
+  /// The stretches with an own limit, oldest first. On a later drive along
+  /// the same stretch the limit is set again.
   Future<List<OwnTrail>> ownTrails() async {
     final raw = (await _p).getStringList(_ownTrailsKey) ?? const [];
     return [for (final r in raw) ?OwnTrail.decode(r)];
   }
 
-  /// Adds a stretch and keeps only the last [maxOwnTrails].
-  Future<void> addOwnTrail(OwnTrail trail) async {
-    final prefs = await _p;
-    final raw = [...(prefs.getStringList(_ownTrailsKey) ?? const <String>[]), trail.encode()];
-    await prefs.setStringList(_ownTrailsKey,
-        raw.length > maxOwnTrails ? raw.sublist(raw.length - maxOwnTrails) : raw);
-  }
+  /// Adds a stretch, replacing the same stretch saved before, and keeps only
+  /// the last [maxOwnTrails].
+  Future<void> addOwnTrail(OwnTrail trail) => _trails = _trails.then((_) async {
+        final kept = [for (final t in await ownTrails()) if (!sameStretch(t, trail)) t.encode()];
+        final raw = [...kept, trail.encode()];
+        await (await _p).setStringList(_ownTrailsKey,
+            raw.length > maxOwnTrails ? raw.sublist(raw.length - maxOwnTrails) : raw);
+      });
+
+  /// Changes of the stretches one after the other, so none is lost.
+  Future<void> _trails = Future.value();
+
+  /// Forgets a stretch, e.g. when the driver switched its limit off.
+  Future<void> removeOwnTrail(OwnTrail trail) => _trails = _trails.then((_) async {
+        final kept = [for (final t in await ownTrails()) if (!sameStretch(t, trail)) t.encode()];
+        await (await _p).setStringList(_ownTrailsKey, kept);
+      });
 }

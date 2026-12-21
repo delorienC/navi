@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:latlong2/latlong.dart';
 
+import 'geo_math.dart';
 import 'road_class.dart';
 
 /// One stretch on which the driver had set an own speed limit: the value, the
@@ -59,4 +60,10 @@ class OwnTrail {
 
   static LatLng? _read(Object? v) =>
       v is List ? LatLng((v[0] as num).toDouble(), (v[1] as num).toDouble()) : null;
+}
+
+/// Two stretches count as the same if both ends are within 30 m.
+bool sameStretch(OwnTrail a, OwnTrail b) {
+  bool near(LatLng? p, LatLng? q) => p != null && q != null && distanceMeters(p, q) <= 30;
+  return near(a.from, b.from) && near(a.to, b.to);
 }
