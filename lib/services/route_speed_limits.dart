@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'overpass_service.dart';
 import 'route_chunks.dart';
+import 'road_class.dart';
 import 'speed_limit.dart';
 import 'speed_limit_tracker.dart';
 import 'speed_way.dart';
@@ -58,6 +59,9 @@ class RouteSpeedLimits {
   /// Confirmed limit for a GPS fix. [heading] must be null when standing
   /// still. Unknown means: show nothing.
   SpeedLimit update(LatLng position, double? heading) => _tracker.update(position, heading);
+
+  /// Class of the road last matched, null if no road was matched yet.
+  RoadClass? get roadClass => _tracker.roadClass;
 
   /// Stops loading (new route or navigation ended).
   void cancel() {

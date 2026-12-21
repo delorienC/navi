@@ -12,6 +12,7 @@ class StorageService {
   static const _modeKey = 'travel_mode';
   static const _voiceKey = 'voice_on';
   static const _headUpHintKey = 'head_up_hint_seen';
+  static const _ownLimitKey = 'own_limit';
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
 
@@ -52,4 +53,19 @@ class StorageService {
 
   Future<bool> headUpHintSeen() async => (await _p).getBool(_headUpHintKey) ?? false;
   Future<void> setHeadUpHintSeen() async => (await _p).setBool(_headUpHintKey, true);
+
+  /// The speed limit the driver set during the navigation: the tapped sign,
+  /// the limit it stands for (-1 is no limit) and when it was saved.
+  Future<({int sign, int kmh, DateTime savedAt})?> ownLimit() async {
+    final raw = (await _p).getStringList(_ownLimitKey);
+    if (raw == null || raw.length != 3) return null;
+    final sign = int.tryParse(raw[0]), kmh = int.tryParse(raw[1]), ms = int.tryParse(raw[2]);
+    if (sign == null || kmh == null || ms == null) return null;
+    return (sign: sign, kmh: kmh, savedAt: DateTime.fromMillisecondsSinceEpoch(ms));
+  }
+
+  Future<void> setOwnLimit(int sign, int kmh, DateTime at) async => (await _p)
+      .setStringList(_ownLimitKey, ['$sign', '$kmh', '${at.millisecondsSinceEpoch}']);
+
+  Future<void> clearOwnLimit() async => (await _p).remove(_ownLimitKey);
 }

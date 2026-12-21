@@ -9,6 +9,7 @@ import 'package:navi/models.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/traffic_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
@@ -39,6 +40,7 @@ Object _closure(String id, double lat) => {
     };
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('RerouteGate', () {
     final t0 = DateTime(2026, 12, 21, 9);
 
@@ -69,6 +71,8 @@ void main() {
   });
 
   group('limit', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
     test('switches on 3 km/h above and off only 1 km/h above', () {
       expect(isOverLimit(kmh: 53, limit: 50, wasOver: false), isFalse);
       expect(isOverLimit(kmh: 54, limit: 50, wasOver: false), isTrue);

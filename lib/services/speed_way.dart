@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
 import 'geo_math.dart';
+import 'road_class.dart';
 import 'speed_limit.dart';
 
 /// Which way along its geometry a road may be driven.
@@ -19,12 +20,16 @@ class SpeedWay {
   /// Limit when driving against the geometry.
   final SpeedLimit backward;
 
+  /// Motorway, rural road or town road, for the speed limit signs.
+  final RoadClass roadClass;
+
   SpeedWay({
     required this.id,
     required this.points,
     required this.direction,
     required this.forward,
     required this.backward,
+    this.roadClass = RoadClass.rural,
   }) : cumulative = cumulativeDistances(points);
 
   /// Builds a way from OSM tags. A way without `maxspeed` gets unknown limits,
@@ -42,6 +47,7 @@ class SpeedWay {
       direction: _direction(tags),
       forward: read(tags['maxspeed:forward']),
       backward: read(tags['maxspeed:backward']),
+      roadClass: roadClassFromTags(tags),
     );
   }
 

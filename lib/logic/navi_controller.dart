@@ -69,7 +69,8 @@ class NaviController extends ChangeNotifier {
     _rerouter = Rerouter(_router, _now);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);
-    limits = SpeedWatch(overpass ?? OverpassService());
+    limits = SpeedWatch(overpass ?? OverpassService(),
+        storage: _storage, now: _now, onChange: _changed);
     this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged);
   }
 
@@ -175,7 +176,7 @@ class NaviController extends ChangeNotifier {
     _arrivalTimer?.cancel();
     _voice.stop();
     _awake.set(false);
-    limits.stop();
+    limits.dispose();
     traffic.clear();
     super.dispose();
   }
@@ -224,7 +225,7 @@ class NaviController extends ChangeNotifier {
       // Without a GPS course (standing still) use the direction of the route.
       if (heading == null && !st.offRoute) _heading = st.routeBearing;
       if (!st.offRoute) _rerouter.reset();
-      limits.update(pos, heading, speed);
+      limits.update(pos, heading, speed, along: along);
       if (engine.needsReroute) _reroute();
       if (st.arrived) _handleArrival();
     } else if (first && _dest != null && _routes.isEmpty && !_routing) {
