@@ -159,6 +159,38 @@ void main() {
       });
     }
 
+    testWidgets('with a guessed road class 30 and 50 stay, the rest is behind Mehr',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      watch = SpeedWatch(
+        OverpassService(
+            client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+        storage: StorageService(),
+        now: () => tester.binding.clock.now(),
+        onChange: () => rebuild(() {}),
+      )..start(RoutingService.parseOsrm(osrmNorth(), TravelMode.car).first);
+      await tester.pumpWidget(_app(StatefulBuilder(builder: (_, set) {
+        rebuild = set;
+        return SpeedSignRow(watch: watch);
+      })));
+      watch.update(const LatLng(50.001, 10.01), 0, 21); // 76 km/h, no data: guessed
+      rebuild(() {});
+      await tester.pumpAndSettle();
+      expect(watch.roadClassGuessed, isTrue);
+      expect(find.byKey(const ValueKey('tempo-sign-30')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tempo-sign-50')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tempo-sign-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('Weitere Tempolimits'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('more-sign-120')));
+      await tester.pumpAndSettle();
+      expect(watch.own.sign, 120);
+      expect(find.text('Weitere Tempolimits'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Mehr Tempolimits. Tempolimit 120, von dir gesetzt')),
+          findsOneWidget);
+      semantics.dispose();
+    });
+
     testWidgets('a tap sets the own limit, one sign is active, the speed follows', (tester) async {
       final semantics = tester.ensureSemantics();
       await pump(tester);

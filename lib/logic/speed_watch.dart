@@ -33,6 +33,7 @@ class SpeedWatch {
   RouteSpeedLimits? _limits;
   SpeedLimit _osm = SpeedLimit.unknown;
   RoadClass _roadClass = RoadClass.rural;
+  bool _guessedClass = false;
   double _speedMs = 0;
   bool _over = false;
   Timer? _blinkTimer;
@@ -71,6 +72,9 @@ class SpeedWatch {
 
   /// Class of the road being driven, which decides the signs offered.
   RoadClass get roadClass => _roadClass;
+
+  /// True if [roadClass] is only guessed from the speed.
+  bool get roadClassGuessed => _guessedClass;
 
   /// True while signs can be tapped: driving by car with limits loading.
   bool get signsAvailable => _limits != null;
@@ -129,6 +133,7 @@ class SpeedWatch {
     _pos = position;
     final known = limits.roadClass ?? roadClassFromSteps(_route!.steps, along);
     _roadClass = known ?? _guessed();
+    _guessedClass = known == null;
     final had = own.active, wasBlinking = own.blinking;
     own.observe(_osm, road: known);
     if (!wasBlinking && own.blinking) _blinkPos = position;

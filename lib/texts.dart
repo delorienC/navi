@@ -108,4 +108,11 @@ class Texts {
       'Wie Handy: Die App wird dunkel, wenn dein Handy dunkel eingestellt ist. Der Kartenstil bleibt, wie du ihn gewählt hast.';
   static const legendAppearance =
       'Darstellung: Hell, Dunkel oder Wie Handy. Das gilt für die ganze App. Verkehrsschilder bleiben weiß mit rotem Rand.';
+  // Diana: the "Mehr" sign of the speed sign row and its grid.
+  static const moreSignLabel = 'Mehr';
+  static const moreSignSemantics = 'Mehr Tempolimits. Öffnet eine Auswahl mit weiteren Werten.';
+  static String moreSignSemanticsSet(String speed) =>
+      'Mehr Tempolimits. Tempolimit $speed, von dir gesetzt. Öffnet eine Auswahl mit weiteren Werten.';
+  static const moreGridTitle = 'Weitere Tempolimits';
+  static const moreGridCloseSemantics = 'Auswahl schließen, ohne etwas zu ändern';
 }

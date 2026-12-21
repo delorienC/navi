@@ -8,6 +8,7 @@ import '../logic/speed_watch.dart';
 import '../services/road_class.dart';
 import '../services/speed_limit.dart';
 import '../texts.dart';
+import 'more_signs_sheet.dart';
 import 'tempo_sign.dart';
 
 /// The row of speed limit signs at the bottom, for the road class being
@@ -27,6 +28,7 @@ class SpeedSignRow extends StatefulWidget {
 
 class _SpeedSignRowState extends State<SpeedSignRow> {
   late RoadClass _shown = widget.watch.roadClass;
+  late bool _guessed = widget.watch.roadClassGuessed;
   final _paused = <int, Timer>{};
   int _fingers = 0;
   bool _wasBlinking = false;
@@ -42,7 +44,10 @@ class _SpeedSignRowState extends State<SpeedSignRow> {
       _live = Texts.signFallbackLive;
     }
     _wasBlinking = own.blinking;
-    if (_fingers == 0) _shown = widget.watch.roadClass;
+    if (_fingers == 0) {
+      _shown = widget.watch.roadClass;
+      _guessed = widget.watch.roadClassGuessed;
+    }
   }
 
   @override
@@ -57,8 +62,12 @@ class _SpeedSignRowState extends State<SpeedSignRow> {
 
   void _fingerUp() {
     _fingers = math.max(0, _fingers - 1);
-    if (_fingers == 0 && _shown != widget.watch.roadClass) {
-      setState(() => _shown = widget.watch.roadClass);
+    final w = widget.watch;
+    if (_fingers == 0 && (_shown != w.roadClass || _guessed != w.roadClassGuessed)) {
+      setState(() {
+        _shown = w.roadClass;
+        _guessed = w.roadClassGuessed;
+      });
     }
   }
 
@@ -97,9 +106,26 @@ class _SpeedSignRowState extends State<SpeedSignRow> {
     };
   }
 
+  /// The "Mehr" sign: shows the own value when it is one of the grid.
+  Widget _more(double circle) {
+    final own = widget.watch.own.sign;
+    final picked = own != null && moreSigns.contains(own) ? own : null;
+    final state = picked == null ? TempoSignState.grey : _stateOf(picked);
+    final speed = picked == liftSign ? Texts.signNoLimit : '$picked';
+    return TempoSign(
+      key: const ValueKey('tempo-sign-more'),
+      sign: picked ?? moreSign,
+      diameter: circle,
+      state: state,
+      semanticsLabel: picked == null ? Texts.moreSignSemantics : Texts.moreSignSemanticsSet(speed),
+      onTap: () => showMoreSigns(context,
+          stateOf: _stateOf, labelOf: _label, onPick: _tap, landscape: widget.landscape),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final signs = tempoSigns(_shown);
+    final signs = signRow(_shown, guessed: _guessed);
     final tapHeight = widget.landscape ? 56.0 : 72.0;
     final maxCircle = widget.landscape ? 56.0 : 64.0;
     return Semantics(
@@ -120,20 +146,22 @@ class _SpeedSignRowState extends State<SpeedSignRow> {
               return AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 child: Row(
-                  key: ValueKey(_shown),
+                  key: ValueKey((_shown, _guessed)),
                   children: [
                     for (final sign in signs)
                       SizedBox(
                         width: slot,
                         height: tapHeight,
-                        child: TempoSign(
-                          key: ValueKey('tempo-sign-$sign'),
-                          sign: sign,
-                          diameter: circle,
-                          state: _stateOf(sign),
-                          semanticsLabel: _label(sign, _stateOf(sign)),
-                          onTap: () => _tap(sign),
-                        ),
+                        child: sign == moreSign
+                            ? _more(circle)
+                            : TempoSign(
+                                key: ValueKey('tempo-sign-$sign'),
+                                sign: sign,
+                                diameter: circle,
+                                state: _stateOf(sign),
+                                semanticsLabel: _label(sign, _stateOf(sign)),
+                                onTap: () => _tap(sign),
+                              ),
                       ),
                   ],
                 ),

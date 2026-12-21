@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/own_limit.dart';
+import '../texts.dart';
 import 'breathe.dart';
 import 'palette.dart';
 
@@ -98,6 +99,16 @@ class _TempoSignState extends State<TempoSign> {
             ? (set ? neutralGrey : _greyRing)
             : (set ? hazardRed : _greyRing);
     final width = widget.diameter * (set && widget.sign != liftSign ? 0.094 : 0.078);
+    if (widget.sign == moreSign) {
+      return Container(
+        padding: EdgeInsets.all(widget.diameter * 0.14),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _greyRing, width: width)),
+        child: const FittedBox(
+          child: Text(Texts.moreSignLabel,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _greyText)),
+        ),
+      );
+    }
     if (widget.sign == liftSign) {
       return CustomPaint(
         painter: _LiftPainter(ring: ring, ringWidth: width, bars: set ? ink : _greyRing),
