@@ -10,6 +10,7 @@ import '../services/geocoding_service.dart';
 import '../services/keep_awake.dart';
 import '../services/location_service.dart';
 import '../services/navigation_engine.dart';
+import '../services/osm_notes_service.dart';
 import '../services/overpass_service.dart';
 import '../services/routing_service.dart';
 import '../services/storage_service.dart';
@@ -17,6 +18,9 @@ import '../services/traffic_service.dart';
 import '../services/voice_service.dart';
 import '../texts.dart';
 import 'camera_request.dart';
+import 'drive_notes.dart';
+import 'note_prompt.dart';
+import 'note_send.dart';
 import 'place_search.dart';
 import 'rerouter.dart';
 import 'road_report.dart';
@@ -35,6 +39,7 @@ class NaviController extends ChangeNotifier {
   final StorageService _storage;
   final VoiceService _voice;
   final KeepAwake _awake;
+  final OsmNotesService _osmNotes;
   final DateTime Function() _now;
 
   /// How long the navigation stays on after arriving before it ends itself.
@@ -52,6 +57,7 @@ class NaviController extends ChangeNotifier {
     KeepAwake? keepAwake,
     OverpassService? overpass,
     TrafficService? traffic,
+    OsmNotesService? osmNotes,
     DateTime Function()? now,
     this.arrivalTimeout = const Duration(minutes: 3),
   })  : _geocoder = geocoder ?? GeocodingService(),
@@ -59,6 +65,7 @@ class NaviController extends ChangeNotifier {
         _storage = storage ?? StorageService(),
         _voice = voice ?? VoiceService(),
         _awake = keepAwake ?? KeepAwake(),
+        _osmNotes = osmNotes ?? OsmNotesService(),
         _now = now ?? DateTime.now {
     gps = GpsTracker(
       location ?? LocationService(),
@@ -75,10 +82,16 @@ class NaviController extends ChangeNotifier {
       routing: _router,
       storage: _storage,
       now: _now,
-      onChange: _changed,
+      onChange: _onReportsChanged,
+      onRemoved: notes.forgetReport,
       navigation: _ReporterHost(this),
     );
-    limits = SpeedWatch(overpass ?? OverpassService(), storage: _storage, now: _now, onChange: _changed);
+    prompt = NotePrompt(_now, _changed);
+    limits = SpeedWatch(overpass ?? OverpassService(),
+        storage: _storage,
+        now: _now,
+        onChange: _changed,
+        onOwnSet: (at, own, map) => notes.addOwnLimit(at, own, map, _now()));
     this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged);
   }
 
@@ -106,6 +119,20 @@ class NaviController extends ChangeNotifier {
   /// Roadworks, closures and jams the driver reported.
   late final RoadReporter reporter;
   RoadReports get reports => reporter.reports;
+
+  /// What the driver entered during the drive, and the list after it.
+  final notes = DriveNotes();
+  late final NotePrompt prompt;
+  DateTime _driveStart = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// The list after the drive, for sending: only on a tap of the driver.
+  NoteSend noteSend(List<DriveNote> list) =>
+      NoteSend(list, service: _osmNotes, storage: _storage);
+
+  void _onReportsChanged() {
+    if (navigating) notes.syncReports(reports.all, since: _driveStart);
+    _changed();
+  }
 
   // Destination and route
   Place? _dest;
@@ -190,6 +217,7 @@ class NaviController extends ChangeNotifier {
     gps.dispose();
     _simulation?.stop();
     _arrivalTimer?.cancel();
+    prompt.dispose();
     _voice.stop();
     _awake.set(false);
     limits.dispose();
@@ -230,6 +258,7 @@ class NaviController extends ChangeNotifier {
     final first = _me == null;
     _me = pos;
     _speed = speed;
+    prompt.onSpeed(speed * 3.6);
     _accuracy = accuracy;
     if (heading != null) _heading = heading;
     gps.watch();
@@ -390,6 +419,9 @@ class NaviController extends ChangeNotifier {
     if (r == null) return;
     _engine = NavigationEngine(r, onAnnounce: (t) => _voice.say(t));
     _arrivalHandled = false;
+    prompt.discard();
+    notes.clear();
+    _driveStart = _now();
     _rerouter.reset();
     _follow = true;
     _showSteps = false;
@@ -412,6 +444,8 @@ class NaviController extends ChangeNotifier {
   }
 
   void stopNavigation() {
+    prompt.hold(notes.list, kmh: _speed * 3.6);
+    notes.clear();
     _simulation?.stop();
     _simulation = null;
     gps.stopWatching();

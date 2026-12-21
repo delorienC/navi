@@ -206,7 +206,7 @@ void main() {
         await tester.pumpWidget(app(Speedometer(speed: 20, limit: 80, over: false, portrait: portrait)));
         expect(find.descendant(of: find.byType(Speedometer), matching: find.byType(LedNumber)),
             findsOneWidget);
-        expect(find.text(Texts.ledLimit), findsNothing);
+        expect(find.text('LIMIT'), findsNothing);
       }
       await tester.pumpWidget(app(const Speedometer(speed: 20, limit: 80, over: false, gap: 70)));
       expect(find.text('80'), findsNothing);

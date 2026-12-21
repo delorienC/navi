@@ -28,6 +28,12 @@ class ApiConfig {
     'https://overpass.kumi.systems/api/interpreter',
   ];
 
+  /// OpenStreetMap API, only used to send a note the driver chose to send.
+  static const osmApiBase = 'https://api.openstreetmap.org';
+
+  /// Page of a note on openstreetmap.org.
+  static String osmNoteUrl(int id) => 'https://www.openstreetmap.org/note/$id';
+
   /// Note to show wherever a speed limit from OpenStreetMap is displayed.
   static const speedLimitNotice =
       'laut OpenStreetMap, ohne Gewähr, Schilder gehen vor';

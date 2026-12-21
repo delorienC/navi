@@ -19,6 +19,7 @@ class StorageService {
   static const _ownTrailsKey = 'own_trails';
   static const _mapViewKey = 'map_view';
   static const _roadReportsKey = 'road_reports';
+  static const _osmConfirmKey = 'osm_note_confirm_seen';
   static const maxOwnTrails = 500;
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
@@ -114,4 +115,9 @@ class StorageService {
 
   Future<void> setRoadReports(List<String> encoded) async =>
       (await _p).setStringList(_roadReportsKey, encoded);
+
+  /// True once the driver has answered the question before the first note
+  /// went to OpenStreetMap; it is asked once per installation.
+  Future<bool> osmConfirmSeen() async => (await _p).getBool(_osmConfirmKey) ?? false;
+  Future<void> setOsmConfirmSeen() async => (await _p).setBool(_osmConfirmKey, true);
 }

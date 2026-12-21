@@ -85,11 +85,14 @@ class RoadReports {
   final StorageService _storage;
   final DateTime Function() _now;
   final void Function() _onChange;
+  final void Function(String id)? _onRemoved;
   final _list = <RoadReport>[];
   int _counter = 0;
 
-  RoadReports({StorageService? storage, DateTime Function()? now, void Function()? onChange})
-      : _storage = storage ?? StorageService(),
+  RoadReports({StorageService? storage, DateTime Function()? now, void Function()? onChange,
+      void Function(String id)? onRemoved})
+      : _onRemoved = onRemoved, // ignore: prefer_initializing_formals
+        _storage = storage ?? StorageService(),
         _now = now ?? DateTime.now,
         _onChange = onChange ?? (() {});
 
@@ -166,6 +169,7 @@ class RoadReports {
     final before = _list.length;
     _list.removeWhere((r) => r.id == id);
     if (_list.length == before) return false;
+    _onRemoved?.call(id);
     _save();
     _onChange();
     return true;

@@ -28,6 +28,7 @@ import '../widgets/navigation_overlay.dart';
 import '../widgets/palette.dart';
 import '../widgets/round_button.dart';
 import '../widgets/search_panel.dart';
+import 'note_list_launcher.dart';
 
 class MapScreen extends StatefulWidget {
   /// Replaceable so tests can put in services that talk to nothing real.
@@ -75,6 +76,7 @@ class _MapScreenState extends State<MapScreen> {
     _hints.onBrake = () => _c.say(Texts.brakeAnnouncement);
     _hints.addListener(_onHints);
     _c.addListener(_feedHints);
+    _c.addListener(_openNotes);
     _menu = widget.menu ?? AutoClose();
     _searchFocus.addListener(() => setState(() {}));
     _c.loadStored();
@@ -90,6 +92,7 @@ class _MapScreenState extends State<MapScreen> {
   void dispose() {
     _c.removeListener(_syncSearchText);
     _c.removeListener(_feedHints);
+    _c.removeListener(_openNotes);
     _hints.removeListener(_onHints);
     if (widget.driveHints == null) _hints.dispose();
     if (widget.menu == null) _menu.dispose();
@@ -103,6 +106,14 @@ class _MapScreenState extends State<MapScreen> {
   void _feedHints() {
     feedDriveHints(_c, _hints);
     if (!_c.navigating) _menu.close(); // a new drive starts with a closed menu
+  }
+
+  /// The list after the drive, once the drive is over and the car stands.
+  void _openNotes() {
+    if (!_c.prompt.ready) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showNoteListIfReady(context, _c);
+    });
   }
 
   void _onHints() {

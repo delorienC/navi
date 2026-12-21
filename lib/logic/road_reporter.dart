@@ -40,10 +40,11 @@ class RoadReporter {
     required DateTime Function() now,
     required void Function() onChange,
     required ReporterHost navigation,
+    void Function(String id)? onRemoved,
   })  : _router = routing,
         _host = navigation,
         _onChange = onChange {
-    reports = RoadReports(storage: storage, now: now, onChange: onChange);
+    reports = RoadReports(storage: storage, now: now, onChange: onChange, onRemoved: onRemoved);
   }
 
   void dismissNotice() {
