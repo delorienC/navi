@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/limit_actions.dart';
 import '../logic/navi_controller.dart';
 import '../logic/own_limit.dart';
 import '../logic/road_report.dart';
@@ -8,8 +9,12 @@ import 'action_button.dart';
 import 'limit_picker.dart';
 import 'palette.dart';
 
-/// Height of the row of buttons, portrait and landscape (Susi).
-const double actionBarHeight = 64;
+/// Height of the buttons: two rows of 76 dp in portrait (a button on a 5.7
+/// inch phone must be about 12 mm), one row of 72 dp in landscape (Susi).
+double actionBarHeight(bool landscape) => landscape ? 72 : 2 * actionButtonHeight + 8;
+
+/// Height of one button in portrait.
+const double actionButtonHeight = 76;
 
 /// The four buttons at the bottom left: speed limit, roadworks (a limit and a
 /// mark on the map), closure and jam (a mark on the route and a new route that
@@ -25,52 +30,24 @@ class DriveActionBar extends StatefulWidget {
 }
 
 class _DriveActionBarState extends State<DriveActionBar> {
-  final _key = GlobalKey();
+  late final _actions = LimitActions(widget.controller);
 
   NaviController get _c => widget.controller;
-
-  Rect _anchor() {
-    final box = _key.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return Rect.zero;
-    return box.localToGlobal(Offset.zero) & box.size;
-  }
 
   void _openPicker({required bool roadworks}) {
     final running = roadworks && _c.reports.openRoadworks != null;
     showLimitPicker(
       context,
       controller: _c,
-      anchor: _anchor(),
       roadworks: roadworks,
       roadworksRunning: running,
-      landscape: widget.landscape,
-      onPick: (sign) => roadworks ? _pickRoadworks(sign) : _c.limits.tapSign(sign),
+      onPick: (sign) => roadworks ? _actions.setRoadworks(sign) : _actions.setLimit(sign),
       onEnd: running ? _endRoadworks : null,
     );
   }
 
-  /// A limit and the mark on the map where the driver is; in running roadworks
-  /// a new value changes their limit. The value in force stays on a second
-  /// tap: roadworks end only with "Baustelle Ende" (Dimitrios).
-  void _pickRoadworks(int sign) {
-    final me = _c.me;
-    final own = _c.limits.own;
-    if (!(own.active && own.sign == sign)) _c.limits.tapSign(sign);
-    if (!own.active) return;
-    final kmh = own.sign == liftSign ? null : own.sign;
-    if (_c.reports.openRoadworks != null) {
-      _c.reports.setRoadworksLimit(kmh);
-    } else if (me != null) {
-      _c.reports.add(ReportKind.roadworks, me, kmh: kmh);
-    }
-  }
-
-  /// The roadworks end here: their limit ends, the stretch stays on the map.
   void _endRoadworks() {
-    final me = _c.me;
-    if (me == null) return;
-    _c.reports.endRoadworks(me);
-    _c.limits.release();
+    if (!_actions.endRoadworks()) return;
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(const SnackBar(content: Text(Texts.roadworksEndDone)));
   }
@@ -99,61 +76,68 @@ class _DriveActionBarState extends State<DriveActionBar> {
         final closure = _c.reports.has(ReportKind.closure);
         final jam = _c.reports.has(ReportKind.jam);
         final shown = own.sign != null && own.sign != liftSign ? '${own.sign}' : null;
+        final buttons = [
+          _button(
+            const ValueKey('action-speed'),
+            Icons.speed,
+            Texts.actionSpeedLimit,
+            _semantics(Texts.actionSpeedLimitSemantics, own.active && !works),
+            Colors.white,
+            hazardRed,
+            ink,
+            own.active && !works,
+            shown == null || works ? null : shown,
+            () => _openPicker(roadworks: false),
+          ),
+          _button(const ValueKey('action-roadworks'), Icons.construction, Texts.actionRoadworks,
+              works ? Texts.actionRoadworksRunningSemantics : Texts.actionRoadworksSemantics, warnAmber,
+              ink, ink, works, works ? shown : null, _roadworks),
+          _button(const ValueKey('action-closure'), Icons.block, Texts.actionClosure,
+              _semantics(Texts.actionClosureSemantics, closure), hazardRed, Colors.white, Colors.white, closure,
+              null, () => _block(ReportKind.closure)),
+          _button(const ValueKey('action-jam'), Icons.traffic, Texts.actionJam,
+              _semantics(Texts.actionJamSemantics, jam), hazardRedDark, Colors.white, Colors.white, jam, null,
+              () => _block(ReportKind.jam)),
+        ];
         return Semantics(
           container: true,
           label: Texts.actionBarSemantics,
           child: SizedBox(
-            key: _key,
-            height: actionBarHeight,
-            child: Row(children: [
-              _button(
-                const ValueKey('action-speed'),
-                Icons.speed,
-                Texts.actionSpeedLimit,
-                _semantics(Texts.actionSpeedLimitSemantics, own.active && !works),
-                Colors.white,
-                hazardRed,
-                ink,
-                own.active && !works,
-                shown == null || works ? null : shown,
-                () => _openPicker(roadworks: false),
-              ),
-              _gap(),
-              _button(const ValueKey('action-roadworks'), Icons.construction, Texts.actionRoadworks,
-                  works ? Texts.actionRoadworksRunningSemantics : Texts.actionRoadworksSemantics, warnAmber,
-                  ink, ink, works, works ? shown : null, _roadworks),
-              _gap(),
-              _button(const ValueKey('action-closure'), Icons.block, Texts.actionClosure,
-                  _semantics(Texts.actionClosureSemantics, closure), hazardRed, Colors.white, Colors.white, closure,
-                  null, () => _block(ReportKind.closure)),
-              _gap(),
-              _button(const ValueKey('action-jam'), Icons.traffic, Texts.actionJam,
-                  _semantics(Texts.actionJamSemantics, jam), hazardRedDark, Colors.white, Colors.white, jam, null,
-                  () => _block(ReportKind.jam)),
-            ]),
+            height: actionBarHeight(widget.landscape),
+            child: widget.landscape
+                ? Row(children: _spaced(buttons))
+                : Column(children: [
+                    Expanded(child: Row(children: _spaced(buttons.sublist(0, 2)))),
+                    const SizedBox(height: 8),
+                    Expanded(child: Row(children: _spaced(buttons.sublist(2)))),
+                  ]),
           ),
         );
       },
     );
   }
 
-  Widget _gap() => const SizedBox(width: 8);
+  /// The buttons side by side, each as wide as the others, 8 dp apart.
+  List<Widget> _spaced(List<Widget> buttons) => [
+        for (var i = 0; i < buttons.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: buttons[i]),
+        ],
+      ];
 
   Widget _button(Key key, IconData icon, String label, String semantics, Color fill, Color iconColor,
       Color textColor, bool active, String? badge, VoidCallback onTap) {
-    return Expanded(
-      child: ActionButton(
-        key: key,
-        icon: icon,
-        label: label,
-        semanticsLabel: semantics,
-        fill: fill,
-        foreground: textColor,
-        iconColor: iconColor,
-        active: active,
-        badge: badge,
-        onTap: onTap,
-      ),
+    return ActionButton(
+      key: key,
+      icon: icon,
+      label: label,
+      semanticsLabel: semantics,
+      fill: fill,
+      foreground: textColor,
+      iconColor: iconColor,
+      active: active,
+      badge: badge,
+      onTap: onTap,
     );
   }
 }

@@ -69,7 +69,7 @@ class ActionButton extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(label,
                           style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w600, color: foreground)),
+                              fontSize: 14, fontWeight: FontWeight.w700, color: foreground)),
                     ),
                   ),
                 ]),

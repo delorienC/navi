@@ -1,13 +1,11 @@
-import '../services/road_class.dart';
+import 'own_limit.dart';
 
-/// The limits the driver can pick, grouped by where they apply, in the order
-/// town, country road, motorway (layout by Susi): 30 for the 30 zone, then 50
-/// to 130 in steps of ten. The lifting sign comes once after the groups.
-const List<({RoadClass roadClass, List<int> values})> limitGroups = [
-  (roadClass: RoadClass.urban, values: [30, 50]),
-  (roadClass: RoadClass.rural, values: [60, 70, 80, 90, 100]),
-  (roadClass: RoadClass.motorway, values: [110, 120, 130]),
-];
+/// The limits the driver can pick, in steps of ten from 10 to 130 (10, 20 and
+/// 40 are needed for car parks, company sites, children and sharp bends).
+const List<int> limitValues = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130];
 
-/// All values that can be picked, without lifting.
-List<int> get allLimitValues => [for (final g in limitGroups) ...g.values];
+/// All values that can be picked, with the lifting sign last.
+List<int> get allLimitValues => [...limitValues, liftSign];
+
+/// True if [kmh] is a limit that can be picked (10 to 130 in steps of ten).
+bool isPickableLimit(int kmh) => limitValues.contains(kmh);

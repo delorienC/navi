@@ -32,6 +32,7 @@ import 'rerouter.dart';
 import 'road_report.dart';
 import 'road_reporter.dart';
 import 'gps_tracker.dart';
+import 'limit_ranking.dart';
 import 'navigation_session.dart';
 import 'speed_watch.dart';
 import 'traffic_watch.dart';
@@ -163,6 +164,9 @@ class NaviController extends ChangeNotifier {
 
   /// What the driver enters during the drive and what goes to OpenStreetMap.
   late final NoteCenter noteCenter;
+
+  /// How often each speed value was picked; the order is frozen per drive.
+  final limitRanking = LimitRanking();
   late final DrivePrefs prefs;
   NoteSettings get noteSettings => noteCenter.settings;
   Future<void> setNoteSettings(NoteSettings s) =>
@@ -334,6 +338,7 @@ class NaviController extends ChangeNotifier {
     if (r == null) return;
     session.begin(r, onAnnounce: (t) => _voice.say(t));
     noteCenter.startDrive(send: sendNotes && !simulate);
+    unawaited(limitRanking.beginDrive());
     _follow = true;
     plan.showSteps = false;
     _awake.set(true);

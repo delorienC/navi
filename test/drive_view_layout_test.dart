@@ -36,7 +36,7 @@ void main() {
         expect(menu.size, const Size(56, 56));
         expect(menu.left, lessThan(size.width / 4));
         expect(menu.top, greaterThanOrEqualTo(banner.bottom));
-        expect(bar.height, 64);
+        expect(bar.height, 160);
         expect(end.size, const Size(64, 64));
         expect(screen.contains(end.bottomRight), isTrue);
         expect(bar.right, lessThanOrEqualTo(end.left));

@@ -250,7 +250,7 @@ class NavigationOverlay extends StatelessWidget {
         ),
         Positioned(
           left: 12,
-          bottom: rowBottom + 64 + 12,
+          bottom: rowBottom + actionBarHeight(false) + 12,
           child: speedometer(portrait: true, width: width - 12 - rightPad),
         ),
         Positioned(
@@ -272,7 +272,7 @@ class NavigationOverlay extends StatelessWidget {
         // Above the LED display (digits up to 120 dp plus 24 dp frame).
         Positioned(
             right: rightPad,
-            bottom: rowBottom + 64 + 12 + math.min((width - 12 - rightPad - 88) / 2, 120.0) + 24 + 12,
+            bottom: rowBottom + actionBarHeight(false) + 12 + math.min((width - 12 - rightPad - 88) / 2, 120.0) + 24 + 12,
             child: rightStack),
       ],
       if (landscape) ...[

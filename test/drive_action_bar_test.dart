@@ -45,6 +45,8 @@ Widget _app(NaviController c, {bool landscape = false, Size size = const Size(41
       ),
     );
 
+Finder _inPicker(String text) => find.descendant(of: find.byType(LimitPicker), matching: find.text(text));
+
 /// The strip must stay a strip, not fill its parent.
 Rect box0(WidgetTester t) => t.getRect(find.byKey(const ValueKey('detour-notice')));
 
@@ -83,29 +85,28 @@ void main() {
     for (final name in [Texts.actionSpeedLimit, Texts.actionRoadworks, Texts.actionClosure, Texts.actionJam]) {
       expect(find.text(name), findsOneWidget);
     }
-    expect(tester.getSize(find.byType(DriveActionBar)).height, 64);
+    expect(tester.getSize(find.byType(DriveActionBar)).height, 160);
     for (final key in ['speed', 'roadworks', 'closure', 'jam']) {
       final size = tester.getSize(find.byKey(ValueKey('action-$key')));
       expect(size.width, greaterThanOrEqualTo(48));
-      expect(size.height, 64);
+      expect(size.height, 76);
     }
   });
 
-  testWidgets('the speed picker shows 30 and 50 to 130 in three groups and a lifting button', (tester) async {
+  testWidgets('the speed picker shows 10 to 130 in one flat grid and a lifting button', (tester) async {
     await navigate(tester);
     await tester.pumpWidget(_app(c));
     await tester.tap(find.byKey(const ValueKey('action-speed')));
     await tester.pumpAndSettle();
-    expect(find.text(Texts.speedGroupUrban), findsOneWidget);
-    expect(find.text(Texts.speedGroupRural), findsOneWidget);
-    expect(find.text(Texts.speedGroupMotorway), findsOneWidget);
-    for (final v in [30, 50, 60, 70, 80, 90, 100, 110, 120, 130]) {
+    for (final v in [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 0]) {
       expect(find.byKey(ValueKey('pick-sign-$v')), findsOneWidget, reason: '$v');
     }
-    expect(find.byKey(const ValueKey('pick-sign-0')), findsOneWidget);
-    expect(find.text(Texts.speedPickerTitle), findsOneWidget);
-    final box = tester.getSize(find.byKey(const ValueKey('pick-sign-50')));
-    expect(box.width, greaterThanOrEqualTo(48));
+    expect(find.text(Texts.speedGroupUrban), findsNothing);
+    expect(_inPicker(Texts.pickerTitleLimit), findsOneWidget);
+    expect(find.text(Texts.pickerSubtitle), findsOneWidget);
+    expect(find.byKey(const ValueKey('pick-cancel')), findsOneWidget);
+    // the picker covers the whole screen
+    expect(tester.getSize(find.byType(LimitPicker)), tester.getSize(find.byType(MaterialApp)));
   });
 
   testWidgets('picking a value sets the own limit and closes the picker', (tester) async {
@@ -133,12 +134,13 @@ void main() {
     expect(c.limits.own.active, isFalse);
   });
 
-  testWidgets('the picker closes by itself after 30 seconds', (tester) async {
+  testWidgets('the picker closes by itself after 8 seconds', (tester) async {
     await navigate(tester);
     await tester.pumpWidget(_app(c));
     await tester.tap(find.byKey(const ValueKey('action-speed')));
     await tester.pumpAndSettle();
     await tester.pump(limitPickerTimeout + const Duration(seconds: 1));
+    expect(limitPickerTimeout, const Duration(seconds: 8));
     await tester.pumpAndSettle();
     expect(find.byType(LimitPicker), findsNothing);
   });
@@ -148,7 +150,7 @@ void main() {
     await tester.pumpWidget(_app(c));
     await tester.tap(find.byKey(const ValueKey('action-roadworks')));
     await tester.pumpAndSettle();
-    expect(find.text(Texts.speedPickerTitleRoadworks), findsOneWidget);
+    expect(_inPicker(Texts.pickerTitleRoadworks), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('pick-sign-60')));
     await tester.pumpAndSettle();
     expect(c.limits.shownLimit, 60);
@@ -158,7 +160,8 @@ void main() {
     // a second tap opens the values again: a new limit, the mark stays
     await tester.tap(find.byKey(const ValueKey('action-roadworks')));
     await tester.pumpAndSettle();
-    expect(find.text(Texts.speedPickerTitleRoadworksRunning), findsOneWidget);
+    expect(_inPicker(Texts.pickerTitleRoadworks), findsOneWidget);
+    expect(find.byKey(const ValueKey('roadworks-end')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('pick-sign-30')));
     await tester.pumpAndSettle();
     expect(c.limits.shownLimit, 30);

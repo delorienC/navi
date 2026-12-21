@@ -311,4 +311,17 @@ class Texts {
   static const osmPendingNoNet = 'Kein Netz. Navi meldet es später von selbst.';
   static const osmSentAnnouncement = 'An OpenStreetMap gemeldet';
   static const osmFailedLater = 'Meldung klappt gerade nicht. Navi versucht es später noch einmal.';
+
+  // Tempo-Auswahl über den ganzen Bildschirm (Diana, Testfahrt 2026-12-21)
+  static const pickerTitleLimit = 'Tempolimit';
+  static const pickerTitleRoadworks = 'Baustelle';
+  static const pickerSubtitle = 'Tippe auf das Tempo';
+  static const pickerLift = 'Aufhebung';
+  static const pickerCancel = 'Abbrechen';
+  static String pickerSemantics(String title) =>
+      '$title wählen. Tippe auf ein Tempo. Schließt nach wenigen Sekunden von selbst.';
+  static String pickerValueSemantics(int speed, {required bool roadworks}) =>
+      roadworks ? 'Baustelle $speed' : 'Tempolimit $speed';
+  static const pickerCancelSemantics = 'Auswahl schließen ohne Tempo';
+  static const pickerClosedAnnouncement = 'Auswahl geschlossen';
 }

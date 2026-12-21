@@ -77,12 +77,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('limit groups', () {
-    test('30 and 50 to 130 in steps of ten are all there, sorted by place', () {
-      expect(limitGroups.map((g) => g.values).expand((v) => v).toSet(),
-          {30, 50, 60, 70, 80, 90, 100, 110, 120, 130});
-      expect(limitGroups.first.values, [30, 50]);
-      expect(limitGroups.last.values, [110, 120, 130]);
+  group('limit values', () {
+    test('10 to 130 in steps of ten, and the lifting sign last', () {
+      expect(limitValues, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130]);
+      expect(allLimitValues.last, 0);
+      expect(isPickableLimit(55), isFalse);
+      expect(isPickableLimit(140), isFalse);
     });
   });
 

@@ -155,7 +155,7 @@ void main() {
         final banner = _rect(tester, find.byType(LandscapeBanner));
         final tacho = _rect(tester, find.byType(Speedometer));
         final bar = _rect(tester, find.byType(DriveActionBar));
-        expect(bar.height, 64);
+        expect(bar.height, 72);
         expect(bar.bottom, lessThanOrEqualTo(height - padding.bottom + 0.01));
         expect(bar.right, lessThanOrEqualTo(column));
         expect(tacho.top, greaterThanOrEqualTo(banner.bottom));
