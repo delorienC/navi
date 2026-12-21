@@ -89,6 +89,8 @@ class NaviController extends ChangeNotifier {
     _rerouter = Rerouter(_router, _now);
     prefs = DrivePrefs(_storage, _voice, _changed);
     noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
+    mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: _voice.say, now: _now)
+      ..addListener(_changed);
     mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: _voice.say, now: _now);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);

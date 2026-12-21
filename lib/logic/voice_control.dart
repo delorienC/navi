@@ -58,6 +58,13 @@ class VoiceControl extends ChangeNotifier {
   /// Why the microphone is off against the driver's wish, else null.
   String? get problem => _problem;
 
+  /// The driver dismissed the notice why the microphone is off.
+  void dismissProblem() {
+    if (_problem == null) return;
+    _problem = null;
+    _changed();
+  }
+
   Future<bool> hasPermission() => _listener.hasPermission();
 
   Future<MicResult> enable() async {

@@ -1,3 +1,4 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -185,6 +186,18 @@ void main() {
       await drive();
       await say('zurück');
       expect(voice.said.last, MicTexts.nothingToUndo);
+    });
+
+    test('the banner goes after three seconds', () {
+      fakeAsync((async) {
+        c.mic.enable();
+        async.flushMicrotasks();
+        c.mic.handle('Tempolimit 50');
+        async.flushMicrotasks();
+        expect(c.mic.banner, isNotNull);
+        async.elapse(const Duration(seconds: 3, milliseconds: 1));
+        expect(c.mic.banner, isNull);
+      });
     });
 
     test('talk is ignored: no change, no sound, no banner', () async {
