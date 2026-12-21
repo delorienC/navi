@@ -94,11 +94,13 @@ class NavigationOverlay extends StatelessWidget {
         onTap: c.toggleVoice,
       ),
       MapMenuEntry(icon: Icons.alt_route, tooltip: 'Übersicht', onTap: onOverview),
-      MapMenuEntry(icon: Icons.flip, tooltip: 'Head-up-Anzeige', onTap: c.openHeadUp),
+      MapMenuEntry(icon: Icons.flip, tooltip: Texts.menuHeadUp,
+          semantics: Texts.menuHeadUpSemantics,
+          onTap: c.openHeadUp),
       if (onMapView != null)
         MapMenuEntry(
             icon: Icons.tune,
-            tooltip: Texts.mapViewTooltip,
+            tooltip: Texts.menuMapView,
             semantics: Texts.mapViewSemantics,
             onTap: onMapView!),
     ]);

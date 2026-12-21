@@ -8,6 +8,7 @@ import '../logic/auto_close.dart';
 import '../logic/camera_request.dart';
 import '../logic/drive_hints.dart';
 import '../logic/drive_hints_feed.dart';
+import '../logic/drive_notes.dart';
 import '../logic/map_view.dart';
 import '../logic/navi_controller.dart';
 import '../services/location_service.dart';
@@ -28,7 +29,6 @@ import '../widgets/navigation_overlay.dart';
 import '../widgets/palette.dart';
 import '../widgets/round_button.dart';
 import '../widgets/search_panel.dart';
-import 'note_list_launcher.dart';
 
 class MapScreen extends StatefulWidget {
   /// Replaceable so tests can put in services that talk to nothing real.
@@ -76,7 +76,7 @@ class _MapScreenState extends State<MapScreen> {
     _hints.onBrake = () => _c.say(Texts.brakeAnnouncement);
     _hints.addListener(_onHints);
     _c.addListener(_feedHints);
-    _c.addListener(_openNotes);
+    _c.noteCenter.dispatcher.onScheduled = _noteScheduled;
     _menu = widget.menu ?? AutoClose();
     _searchFocus.addListener(() => setState(() {}));
     _c.loadStored();
@@ -92,7 +92,7 @@ class _MapScreenState extends State<MapScreen> {
   void dispose() {
     _c.removeListener(_syncSearchText);
     _c.removeListener(_feedHints);
-    _c.removeListener(_openNotes);
+    _c.noteCenter.dispatcher.onScheduled = null;
     _hints.removeListener(_onHints);
     if (widget.driveHints == null) _hints.dispose();
     if (widget.menu == null) _menu.dispose();
@@ -108,12 +108,19 @@ class _MapScreenState extends State<MapScreen> {
     if (!_c.navigating) _menu.close(); // a new drive starts with a closed menu
   }
 
-  /// The list after the drive, once the drive is over and the car stands.
-  void _openNotes() {
-    if (!_c.prompt.ready) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showNoteListIfReady(context, _c);
-    });
+  /// A note will go to OpenStreetMap in 30 seconds; "undo" holds it back.
+  void _noteScheduled(DriveNote note) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: const Text(Texts.osmPendingHint),
+        duration: const Duration(seconds: 6),
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.of(context).size.height * 0.25),
+        action: SnackBarAction(
+            label: Texts.detourUndo, onPressed: () => _c.noteCenter.undo(note.id)),
+      ));
   }
 
   void _onHints() {
@@ -179,7 +186,7 @@ class _MapScreenState extends State<MapScreen> {
     return now == null ? target : glideZoom(current: now, target: target);
   }
 
-  void _openMapView() => showMapViewSheet(context, settings: _view, onChanged: (v) {
+  void _openMapView() => showMapViewSheet(context, settings: _view, notes: _c.noteSettings, onNotes: _c.setNoteSettings, onChanged: (v) {
         setState(() => _view = v);
         widget.appearance?.value = v.appearance;
         _storage.setMapView(v);

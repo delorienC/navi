@@ -32,7 +32,7 @@ class MapMenuEntry {
 /// downwards, a second tap or five minutes close them again ([state] holds
 /// the time and can be given another one in tests). Each entry is a round
 /// button with a text pill beside it (layout by Susi).
-class MapMenu extends StatelessWidget {
+class MapMenu extends StatefulWidget {
   final AutoClose state;
   final List<MapMenuEntry> entries;
 
@@ -40,6 +40,24 @@ class MapMenu extends StatelessWidget {
   static const size = 56.0;
 
   const MapMenu({super.key, required this.state, required this.entries});
+
+  @override
+  State<MapMenu> createState() => _MapMenuState();
+}
+
+class _MapMenuState extends State<MapMenu> {
+  static const size = MapMenu.size;
+  AutoClose get state => widget.state;
+  List<MapMenuEntry> get entries => widget.entries;
+
+  /// Any window opened over the map (picker, dialog, sheet) covers the menu:
+  /// it closes as soon as the map is no longer the top route. The route
+  /// tells its dependents when that changes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.of(context)?.isCurrent == false) state.close();
+  }
 
   void _toggle(BuildContext context) {
     state.toggle();
@@ -78,9 +96,14 @@ class MapMenu extends StatelessWidget {
               alignment: Alignment.topLeft,
               child: !open
                   ? const SizedBox(width: size)
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [for (final e in entries) _entry(context, e)],
+                  : ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - 2 * size),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [for (final e in entries) _entry(context, e)],
+                        ),
+                      ),
                     ),
             ),
           ],
@@ -114,20 +137,23 @@ class MapMenu extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               IgnorePointer(child: RoundButton(icon: e.icon, tooltip: '', onTap: () {}, diameter: size)),
               const SizedBox(width: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 140),
-                child: Material(
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxWidth: (MediaQuery.sizeOf(context).width - size - 8 - 12 - 16).clamp(80.0, 280.0)),
+                  child: Material(
                   elevation: 2,
                   color: context.panelColor,
                   borderRadius: BorderRadius.circular(20),
                   child: Container(
-                    height: 40,
+                    constraints: const BoxConstraints(minHeight: 40),
                     alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Text(e.tooltip,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 16, color: context.textColor)),
+                  ),
                   ),
                 ),
               ),

@@ -42,7 +42,7 @@ void main() {
       await tester.tap(find.text('Starten'));
       await settle();
       await openMenu(tester, settle);
-      await tester.tap(find.text(Texts.mapViewTooltip));
+      await tester.tap(find.text(Texts.menuMapView));
       await settle();
       expect(find.text(Texts.mapViewTitle), findsOneWidget);
       await tester.tap(find.text(Texts.mapStyleNight));

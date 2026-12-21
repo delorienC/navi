@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/map_view.dart';
+import '../logic/note_settings.dart';
 import '../texts.dart';
 import 'app_theme.dart';
+import 'note_settings_group.dart';
 
 /// The sheet to set the map view (layout by Susi, texts by Diana): three rows
 /// of segmented buttons, every choice works at once, the map stays visible.
@@ -10,6 +12,8 @@ Future<void> showMapViewSheet(
   BuildContext context, {
   required MapViewSettings settings,
   required ValueChanged<MapViewSettings> onChanged,
+  NoteSettings notes = const NoteSettings(),
+  ValueChanged<NoteSettings>? onNotes,
 }) {
   final size = MediaQuery.sizeOf(context);
   final landscape = size.width > size.height;
@@ -21,15 +25,18 @@ Future<void> showMapViewSheet(
       maxWidth: landscape ? size.width * 0.6 : size.width,
       maxHeight: size.height * (landscape ? 0.9 : 0.55),
     ),
-    builder: (_) => MapViewPanel(settings: settings, onChanged: onChanged),
+    builder: (_) => MapViewPanel(settings: settings, onChanged: onChanged, notes: notes, onNotes: onNotes),
   );
 }
 
 class MapViewPanel extends StatefulWidget {
   final MapViewSettings settings;
   final ValueChanged<MapViewSettings> onChanged;
+  final NoteSettings notes;
+  final ValueChanged<NoteSettings>? onNotes;
 
-  const MapViewPanel({super.key, required this.settings, required this.onChanged});
+  const MapViewPanel(
+      {super.key, required this.settings, required this.onChanged, this.notes = const NoteSettings(), this.onNotes});
 
   @override
   State<MapViewPanel> createState() => _MapViewPanelState();
@@ -37,6 +44,7 @@ class MapViewPanel extends StatefulWidget {
 
 class _MapViewPanelState extends State<MapViewPanel> {
   late MapViewSettings _s = widget.settings;
+  late NoteSettings _n = widget.notes;
 
   void _set(MapViewSettings s) {
     setState(() => _s = s);
@@ -116,6 +124,13 @@ class _MapViewPanelState extends State<MapViewPanel> {
                   (Appearance.system, Texts.appearanceSystem, Texts.appearanceSystemLabel),
                 ], _s.appearance, (v) => _set(_s.copyWith(appearance: v))),
                 _note(Texts.appearanceNote),
+                if (widget.onNotes != null)
+                  NoteSettingsGroup(
+                      settings: _n,
+                      onChanged: (n) {
+                        setState(() => _n = n);
+                        widget.onNotes!(n);
+                      }),
               ]),
             ),
           ],

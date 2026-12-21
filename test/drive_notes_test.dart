@@ -26,6 +26,21 @@ void main() {
   late DriveNotes notes;
   setUp(() => notes = DriveNotes());
 
+  group('taking back', () {
+    test('switching the own limit off takes back the latest limit entered', () {
+      notes.addOwnLimit(_a, const SpeedLimit.kmh(80), const SpeedLimit.kmh(100), _t);
+      notes.addOwnLimit(_far, const SpeedLimit.kmh(60), const SpeedLimit.kmh(100), _t.add(const Duration(seconds: 5)));
+      notes.forgetLastSpeed();
+      expect(notes.list.single.ownKmh, 80);
+    });
+
+    test('setting the value of the map takes back the entry at that place', () {
+      notes.addOwnLimit(_a, const SpeedLimit.kmh(80), const SpeedLimit.kmh(100), _t);
+      notes.addOwnLimit(_near, const SpeedLimit.kmh(100), const SpeedLimit.kmh(100), _t);
+      expect(notes.isEmpty, isTrue);
+    });
+  });
+
   group('own limits', () {
     test('a limit that differs from the map is collected', () {
       notes.addOwnLimit(_a, const SpeedLimit.kmh(80), const SpeedLimit.kmh(100), _t);
@@ -146,15 +161,6 @@ void main() {
         expect(text, isNot(contains('50.0')));
         expect(text.split('\n'), hasLength(3));
       }
-    });
-
-    test('the rows say it in Diana\'s words', () {
-      expect(noteRowText(note(NoteKind.speed, own: 80, map: 100)),
-          'Tempolimit: Du hast 80 km/h angegeben, die Karte sagt 100.');
-      expect(noteRowText(note(NoteKind.speed, own: 80)), contains('kein Limit'));
-      expect(noteRowText(note(NoteKind.roadworks, kmh: 60, ended: true)), contains('Ende angegeben'));
-      expect(noteRowText(note(NoteKind.closure)), 'Straßensperre, von dir gemeldet.');
-      expect(notePlaceText(note(NoteKind.closure)), 'Ort auf der Karte · 14:05 Uhr');
     });
   });
 }

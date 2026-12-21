@@ -2,6 +2,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/texts.dart';
 import 'package:navi/widgets/drive_action_bar.dart';
 import 'package:navi/widgets/end_button.dart';
 import 'package:navi/widgets/navigation_panels.dart';
@@ -46,7 +47,7 @@ void main() {
         // The menu opens downwards and never covers the banner.
         await tester.tap(find.byKey(const ValueKey('map-menu-toggle')));
         await settle();
-        for (final entry in ['Ton aus', 'Übersicht', 'Head-up-Anzeige']) {
+        for (final entry in ['Ton aus', 'Übersicht', Texts.menuHeadUp]) {
           final r = tester.getRect(find.text(entry));
           expect(r.top, greaterThan(menu.bottom));
           expect(r.overlaps(banner), isFalse);

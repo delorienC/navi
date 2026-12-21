@@ -28,6 +28,7 @@ class SpeedWatch {
   final DateTime Function() _now;
   final void Function() _onChange;
   final void Function(LatLng at, SpeedLimit own, SpeedLimit map)? _onOwnSet;
+  final void Function()? _onOwnCleared;
   late final OwnLimit own;
 
   RouteResult? _route;
@@ -54,10 +55,12 @@ class SpeedWatch {
     DateTime Function()? now,
     void Function()? onChange,
     void Function(LatLng at, SpeedLimit own, SpeedLimit map)? onOwnSet,
+    void Function()? onOwnCleared,
     Duration blinkFor = const Duration(seconds: 10),
   })  : _storage = storage ?? StorageService(),
         _now = now ?? DateTime.now,
         _onOwnSet = onOwnSet, // ignore: prefer_initializing_formals
+        _onOwnCleared = onOwnCleared, // ignore: prefer_initializing_formals
         _onChange = onChange ?? (() {}) {
     own = OwnLimit(_now, blinkFor: blinkFor);
   }
@@ -162,7 +165,8 @@ class SpeedWatch {
       if (before != null) _closeTrail(_pos);
       if (own.active) _openTrail();
       final at = _pos, set = own.limit;
-      if (at != null && set != null) _onOwnSet?.call(at, set, _osm); // for the list after the drive
+      if (at != null && set != null) _onOwnSet?.call(at, set, _osm); // for OpenStreetMap
+      if (!own.active) _onOwnCleared?.call(); // switched off by the driver: taken back
     }
     if (own.active) {
       unawaited(_save());
@@ -180,6 +184,7 @@ class SpeedWatch {
     _fromMemory = null;
     if (memory != null) unawaited(_storage.removeOwnTrail(memory.trail));
     own.clear();
+    _onOwnCleared?.call();
     _ended(_pos);
     _refresh();
     _onChange();

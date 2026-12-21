@@ -18,15 +18,17 @@ import '../services/traffic_service.dart';
 import '../services/voice_service.dart';
 import '../texts.dart';
 import 'camera_request.dart';
-import 'drive_notes.dart';
-import 'note_prompt.dart';
-import 'note_send.dart';
+import 'destination_planner.dart';
+import 'note_center.dart';
+import 'note_settings.dart';
+import 'drive_prefs.dart';
 import 'place_search.dart';
+import 'reporter_host.dart';
 import 'rerouter.dart';
 import 'road_report.dart';
 import 'road_reporter.dart';
 import 'gps_tracker.dart';
-import 'simulation.dart';
+import 'navigation_session.dart';
 import 'speed_watch.dart';
 import 'traffic_watch.dart';
 
@@ -60,39 +62,67 @@ class NaviController extends ChangeNotifier {
     OsmNotesService? osmNotes,
     DateTime Function()? now,
     this.arrivalTimeout = const Duration(minutes: 3),
-  })  : _geocoder = geocoder ?? GeocodingService(),
-        _router = router ?? RoutingService(),
-        _storage = storage ?? StorageService(),
-        _voice = voice ?? VoiceService(),
-        _awake = keepAwake ?? KeepAwake(),
-        _osmNotes = osmNotes ?? OsmNotesService(),
-        _now = now ?? DateTime.now {
+  }) : _geocoder = geocoder ?? GeocodingService(),
+       _router = router ?? RoutingService(),
+       _storage = storage ?? StorageService(),
+       _voice = voice ?? VoiceService(),
+       _awake = keepAwake ?? KeepAwake(),
+       _osmNotes = osmNotes ?? OsmNotesService(),
+       _now = now ?? DateTime.now {
     gps = GpsTracker(
       location ?? LocationService(),
       onFix: _onPosition,
       onChange: _changed,
-      fullAccuracy: () => navigating && !_arrivalHandled,
-      simulating: () => _simulation != null,
+      fullAccuracy: () => navigating && !session.arrivalHandled,
+      simulating: () => session.simulation != null,
       hasPosition: () => _me != null,
     );
     _rerouter = Rerouter(_router, _now);
+    prefs = DrivePrefs(_storage, _voice, _changed);
+    noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);
+    this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged);
+    plan = DestinationPlanner(
+      geocoder: _geocoder,
+      router: _router,
+      storage: _storage,
+      search: search,
+      traffic: this.traffic,
+      position: () => _me,
+      access: () => gps.access,
+      disposed: () => _disposed,
+      changed: _changed,
+      camera: _camera,
+      onUnfollow: () => _follow = false,
+    );
     reporter = RoadReporter(
       routing: _router,
       storage: _storage,
       now: _now,
       onChange: _onReportsChanged,
-      onRemoved: notes.forgetReport,
-      navigation: _ReporterHost(this),
+      onRemoved: (id) => noteCenter.reportRemoved(id),
+      navigation: ControllerReporterHost(this),
     );
-    prompt = NotePrompt(_now, _changed);
-    limits = SpeedWatch(overpass ?? OverpassService(),
-        storage: _storage,
-        now: _now,
-        onChange: _changed,
-        onOwnSet: (at, own, map) => notes.addOwnLimit(at, own, map, _now()));
-    this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged);
+    limits = SpeedWatch(
+      overpass ?? OverpassService(),
+      storage: _storage,
+      now: _now,
+      onChange: _changed,
+      onOwnSet: (at, own, map) => noteCenter.ownLimitSet(at, own, map),
+      onOwnCleared: () => noteCenter.ownLimitCleared(),
+    );
+    session = NavigationSession(
+      rerouter: _rerouter,
+      plan: plan,
+      limits: limits,
+      traffic: this.traffic,
+      reports: () => reports,
+      say: _voice.say,
+      changed: _changed,
+      disposed: () => _disposed,
+      where: () => (me: _me, heading: _heading, accuracy: _accuracy, speed: _speed),
+    );
   }
 
   /// The centre of the map, for searching when no position is known yet.
@@ -100,7 +130,6 @@ class NaviController extends ChangeNotifier {
 
   bool _disposed = false;
 
-  // Position
   LatLng? _me;
   double? _heading;
   double _speed = 0;
@@ -120,41 +149,22 @@ class NaviController extends ChangeNotifier {
   late final RoadReporter reporter;
   RoadReports get reports => reporter.reports;
 
-  /// What the driver entered during the drive, and the list after it.
-  final notes = DriveNotes();
-  late final NotePrompt prompt;
-  DateTime _driveStart = DateTime.fromMillisecondsSinceEpoch(0);
-
-  /// The list after the drive, for sending: only on a tap of the driver.
-  NoteSend noteSend(List<DriveNote> list) =>
-      NoteSend(list, service: _osmNotes, storage: _storage);
+  /// What the driver enters during the drive and what goes to OpenStreetMap.
+  late final NoteCenter noteCenter;
+  late final DrivePrefs prefs;
+  NoteSettings get noteSettings => noteCenter.settings;
+  Future<void> setNoteSettings(NoteSettings s) =>
+      noteCenter.setSettings(s).then((_) => _changed());
 
   void _onReportsChanged() {
-    if (navigating) notes.syncReports(reports.all, since: _driveStart);
+    if (navigating) noteCenter.reportsChanged(reports.all);
     _changed();
   }
 
-  // Destination and route
-  Place? _dest;
-  int _destSeq = 0;
-  int _routeSeq = 0;
-  TravelMode _mode = TravelMode.car;
-  List<RouteResult> _routes = [];
-  int _selected = 0;
-  bool _routing = false;
-  String? _routeError;
-  bool _showSteps = false;
+  /// Destination, routes and travel mode.
+  late final DestinationPlanner plan;
 
-  // Navigation
-  NavigationEngine? _engine;
-  NavState? _nav;
-  bool _rerouting = false;
-  bool _voiceOn = true;
-  bool _headUp = false;
-  bool _headUpHintSeen = false;
-  Timer? _arrivalTimer;
-  bool _arrivalHandled = false;
-  Simulation? _simulation;
+  late final NavigationSession session;
 
   LatLng? get me => _me;
   double? get heading => _heading;
@@ -162,36 +172,32 @@ class NaviController extends ChangeNotifier {
   LocationAccess? get access => gps.access;
   bool get follow => _follow;
 
-  Place? get dest => _dest;
-  TravelMode get mode => _mode;
-  List<RouteResult> get routes => _routes;
-  int get selected => _selected;
-  RouteResult? get route => _routes.isEmpty ? null : _routes[_selected];
-  bool get routing => _routing;
-  String? get routeError => _routeError;
-  bool get showSteps => _showSteps;
+  Place? get dest => plan.dest;
+  TravelMode get mode => plan.mode;
+  List<RouteResult> get routes => plan.routes;
+  int get selected => plan.selected;
+  RouteResult? get route => plan.route;
+  bool get routing => plan.routing;
+  String? get routeError => plan.routeError;
+  bool get showSteps => plan.showSteps;
 
-  bool get navigating => _engine != null;
+  bool get navigating => session.active;
 
   /// Metres driven along the route; 0 before the navigation starts.
-  double get along {
-    final engine = _engine, nav = _nav;
-    return engine == null || nav == null ? 0 : engine.route.lineLength - nav.remainingDistance;
-  }
-  NavigationEngine? get engine => _engine;
-  NavState? get nav => _nav;
-  bool get rerouting => _rerouting;
+  double get along => session.along;
 
-  /// A new route could not be fetched; the old one stays.
-  bool get rerouteFailed => _rerouter.failed;
-  bool get voiceOn => _voiceOn;
+  NavigationEngine? get engine => session.engine;
+  NavState? get nav => session.nav;
+  bool get rerouting => session.rerouting;
+  bool get rerouteFailed => _rerouter.failed; // the old route stays
+  bool get voiceOn => prefs.voiceOn;
 
   /// Says [text] if the voice is on.
   void say(String text) => _voice.say(text);
   bool get gpsLost => gps.lost;
-  bool get headUp => _headUp;
-  bool get headUpHintSeen => _headUpHintSeen;
-  bool get simulating => _simulation != null;
+  bool get headUp => prefs.headUp;
+  bool get headUpHintSeen => prefs.headUpHintSeen;
+  bool get simulating => session.simulation != null;
 
   void _changed() {
     if (_disposed) return;
@@ -200,7 +206,7 @@ class NaviController extends ChangeNotifier {
 
   /// New reports: a closure on the route is said once.
   void _onTrafficChanged() {
-    if (navigating && !_arrivalHandled) {
+    if (navigating && !session.arrivalHandled) {
       for (final _ in traffic.takeNewClosures(along)) {
         _voice.say(Texts.closureAnnouncement);
       }
@@ -215,9 +221,8 @@ class NaviController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     gps.dispose();
-    _simulation?.stop();
-    _arrivalTimer?.cancel();
-    prompt.dispose();
+    session.halt();
+    noteCenter.dispose();
     _voice.stop();
     _awake.set(false);
     limits.dispose();
@@ -227,55 +232,58 @@ class NaviController extends ChangeNotifier {
 
   Future<void> loadStored() async {
     await search.loadSaved();
+    await noteCenter.load();
     final mode = await _storage.travelMode();
-    final voice = await _storage.voiceOn();
-    final hintSeen = await _storage.headUpHintSeen();
+    await prefs.load(() => !_disposed);
     if (_disposed) return;
-    _mode = mode;
-    _voiceOn = voice;
-    _headUpHintSeen = hintSeen;
-    _voice.enabled = voice;
+    plan.mode = mode;
     _changed();
   }
 
-  // ───────────────────────── Position ─────────────────────────
-
   Future<void> startLocation() => gps.start();
 
-  void _onPosition(Position p) {
-    applyPosition(
-      LatLng(p.latitude, p.longitude),
-      heading: (p.speed > 1.0 && p.heading >= 0) ? p.heading : null,
-      speed: math.max(0, p.speed),
-      accuracy: p.accuracy,
-      time: p.timestamp,
-    );
-  }
+  void _onPosition(Position p) => applyPosition(
+    LatLng(p.latitude, p.longitude),
+    heading: (p.speed > 1.0 && p.heading >= 0) ? p.heading : null,
+    speed: math.max(0, p.speed),
+    accuracy: p.accuracy,
+    time: p.timestamp,
+  );
 
   /// Takes a new position (from the GPS or the simulation).
-  void applyPosition(LatLng pos,
-      {double? heading, double speed = 0, double accuracy = 10, DateTime? time}) {
+  void applyPosition(
+    LatLng pos, {
+    double? heading,
+    double speed = 0,
+    double accuracy = 10,
+    DateTime? time,
+  }) {
     final first = _me == null;
     _me = pos;
     _speed = speed;
-    prompt.onSpeed(speed * 3.6);
     _accuracy = accuracy;
     if (heading != null) _heading = heading;
     gps.watch();
 
-    final engine = _engine;
+    final engine = session.engine;
     if (engine != null) {
-      final st = engine.update(pos, accuracy: accuracy, speed: speed, heading: heading, time: time);
-      _nav = st;
+      final st = engine.update(
+        pos,
+        accuracy: accuracy,
+        speed: speed,
+        heading: heading,
+        time: time,
+      );
+      session.nav = st;
       // On the route the arrow and the map follow the road: steadier than
       // the GPS course, which some phones send as 0 (north) when unsure.
       if (!st.offRoute) _heading = st.routeBearing;
       if (!st.offRoute) _rerouter.reset();
       limits.update(pos, heading, speed, along: along);
       reporter.dropPassed(engine.route, along);
-      if (engine.needsReroute) _reroute();
+      if (engine.needsReroute) session.reroute();
       if (st.arrived) _handleArrival();
-    } else if (first && _dest != null && _routes.isEmpty && !_routing) {
+    } else if (first && plan.dest != null && plan.routes.isEmpty && !plan.routing) {
       calculateRoute(); // the route was waiting for the first fix
     }
 
@@ -303,140 +311,41 @@ class NaviController extends ChangeNotifier {
     _changed();
   }
 
-  // ───────────────────────── Destination ─────────────────────────
-
-  /// Tapping into the field with a destination set starts a new search.
-  void reopenSearch() {
-    if (_dest == null) return;
-    _dest = null;
-    _routes = [];
-    search.onChanged(search.query);
-  }
-
-  void submitSearch(String text) {
-    final first = search.submit(text);
-    if (first != null) selectPlace(first);
-  }
-
-  Future<void> selectPlace(Place p) async {
-    _destSeq++;
-    search.show(p.name);
-    _dest = p;
-    _routes = [];
-    _routeError = null;
-    _showSteps = false;
-    _follow = false;
-    _changed();
-    _camera(CameraAction.showPlace, p.location);
-    unawaited(search.remember(p));
-    await calculateRoute();
-  }
-
+  void reopenSearch() => plan.reopenSearch();
+  void submitSearch(String text) => plan.submitSearch(text);
+  Future<void> selectPlace(Place p) => plan.selectPlace(p);
   Future<void> setDestinationAt(LatLng point) async {
-    if (navigating) return;
-    final seq = ++_destSeq;
-    _dest = Place(name: 'Wird gesucht …', subtitle: '', location: point);
-    _routes = [];
-    _follow = false;
-    _changed();
-    final place = await _geocoder.reverse(point);
-    if (_disposed || seq != _destSeq) return;
-    search.show(place.name);
-    _dest = place;
-    _changed();
-    await calculateRoute();
+    if (!navigating) await plan.setDestinationAt(point);
   }
 
-  void closeDestination() {
-    _destSeq++;
-    _routeSeq++;
-    _dest = null;
-    _routes = [];
-    _routeError = null;
-    _routing = false;
-    traffic.clear();
-    search.clear();
-  }
+  void closeDestination() => plan.closeDestination();
+  Future<void> calculateRoute({bool fit = true}) => plan.calculateRoute(fit: fit);
+  void selectRoute(int index) => plan.selectRoute(index);
+  void setMode(TravelMode m) => plan.setMode(m);
+  void toggleSteps() => plan.toggleSteps();
 
-  // ───────────────────────── Route ─────────────────────────
-
-  Future<void> calculateRoute({bool fit = true}) async {
-    final dest = _dest;
-    if (dest == null) return;
-    final from = _me;
-    if (from == null) {
-      _routeError = gps.access == LocationAccess.granted
-          ? 'Warte auf GPS-Position …'
-          : 'Standort nicht verfügbar. Bitte Standortzugriff erlauben.';
-      _changed();
-      return;
-    }
-    final seq = ++_routeSeq;
-    _routing = true;
-    _routeError = null;
-    _changed();
-    try {
-      final routes = await _router.route(from, dest.location, mode: _mode);
-      if (_disposed || seq != _routeSeq) return; // a newer request has replaced this one
-      _routes = routes;
-      _selected = 0;
-      _routing = false;
-      _changed();
-      unawaited(traffic.load(routes.first));
-      if (fit) _camera(CameraAction.fitRoute);
-    } catch (e) {
-      if (_disposed || seq != _routeSeq) return;
-      _routing = false;
-      _routeError = e.toString();
-      _changed();
-    }
-  }
-
-  void selectRoute(int index) {
-    _selected = index;
-    _changed();
-    unawaited(traffic.load(_routes[index]));
-    _camera(CameraAction.fitRoute);
-  }
-
-  void setMode(TravelMode m) {
-    if (m == _mode) return;
-    _mode = m;
-    _changed();
-    _storage.setTravelMode(m);
-    calculateRoute();
-  }
-
-  void toggleSteps() {
-    _showSteps = !_showSteps;
-    _changed();
-  }
-
-  // ───────────────────────── Navigation ─────────────────────────
-
-  void startNavigation({bool simulate = false}) {
+  /// [sendNotes]: the driver allowed the notes of this drive to go to
+  /// OpenStreetMap. A simulated drive never sends.
+  void startNavigation({bool simulate = false, bool sendNotes = false}) {
     final r = route;
     if (r == null) return;
-    _engine = NavigationEngine(r, onAnnounce: (t) => _voice.say(t));
-    _arrivalHandled = false;
-    prompt.discard();
-    notes.clear();
-    _driveStart = _now();
-    _rerouter.reset();
+    session.begin(r, onAnnounce: (t) => _voice.say(t));
+    noteCenter.startDrive(send: sendNotes && !simulate);
     _follow = true;
-    _showSteps = false;
+    plan.showSteps = false;
     _awake.set(true);
-    limits.start(r);
-    unawaited(reports.load());
-    unawaited(traffic.load(r, keepRefreshing: true));
     if (_me != null) {
-      applyPosition(_me!, heading: _heading, speed: _speed, accuracy: _accuracy);
+      applyPosition(
+        _me!,
+        heading: _heading,
+        speed: _speed,
+        accuracy: _accuracy,
+      );
     }
     if (simulate) {
-      _simulation = Simulation(r, onPosition: (p, h, s) {
+      session.simulate(r, (p, h, s) {
         applyPosition(p, heading: h ?? _heading, speed: s, accuracy: 5);
-      })
-        ..start();
+      });
     } else {
       gps.subscribe(); // with navigation accuracy
     }
@@ -444,29 +353,15 @@ class NaviController extends ChangeNotifier {
   }
 
   void stopNavigation() {
-    prompt.hold(notes.list, kmh: _speed * 3.6);
-    notes.clear();
-    _simulation?.stop();
-    _simulation = null;
+    noteCenter.endDrive();
+    session.end();
     gps.stopWatching();
-    _arrivalTimer?.cancel();
-    _headUp = false;
-    _engine = null;
-    _nav = null;
-    _rerouting = false;
-    _arrivalHandled = false;
-    _rerouter.reset();
+    prefs.headUp = false;
     _voice.stop();
     _awake.set(false);
-    limits.stop();
-    reports.clear(at: _me);
-    traffic.clear();
     gps.subscribe();
     _camera(CameraAction.north);
-    _destSeq++;
-    _routeSeq++;
-    _dest = null;
-    _routes = [];
+    plan.reset();
     _heading = null;
     search.clear();
     if (_me != null) _camera(CameraAction.jumpToMe, _me);
@@ -475,109 +370,29 @@ class NaviController extends ChangeNotifier {
   /// After arriving: normal GPS accuracy, screen may turn off, and the
   /// navigation ends by itself, in case "Beenden" is forgotten.
   void _handleArrival() {
-    if (_arrivalHandled) return;
-    _arrivalHandled = true;
+    if (session.arrivalHandled) return;
+    session.arrivalHandled = true;
     gps.stopWatching();
     _awake.set(false);
-    if (_simulation == null) gps.subscribe();
-    _arrivalTimer = Timer(arrivalTimeout, () {
+    if (session.simulation == null) gps.subscribe();
+    session.arrive(arrivalTimeout, () {
       if (!_disposed && navigating) stopNavigation();
     });
   }
 
-  Future<void> _reroute() async {
-    final dest = _dest, me = _me, engine = _engine;
-    if (dest == null || me == null || engine == null) return;
-    final attempt = await _rerouter.attempt(
-      from: me,
-      to: dest.location,
-      mode: engine.route.mode,
-      heading: _heading,
-      onStart: () {
-        _rerouting = true;
-        _changed();
-      },
-      announce: () => _voice.say(Texts.rerouteAnnouncement),
-      avoid: reports.blockedPoints,
-    );
-    if (!attempt.started) return;
-    _rerouting = false;
-    final routes = attempt.routes;
-    if (!_disposed && routes != null && _engine == engine) {
-      _routes = routes;
-      _selected = 0;
-      _adopt(engine, routes.first, me);
-    }
-    _changed();
-  }
+  void toggleVoice() => prefs.toggleVoice();
+  void openHeadUp() => prefs.openHeadUp();
+  void closeHeadUp() => prefs.closeHeadUp();
+  void markHeadUpHintSeen() => prefs.markHeadUpHintSeen();
 
-  /// The navigation goes on along [route].
-  void _adopt(NavigationEngine engine, RouteResult route, LatLng me) {
-    engine.replaceRoute(route);
-    _nav = engine.update(me, accuracy: _accuracy, speed: _speed);
-    limits.start(route);
-    unawaited(traffic.load(route, keepRefreshing: true));
-  }
-
-  void toggleVoice() {
-    _voiceOn = !_voiceOn;
-    _voice.enabled = _voiceOn;
-    if (!_voiceOn) _voice.stop();
-    _storage.setVoiceOn(_voiceOn);
-    _changed();
-  }
-
-  void openHeadUp() {
-    _headUp = true;
-    _changed();
-  }
-
-  void closeHeadUp() {
-    _headUp = false;
-    _changed();
-  }
-
-  void markHeadUpHintSeen() {
-    _headUpHintSeen = true;
-    _storage.setHeadUpHintSeen();
-    _changed();
-  }
-
-  // ───────────────────────── Favourites ─────────────────────────
+  bool get isDisposed => _disposed;
 
   Future<void> saveFavorite({required bool home}) async {
-    final d = _dest;
+    final d = plan.dest;
     if (d != null) await search.saveFavorite(d, home: home);
   }
-
-  // ───────────────────────── Location settings ─────────────────────────
 
   Future<void> openLocationSettings() => gps.openSettings();
 
   Future<void> openAppSettings() => gps.openAppSettings();
-}
-
-/// What the reporter may ask of the controller.
-class _ReporterHost implements ReporterHost {
-  final NaviController _c;
-  _ReporterHost(this._c);
-
-  @override
-  NavigationEngine? get engine => _c._engine;
-  @override
-  LatLng? get me => _c._me;
-  @override
-  LatLng? get destination => _c._dest?.location;
-  @override
-  double? get heading => _c._heading;
-  @override
-  double get along => _c.along;
-  @override
-  bool get disposed => _c._disposed;
-  @override
-  void adopt(RouteResult route) {
-    _c._routes = [route];
-    _c._selected = 0;
-    _c._adopt(_c._engine!, route, _c._me!);
-  }
 }

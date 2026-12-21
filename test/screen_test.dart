@@ -291,12 +291,29 @@ void main() {
       expect(ignore, findsWidgets);
     });
 
+    testWidgets('the warning lamps are large enough to read at a glance', (tester) async {
+      double lamp(Speedometer s) {
+        return find
+            .descendant(of: find.byType(Speedometer), matching: find.byType(Icon))
+            .evaluate()
+            .map((e) => tester.getSize(find.byWidget(e.widget)).width)
+            .reduce((a, b) => a < b ? a : b);
+      }
+
+      const landscape = Speedometer(speed: 20, limit: 80, over: false, width: 263, gap: 160);
+      await tester.pumpWidget(app(landscape));
+      expect(lamp(landscape), greaterThanOrEqualTo(26));
+      const portrait = Speedometer(speed: 20, limit: 80, over: false, width: 360, portrait: true);
+      await tester.pumpWidget(app(portrait));
+      expect(lamp(portrait), greaterThanOrEqualTo(32));
+    });
+
     testWidgets('the compact form (gap under 76 dp) is a small housing with dots and no unit line', (tester) async {
       await tester.pumpWidget(app(const Speedometer(speed: 10, limit: 50, over: false, gap: 70)));
       expect(find.text('KM/H'), findsNothing);
       expect(find.text('50'), findsNothing);
       expect(tester.getSize(find.byType(Speedometer)).height, 64);
-      expect(tester.getSize(find.byType(Speedometer)).width, closeTo(156, 1));
+      expect(tester.getSize(find.byType(Speedometer)).width, closeTo(164, 1));
     });
 
     testWidgets('the sign is round with the limit as the only text', (tester) async {

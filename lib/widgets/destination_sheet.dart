@@ -10,6 +10,7 @@ import 'maneuver_icon.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
+import 'start_drive.dart';
 import 'traffic_symbols.dart';
 
 /// Bottom sheet with the destination, the way to travel and the routes.
@@ -222,7 +223,7 @@ class DestinationSheet extends StatelessWidget {
               foregroundColor: context.isDark ? darkSurface : Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
-            onPressed: () => c.startNavigation(),
+            onPressed: () => startDrive(context, c),
             icon: const Icon(Icons.navigation),
             label: const Text('Starten', style: TextStyle(fontSize: 16)),
           ),

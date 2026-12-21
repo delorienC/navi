@@ -74,6 +74,9 @@ class Texts {
   // Map view while driving (texts by Diana).
   static const mapViewTitle = 'Kartenansicht';
   static const mapViewTooltip = 'Kartenansicht einstellen';
+  static const menuMapView = 'Karte';
+  static const menuHeadUp = 'Fahrtrichtung';
+  static const menuHeadUpSemantics = 'Head-up-Anzeige';
   static const mapViewSemantics = 'Kartenansicht einstellen. Öffnet Zoom, Ausrichtung, Kartenstil und Darstellung.';
   static const mapZoomHeading = 'Zoom';
   static const mapZoomNear = 'Näher';
@@ -206,55 +209,6 @@ class Texts {
   static const legendRoadworks =
       'Baustelle von dir: Tippe noch einmal auf Baustelle, um das Tempo zu ändern oder sie zu beenden. Die Strecke bleibt auf der Karte, bis du sie aufhebst.';
 
-  // After the drive: list of own entries, optional note to OpenStreetMap (Diana, specs/diana-osm.md)
-  static const osmListTitle = 'Deine Angaben von dieser Fahrt';
-  static const osmListIntro =
-      'Hier siehst du, wo du etwas anderes angegeben hast als die Karte. Du kannst der Karte dabei helfen und diese Stellen melden. Das ist freiwillig.';
-  static const osmPublicNotice =
-      'Achtung: Eine Meldung ist öffentlich. Alle können sie lesen, mit Ort und Uhrzeit. Sie lässt sich nicht zurücknehmen.';
-
-  // Rows, one per kind. Values are shown as "50" or "30" (km/h added in the text).
-  static String osmRowSpeed(int own, String map) =>
-      'Tempolimit: Du hast $own km/h angegeben, die Karte sagt $map.';
-  static const osmRowSpeedMapNone = 'kein Limit';
-  static String osmRowRoadworks(String speed) =>
-      'Baustelle mit Tempolimit $speed km/h, von dir gemeldet.';
-  static const osmRowRoadworksNoLimit = 'Baustelle, von dir gemeldet.';
-  static String osmRowRoadworksEnded(String speed) =>
-      'Baustelle mit Tempolimit $speed km/h, von dir gemeldet. Du hast ihr Ende angegeben.';
-  static const osmRowRoadworksEndedNoLimit = 'Baustelle, von dir gemeldet. Du hast ihr Ende angegeben.';
-  static const osmRowClosure = 'Straßensperre, von dir gemeldet.';
-
-  // Checkbox and buttons
-  static const osmCheckLabel = 'An OpenStreetMap melden';
-  static const osmCheckSemanticsOff = 'An OpenStreetMap melden. Ausgeschaltet. Tippen zum Einschalten.';
-  static const osmCheckSemanticsOn = 'An OpenStreetMap melden. Eingeschaltet. Tippen zum Ausschalten.';
-  static String osmRowSemantics(String row, bool checked) =>
-      '$row ${checked ? 'Wird gemeldet.' : 'Wird nicht gemeldet.'}';
-  static String osmSendCount(int n) => n == 1 ? '1 Meldung senden' : '$n Meldungen senden';
-  static const osmSendSemantics = 'Ausgewählte Stellen öffentlich an OpenStreetMap senden';
-  static const osmSendDisabledSemantics = 'Senden nicht möglich. Wähle zuerst mindestens eine Stelle aus.';
-  static const osmSkip = 'Nicht senden';
-  static const osmSkipSemantics = 'Nichts senden und die Liste schließen';
-  static const osmSending = 'Wird gesendet …';
-  static const osmSendingAnnouncement = 'Meldungen werden gesendet';
-
-  // Result
-  static const osmSuccess = 'Danke! Deine Meldung ist bei OpenStreetMap.';
-  static String osmSuccessCount(int n) =>
-      n == 1 ? 'Danke! Deine Meldung ist bei OpenStreetMap.' : 'Danke! Deine $n Meldungen sind bei OpenStreetMap.';
-  static const osmSuccessAnnouncement = 'Gesendet. Danke.';
-  static const osmSuccessLink = 'Meldung ansehen';
-  static const osmErrorOffline =
-      'Senden nicht möglich. Du hast keine Internetverbindung. Versuch es noch einmal, wenn du wieder Netz hast.';
-  static const osmErrorRejected =
-      'OpenStreetMap hat die Meldung nicht angenommen. Versuch es später noch einmal.';
-  static const osmErrorFailed = 'Senden hat nicht geklappt. Versuch es später noch einmal.';
-  static const osmErrorPartial = 'Nicht alle Meldungen sind angekommen. Die übrigen kannst du noch einmal senden.';
-  static const osmErrorAnnouncement = 'Senden hat nicht geklappt';
-  static const osmRetry = 'Noch einmal senden';
-  static const osmDone = 'Fertig';
-
   // Text sent to OpenStreetMap (a public note; read by volunteers, also abroad).
   // German first, English second. Only what the driver entered. No claim about signs.
   // [time]: formatted date and time of the entry, e.g. '2026-12-21 14:05'.
@@ -277,40 +231,32 @@ class Texts {
       'A driver reported a road closure here. Own input, unverified. [$time]\n'
       '$osmSignature';
 
-  // Count in title area
-  static String osmCount(int n) => n == 1 ? '1 Stelle' : '$n Stellen';
-  static String osmCountSemantics(int n) => n == 1 ? 'Eine Stelle in der Liste' : '$n Stellen in der Liste';
-  static const osmTitleSemantics = 'Deine Angaben von dieser Fahrt. Überschrift.';
-  static const osmPublicNotice2 =
-      'Du brauchst dafür kein Konto. Die Meldung ist dann ohne deinen Namen.';
+  // Question before the drive (tap on "Starten")
+  static const osmAskTitle = 'Meldungen an OpenStreetMap?';
+  static const osmAskBody =
+      'Wenn du während der Fahrt ein anderes Tempolimit, eine Baustelle oder eine Sperre angibst, kann Navi das an OpenStreetMap melden. '
+      'Die Meldung ist öffentlich: Alle können sie lesen, mit Ort und Uhrzeit. Dein Name steht nicht dabei. '
+      'Du kannst sie nicht zurücknehmen, wenn sie gesendet ist.';
+  static const osmAskYes = 'Ja, melden';
+  static const osmAskNo = 'Nein';
+  static const osmAskNever = 'Nicht mehr fragen';
+  static const osmAskYesSemantics = 'Ja. Meldungen während der Fahrt öffentlich an OpenStreetMap senden';
+  static const osmAskNoSemantics = 'Nein. Auf dieser Fahrt nichts senden';
+  static const osmAskNeverSemantics = 'Nicht mehr fragen. Die Antwort kannst du in den Einstellungen ändern';
 
-  // Place line under each row: street and time; fallback without street name
-  static String osmPlace(String street, String time) => '$street · $time Uhr';
-  static String osmPlaceUnknown(String time) => 'Ort auf der Karte · $time Uhr';
+  // Settings
+  static const osmSettingAskTitle = 'Vor der Fahrt fragen';
+  static const osmSettingAskInfo = 'Navi fragt dich beim Starten, ob Meldungen an OpenStreetMap gehen dürfen.';
+  static const osmSettingAnswerTitle = 'Meldungen an OpenStreetMap';
+  static const osmSettingAnswerInfo =
+      'Gilt, wenn Navi nicht fragt. Meldungen sind öffentlich, mit Ort und Uhrzeit, ohne Namen, und nicht zurücknehmbar.';
+  static const osmSettingSend = 'Senden';
+  static const osmSettingDontSend = 'Nicht senden';
+  static const osmSettingAskSemantics = 'Vor der Fahrt fragen. Schalter';
 
-  // One-time question before the first send (button "Abbrechen" is preselected)
-  static const osmConfirmTitle = 'Öffentlich senden?';
-  static const osmConfirmBody =
-      'Deine Meldung steht danach öffentlich bei OpenStreetMap, mit Ort und Uhrzeit. Alle können sie lesen. Du kannst sie nicht zurücknehmen.';
-  static const osmConfirmYes = 'Senden';
-  static const osmConfirmNo = 'Abbrechen';
-  static const osmConfirmSemantics = 'Meldung öffentlich senden. Nicht rücknehmbar. Abbrechen ist vorgewählt.';
-
-  // Send button with counter (replaces osmSend)
-  static String osmSendCountSemantics(int n) =>
-      n == 1 ? '1 Meldung öffentlich an OpenStreetMap senden' : '$n Meldungen öffentlich an OpenStreetMap senden';
-
-  // Partial success
-  static String osmPartial(int ok, int total) =>
-      '$ok von $total gesendet. ${total - ok == 1 ? 'Eine Meldung ist' : '${total - ok} Meldungen sind'} nicht angekommen.';
-  static const osmNotSent = 'Nicht gesendet';
-  static const osmNotSentSemantics = 'Diese Stelle ist nicht gesendet worden.';
-  static const osmRetryButton = 'Noch einmal versuchen';
-  static const osmCloseButton = 'Schließen';
-  static String osmPartialAnnouncement(int ok, int total) => '$ok von $total gesendet';
-
-  // Success page
-  static const osmDoneSemantics = 'Fertig. Schließt die Seite.';
-  static const osmSuccessLinkSemantics = 'Meldung bei OpenStreetMap im Browser ansehen';
-  static const osmErrorOfflineAnnouncement = 'Keine Verbindung. Nichts gesendet.';
+  // During the drive: small hint, sent 30 s after the entry, Undo still works until then
+  static const osmPendingHint = 'Wird in 30 Sekunden an OpenStreetMap gemeldet. Rückgängig geht bis dahin.';
+  static const osmPendingNoNet = 'Kein Netz. Navi meldet es später von selbst.';
+  static const osmSentAnnouncement = 'An OpenStreetMap gemeldet';
+  static const osmFailedLater = 'Meldung klappt gerade nicht. Navi versucht es später noch einmal.';
 }

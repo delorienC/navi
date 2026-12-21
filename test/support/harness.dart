@@ -118,9 +118,10 @@ Future<void> runNavi(
   WidgetTester tester,
   Size size,
   FakeServers servers,
-  Future<void> Function(FakeGeolocator gps, Future<void> Function() settle) body,
-) async {
-  SharedPreferences.setMockInitialValues({});
+  Future<void> Function(FakeGeolocator gps, Future<void> Function() settle) body, {
+  Map<String, Object> prefs = const {'note_settings': '{"ask":false,"send":false}'},
+}) async {
+  SharedPreferences.setMockInitialValues(prefs);
   final geolocator = FakeGeolocator();
   GeolocatorPlatform.instance = geolocator;
   wakelockPlusPlatformInstance = _FakeWakelock();

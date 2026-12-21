@@ -36,7 +36,7 @@ void main() {
       await _startDriving(tester, gps, settle);
       expect(_barColor(tester), Colors.white);
       await openMenu(tester, settle);
-      await tester.tap(find.text(Texts.mapViewTooltip));
+      await tester.tap(find.text(Texts.menuMapView));
       await settle();
       await tester.ensureVisible(find.text(Texts.appearanceDark));
       await tester.tap(find.text(Texts.appearanceDark));

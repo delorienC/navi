@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/texts.dart';
 import 'package:navi/widgets/drive_action_bar.dart';
 import 'package:navi/widgets/end_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,7 +46,7 @@ void main() {
       expect(find.text('Kein GPS'), findsOneWidget);
 
       await openMenu(tester, settle);
-      await tester.tap(find.text('Head-up-Anzeige'));
+      await tester.tap(find.text(Texts.menuHeadUp));
       await settle();
       expect(find.textContaining('Bedienen nur bei stehendem'), findsOneWidget);
       expect(find.byType(DriveActionBar), findsNothing);

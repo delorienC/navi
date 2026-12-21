@@ -1,0 +1,79 @@
+import 'dart:async';
+
+import 'package:latlong2/latlong.dart';
+
+import '../services/osm_notes_service.dart';
+import '../services/speed_limit.dart';
+import '../services/storage_service.dart';
+import 'drive_notes.dart';
+import 'note_dispatcher.dart';
+import 'note_settings.dart';
+import 'road_report.dart';
+
+/// Joins what the driver enters during the drive (limits, roadworks, closures)
+/// with the dispatcher that sends it to OpenStreetMap, and keeps the settings.
+class NoteCenter {
+  final StorageService _storage;
+  final DateTime Function() _now;
+  final notes = DriveNotes();
+  late final NoteDispatcher dispatcher;
+  NoteSettings settings = const NoteSettings();
+  DateTime _driveStart = DateTime.fromMillisecondsSinceEpoch(0);
+
+  NoteCenter({
+    required OsmNotesService service,
+    required StorageService storage,
+    required DateTime Function() now,
+    required void Function() onChange,
+  })  : _storage = storage,
+        _now = now {
+    dispatcher = NoteDispatcher(service: service, storage: storage, now: now, onChange: onChange);
+  }
+
+  Future<void> load() async {
+    settings = await _storage.noteSettings();
+    unawaited(dispatcher.flush()); // notes that waited for the network
+  }
+
+  Future<void> setSettings(NoteSettings s) async {
+    settings = s;
+    await _storage.setNoteSettings(s);
+  }
+
+  /// A new drive; [send] is the driver's permission for this drive.
+  void startDrive({required bool send}) {
+    notes.clear();
+    dispatcher.newDrive(allowed: send);
+    _driveStart = _now();
+  }
+
+  void endDrive() {
+    dispatcher.endDrive();
+    notes.clear();
+  }
+
+  void ownLimitSet(LatLng at, SpeedLimit own, SpeedLimit map) {
+    notes.addOwnLimit(at, own, map, _now());
+    dispatcher.sync(notes.list);
+  }
+
+  void ownLimitCleared() {
+    notes.forgetLastSpeed();
+    dispatcher.sync(notes.list);
+  }
+
+  void reportsChanged(Iterable<RoadReport> reports) {
+    notes.syncReports(reports, since: _driveStart);
+    dispatcher.sync(notes.list);
+  }
+
+  void reportRemoved(String id) {
+    notes.forgetReport(id);
+    dispatcher.sync(notes.list);
+  }
+
+  /// The driver took back a note that has not gone out yet.
+  void undo(String id) => dispatcher.cancel(id);
+
+  void dispose() => dispatcher.dispose();
+}

@@ -56,7 +56,7 @@ class Speedometer extends StatelessWidget {
         ? '$base ${Texts.tooFastSemantics(lim)}'
         : base;
     // Digit height H: the digit block is 2.0 x H wide (specs/susi-osm.md).
-    final side = portrait ? 72.0 : 54.0;
+    final side = portrait ? 104.0 : 72.0;
     final h = portrait
         ? math.min((width - 16 - side) / 2, 120.0)
         : math.min(math.min((width - 16 - side) / 2, gap - 20), 112.0);
@@ -72,7 +72,7 @@ class Speedometer extends StatelessWidget {
       curve: hint == DriveHint.curve,
       hazard: hint == DriveHint.brake,
     );
-    final zone = compact ? 44.0 : side;
+    final zone = compact ? 52.0 : side;
     final boxHeight = portrait
         ? digit + 24
         : (compact ? 64.0 : math.min(gap - 4, 124.0));
@@ -109,7 +109,7 @@ class Speedometer extends StatelessWidget {
               compact,
               level,
               lamps(
-                compact ? 8 : (portrait ? 22 : 18),
+                compact ? 14 : (portrait ? 32 : 26),
                 portrait || compact ? Axis.horizontal : Axis.vertical,
               ),
             ),

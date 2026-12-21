@@ -62,7 +62,12 @@ class DriveNotes {
       mapKmh = null;
     } else {
       mapKmh = map.kmh;
-      if (mapKmh == kmh) return;
+      if (mapKmh == kmh) {
+        // The driver now agrees with the map: an earlier entry here is void.
+        _notes.removeWhere((n) =>
+            n.kind == NoteKind.speed && distanceMeters(n.position, at) < noteSamePlace);
+        return;
+      }
     }
     _put(DriveNote(
         id: 's${_counter++}', kind: NoteKind.speed, position: at, time: time, ownKmh: kmh, mapKmh: mapKmh));
@@ -87,6 +92,13 @@ class DriveNotes {
 
   /// The driver took a report back: it is not listed.
   void forgetReport(String reportId) => _notes.removeWhere((n) => n.id == 'r$reportId');
+
+  /// The driver switched the own limit off: the latest limit entered is taken back.
+  void forgetLastSpeed() {
+    final speeds = _notes.where((n) => n.kind == NoteKind.speed).toList()
+      ..sort((a, b) => a.time.compareTo(b.time));
+    if (speeds.isNotEmpty) _notes.remove(speeds.last);
+  }
 
   void clear() => _notes.clear();
 

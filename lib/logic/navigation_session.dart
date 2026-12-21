@@ -1,0 +1,147 @@
+// ignore_for_file: prefer_initializing_formals
+import 'dart:async';
+
+import 'package:latlong2/latlong.dart';
+
+import '../models.dart';
+import '../services/navigation_engine.dart';
+import '../texts.dart';
+import 'destination_planner.dart';
+import 'rerouter.dart';
+import 'road_report.dart';
+import 'simulation.dart';
+import 'speed_watch.dart';
+import 'traffic_watch.dart';
+
+/// The state of one running navigation: the engine, the last state it gave,
+/// a simulated drive, the wait after arriving and whether a new route is
+/// being fetched. It is empty while no navigation runs.
+class NavigationSession {
+  final Rerouter _rerouter;
+  final DestinationPlanner _plan;
+  final SpeedWatch _limits;
+  final TrafficWatch _traffic;
+  final RoadReports Function() _reports;
+  final void Function(String) _say;
+  final void Function() _changed;
+  final bool Function() _disposed;
+
+  /// Where the vehicle is: position, heading, accuracy and speed.
+  final ({LatLng? me, double? heading, double accuracy, double speed}) Function() _where;
+
+  NavigationSession({
+    required Rerouter rerouter,
+    required DestinationPlanner plan,
+    required SpeedWatch limits,
+    required TrafficWatch traffic,
+    required RoadReports Function() reports,
+    required void Function(String) say,
+    required void Function() changed,
+    required bool Function() disposed,
+    required ({LatLng? me, double? heading, double accuracy, double speed}) Function() where,
+  })  : _rerouter = rerouter,
+        _plan = plan,
+        _limits = limits,
+        _traffic = traffic,
+        _reports = reports,
+        _say = say,
+        _changed = changed,
+        _disposed = disposed,
+        _where = where;
+
+  NavigationEngine? engine;
+  NavState? nav;
+  bool rerouting = false;
+  bool arrivalHandled = false;
+  Simulation? simulation;
+  Timer? _arrivalTimer;
+
+  bool get active => engine != null;
+
+  /// Metres driven along the route; 0 before the navigation starts.
+  double get along {
+    final e = engine, n = nav;
+    return e == null || n == null ? 0 : e.route.lineLength - n.remainingDistance;
+  }
+
+  void begin(RouteResult route, {required void Function(String) onAnnounce}) {
+    engine = NavigationEngine(route, onAnnounce: onAnnounce);
+    arrivalHandled = false;
+    _rerouter.reset();
+    _limits.start(route);
+    unawaited(_reports().load());
+    unawaited(_traffic.load(route, keepRefreshing: true));
+  }
+
+  void simulate(RouteResult route, void Function(LatLng, double?, double) onPosition) {
+    simulation = Simulation(route, onPosition: onPosition)..start();
+  }
+
+  /// The navigation goes on along [route] from [me].
+  void adopt(RouteResult route, LatLng me) {
+    final w = _where();
+    final e = engine!;
+    e.replaceRoute(route);
+    nav = e.update(me, accuracy: w.accuracy, speed: w.speed);
+    _limits.start(route);
+    unawaited(_traffic.load(route, keepRefreshing: true));
+  }
+
+  /// A new route replaces all others and the navigation goes on along it.
+  void adoptSingle(RouteResult route) {
+    _plan.routes = [route];
+    _plan.selected = 0;
+    adopt(route, _where().me!);
+  }
+
+  /// Off the route: asks for a new one, if the wait since the last try is over.
+  Future<void> reroute() async {
+    final w = _where(), dest = _plan.dest, here = engine;
+    if (dest == null || w.me == null || here == null) return;
+    final attempt = await _rerouter.attempt(
+      from: w.me!,
+      to: dest.location,
+      mode: here.route.mode,
+      heading: w.heading,
+      onStart: () {
+        rerouting = true;
+        _changed();
+      },
+      announce: () => _say(Texts.rerouteAnnouncement),
+      avoid: _reports().blockedPoints,
+    );
+    if (!attempt.started) return;
+    rerouting = false;
+    final routes = attempt.routes;
+    if (!_disposed() && routes != null && engine == here) {
+      _plan.routes = routes;
+      _plan.selected = 0;
+      adopt(routes.first, w.me!);
+    }
+    _changed();
+  }
+
+  /// Arrived: [onTimeout] runs after [wait], in case "Beenden" is forgotten.
+  void arrive(Duration wait, void Function() onTimeout) {
+    _arrivalTimer = Timer(wait, onTimeout);
+  }
+
+  /// Stops the simulation and the timer; [end] also empties the session.
+  void halt() {
+    simulation?.stop();
+    _arrivalTimer?.cancel();
+  }
+
+  void end() {
+    halt();
+    _rerouter.reset();
+    _limits.stop();
+    _reports().clear(at: _where().me);
+    _traffic.clear();
+    simulation = null;
+    engine = null;
+    nav = null;
+    rerouting = false;
+    arrivalHandled = false;
+  }
+}

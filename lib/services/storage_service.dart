@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../logic/map_view.dart';
+import '../logic/note_settings.dart';
 import '../logic/road_report.dart';
 import '../models.dart';
 import 'own_trail.dart';
@@ -19,7 +20,8 @@ class StorageService {
   static const _ownTrailsKey = 'own_trails';
   static const _mapViewKey = 'map_view';
   static const _roadReportsKey = 'road_reports';
-  static const _osmConfirmKey = 'osm_note_confirm_seen';
+  static const _noteSettingsKey = 'note_settings';
+  static const _noteQueueKey = 'note_queue';
   static const maxOwnTrails = 500;
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
@@ -116,8 +118,14 @@ class StorageService {
   Future<void> setRoadReports(List<String> encoded) async =>
       (await _p).setStringList(_roadReportsKey, encoded);
 
-  /// True once the driver has answered the question before the first note
-  /// went to OpenStreetMap; it is asked once per installation.
-  Future<bool> osmConfirmSeen() async => (await _p).getBool(_osmConfirmKey) ?? false;
-  Future<void> setOsmConfirmSeen() async => (await _p).setBool(_osmConfirmKey, true);
+  /// Whether the notes of a drive go to OpenStreetMap, and whether to ask.
+  Future<NoteSettings> noteSettings() async =>
+      NoteSettings.decode((await _p).getString(_noteSettingsKey));
+  Future<void> setNoteSettings(NoteSettings s) async =>
+      (await _p).setString(_noteSettingsKey, s.encode());
+
+  /// The notes that could not be sent yet, as saved by the queue.
+  Future<List<String>> noteQueue() async => (await _p).getStringList(_noteQueueKey) ?? const [];
+  Future<void> setNoteQueue(List<String> encoded) async =>
+      (await _p).setStringList(_noteQueueKey, encoded);
 }
