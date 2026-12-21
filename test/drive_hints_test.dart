@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/drive_hints.dart';
 
 /// A stopwatch the test moves by hand.
@@ -66,5 +68,22 @@ void main() {
     none.start();
     expect(none.curveHint, isFalse);
     none.dispose();
+  });
+
+  test('a fast curve shows from the positions alone, the gyroscope at rest', () {
+    hints.start();
+    feed(3000);
+    hints.speed(14); // 50 km/h
+    var notified = 0;
+    hints.addListener(() => notified++);
+    // A quarter circle of 30 m radius, 7 m every half second.
+    const center = LatLng(50.1, 8.6);
+    for (var i = 0; i <= 8; i++) {
+      final a = i * 7 / 30; // radians along the circle
+      hints.position(const Distance().offset(center, 30, a * 180 / math.pi));
+      feed(3000 + 500 * (i + 1));
+    }
+    expect(hints.curveHint, isTrue);
+    expect(notified, greaterThan(0));
   });
 }

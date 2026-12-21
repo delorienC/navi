@@ -46,6 +46,30 @@ void main() {
       expect(m.curveHint, isFalse);
     });
 
+    test('without a gyroscope the course of the positions shows a fast curve', () {
+      m.speed(s * 3, 14); // 50 km/h, the gyroscope stays at 0
+      for (var i = 0; i <= 4; i++) {
+        m.course(s * 3 + ms * (500 * i), 30.0 * i); // 60 degrees per second
+      }
+      expect(m.curveHint, isTrue);
+    });
+
+    test('a straight motorway with a jittering course does not warn', () {
+      m.speed(s * 3, 36); // 130 km/h
+      for (var i = 0; i <= 20; i++) {
+        m.course(s * 3 + s * i, i.isEven ? 359.0 : 1.0);
+      }
+      expect(m.curveHint, isFalse);
+    });
+
+    test('the course turning across north counts the short way', () {
+      m.speed(s * 3, 8); // 29 km/h: 20 degrees a second is calm
+      m.course(s * 3, 350);
+      m.course(s * 4, 10); // 20 degrees, not 340
+      m.course(s * 5, 30);
+      expect(m.curveHint, isFalse);
+    });
+
     test('turning the phone in the hand while standing does not warn', () {
       m.speed(s * 3, 0);
       feed(m, s * 3, s * 5, yaw: 2.0);

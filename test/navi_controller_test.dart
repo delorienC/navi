@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/camera_request.dart';
+import 'package:navi/logic/drive_hints.dart';
+import 'package:navi/logic/drive_hints_feed.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
@@ -382,4 +384,31 @@ void main() {
       expect(calls, greaterThan(0));
     });
   });
+
+  test('while driving the drive hints get the speed and every new position', () async {
+    final hints = _SpyHints();
+    addTearDown(hints.dispose);
+    await startDriving();
+    driveTo(300);
+    feedDriveHints(c, hints);
+    expect(hints.running, isTrue);
+    expect(hints.positions.single.latitude, closeTo(50 + 300 * _metre, 1e-9));
+    expect(hints.speeds.single, 14);
+    c.stopNavigation();
+    feedDriveHints(c, hints);
+    expect(hints.running, isFalse);
+  });
+}
+
+class _SpyHints extends DriveHints {
+  final positions = <LatLng>[];
+  final speeds = <double>[];
+
+  _SpyHints() : super(accelerometer: () => const Stream.empty(), gyroscope: () => const Stream.empty());
+
+  @override
+  void position(LatLng pos) => positions.add(pos);
+
+  @override
+  void speed(double ms) => speeds.add(ms);
 }

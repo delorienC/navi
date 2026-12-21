@@ -33,6 +33,14 @@ class DriveMotion {
   Duration? _curveSince, _calmSince;
   bool _curve = false;
 
+  // Turn rate from the gyroscope and from the course of the positions; the
+  // course also works without a gyroscope and in the simulation.
+  double _gyroYaw = 0;
+  Duration? _gyroAt;
+  double _courseYaw = 0;
+  Duration? _courseAt;
+  final _courses = <(Duration, double)>[];
+
   Duration? _brakeSince;
   double _brakeStartSpeed = 0;
   bool _brakeStrong = false; // the force was long enough, waiting for the speed
@@ -88,13 +96,40 @@ class DriveMotion {
     final hx = lx - up * ux, hy = ly - up * uy, hz = lz - up * uz;
     final horizontal = math.sqrt(hx * hx + hy * hy + hz * hz);
 
-    final yaw = gx * ux + gy * uy + gz * uz;
-    final sideways = (_speed * yaw).abs();
+    _gyroYaw = gx * ux + gy * uy + gz * uz;
+    _gyroAt = t;
+    final sideways = _sideways(t);
     final along = math.sqrt(math.max(0, horizontal * horizontal - sideways * sideways));
 
     _updateCurve(t, sideways);
     _updateBrake(t, along);
     return before != (_curve, brakeHint);
+  }
+
+  /// The direction of travel in degrees, from consecutive positions, at time
+  /// [t]. The turn rate over about one second gives the sideways force where
+  /// the gyroscope does not. Returns true if the curve hint changed.
+  bool course(Duration t, double degrees) {
+    final before = _curve;
+    _now = t;
+    _courses.add((t, degrees));
+    _courses.removeWhere((e) => t - e.$1 > const Duration(milliseconds: 2500));
+    final older = _courses.lastWhere((e) => t - e.$1 >= const Duration(milliseconds: 900),
+        orElse: () => (t, degrees));
+    final dt = (t - older.$1).inMicroseconds / 1e6;
+    final turn = ((degrees - older.$2 + 540) % 360) - 180;
+    _courseYaw = dt <= 0 ? 0 : turn * math.pi / 180 / dt;
+    _courseAt = t;
+    _updateCurve(t, _sideways(t));
+    return before != _curve;
+  }
+
+  /// Speed times the stronger fresh turn rate.
+  double _sideways(Duration t) {
+    bool fresh(Duration? at, Duration age) => at != null && t - at <= age;
+    final gyro = fresh(_gyroAt, const Duration(milliseconds: 500)) ? _gyroYaw.abs() : 0.0;
+    final course = fresh(_courseAt, const Duration(milliseconds: 1500)) ? _courseYaw.abs() : 0.0;
+    return _speed * math.max(gyro, course);
   }
 
   void _updateCurve(Duration t, double sideways) {

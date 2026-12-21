@@ -6,13 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/camera_request.dart';
 import '../logic/drive_hints.dart';
+import '../logic/drive_hints_feed.dart';
 import '../logic/map_view.dart';
 import '../logic/navi_controller.dart';
-import '../models.dart';
 import '../services/location_service.dart';
 import '../services/storage_service.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
+import '../widgets/app_theme.dart';
 import '../widgets/destination_sheet.dart';
 import '../widgets/drive_hint_badge.dart';
 import '../widgets/legend_sheet.dart';
@@ -34,7 +35,10 @@ class MapScreen extends StatefulWidget {
   /// Replaceable so tests do not need the phone's motion sensors.
   final DriveHints? driveHints;
 
-  const MapScreen({super.key, this.controller, this.driveHints});
+  /// Told the appearance the driver chose, so the app can switch its theme.
+  final ValueNotifier<Appearance>? appearance;
+
+  const MapScreen({super.key, this.controller, this.driveHints, this.appearance});
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -69,7 +73,9 @@ class _MapScreenState extends State<MapScreen> {
     _searchFocus.addListener(() => setState(() {}));
     _c.loadStored();
     _storage.mapView().then((v) {
-      if (mounted) setState(() => _view = v);
+      if (!mounted) return;
+      setState(() => _view = v);
+      widget.appearance?.value = v.appearance;
     });
     _c.startLocation();
   }
@@ -87,16 +93,7 @@ class _MapScreenState extends State<MapScreen> {
     super.dispose();
   }
 
-  /// The motion sensors run only while a car is navigated.
-  void _feedHints() {
-    final car = _c.navigating && _c.engine?.route.mode == TravelMode.car;
-    if (car) {
-      _hints.start();
-      _hints.speed(_c.speed);
-    } else if (_hints.running) {
-      _hints.stop();
-    }
-  }
+  void _feedHints() => feedDriveHints(_c, _hints);
 
   void _onHints() {
     if (mounted) setState(() {});
@@ -163,6 +160,7 @@ class _MapScreenState extends State<MapScreen> {
 
   void _openMapView() => showMapViewSheet(context, settings: _view, onChanged: (v) {
         setState(() => _view = v);
+        widget.appearance?.value = v.appearance;
         _storage.setMapView(v);
         if (_c.navigating && _c.follow) _followMe();
       });
@@ -337,7 +335,7 @@ class _MapScreenState extends State<MapScreen> {
             icon: _c.follow ? Icons.my_location : Icons.location_searching,
             tooltip: 'Mein Standort',
             onTap: _c.recenter,
-            color: _c.follow ? routeBlue : Colors.black87,
+            color: _c.follow ? routeBlue : null,
           ),
         ]),
       ),
@@ -349,7 +347,7 @@ class _MapScreenState extends State<MapScreen> {
           width: _sheetColumn,
           child: Material(
             elevation: 8,
-            color: Colors.white,
+            color: context.panelColor,
             child: SafeArea(right: false, child: SingleChildScrollView(child: sheet)),
           ),
         )
