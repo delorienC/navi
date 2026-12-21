@@ -14,12 +14,15 @@ import '../services/osm_notes_service.dart';
 import '../services/exit_service.dart';
 import '../services/overpass_service.dart';
 import '../services/routing_service.dart';
+import '../services/speech_listener.dart';
 import '../services/storage_service.dart';
 import '../services/traffic_service.dart';
 import '../services/voice_service.dart';
 import '../texts.dart';
 import 'camera_request.dart';
 import 'destination_planner.dart';
+import 'drive_actions.dart';
+import 'voice_control.dart';
 import 'note_center.dart';
 import 'note_settings.dart';
 import 'drive_prefs.dart';
@@ -44,6 +47,7 @@ class NaviController extends ChangeNotifier {
   final StorageService _storage;
   final VoiceService _voice;
   final KeepAwake _awake;
+  final SpeechListener _speech;
   final OsmNotesService _osmNotes;
   final DateTime Function() _now;
 
@@ -60,6 +64,7 @@ class NaviController extends ChangeNotifier {
     StorageService? storage,
     VoiceService? voice,
     KeepAwake? keepAwake,
+    SpeechListener? speech,
     OverpassService? overpass,
     TrafficService? traffic,
     OsmNotesService? osmNotes,
@@ -70,6 +75,7 @@ class NaviController extends ChangeNotifier {
        _storage = storage ?? StorageService(),
        _voice = voice ?? VoiceService(),
        _awake = keepAwake ?? KeepAwake(),
+       _speech = speech ?? PlatformSpeechListener(),
        _osmNotes = osmNotes ?? OsmNotesService(),
        _now = now ?? DateTime.now {
     gps = GpsTracker(
@@ -83,6 +89,7 @@ class NaviController extends ChangeNotifier {
     _rerouter = Rerouter(_router, _now);
     prefs = DrivePrefs(_storage, _voice, _changed);
     noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
+    mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: _voice.say, now: _now);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);
     this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged);
@@ -160,6 +167,9 @@ class NaviController extends ChangeNotifier {
   Future<void> setNoteSettings(NoteSettings s) =>
       noteCenter.setSettings(s).then((_) => _changed());
 
+
+  /// The microphone mode: spoken commands instead of the buttons.
+  late final VoiceControl mic;
   void _onReportsChanged() {
     if (navigating) noteCenter.reportsChanged(reports.all);
     _changed();
@@ -231,6 +241,7 @@ class NaviController extends ChangeNotifier {
     _awake.set(false);
     limits.dispose();
     traffic.clear();
+    mic.dispose();
     super.dispose();
   }
 
@@ -349,6 +360,7 @@ class NaviController extends ChangeNotifier {
     gps.stopWatching();
     prefs.headUp = false;
     _voice.stop();
+    unawaited(mic.disable(announce: false));
     _awake.set(false);
     gps.subscribe();
     _camera(CameraAction.north);

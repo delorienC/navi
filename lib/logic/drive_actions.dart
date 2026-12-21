@@ -1,0 +1,77 @@
+import 'limit_actions.dart';
+import 'navi_controller.dart';
+import 'road_report.dart';
+
+/// The inputs of the driver without a window: the same actions the buttons
+/// make. Each one remembers how to take itself back for "zurück".
+class DriveActions {
+  final NaviController _c;
+  final _undo = <Future<void> Function()>[];
+  late final LimitActions _limit = LimitActions(_c);
+
+  DriveActions(this._c);
+
+  /// True if there is something "zurück" would take back.
+  bool get canUndo => _undo.isNotEmpty;
+
+  /// Sets the own limit. The value already in force stays.
+  void setLimit(int sign) {
+    final own = _c.limits.own;
+    final before = own.active ? own.sign : null;
+    _limit.setLimit(sign, toggle: false);
+    _remember(() async => _restoreLimit(before));
+  }
+
+  void _restoreLimit(int? sign) {
+    final own = _c.limits.own;
+    if (own.sign == sign) return;
+    sign == null ? _c.limits.release() : _c.limits.tapSign(sign);
+  }
+
+  /// Roadworks at the car, with a limit or without. In running roadworks a
+  /// value changes their limit.
+  void startRoadworks(int? kmh) {
+    final own = _c.limits.own;
+    final limitBefore = own.active ? own.sign : null;
+    final open = _c.reports.openRoadworks;
+    final kmhBefore = open?.kmh;
+    final ok = kmh == null ? _limit.startRoadworks() : _limit.setRoadworks(kmh);
+    if (!ok) return;
+    final made = _c.reports.openRoadworks;
+    _remember(() async {
+      if (open != null) {
+        _c.reports.setRoadworksLimit(kmhBefore);
+      } else if (made != null) {
+        _c.reports.remove(made.id);
+      }
+      if (kmh != null) _restoreLimit(limitBefore);
+    });
+  }
+
+  /// The roadworks end here: their limit ends, the stretch stays on the map.
+  /// Not taken back by "zurück".
+  void endRoadworks() {
+    if (_limit.endRoadworks()) _undo.clear();
+  }
+
+  /// Reports a closure or a jam ahead; one that is already made stays.
+  void block(ReportKind kind) {
+    if (_c.reports.has(kind)) return;
+    _c.reporter.reportBlock(kind).then((_) {
+      final made = _c.reports.ofKind(kind);
+      if (made != null) _remember(() => _c.reporter.undo(made.id));
+    });
+  }
+
+  /// Takes back the last input; false if there was none.
+  Future<bool> undo() async {
+    if (_undo.isEmpty) return false;
+    await _undo.removeLast()();
+    return true;
+  }
+
+  void _remember(Future<void> Function() back) {
+    _undo.add(back);
+    if (_undo.length > 10) _undo.removeAt(0);
+  }
+}

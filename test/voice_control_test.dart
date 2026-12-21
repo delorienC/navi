@@ -1,0 +1,216 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/road_report.dart';
+import 'package:navi/logic/voice_control.dart';
+import 'package:navi/models.dart';
+import 'package:navi/services/geocoding_service.dart';
+import 'package:navi/services/overpass_service.dart';
+import 'package:navi/services/routing_service.dart';
+import 'package:navi/services/speech_listener.dart';
+import 'package:navi/services/storage_service.dart';
+import 'package:navi/services/traffic_service.dart';
+import 'package:navi/texts_mic.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_speech.dart';
+import 'support/fakes.dart';
+
+const _start = LatLng(50.0, 10.0);
+const _goal = Place(name: 'Ziel', subtitle: 'Stadt', location: LatLng(50.018, 10.0));
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late NaviController c;
+  late FakeSpeech speech;
+  late TestVoice voice;
+  late DateTime now;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    speech = FakeSpeech();
+    voice = TestVoice();
+    now = DateTime(2026, 12, 21, 10);
+    c = NaviController(
+      location: TestLocation(),
+      geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
+      router: RoutingService(client: MockClient((_) async => jsonResponse(osrmNorth()))),
+      storage: StorageService(),
+      voice: voice,
+      speech: speech,
+      keepAwake: TestKeepAwake(),
+      now: () => now,
+      overpass: OverpassService(
+          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
+    );
+  });
+
+  tearDown(() => c.dispose());
+
+  Future<void> drive() async {
+    c.applyPosition(_start);
+    await c.selectPlace(_goal);
+    c.startNavigation();
+    c.applyPosition(const LatLng(50.001, 10.0), speed: 14, accuracy: 5, heading: 0);
+    expect(await c.mic.enable(), MicResult.on);
+  }
+
+  Future<void> say(String s) async {
+    speech.say(s);
+    await Future<void>.delayed(Duration.zero);
+  }
+
+  group('switching on and off', () {
+    test('off at first; on listens and says so', () async {
+      expect(c.mic.on, isFalse);
+      expect(c.mic.state, MicState.off);
+      expect(await c.mic.enable(), MicResult.on);
+      expect(speech.listening, isTrue);
+      expect(c.mic.state, MicState.listening);
+      expect(voice.said, contains(MicTexts.onAnnouncement));
+      speech.hearing(true);
+      expect(c.mic.state, MicState.hearing);
+      await c.mic.disable();
+      expect(speech.listening, isFalse);
+      expect(c.mic.state, MicState.off);
+      expect(voice.said.last, MicTexts.offAnnouncement);
+    });
+
+    test('without permission it stays off and says why', () async {
+      speech.result = ListenStart.denied;
+      expect(await c.mic.enable(), MicResult.denied);
+      expect(c.mic.on, isFalse);
+      expect(c.mic.problem, MicTexts.deniedBanner);
+    });
+
+    test('no speech recognition on the phone', () async {
+      speech.result = ListenStart.unavailable;
+      expect(await c.mic.enable(), MicResult.unavailable);
+      expect(c.mic.on, isFalse);
+      expect(c.mic.problem, MicTexts.unavailable);
+    });
+
+    test('a failure of the listening switches it off with a notice', () async {
+      await c.mic.enable();
+      speech.fail();
+      expect(c.mic.on, isFalse);
+      expect(c.mic.problem, MicTexts.failedBanner);
+    });
+
+    test('the end of the navigation switches it off', () async {
+      await drive();
+      c.stopNavigation();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.mic.on, isFalse);
+      expect(speech.listening, isFalse);
+    });
+  });
+
+  group('commands', () {
+    test('Tempolimit 50 sets the limit, speaks and shows the banner', () async {
+      await drive();
+      await say('Tempolimit fünfzig');
+      expect(c.limits.own.sign, 50);
+      expect(voice.said.last, 'Tempolimit 50 gespeichert');
+      expect(c.mic.banner, 'Verstanden: Tempolimit 50');
+    });
+
+    test('the same value again keeps the limit (no toggle by voice)', () async {
+      await drive();
+      await say('Tempolimit 50');
+      now = now.add(const Duration(seconds: 10));
+      await say('Tempolimit 50');
+      expect(c.limits.own.sign, 50);
+    });
+
+    test('Tempolimit Ende lifts, zurück brings the old value back', () async {
+      await drive();
+      await say('Tempolimit 50');
+      await say('Tempolimit Ende');
+      expect(c.limits.own.sign, 0);
+      await say('zurück');
+      expect(c.limits.own.sign, 50);
+      expect(voice.said.last, MicTexts.undone);
+      now = now.add(const Duration(seconds: 4));
+      await say('zurück');
+      expect(c.limits.own.active, isFalse);
+    });
+
+    test('Baustelle 70 makes roadworks with a limit, Baustelle Ende ends them', () async {
+      await drive();
+      await say('Baustelle 70');
+      expect(c.reports.openRoadworks?.kmh, 70);
+      expect(c.limits.own.sign, 70);
+      await say('Baustelle Ende');
+      expect(c.reports.openRoadworks, isNull);
+      expect(c.reports.has(ReportKind.roadworks), isTrue); // stays on the map
+      expect(c.limits.own.active, isFalse);
+      expect(voice.said.last, 'Baustelle Ende gespeichert');
+    });
+
+    test('Baustelle without a limit leaves the own limit alone; zurück removes it', () async {
+      await drive();
+      await say('Tempolimit 30');
+      await say('Baustelle');
+      expect(c.reports.openRoadworks, isNotNull);
+      expect(c.reports.openRoadworks!.kmh, isNull);
+      expect(c.limits.own.sign, 30);
+      await say('zurück');
+      expect(c.reports.has(ReportKind.roadworks), isFalse);
+      expect(c.limits.own.sign, 30);
+    });
+
+    test('Sperre and Stau are reported like the buttons', () async {
+      await drive();
+      await c.reporter.reportBlock(ReportKind.closure).then((_) {}); // warm up routing
+      c.reports.clear();
+      await say('Sperre');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(c.reports.has(ReportKind.closure), isTrue);
+      expect(voice.said.last, 'Sperre gespeichert');
+    });
+
+    test('a limit that is no sign is refused', () async {
+      await drive();
+      await say('Tempolimit 55');
+      expect(c.limits.own.active, isFalse);
+      expect(voice.said.last, MicTexts.rejectedLimit);
+      expect(c.mic.banner, isNull);
+    });
+
+    test('zurück with nothing to take back', () async {
+      await drive();
+      await say('zurück');
+      expect(voice.said.last, MicTexts.nothingToUndo);
+    });
+
+    test('talk is ignored: no change, no sound, no banner', () async {
+      await drive();
+      final said = voice.said.length;
+      for (final t in ['hallo wie geht es dir', 'da vorne ist ein Stau', 'das Tempolimit ist 50']) {
+        await say(t);
+      }
+      expect(c.limits.own.active, isFalse);
+      expect(voice.said.length, said);
+      expect(c.mic.banner, isNull);
+    });
+
+    test('the same sentence within three seconds counts once', () async {
+      await drive();
+      await say('Tempolimit 50');
+      await say('Tempolimit 50'); // an echo: ignored
+      await say('zurück'); // takes back the one input
+      expect(c.limits.own.active, isFalse);
+    });
+
+    test('nothing happens while the microphone is off', () async {
+      await drive();
+      await c.mic.disable();
+      await say('Tempolimit 50');
+      expect(c.limits.own.active, isFalse);
+    });
+  });
+}
