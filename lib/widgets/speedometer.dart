@@ -11,11 +11,12 @@ import 'led_blink.dart';
 import 'led_digits.dart';
 import 'led_lamps.dart';
 
-/// The most the portrait speedometer may take (Susi): 112 dp up to 800 dp
-/// screen height, and bar plus speedometer together at most 32 % of the height.
+/// The most the portrait speedometer may take (Susi): 80 dp under 700 dp
+/// screen height, 88 dp up to 840, 96 dp above, and the button row plus
+/// speedometer together at most 24 % of the height.
 double tachoMaxHeight(double screenHeight, double barHeight) {
-  final cap = screenHeight <= 800 ? 112.0 : 144.0;
-  return math.max(70.0, math.min(cap, 0.32 * screenHeight - barHeight));
+  final cap = screenHeight < 700 ? 80.0 : (screenHeight <= 840 ? 88.0 : 96.0);
+  return math.max(70.0, math.min(cap, 0.24 * screenHeight - barHeight));
 }
 
 /// The own speed as a retro seven-segment LED display (layout by Susi,

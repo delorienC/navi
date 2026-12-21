@@ -11,15 +11,15 @@ import 'limit_picker.dart';
 import 'palette.dart';
 
 /// Height of one button in portrait by screen height (Susi): 56 dp under 700,
-/// 60 dp up to 840, 64 dp above. Big enough to hit, small enough that the
-/// map keeps its room (76 dp took 70 % of a small screen).
+/// 60 dp up to 840, 64 dp above. The four buttons stand in one row, each
+/// 80 dp wide on 360 dp (8 dp margin and gaps).
 double actionButtonHeight(double screenHeight) =>
     screenHeight < 700 ? 56 : (screenHeight <= 840 ? 60 : 64);
 
-/// Height of the whole bar: two rows and 8 dp between in portrait, one row of
-/// 64 dp in landscape.
+/// Height of the whole bar: one row of buttons in portrait and landscape
+/// (Dimitrios: side by side in portrait too, so the map gets the room).
 double actionBarHeight(bool landscape, double screenHeight) =>
-    landscape ? 64 : 2 * actionButtonHeight(screenHeight) + 8;
+    landscape ? 64 : actionButtonHeight(screenHeight);
 
 /// The four buttons at the bottom left: speed limit, roadworks (a limit and a
 /// mark on the map), closure and jam (a mark on the route and a new route that
@@ -97,7 +97,7 @@ class _DriveActionBarState extends State<DriveActionBar> {
             own.active && !works,
             shown == null || works ? null : shown,
             () => _openPicker(roadworks: false),
-            widget.landscape ? MicTexts.hintLimitShort : MicTexts.hintLimit,
+            MicTexts.hintLimitShort,
           ),
           _button(const ValueKey('action-roadworks'), Icons.construction, Texts.actionRoadworks,
               works ? Texts.actionRoadworksRunningSemantics : Texts.actionRoadworksSemantics, warnAmber,
@@ -114,13 +114,7 @@ class _DriveActionBarState extends State<DriveActionBar> {
           label: Texts.actionBarSemantics,
           child: SizedBox(
             height: actionBarHeight(widget.landscape, MediaQuery.sizeOf(context).height),
-            child: widget.landscape
-                ? Row(children: _spaced(buttons))
-                : Column(children: [
-                    Expanded(child: Row(children: _spaced(buttons.sublist(0, 2)))),
-                    const SizedBox(height: 8),
-                    Expanded(child: Row(children: _spaced(buttons.sublist(2)))),
-                  ]),
+            child: Row(children: _spaced(buttons)),
           ),
         );
       },
@@ -143,6 +137,7 @@ class _DriveActionBarState extends State<DriveActionBar> {
       label: label,
       semanticsLabel: widget.voiceMode && hint != null ? MicTexts.buttonSemantics(label, hint) : semantics,
       hint: widget.voiceMode ? hint : null,
+      compact: !widget.landscape,
       fill: fill,
       foreground: textColor,
       iconColor: iconColor,

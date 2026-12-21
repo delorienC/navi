@@ -23,6 +23,9 @@ class ActionButton extends StatelessWidget {
   /// button any more (no tap, no button semantics).
   final String? hint;
 
+  /// Portrait row of four narrow buttons: name 12 sp, hint 11 sp.
+  final bool compact;
+
   const ActionButton({
     super.key,
     required this.icon,
@@ -35,6 +38,7 @@ class ActionButton extends StatelessWidget {
     this.active = false,
     this.badge,
     this.hint,
+    this.compact = false,
   });
 
   @override
@@ -75,14 +79,14 @@ class ActionButton extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(label,
                           style: TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w700, color: foreground)),
+                              fontSize: compact ? 12 : 14, fontWeight: FontWeight.w700, color: foreground)),
                     ),
                   ),
                   if (hint != null)
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(hint!, style: TextStyle(fontSize: 12, color: foreground)),
+                        child: Text(hint!, style: TextStyle(fontSize: compact ? 11 : 12, color: foreground)),
                       ),
                     ),
                 ]),

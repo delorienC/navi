@@ -37,10 +37,12 @@ void main() {
         expect(menu.left, lessThan(size.width / 4));
         expect(menu.top, greaterThanOrEqualTo(banner.bottom));
         expect(bar.height, actionBarHeight(false, size.height));
-        expect(bar.height, size.height < 700 ? 120 : 136);
-        expect(end.size, const Size(56, 56));
+        expect(bar.height, size.height < 700 ? 56 : 64);
+        expect(end.size, const Size(48, 48));
         expect(screen.contains(end.bottomRight), isTrue);
-        expect(bar.right, lessThanOrEqualTo(end.left));
+        expect(end.top, menu.top, reason: 'the end button is next to the menu button');
+        expect(end.left, greaterThan(size.width / 2));
+        expect(end.bottom, lessThan(tacho.top));
         expect(tacho.bottom, lessThanOrEqualTo(bar.top));
         expect(tacho.left, lessThan(size.width / 4));
         expect(tacho.top, greaterThan(menu.bottom));
@@ -90,24 +92,31 @@ void main() {
     const Size(360, 800),
     const Size(411, 891),
   ]) {
-    testWidgets('portrait $size: buttons 56 to 64 dp high, the map keeps 35 percent', (tester) async {
+    testWidgets('portrait $size: one row of four buttons, the map keeps 50 percent', (tester) async {
       await runNavi(tester, size, FakeServers(), (gps, settle) async {
         await _drive(tester, gps, settle);
         final expected = size.height < 700 ? 56.0 : (size.height <= 840 ? 60.0 : 64.0);
-        for (final key in ['speed', 'roadworks', 'closure', 'jam']) {
-          final r = tester.getSize(find.byKey(ValueKey('action-$key')));
-          expect(r.height, expected, reason: '$key at $size');
-          expect(r.width, greaterThanOrEqualTo(130), reason: '$key at $size');
+        final rects = [
+          for (final key in ['speed', 'roadworks', 'closure', 'jam'])
+            tester.getRect(find.byKey(ValueKey('action-$key')))
+        ];
+        for (var i = 0; i < rects.length; i++) {
+          expect(rects[i].height, expected, reason: 'height at $size');
+          expect(rects[i].width, greaterThanOrEqualTo(80), reason: 'width at $size');
+          expect(rects[i].center.dy, rects[0].center.dy, reason: 'one row at $size');
+          if (i > 0) expect(rects[i].left, greaterThanOrEqualTo(rects[i - 1].right + 8 - 0.01));
         }
+        expect(rects.first.left, 8);
+        expect(size.width - rects.last.right, 8);
         final bar = tester.getRect(find.byType(DriveActionBar));
         final tacho = tester.getRect(find.byType(Speedometer));
-        expect(bar.height, 2 * expected + 8);
-        if (size.height <= 800) expect(tacho.height, lessThanOrEqualTo(112));
-        expect(bar.height + tacho.height, lessThanOrEqualTo(0.32 * size.height + 0.5));
+        expect(bar.height, expected);
+        expect(tacho.height, lessThanOrEqualTo(size.height < 700 ? 80 : (size.height <= 840 ? 88 : 96)));
+        expect(bar.height + tacho.height, lessThanOrEqualTo(0.24 * size.height + 0.5));
         final banner = tester.getRect(find.byType(ManeuverBanner));
         final foot = tester.getRect(find.byType(NavigationBottomBar));
         final map = foot.top - banner.bottom - bar.height - tacho.height;
-        expect(map, greaterThanOrEqualTo(0.35 * size.height), reason: 'map at $size');
+        expect(map, greaterThanOrEqualTo((size.height < 700 ? 0.46 : 0.5) * size.height), reason: 'map at $size');
         expect(tacho.bottom, lessThanOrEqualTo(bar.top));
         await endNavigation(tester, settle);
       });
@@ -126,6 +135,7 @@ void main() {
       expect(bar.height, 64);
       expect(tester.getRect(find.byType(Speedometer)).bottom, lessThanOrEqualTo(bar.top));
       expect(bar.right, lessThanOrEqualTo(tester.getRect(find.byType(EndButton)).left));
+      expect(tester.getSize(find.byType(EndButton)), const Size(56, 56));
       await endNavigation(tester, settle);
     });
   });

@@ -185,7 +185,7 @@ void main() {
     });
 
     for (final size in [const Size(360, 760), const Size(760, 360), const Size(360, 640)]) {
-      testWidgets('buttons are at least 56 x 96 dp (130 wide upright), cells 64 dp at $size, the grid needs no scrolling', (tester) async {
+      testWidgets('buttons are at least 56 x 96 dp (76 wide upright, in one row), cells 64 dp at $size, the grid needs no scrolling', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -193,7 +193,7 @@ void main() {
         await tester.pumpWidget(_app(c, landscape: size.width > size.height, size: size));
         for (final key in ['speed', 'roadworks', 'closure', 'jam']) {
           final r = tester.getSize(find.byKey(ValueKey('action-$key')));
-          expect(r.width, greaterThanOrEqualTo(size.width > size.height ? 96 : 130), reason: '$key at $size');
+          expect(r.width, greaterThanOrEqualTo(size.width > size.height ? 96 : 76), reason: '$key at $size');
           expect(r.height, greaterThanOrEqualTo(56), reason: '$key at $size');
         }
         await tester.tap(find.byKey(const ValueKey('action-speed')));
@@ -212,7 +212,7 @@ void main() {
       await navigate(tester);
       await tester.pumpWidget(MaterialApp(
           home: Scaffold(body: DriveActionBar(controller: c, landscape: false, voiceMode: true))));
-      expect(find.text('Sag: Tempolimit 50'), findsOneWidget);
+      expect(find.text('Sag: Limit 50'), findsOneWidget);
       expect(find.text('Sag: Stau'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('action-speed')), warnIfMissed: false);
       await tester.pumpAndSettle();

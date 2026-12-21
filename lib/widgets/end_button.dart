@@ -13,9 +13,13 @@ import 'palette.dart';
 class EndButton extends StatelessWidget {
   final VoidCallback onEnd;
 
-  const EndButton({super.key, required this.onEnd});
+  /// Diameter; portrait puts it small next to the menu button (Susi).
+  final double diameter;
+
+  const EndButton({super.key, required this.onEnd, this.diameter = size});
 
   static const size = 56.0;
+  static const compactSize = 48.0;
 
   Future<void> _ask(BuildContext context) async {
     final yes = await showDialog<bool>(
@@ -66,10 +70,10 @@ class EndButton extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => _ask(context),
-          child: const SizedBox(
-            width: size,
-            height: size,
-            child: Icon(Icons.stop_rounded, size: 32, color: Colors.white),
+          child: SizedBox(
+            width: diameter,
+            height: diameter,
+            child: Icon(Icons.stop_rounded, size: diameter * 0.57, color: Colors.white),
           ),
         ),
       ),

@@ -239,14 +239,10 @@ class NavigationOverlay extends StatelessWidget {
           child: speedometer(portrait: true, width: width - 12 - rightPad),
         ),
         Positioned(
-          left: 12,
-          right: rightPad,
+          left: 8,
+          right: 8,
           bottom: rowBottom,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: actions),
-            const SizedBox(width: 8),
-            EndButton(onEnd: c.stopNavigation),
-          ]),
+          child: actions,
         ),
         Positioned(
           left: 0,
@@ -272,7 +268,14 @@ class NavigationOverlay extends StatelessWidget {
               DetourNotice(controller: c),
               Padding(
                 padding: const EdgeInsets.only(top: 8, left: 2),
-                child: Align(alignment: Alignment.centerLeft, child: menuWithMic),
+                child: Stack(children: [
+                  // Beside the menu button; the open menu lies over it (Susi).
+                  Positioned(
+                      right: 0,
+                      top: 0,
+                      child: EndButton(onEnd: c.stopNavigation, diameter: EndButton.compactSize)),
+                  Align(alignment: Alignment.centerLeft, child: menuWithMic),
+                ]),
               ),
             ]),
           ),
