@@ -196,7 +196,7 @@ void main() {
     await tester.pump();
     expect(c.reports.has(ReportKind.closure), isTrue);
     // the test server knows only the straight way: honestly none
-    expect(find.textContaining(Texts.detourNone), findsOneWidget);
+    expect(find.textContaining(Texts.detourNoneShort), findsOneWidget);
     expect(find.byKey(const ValueKey('detour-undo')), findsOneWidget);
     await tester.pump(detourNoticeTime + const Duration(seconds: 1));
     expect(find.byKey(const ValueKey('detour-notice')), findsNothing);

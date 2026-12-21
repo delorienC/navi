@@ -45,10 +45,10 @@ class OverpassService {
     this.timeout = const Duration(seconds: 30),
     DateTime Function()? now,
     Future<void> Function(Duration)? wait,
-  })  : _client = client ?? http.Client(),
-        endpoints = endpoints ?? ApiConfig.overpassEndpoints,
-        _now = now ?? DateTime.now,
-        _wait = wait ?? Future.delayed;
+  }) : _client = client ?? http.Client(),
+       endpoints = endpoints ?? ApiConfig.overpassEndpoints,
+       _now = now ?? DateTime.now,
+       _wait = wait ?? Future.delayed;
 
   /// Roads within 30 m of [line]. Throws [OverpassException] if no server
   /// gives a usable answer.
@@ -56,25 +56,37 @@ class OverpassService {
     final query = buildQuery(line);
     final hit = _cache[query];
     if (hit != null && _now().difference(hit.$1) < cacheTtl) return hit.$2;
+    final ways = parse(await post(query, check: parse));
+    _cache[query] = (_now(), ways);
+    return ways;
+  }
 
+  /// Sends [query] to the servers in turn and returns the first usable answer
+  /// body; [check] throws [OverpassException] for an answer that is unusable.
+  /// Throws [OverpassException] if no server gives one.
+  Future<String> post(String query, {required void Function(String body) check}) async {
     var rateLimited = false;
     var lastError = 'Keine Antwort vom Overpass-Server';
     final live = endpoints.where((e) => !_isDown(e)).toList();
     for (final endpoint in live.isEmpty ? endpoints : live) {
       await _pace();
       try {
-        final res = await _client.post(Uri.parse(endpoint),
-            headers: {'User-Agent': ApiConfig.userAgent},
-            body: {'data': query}).timeout(timeout);
+        final res = await _client
+            .post(
+              Uri.parse(endpoint),
+              headers: {'User-Agent': ApiConfig.userAgent},
+              body: {'data': query},
+            )
+            .timeout(timeout);
         if (res.statusCode == 429) {
           rateLimited = true;
           lastError = 'Overpass: zu viele Anfragen';
         } else if (res.statusCode != 200) {
           lastError = 'Overpass antwortet mit ${res.statusCode}';
         } else {
-          final ways = parse(utf8.decode(res.bodyBytes));
-          _cache[query] = (_now(), ways);
-          return ways;
+          final body = utf8.decode(res.bodyBytes);
+          check(body);
+          return body;
         }
       } on OverpassException catch (e) {
         lastError = e.message;
@@ -143,10 +155,10 @@ class OverpassService {
     try {
       final points = [
         for (final g in geometry)
-          LatLng((g['lat'] as num).toDouble(), (g['lon'] as num).toDouble())
+          LatLng((g['lat'] as num).toDouble(), (g['lon'] as num).toDouble()),
       ];
       final tags = <String, String>{
-        for (final t in ((e['tags'] as Map?) ?? const {}).entries) '${t.key}': '${t.value}'
+        for (final t in ((e['tags'] as Map?) ?? const {}).entries) '${t.key}': '${t.value}',
       };
       return SpeedWay.fromTags(id, points, tags);
     } catch (_) {

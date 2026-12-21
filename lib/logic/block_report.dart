@@ -2,7 +2,9 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/routing_service.dart';
+import '../services/exit_service.dart';
 import 'detour.dart';
+import 'exit_detour.dart';
 import 'road_report.dart';
 
 /// What came of a closure or jam the driver reported.
@@ -12,6 +14,12 @@ enum BlockOutcome {
 
   /// The report is drawn, but every route the server knows passes it.
   noDetour,
+
+  /// A new route over the next motorway exit is in use.
+  exitDetour,
+
+  /// On a motorway, but no exit ahead: the old route stays.
+  noExit,
 
   /// The routing server could not be asked; the old route stays.
   failed,
@@ -38,6 +46,8 @@ Future<BlockOutcome> reportBlockedRoad({
   required double? heading,
   required bool Function() stillValid,
   required void Function(RouteResult route) apply,
+  ExitService? exits,
+  void Function(ExitDetour detour)? onExit,
 }) async {
   if (route == null || destination == null || me == null) return BlockOutcome.notNavigating;
   final point = pointAhead(route, along);
@@ -55,7 +65,29 @@ Future<BlockOutcome> reportBlockedRoad({
     case DetourStatus.failed:
       return BlockOutcome.failed;
     case DetourStatus.none:
-      return BlockOutcome.noDetour;
+      if (exits == null || !onMotorway(route, along + reportAhead)) return BlockOutcome.noDetour;
+      final viaExit = await findExitDetour(
+        router: router,
+        exits: exits,
+        route: route,
+        along: along,
+        me: me,
+        destination: destination,
+        heading: heading,
+      );
+      if (!stillValid()) return BlockOutcome.notNavigating;
+      switch (viaExit.status) {
+        case ExitStatus.found:
+          onExit?.call(viaExit);
+          apply(viaExit.route!);
+          return BlockOutcome.exitDetour;
+        case ExitStatus.noExit:
+          return BlockOutcome.noExit;
+        case ExitStatus.noRoute:
+          return BlockOutcome.noDetour;
+        case ExitStatus.failed:
+          return BlockOutcome.failed;
+      }
     case DetourStatus.found:
       if (!stillValid()) return BlockOutcome.notNavigating;
       apply(result.route!);
@@ -70,5 +102,9 @@ class BlockNotice {
   final ReportKind kind;
   final String? reportId;
 
-  const BlockNotice(this.outcome, this.kind, {this.reportId});
+  /// For [BlockOutcome.exitDetour]: the exit and the way to it in metres.
+  final Junction? exit;
+  final double? exitDistance;
+
+  const BlockNotice(this.outcome, this.kind, {this.reportId, this.exit, this.exitDistance});
 }

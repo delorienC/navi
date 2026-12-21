@@ -11,6 +11,7 @@ import '../services/keep_awake.dart';
 import '../services/location_service.dart';
 import '../services/navigation_engine.dart';
 import '../services/osm_notes_service.dart';
+import '../services/exit_service.dart';
 import '../services/overpass_service.dart';
 import '../services/routing_service.dart';
 import '../services/storage_service.dart';
@@ -97,6 +98,7 @@ class NaviController extends ChangeNotifier {
       onUnfollow: () => _follow = false,
     );
     reporter = RoadReporter(
+      exits: ExitService(overpass ??= OverpassService()), say: _voice.say,
       routing: _router,
       storage: _storage,
       now: _now,
@@ -105,7 +107,7 @@ class NaviController extends ChangeNotifier {
       navigation: ControllerReporterHost(this),
     );
     limits = SpeedWatch(
-      overpass ?? OverpassService(),
+      overpass,
       storage: _storage,
       now: _now,
       onChange: _changed,

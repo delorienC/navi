@@ -185,6 +185,22 @@ class Texts {
   static const detourNoneAnnouncement = 'Keine andere Route gefunden. Die alte Route bleibt.';
   static const detourOffline = 'Neue Route nicht möglich. Prüfe die Internetverbindung.';
   static const detourTooClose = 'Das Ziel ist gleich da. Keine andere Route nötig.'; // Bau B, Diana bitte prüfen
+  // Detour over the next motorway exit (texts by Diana, spec ausfahrt.md)
+  static const detourExitNoRef = 'Umleitung über die nächste Ausfahrt';
+  static String detourExit(String distance) => 'Umleitung: nächste Ausfahrt in $distance';
+  static String detourExitRef(String ref, String distance) =>
+      'Umleitung: Ausfahrt $ref in $distance';
+  static String detourExitName(String name, String distance) =>
+      'Umleitung: Ausfahrt $name in $distance';
+  static String detourExitSemantics(String distance, {String? ref, String? name, bool closure = false}) =>
+      '${closure ? 'Sperre' : 'Stau'} gemeldet. Neue Route über die nächste Ausfahrt'
+      '${ref != null ? ', Ausfahrt $ref' : name != null ? ', Ausfahrt $name' : ''}'
+      ' in $distance. Rückgängig ist möglich.';
+  static String detourExitAnnouncement({bool closure = false}) =>
+      '${closure ? 'Sperre' : 'Stau'} gemeldet. Umleitung über die nächste Ausfahrt.';
+  static const detourExitNoneAnnouncement = 'Keine Ausfahrt gefunden. Die alte Route bleibt.';
+  static const detourExitNoneShort = 'Keine Ausfahrt gefunden. Route bleibt.';
+  static const detourNoneShort = 'Keine andere Route. Alte Route bleibt.';
   static const detourUndo = 'Rückgängig';
   static const detourRemove = 'Meldung aufheben';
   static const closureOnMap = 'Sperre von dir';

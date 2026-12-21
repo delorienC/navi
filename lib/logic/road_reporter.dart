@@ -1,12 +1,15 @@
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../services/exit_service.dart';
 import '../services/geo_math.dart';
 import '../services/navigation_engine.dart';
 import '../services/routing_service.dart';
 import '../services/storage_service.dart';
 import 'block_report.dart';
+import '../texts.dart';
 import 'detour.dart';
+import 'exit_detour.dart';
 import 'road_report.dart';
 
 /// What the reporter needs to know of the navigation, and how it hands over a
@@ -29,6 +32,8 @@ class RoadReporter {
   final RoutingService _router;
   final ReporterHost _host;
   final void Function() _onChange;
+  final ExitService? _exits;
+  final void Function(String text)? _say;
   late final RoadReports reports;
 
   /// Shown after a closure or a jam; null when there is nothing to tell.
@@ -41,9 +46,13 @@ class RoadReporter {
     required void Function() onChange,
     required ReporterHost navigation,
     void Function(String id)? onRemoved,
-  })  : _router = routing,
-        _host = navigation,
-        _onChange = onChange {
+    ExitService? exits,
+    void Function(String text)? say,
+  }) : _router = routing,
+       _exits = exits, // ignore: prefer_initializing_formals
+       _say = say, // ignore: prefer_initializing_formals
+       _host = navigation,
+       _onChange = onChange {
     reports = RoadReports(storage: storage, now: now, onChange: onChange, onRemoved: onRemoved);
   }
 
@@ -56,6 +65,7 @@ class RoadReporter {
   /// The driver reports a closure or a jam ahead; a new route avoids it.
   Future<BlockOutcome> reportBlock(ReportKind kind) async {
     final engine = _host.engine;
+    ExitDetour? viaExit;
     final outcome = await reportBlockedRoad(
       kind: kind,
       reports: reports,
@@ -67,11 +77,22 @@ class RoadReporter {
       heading: _host.heading,
       stillValid: () => !_host.disposed && _host.engine == engine,
       apply: _host.adopt,
+      exits: _exits,
+      onExit: (d) => viaExit = d,
     );
     final shown = outcome == BlockOutcome.tooClose || outcome == BlockOutcome.notNavigating
         ? null
         : reports.ofKind(kind)?.id;
-    notice = BlockNotice(outcome, kind, reportId: shown);
+    notice = BlockNotice(
+      outcome,
+      kind,
+      reportId: shown,
+      exit: viaExit?.exit,
+      exitDistance: viaExit?.exitDistance,
+    );
+    final closure = kind == ReportKind.closure;
+    if (outcome == BlockOutcome.exitDetour) _say?.call(Texts.detourExitAnnouncement(closure: closure));
+    if (outcome == BlockOutcome.noExit) _say?.call(Texts.detourExitNoneAnnouncement);
     _onChange();
     return outcome;
   }
@@ -83,12 +104,14 @@ class RoadReporter {
     reports.remove(id);
     final engine = _host.engine, dest = _host.destination, me = _host.me;
     if (engine != null && dest != null && me != null) {
-      final result = await findDetour(_router,
-          from: me,
-          to: dest,
-          mode: engine.route.mode,
-          avoid: reports.blockedPoints,
-          heading: _host.heading);
+      final result = await findDetour(
+        _router,
+        from: me,
+        to: dest,
+        mode: engine.route.mode,
+        avoid: reports.blockedPoints,
+        heading: _host.heading,
+      );
       final route = result.route;
       if (route != null && !_host.disposed && _host.engine == engine) _host.adopt(route);
     }

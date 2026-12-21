@@ -34,18 +34,20 @@ class RoutingService {
     TravelMode mode = TravelMode.car,
     bool alternatives = true,
     double? startBearing,
+    List<LatLng> via = const [],
   }) async {
-    final coords =
-        '${from.longitude},${from.latitude};${to.longitude},${to.latitude}';
+    final stops = [from, ...via, to];
+    final coords = stops.map((p) => '${p.longitude},${p.latitude}').join(';');
     final query = <String, String>{
       'overview': 'full',
       'geometries': 'geojson',
       'steps': 'true',
-      'alternatives': alternatives ? 'true' : 'false',
+      // OSRM gives no alternatives for a route with stops in between.
+      'alternatives': alternatives && via.isEmpty ? 'true' : 'false',
     };
     if (startBearing != null) {
       // Bevorzugt Routen in aktueller Fahrtrichtung (wichtig beim Neuberechnen).
-      query['bearings'] = '${startBearing.round() % 360},60;';
+      query['bearings'] = '${startBearing.round() % 360},60${';' * (stops.length - 1)}';
     }
     final urls = [
       Uri.parse('${ApiConfig.routingBase}/${_profilePath(mode)}/route/v1/driving/$coords')
@@ -89,8 +91,13 @@ class RoutingService {
           .toList();
       final cumulative = cumulativeDistances(coords);
       final steps = <RouteStep>[];
-      for (final leg in (r['legs'] as List)) {
-        for (final s in (leg['steps'] as List)) {
+      final legs = r['legs'] as List;
+      for (var l = 0; l < legs.length; l++) {
+        final legSteps = legs[l]['steps'] as List;
+        for (var i = 0; i < legSteps.length; i++) {
+          // A stop in between is no arrival: drop its "arrive" and "depart".
+          if ((l > 0 && i == 0) || (l < legs.length - 1 && i == legSteps.length - 1)) continue;
+          final s = legSteps[i];
           final man = s['maneuver'] as Map<String, dynamic>;
           final loc = man['location'] as List;
           steps.add(RouteStep(
