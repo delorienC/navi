@@ -231,23 +231,6 @@ class NavigationOverlay extends StatelessWidget {
         ),
       if (!landscape) ...[
         Positioned(
-          top: pad.top + 8,
-          left: 10,
-          right: 10,
-          child: MeasureHeight(
-            onHeight: (h) => onTopInset?.call(pad.top + 8 + h),
-            child: Column(children: [
-              banner(),
-              StatusStrips(controller: c, onOpen: onTraffic),
-              DetourNotice(controller: c),
-              Padding(
-                padding: const EdgeInsets.only(top: 8, left: 2),
-                child: Align(alignment: Alignment.centerLeft, child: menuWithMic),
-              ),
-            ]),
-          ),
-        ),
-        Positioned(
           left: 12,
           bottom: rowBottom + actionBarHeight(false) + 12,
           child: speedometer(portrait: true, width: width - 12 - rightPad),
@@ -273,6 +256,24 @@ class NavigationOverlay extends StatelessWidget {
             right: rightPad,
             bottom: rowBottom + actionBarHeight(false) + 12 + math.min((width - 12 - rightPad - 88) / 2, 120.0) + 24 + 12,
             child: rightStack),
+        // Last: the open menu lies over the LED display and the buttons.
+        Positioned(
+          top: pad.top + 8,
+          left: 10,
+          right: 10,
+          child: MeasureHeight(
+            onHeight: (h) => onTopInset?.call(pad.top + 8 + h),
+            child: Column(children: [
+              banner(),
+              StatusStrips(controller: c, onOpen: onTraffic),
+              DetourNotice(controller: c),
+              Padding(
+                padding: const EdgeInsets.only(top: 8, left: 2),
+                child: Align(alignment: Alignment.centerLeft, child: menuWithMic),
+              ),
+            ]),
+          ),
+        ),
       ],
       if (landscape) ...[
         Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),
