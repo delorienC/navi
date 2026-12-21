@@ -48,10 +48,6 @@ class NavigationOverlay extends StatelessWidget {
   /// The drive hint from the motion sensors, null if none.
   final DriveHint? driveHint;
 
-  /// Air pressure in hPa from the barometer; null: nothing to show.
-  final double? pressure;
-  final bool pressureDropping;
-  final bool pressureAlert;
 
   /// Opens the map view settings; null hides the button.
   final VoidCallback? onMapView;
@@ -69,9 +65,6 @@ class NavigationOverlay extends StatelessWidget {
     required this.onTraffic,
     required this.menu,
     this.driveHint,
-    this.pressure,
-    this.pressureDropping = false,
-    this.pressureAlert = false,
     this.onMapView,
   });
 
@@ -109,17 +102,14 @@ class NavigationOverlay extends StatelessWidget {
             semantics: Texts.mapViewSemantics,
             onTap: onMapView!),
     ]);
-    Widget speedometer({double dial = 112, bool card = false, bool compact = false}) => Speedometer(
+    Widget speedometer({bool portrait = false, double width = 330, double gap = 200}) => Speedometer(
           speed: c.speed,
           limit: c.limits.shownLimit,
           over: c.limits.over,
           hint: driveHint,
-          pressure: pressure,
-          pressureDropping: pressureDropping,
-          pressureAlert: pressureAlert,
-          dial: dial,
-          card: card,
-          compact: compact,
+          portrait: portrait,
+          width: width,
+          gap: gap,
         );
     final bar = NavigationBottomBar(
       nav: c.nav,
@@ -176,13 +166,8 @@ class NavigationOverlay extends StatelessWidget {
                       banner(box.maxHeight),
                       Expanded(
                         child: LayoutBuilder(builder: (_, gap) {
-                          final compact = gap.maxHeight < 108;
                           return Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: speedometer(
-                                  dial: math.min(190.0, gap.maxHeight - 20).clamp(88.0, 190.0), compact: compact),
-                            ),
+                            child: speedometer(width: gap.maxWidth, gap: gap.maxHeight),
                           );
                         }),
                       ),
@@ -230,7 +215,7 @@ class NavigationOverlay extends StatelessWidget {
         Positioned(
           left: 12,
           bottom: rowBottom + 64 + 12,
-          child: speedometer(card: true),
+          child: speedometer(portrait: true, width: width - 12 - rightPad),
         ),
         Positioned(
           left: 12,
@@ -248,7 +233,11 @@ class NavigationOverlay extends StatelessWidget {
           bottom: 0,
           child: MeasureHeight(onHeight: onPanelHeight, child: bar),
         ),
-        Positioned(right: rightPad, bottom: rowBottom + 64 + 12, child: rightStack),
+        // Above the LED display (digits up to 120 dp plus 24 dp frame).
+        Positioned(
+            right: rightPad,
+            bottom: rowBottom + 64 + 12 + math.min((width - 12 - rightPad - 88) / 2, 120.0) + 24 + 12,
+            child: rightStack),
       ],
       if (landscape) ...[
         Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),

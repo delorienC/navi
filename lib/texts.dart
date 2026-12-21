@@ -105,7 +105,7 @@ class Texts {
   static const legendAppearance =
       'Darstellung: Hell, Dunkel oder Wie Handy. Das gilt für die ganze App. Verkehrsschilder bleiben weiß mit rotem Rand.';
 
-  // Menu top left, end button, speedometer, air pressure (Diana, specs/diana-umbau.md)
+  // Menu top left, end button, speedometer (Diana, specs/diana-umbau.md)
   static const menuOpen = 'Menü';
   static const menuOpenSemantics =
       'Menü öffnen. Ton, Route, Ansicht und Kartenansicht. Schließt nach 5 Minuten von selbst.';
@@ -119,6 +119,16 @@ class Texts {
   static const endConfirmYes = 'Ja, beenden';
   static const endConfirmNo = 'Nein, weiterfahren';
   static const endDone = 'Navigation beendet';
+  // LED speed display (Diana, specs/diana-led.md)
+  static const ledUnit = 'KM/H';
+  static const ledLimit = 'LIMIT';
+  static const ledTooFast = 'ZU SCHNELL';
+  static const ledCurve = 'KURVE';
+  static const ledHazard = 'WARNUNG';
+  static const ledNoLimit = '---';
+  static String ledSemantics(int speed, int? limit) => limit == null
+      ? 'Dein Tempo: $speed Kilometer pro Stunde. Kein Tempolimit bekannt.'
+      : 'Dein Tempo: $speed Kilometer pro Stunde. Tempolimit: $limit.';
   static const speedometerUnit = 'km/h';
   static String speedometerSemantics(int speed) => 'Dein Tempo: $speed Kilometer pro Stunde';
   static String speedometerWithLimitSemantics(int speed, int limit) =>
@@ -128,21 +138,11 @@ class Texts {
   static String tooFastSemantics(int limit) => 'Zu schnell. Erlaubt sind $limit.';
   static const lateralLabel = 'Kurve';
   static const brakeLabel = 'Bremsung';
-  static const pressureLabel = 'Luftdruck';
-  static String pressureValue(int hPa) => '$hPa hPa';
-  static String pressureSemantics(int hPa) => 'Luftdruck $hPa Hektopascal';
-  static const pressureDropLabel = 'Luftdruck fällt';
-  static const pressureDropMessage =
-      'Der Luftdruck fällt schnell. Das kann Regen oder Sturm bedeuten. Fahr aufmerksam.';
-  static const pressureDropAnnouncement = 'Luftdruck fällt schnell. Fahr aufmerksam.';
-  static const pressureNote = 'Gemessen mit dem Barometer im Handy. Das ist nicht der Reifendruck.';
   static const legendMenu =
       'Knopf oben links: Öffnet Ton, Route, Ansicht und Kartenansicht. Er schließt nach 5 Minuten von selbst.';
   static const legendEnd = 'Beenden unten rechts: Fragt vorher, ob du wirklich beenden willst.';
   static const legendSpeedometer =
-      'Tacho: Zeigt dein Tempo. Zu schnell, Kurve und Luftdruck erscheinen daneben.';
-  static const legendPressure =
-      'Luftdruck: Das Handy misst ihn mit dem Barometer. Fällt er schnell, kommt ein Hinweis.';
+      'Tacho: Zeigt dein Tempo. Zu schnell, Kurve und Warnung leuchten als Lampen darunter.';
 
   // Action bar, speed picker, reports on the map (Diana, specs/diana-umbau.md; Bau B)
   static const actionSpeedLimit = 'Tempolimit';

@@ -33,8 +33,6 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
             _row(const DriveHintBadge(hint: DriveHint.brake, size: 40, pulse: false), Texts.legendBrake),
             _note(ctx, Texts.legendSensorNote),
             _row(const Icon(Icons.speed), Texts.legendSpeedometer),
-            _row(const Icon(Icons.trending_down), Texts.legendPressure),
-            _note(ctx, Texts.pressureNote),
             _row(const Icon(Icons.menu), Texts.legendMenu),
             _row(const Icon(Icons.stop_circle_outlined), Texts.legendEnd),
             _row(

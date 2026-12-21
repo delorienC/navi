@@ -7,10 +7,11 @@ import 'package:navi/models.dart';
 import 'package:navi/widgets/drive_hint_badge.dart';
 import 'package:navi/widgets/end_button.dart';
 import 'package:navi/widgets/navigation_panels.dart';
-import 'package:navi/widgets/breathe.dart';
 import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/speedometer.dart';
-import 'package:navi/widgets/speedometer_painter.dart';
+import 'package:navi/texts.dart';
+import 'package:navi/widgets/led_blink.dart';
+import 'package:navi/widgets/led_digits.dart';
 
 import 'support/harness.dart';
 
@@ -194,55 +195,73 @@ void main() {
   group('own speed and the limit', () {
     Widget app(Widget child) => MaterialApp(home: Center(child: child));
 
-    testWidgets('the speedometer is a dial with the number, never a sign', (tester) async {
+    testWidgets('the speedometer is an LED display, never a sign', (tester) async {
       await tester.pumpWidget(app(const Speedometer(speed: 20, limit: 80, over: false)));
-      expect(find.text('72'), findsOneWidget);
-      expect(find.text('km/h'), findsOneWidget);
       expect(find.byType(SpeedLimitSign), findsNothing);
       expect(find.bySemanticsLabel(RegExp('Dein Tempo: 72')), findsOneWidget);
     });
 
-    testWidgets('over the limit the dial blinks and says so, below it stays still', (tester) async {
+    testWidgets('over the limit the digits blink and the lamp says so, below it stays still',
+        (tester) async {
       Future<bool> blinks(bool over) async {
-        await tester.pumpWidget(app(Speedometer(speed: 20, limit: 50, over: over)));
+        await tester.pumpWidget(app(Speedometer(speed: over ? 20 : 10, limit: 50, over: over)));
         return find
-            .descendant(of: find.byType(Speedometer), matching: find.byType(Breathe))
+            .descendant(of: find.byType(Speedometer), matching: find.byType(LedBlink))
             .evaluate()
-            .map((e) => (e.widget as Breathe).active)
+            .map((e) => (e.widget as LedBlink).active)
             .contains(true);
       }
 
       expect(await blinks(false), isFalse);
-      expect(find.text('Zu schnell'), findsNothing);
       expect(await blinks(true), isTrue);
-      expect(find.byIcon(Icons.speed), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Zu schnell')), findsOneWidget);
     });
 
-    test('the needle angle follows the speed on a 270 degree scale up to 240', () {
-      expect(DialMath.angle(0), DialMath.start);
-      expect(DialMath.angle(120), closeTo(DialMath.start + DialMath.sweep / 2, 1e-9));
-      expect(DialMath.angle(240), closeTo(DialMath.start + DialMath.sweep, 1e-9));
-      expect(DialMath.angle(400), DialMath.angle(240));
-      expect(DialMath.needleKmh(2.9), 0);
-      expect(DialMath.needleKmh(3), 3);
+    test('a speed has three characters, leading zeros stay dark', () {
+      expect(LedMath.speedChars(5), [' ', ' ', '5']);
+      expect(LedMath.speedChars(0), [' ', ' ', '0']);
+      expect(LedMath.speedChars(72), [' ', '7', '2']);
+      expect(LedMath.speedChars(130), ['1', '3', '0']);
+      expect(LedMath.speedChars(1500), ['9', '9', '9']);
+      expect(LedMath.limitChars(null), ['-', '-', '-']);
     });
 
-    test('over the limit: amber from +1, red from +10 percent or +5 km/h', () {
-      expect(DialMath.level(50, null), OverLevel.none);
-      expect(DialMath.level(50.5, 50), OverLevel.none);
-      expect(DialMath.level(51, 50), OverLevel.warn);
-      expect(DialMath.level(54.9, 50), OverLevel.warn);
-      expect(DialMath.level(55, 50), OverLevel.critical);
-      expect(DialMath.level(125, 120), OverLevel.warn);
-      expect(DialMath.level(132, 120), OverLevel.critical);
+    test('each digit lights the right segments', () {
+      const expected = {
+        '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg',
+        '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
+        '-': 'g', ' ': '',
+      };
+      expected.forEach((char, segments) => expect(LedMath.segments(char), segments));
     });
 
-    testWidgets('the dial paints the scale and the limit mark without errors', (tester) async {
+    test('colour: amber, red-orange from +1, red above +10 km/h or +15 percent', () {
+      expect(LedMath.level(50, null), OverLevel.none);
+      expect(LedMath.level(50.5, 50), OverLevel.none);
+      expect(LedMath.level(51, 50), OverLevel.warn);
+      expect(LedMath.level(60, 50), OverLevel.warn);
+      expect(LedMath.level(60.5, 50), OverLevel.critical);
+      expect(LedMath.level(135, 120), OverLevel.warn);
+      expect(LedMath.level(138.5, 120), OverLevel.critical);
+      expect(LedMath.color(OverLevel.none), LedMath.amber);
+      expect(LedMath.color(OverLevel.warn), LedMath.orange);
+      expect(LedMath.color(OverLevel.critical), LedMath.red);
+    });
+
+    test('the blink is on for 0.6 s and never fully off', () {
+      expect(LedMath.blinkAlpha(0), 1);
+      expect(LedMath.blinkAlpha(0.59), 1);
+      expect(LedMath.blinkAlpha(0.6), LedMath.blinkLow);
+      expect(LedMath.blinkLow, greaterThanOrEqualTo(0.35));
+    });
+
+    testWidgets('the display paints without errors, compact and full, light and dark',
+        (tester) async {
       for (final dark in [false, true]) {
-        for (final size in [200.0, 100.0]) {
+        for (final compact in [false, true]) {
           await tester.pumpWidget(MaterialApp(
             theme: dark ? ThemeData.dark() : ThemeData.light(),
-            home: Center(child: Speedometer(speed: 20, limit: 80, over: false, dial: size)),
+            home: Center(child: Speedometer(speed: 20, limit: 80, over: false, gap: compact ? 70 : 200)),
           ));
           await tester.pumpAndSettle();
           expect(find.byType(CustomPaint), findsWidgets);
@@ -251,34 +270,23 @@ void main() {
       }
     });
 
-    testWidgets('no air pressure pill without a barometer, with one it shows', (tester) async {
-      await tester.pumpWidget(app(const Speedometer(speed: 10, limit: null, over: false)));
-      expect(find.textContaining('hPa'), findsNothing);
-      await tester.pumpWidget(
-          app(const Speedometer(speed: 10, limit: null, over: false, pressure: 1013.4)));
-      expect(find.text('1013 hPa'), findsOneWidget);
-      await tester.pumpWidget(app(const Speedometer(
-          speed: 10, limit: null, over: false, pressure: 1005, pressureDropping: true, pressureAlert: true)));
-      expect(find.text('Luftdruck fällt'), findsOneWidget);
-      await tester.pumpWidget(app(const Speedometer(
-          speed: 10, limit: null, over: false, pressure: 1005, pressureDropping: true)));
-      expect(find.text('1005 hPa'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
-    });
-
-    testWidgets('the drive hint sits at the dial and does not take taps', (tester) async {
+    testWidgets('curve and hazard have their lamps and do not take taps', (tester) async {
       await tester.pumpWidget(app(const Speedometer(
           speed: 10, limit: null, over: false, hint: DriveHint.curve)));
-      expect(find.byType(DriveHintBadge), findsOneWidget);
-      expect(tester.getSize(find.byType(DriveHintBadge)), const Size(56, 56));
+      expect(find.bySemanticsLabel(Texts.curveHintLabel), findsOneWidget);
+      await tester.pumpWidget(app(const Speedometer(
+          speed: 10, limit: null, over: false, hint: DriveHint.brake)));
+      expect(find.bySemanticsLabel(Texts.brakeHintLabel), findsOneWidget);
       final ignore = find.ancestor(of: find.byType(Speedometer), matching: find.byType(IgnorePointer));
       expect(ignore, findsWidgets);
     });
 
-    testWidgets('the compact form shows only the number in a pill', (tester) async {
-      await tester.pumpWidget(app(const Speedometer(speed: 10, limit: null, over: false, compact: true)));
-      expect(find.text('36'), findsOneWidget);
-      expect(tester.getSize(find.byType(Material).first).height, greaterThanOrEqualTo(56));
+    testWidgets('the compact form (gap under 76 dp) is a small housing with dots and no unit line', (tester) async {
+      await tester.pumpWidget(app(const Speedometer(speed: 10, limit: 50, over: false, gap: 70)));
+      expect(find.text('KM/H'), findsNothing);
+      expect(find.text('50'), findsOneWidget);
+      expect(tester.getSize(find.byType(Speedometer)).height, 64);
+      expect(tester.getSize(find.byType(Speedometer)).width, closeTo(156, 1));
     });
 
     testWidgets('the sign is round with the limit as the only text', (tester) async {
