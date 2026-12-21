@@ -218,6 +218,33 @@ void main() {
       expect(find.byType(SpeedLimitSign), findsNothing);
       expect(find.byType(SpeedBox), findsOneWidget);
     });
+
+    testWidgets('a blinking own limit on the map can be tapped to keep it', (tester) async {
+      var kept = 0;
+      await tester.pumpWidget(MaterialApp(
+          home: Center(
+              child: SpeedColumn(
+                  speed: 14,
+                  limit: 30,
+                  over: false,
+                  blinking: true,
+                  keepLabel: 'Tempolimit 30, prüfen.',
+                  onKeep: () => kept++))));
+      expect(tester.widget<SpeedLimitSign>(find.byType(SpeedLimitSign)).blinking, isTrue);
+      expect(find.bySemanticsLabel('Tempolimit 30, prüfen.'), findsOneWidget);
+      await tester.tap(find.byType(SpeedLimitSign));
+      expect(kept, 1);
+      expect(tester.getSize(find.byType(SpeedLimitSign)).width, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('a sign that does not blink does nothing on a tap', (tester) async {
+      var kept = 0;
+      await tester.pumpWidget(MaterialApp(
+          home: Center(
+              child: SpeedColumn(speed: 14, limit: 30, over: false, onKeep: () => kept++))));
+      await tester.tap(find.byType(SpeedLimitSign));
+      expect(kept, 0);
+    });
   });
 
   group('banner', () {

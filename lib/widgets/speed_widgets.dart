@@ -82,12 +82,37 @@ class SpeedBox extends StatelessWidget {
 }
 
 /// Limit sign above the own speed; the sign fades in and out, the box stays.
+/// While the own limit blinks, a tap on the sign keeps it ([onKeep]), like a
+/// tap on the blinking sign in the row; on the motorway the row shows other
+/// signs, so the map sign is the place to keep it.
 class SpeedColumn extends StatelessWidget {
   final double speed;
   final int? limit;
   final bool over;
+  final bool blinking;
+  final String? keepLabel;
+  final VoidCallback? onKeep;
 
-  const SpeedColumn({super.key, required this.speed, required this.limit, required this.over});
+  const SpeedColumn({
+    super.key,
+    required this.speed,
+    required this.limit,
+    required this.over,
+    this.blinking = false,
+    this.keepLabel,
+    this.onKeep,
+  });
+
+  Widget _sign(int kmh) {
+    final sign = SpeedLimitSign(kmh: kmh, blinking: blinking);
+    if (!blinking || onKeep == null) return sign;
+    return Semantics(
+      button: true,
+      label: keepLabel,
+      excludeSemantics: true,
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onKeep, child: sign),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +126,7 @@ class SpeedColumn extends StatelessWidget {
               : Padding(
                   key: ValueKey(limit),
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: SpeedLimitSign(kmh: limit!),
+                  child: _sign(limit!),
                 ),
         ),
         SpeedBox(speed: speed, over: over),

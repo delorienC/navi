@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
+import '../logic/own_limit.dart';
+import '../services/speed_limit.dart';
+import '../texts.dart';
 import '../traffic_models.dart';
 import 'measure_height.dart';
 import 'navigation_panels.dart';
@@ -127,6 +130,12 @@ class NavigationOverlay extends StatelessWidget {
           speed: c.speed,
           limit: c.limits.shownLimit,
           over: c.limits.over,
+          blinking: c.limits.own.blinking,
+          keepLabel: _keepLabel(c),
+          onKeep: () {
+            final sign = c.limits.own.sign;
+            if (sign != null) c.limits.tapSign(sign);
+          },
         ),
       ),
       Positioned(
@@ -160,4 +169,15 @@ class NavigationOverlay extends StatelessWidget {
         ),
     ]);
   }
+}
+
+/// What a screen reader says for the blinking sign on the map: the same as for
+/// the blinking sign in the row.
+String? _keepLabel(NaviController c) {
+  final own = c.limits.own;
+  final sign = own.sign;
+  if (!own.blinking || sign == null) return null;
+  final osm = c.limits.osm;
+  final osmText = osm.kind == SpeedLimitKind.value ? '${osm.kmh}' : Texts.signNoLimit;
+  return sign == liftSign ? Texts.signLiftBlinking(osmText) : Texts.signBlinking(sign, osmText);
 }
