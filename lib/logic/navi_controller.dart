@@ -69,8 +69,7 @@ class NaviController extends ChangeNotifier {
     _rerouter = Rerouter(_router, _now);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);
-    limits = SpeedWatch(overpass ?? OverpassService(),
-        storage: _storage, now: _now, onChange: _changed);
+    limits = SpeedWatch(overpass ?? OverpassService(), storage: _storage, now: _now, onChange: _changed);
     this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged);
   }
 
