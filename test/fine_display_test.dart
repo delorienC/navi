@@ -112,8 +112,8 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(app(meter(150, gap: 70)));
         expect(tester.takeException(), isNull);
-        expect(tester.getSize(find.byType(Speedometer)).height, 64);
-        expect(tester.getSize(find.byType(Speedometer)).width, closeTo(164, 1));
+        expect(tester.getSize(find.byType(Speedometer)).height, 66);
+        expect(tester.getSize(find.byType(Speedometer)).width, closeTo(172, 1));
       },
     );
   });

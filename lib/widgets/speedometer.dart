@@ -86,7 +86,7 @@ class _SpeedometerState extends State<Speedometer> {
       label = over && lim != null ? '$base ${Texts.tooFastSemantics(lim)}' : base;
     }
     // Digit height H: the digit block is 2.0 x H wide (specs/susi-osm.md).
-    final side = portrait ? 104.0 : 72.0;
+    final side = portrait ? 104.0 : 110.0;
     final h = portrait
         ? math.min((width - 16 - side) / 2, 120.0)
         : math.min(math.min((width - 16 - side) / 2, gap - 20), 112.0);
@@ -102,17 +102,24 @@ class _SpeedometerState extends State<Speedometer> {
       curve: hint == DriveHint.curve,
       hazard: hint == DriveHint.brake,
     );
-    final zone = compact ? 52.0 : side;
-    final fineSize = portrait ? 14.0 : (compact ? 9.0 : 11.0);
+    final zone = compact ? 60.0 : side;
     final lampSize = compact ? 14.0 : (portrait ? 32.0 : 26.0);
+    final boxHeight = portrait
+        ? digit + 24
+        : (compact ? math.min(gap - 4, 76.0) : math.min(gap - 4, 124.0));
+    // Digits of the fine (specs/susi-strafe.md, GRÖSSER): big enough to read at
+    // a glance; compact takes what the height leaves, under 12 dp it drops.
+    final fineSize = portrait
+        ? 28.0
+        : compact
+            ? math.min(16.0, (boxHeight - 22 - 14) / 2 / 1.12)
+            : 22.0;
+    final fineFont = portrait ? 16.0 : (compact ? 10.0 : 13.0);
     final fineColor = fine == null
         ? LedMath.amber
         : (fine.banMonths > 0
             ? LedMath.red
             : LedMath.color(level == OverLevel.none ? OverLevel.warn : level));
-    final boxHeight = portrait
-        ? digit + 24
-        : (compact ? 64.0 : math.min(gap - 4, 124.0));
     final housing = Container(
       width: compact ? 2.0 * digit + 16 + zone : width,
       height: boxHeight,
@@ -145,14 +152,15 @@ class _SpeedometerState extends State<Speedometer> {
             child: _zone(
               compact,
               level,
-              lamps(lampSize, portrait || compact ? Axis.horizontal : Axis.vertical),
+              lamps(lampSize, Axis.horizontal),
               fine: fine,
               fineSize: fineSize,
+              fineFont: fineFont,
               fineColor: fineColor,
-              // Landscape with a small gap: the lines go before the lamps shrink.
-              fineRoom: portrait ||
-                  compact ||
-                  (boxHeight - 16) / (3 * lampSize + 18 + 2 * (fineSize * 1.12 + 3)) >= 0.85,
+              // Too little height: the lines go before the lamps shrink.
+              fineRoom: compact
+                  ? fineSize >= 12
+                  : (boxHeight - 22) / (lampSize + 21 + 2 * (fineSize * 1.12 + 3)) >= 0.85,
             ),
           ),
         ],
@@ -202,10 +210,11 @@ class _SpeedometerState extends State<Speedometer> {
     Widget lamps, {
     required Fine? fine,
     required double fineSize,
+    required double fineFont,
     required Color fineColor,
     required bool fineRoom,
   }) {
-    final fontSize = compact ? 8.0 : 10.0;
+    final fontSize = fineFont;
     // Points (and months) above the lamps, the amount under them; the places
     // stay reserved, so nothing jumps (specs/susi-strafe.md).
     Widget line(List<FinePart> slots, List<FinePart> parts) => FineLine(
@@ -226,9 +235,12 @@ class _SpeedometerState extends State<Speedometer> {
     const gap = SizedBox(height: 3);
     if (compact) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: fineRoom ? [top, lamps, bottom] : [lamps],
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: fineRoom ? [top, lamps, bottom] : [lamps],
+          ),
         ),
       );
     }

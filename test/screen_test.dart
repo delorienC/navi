@@ -312,8 +312,8 @@ void main() {
       await tester.pumpWidget(app(const Speedometer(speed: 10, limit: 50, over: false, gap: 70)));
       expect(find.text('KM/H'), findsNothing);
       expect(find.text('50'), findsNothing);
-      expect(tester.getSize(find.byType(Speedometer)).height, 64);
-      expect(tester.getSize(find.byType(Speedometer)).width, closeTo(164, 1));
+      expect(tester.getSize(find.byType(Speedometer)).height, 66);
+      expect(tester.getSize(find.byType(Speedometer)).width, closeTo(172, 1));
     });
 
     testWidgets('the sign is round with the limit as the only text', (tester) async {

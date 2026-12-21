@@ -71,11 +71,15 @@ class SevenSegmentPainter extends CustomPainter {
   final double alpha;
   final bool glow;
 
+  /// Alpha of the unlit segments; 0 shows only the lit ones.
+  final double unlit;
+
   const SevenSegmentPainter({
     required this.chars,
     required this.color,
     this.alpha = 1,
     this.glow = true,
+    this.unlit = LedMath.unlit,
   });
 
   /// Width of one digit cell for a digit height.
@@ -104,7 +108,7 @@ class SevenSegmentPainter extends CustomPainter {
 
   void _digit(Canvas canvas, String char, double w, double h, double t) {
     final lit = LedMath.segments(char);
-    final off = Paint()..color = color.withValues(alpha: LedMath.unlit);
+    final off = Paint()..color = color.withValues(alpha: unlit);
     final on = Paint()..color = color.withValues(alpha: alpha);
     final halo = Paint()
       ..color = color.withValues(alpha: 0.45 * alpha)
@@ -150,7 +154,7 @@ class SevenSegmentPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SevenSegmentPainter old) =>
-      old.color != color || old.alpha != alpha || old.glow != glow || !_same(old.chars);
+      old.color != color || old.alpha != alpha || old.glow != glow || old.unlit != unlit || !_same(old.chars);
 
   bool _same(List<String> other) {
     if (other.length != chars.length) return false;
@@ -168,6 +172,7 @@ class LedNumber extends StatelessWidget {
   final Color color;
   final double alpha;
   final bool glow;
+  final double unlit;
 
   const LedNumber({
     super.key,
@@ -176,11 +181,12 @@ class LedNumber extends StatelessWidget {
     required this.color,
     this.alpha = 1,
     this.glow = true,
+    this.unlit = LedMath.unlit,
   });
 
   @override
   Widget build(BuildContext context) => CustomPaint(
         size: Size(SevenSegmentPainter.cellWidth(height) * chars.length, height),
-        painter: SevenSegmentPainter(chars: chars, color: color, alpha: alpha, glow: glow),
+        painter: SevenSegmentPainter(chars: chars, color: color, alpha: alpha, glow: glow, unlit: unlit),
       );
 }
