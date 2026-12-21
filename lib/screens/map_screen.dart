@@ -6,14 +6,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/camera_request.dart';
 import '../logic/drive_hints.dart';
+import '../logic/map_view.dart';
 import '../logic/navi_controller.dart';
 import '../models.dart';
 import '../services/location_service.dart';
+import '../services/storage_service.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
 import '../widgets/destination_sheet.dart';
 import '../widgets/drive_hint_badge.dart';
 import '../widgets/legend_sheet.dart';
+import '../widgets/map_view_sheet.dart';
 import '../widgets/measure_height.dart';
 import '../widgets/osm_attribution.dart';
 import '../widgets/traffic_sheet.dart';
@@ -47,6 +50,9 @@ class _MapScreenState extends State<MapScreen> {
   double _mapRotation = 0;
   double _panelHeight = 0;
   late final DriveHints _hints;
+  final _storage = StorageService();
+  MapViewSettings _view = const MapViewSettings();
+  double? _zoom; // the zoom while navigating, glides towards the target
 
   @override
   void initState() {
@@ -62,6 +68,9 @@ class _MapScreenState extends State<MapScreen> {
     _c.addListener(_feedHints);
     _searchFocus.addListener(() => setState(() {}));
     _c.loadStored();
+    _storage.mapView().then((v) {
+      if (mounted) setState(() => _view = v);
+    });
     _c.startLocation();
   }
 
@@ -125,8 +134,8 @@ class _MapScreenState extends State<MapScreen> {
     final me = _c.me;
     if (me == null) return;
     if (_c.navigating) {
-      final zoom = _navZoom();
-      final bearing = _c.heading ?? 0;
+      final zoom = _zoom = _navZoom();
+      final bearing = mapBearing(_view.orientation, _c.heading);
       // Put the own position into the lower third: the map centre lies ahead.
       final size = MediaQuery.of(context).size;
       final mpp = 156543.03392 * math.cos(me.latitude * math.pi / 180) / math.pow(2, zoom);
@@ -140,14 +149,17 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   double _navZoom() {
-    final mode = _c.engine?.route.mode ?? _c.mode;
-    if (mode == TravelMode.foot) return 18;
-    if (mode == TravelMode.bike) return 17.5;
-    final kmh = _c.speed * 3.6;
-    if (kmh > 100) return 15;
-    if (kmh > 60) return 16;
-    return 17;
+    final target = navZoom(
+        mode: _c.engine?.route.mode ?? _c.mode, kmh: _c.speed * 3.6, choice: _view.zoom);
+    final now = _zoom;
+    return now == null ? target : glideZoom(current: now, target: target);
   }
+
+  void _openMapView() => showMapViewSheet(context, settings: _view, onChanged: (v) {
+        setState(() => _view = v);
+        _storage.setMapView(v);
+        if (_c.navigating && _c.follow) _followMe();
+      });
 
   void _fitRoute() {
     final r = _c.route;
@@ -201,6 +213,7 @@ class _MapScreenState extends State<MapScreen> {
                   onMoved: _onMapMoved,
                   onTap: _searchFocus.unfocus,
                   onTrafficTap: _openTraffic,
+                  style: _view.style,
                 ),
               ),
               // The head-up view is not operated: no signs, no slider beneath it.
@@ -217,6 +230,7 @@ class _MapScreenState extends State<MapScreen> {
                     },
                     onTraffic: _openTraffic,
                     driveHint: driveHintOf(curve: _hints.curveHint, brake: _hints.brakeHint),
+                    onMapView: _openMapView,
                   ),
                 )
               else if (!_c.navigating)
@@ -304,6 +318,8 @@ class _MapScreenState extends State<MapScreen> {
             ),
             const SizedBox(height: 10),
           ],
+          RoundButton(icon: Icons.tune, tooltip: Texts.mapViewTooltip, onTap: _openMapView),
+          const SizedBox(height: 10),
           RoundButton(
             icon: Icons.help_outline,
             tooltip: Texts.legendOpen,

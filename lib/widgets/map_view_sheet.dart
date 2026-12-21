@@ -1,0 +1,119 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../logic/map_view.dart';
+import '../texts.dart';
+import 'palette.dart';
+
+/// The sheet to set the map view (layout by Susi, texts by Diana): three rows
+/// of segmented buttons, every choice works at once, the map stays visible.
+Future<void> showMapViewSheet(
+  BuildContext context, {
+  required MapViewSettings settings,
+  required ValueChanged<MapViewSettings> onChanged,
+}) {
+  final size = MediaQuery.sizeOf(context);
+  final landscape = size.width > size.height;
+  return showModalBottomSheet<void>(
+    context: context,
+    barrierColor: Colors.transparent,
+    isScrollControlled: true,
+    constraints: BoxConstraints(
+      maxWidth: landscape ? size.width * 0.6 : size.width,
+      maxHeight: size.height * (landscape ? 0.9 : 0.55),
+    ),
+    builder: (_) => MapViewPanel(settings: settings, onChanged: onChanged),
+  );
+}
+
+class MapViewPanel extends StatefulWidget {
+  final MapViewSettings settings;
+  final ValueChanged<MapViewSettings> onChanged;
+
+  const MapViewPanel({super.key, required this.settings, required this.onChanged});
+
+  @override
+  State<MapViewPanel> createState() => _MapViewPanelState();
+}
+
+class _MapViewPanelState extends State<MapViewPanel> {
+  late MapViewSettings _s = widget.settings;
+
+  void _set(MapViewSettings s) {
+    setState(() => _s = s);
+    widget.onChanged(s);
+  }
+
+  Widget _segments<T extends Enum>(List<(T, String, String)> options, T value, void Function(T) pick) {
+    return SegmentedButton<T>(
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
+      segments: [
+        for (final (v, text, label) in options)
+          ButtonSegment<T>(value: v, label: Semantics(label: label, excludeSemantics: true, child: Text(text))),
+      ],
+      selected: {value},
+      onSelectionChanged: (s) => pick(s.first),
+    );
+  }
+
+  Widget _heading(String text) => Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 6),
+        child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      );
+
+  Widget _note(String text) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(text, style: const TextStyle(color: neutralGrey)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              const Expanded(
+                child: Text(Texts.mapViewTitle,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: Texts.close,
+                iconSize: 26,
+                onPressed: () => Navigator.pop(context),
+              ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _heading(Texts.mapZoomHeading),
+                _segments([
+                  (MapZoom.near, Texts.mapZoomNear, Texts.mapZoomNear),
+                  (MapZoom.normal, Texts.mapZoomNormal, Texts.mapZoomNormal),
+                  (MapZoom.far, Texts.mapZoomFar, Texts.mapZoomFar),
+                ], _s.zoom, (v) => _set(_s.copyWith(zoom: v))),
+                _note(Texts.mapZoomAutoNote),
+                _heading(Texts.mapOrientationHeading),
+                _segments([
+                  (MapOrientation.heading, Texts.mapOrientationUp, Texts.mapOrientationUpLabel),
+                  (MapOrientation.north, Texts.mapOrientationNorth, Texts.mapOrientationNorthLabel),
+                ], _s.orientation, (v) => _set(_s.copyWith(orientation: v))),
+                _heading(Texts.mapStyleHeading),
+                _segments([
+                  (MapStyle.pale, Texts.mapStylePale, Texts.mapStylePale),
+                  (MapStyle.normal, Texts.mapStyleNormal, Texts.mapStyleNormal),
+                  (MapStyle.night, Texts.mapStyleNight, Texts.mapStyleNight),
+                ], _s.style, (v) => _set(_s.copyWith(style: v))),
+                _note(Texts.mapStyleNote),
+              ]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

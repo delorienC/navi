@@ -2,6 +2,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/map_view.dart';
 import '../logic/navi_controller.dart';
 import '../services/api_config.dart';
 import '../traffic_models.dart';
@@ -10,16 +11,6 @@ import 'traffic_symbols.dart';
 import 'user_marker.dart';
 
 const _altGrey = Color(0xFF9AA0A6);
-
-/// Greys the map tiles a little and lightens them, so the motorways are no
-/// longer red and the route and the reports stand out. Saturation 0.4, then
-/// 20 % white. Only the tiles are filtered, lines and symbols lie above.
-const paleMapMatrix = <double>[
-  0.4221, 0.3433, 0.0346, 0, 51, //
-  0.1021, 0.6633, 0.0346, 0, 51, //
-  0.1021, 0.3433, 0.3546, 0, 51, //
-  0, 0, 0, 1, 0,
-];
 
 /// Most report symbols on the map at once.
 const maxTrafficSymbols = 120;
@@ -33,6 +24,9 @@ class NaviMap extends StatelessWidget {
   final VoidCallback onTap;
   final void Function(RouteTrafficEvent report) onTrafficTap;
 
+  /// How the tiles look (blass, normal, Nacht).
+  final MapStyle style;
+
   const NaviMap({
     super.key,
     required this.controller,
@@ -41,7 +35,19 @@ class NaviMap extends StatelessWidget {
     required this.onMoved,
     required this.onTap,
     required this.onTrafficTap,
+    this.style = MapStyle.pale,
   });
+
+  Widget _tiles() {
+    final tiles = TileLayer(
+      urlTemplate: ApiConfig.tileUrl,
+      userAgentPackageName: ApiConfig.packageName,
+      maxNativeZoom: 19,
+    );
+    final matrix = mapStyleMatrix(style);
+    if (matrix == null) return tiles;
+    return ColorFiltered(colorFilter: ColorFilter.matrix(matrix), child: tiles);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,14 +93,7 @@ class NaviMap extends StatelessWidget {
         onPositionChanged: onMoved,
       ),
       children: [
-        ColorFiltered(
-          colorFilter: const ColorFilter.matrix(paleMapMatrix),
-          child: TileLayer(
-            urlTemplate: ApiConfig.tileUrl,
-            userAgentPackageName: ApiConfig.packageName,
-            maxNativeZoom: 19,
-          ),
-        ),
+        _tiles(),
         PolylineLayer(polylines: polylines),
         MarkerLayer(markers: [
           for (final r in c.traffic.ahead(c.along, withDismissed: true).take(maxTrafficSymbols))

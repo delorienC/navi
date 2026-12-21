@@ -74,4 +74,25 @@ class Texts {
   static const curveHintLabel = 'Kurve schnell gefahren. Etwas weniger Gas kann helfen.';
   static const brakeHintLabel = 'Starke Bremsung. Warnblinker einschalten möglich.';
   static const brakeAnnouncement = 'Warnblinker einschalten';
+
+  // Map view while driving (texts by Diana).
+  static const mapViewTitle = 'Kartenansicht';
+  static const mapViewTooltip = 'Kartenansicht einstellen';
+  static const mapViewSemantics = 'Kartenansicht einstellen. Öffnet Zoom, Ausrichtung und Kartenstil.';
+  static const mapZoomHeading = 'Zoom';
+  static const mapZoomNear = 'Näher';
+  static const mapZoomNormal = 'Normal';
+  static const mapZoomFar = 'Weiter';
+  static const mapZoomAutoNote = 'Je schneller du fährst, desto weiter zoomt die Karte heraus.';
+  static const mapOrientationHeading = 'Ausrichtung';
+  static const mapOrientationUp = 'Fahrtrichtung';
+  static const mapOrientationNorth = 'Norden';
+  static const mapOrientationUpLabel = 'Fahrtrichtung oben';
+  static const mapOrientationNorthLabel = 'Norden oben';
+  static const mapStyleHeading = 'Kartenstil';
+  static const mapStylePale = 'Blass';
+  static const mapStyleNormal = 'Normal';
+  static const mapStyleNight = 'Nacht';
+  static const mapStyleNote =
+      'Blass: Route und Schilder treten hervor. Normal: bunte Karte. Nacht: dunkel.';
 }

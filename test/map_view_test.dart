@@ -1,0 +1,62 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:navi/logic/map_view.dart';
+import 'package:navi/models.dart';
+
+void main() {
+  group('automatic zoom', () {
+    double car(double kmh, [MapZoom z = MapZoom.normal]) =>
+        navZoom(mode: TravelMode.car, kmh: kmh, choice: z);
+
+    test('the faster, the farther away, without steps', () {
+      expect(car(20), 17.5);
+      expect(car(30), 17.5);
+      expect(car(80), closeTo(16.0, 0.01));
+      expect(car(130), 14.5);
+      expect(car(200), 14.5);
+      expect(car(55), lessThan(car(50)));
+      expect(car(51), lessThan(car(50)));
+    });
+
+    test('near and far shift every speed by one step', () {
+      expect(car(80, MapZoom.near), closeTo(17.0, 0.01));
+      expect(car(80, MapZoom.far), closeTo(15.0, 0.01));
+    });
+
+    test('on foot and by bike the zoom stays close', () {
+      expect(navZoom(mode: TravelMode.foot, kmh: 5, choice: MapZoom.normal), 18);
+      expect(navZoom(mode: TravelMode.bike, kmh: 20, choice: MapZoom.far), 16.5);
+    });
+  });
+
+  test('the zoom glides: one update moves it a little, not at once', () {
+    expect(glideZoom(current: 17.5, target: 15.0), closeTo(17.35, 0.001));
+    expect(glideZoom(current: 15.0, target: 17.5), closeTo(15.15, 0.001));
+    expect(glideZoom(current: 16.0, target: 16.05), 16.05);
+  });
+
+  test('the map turns with the driving direction or keeps north up', () {
+    expect(mapBearing(MapOrientation.heading, 90), 90);
+    expect(mapBearing(MapOrientation.north, 90), 0);
+    expect(mapBearing(MapOrientation.heading, null), 0);
+  });
+
+  test('each style has its own colour filter, the normal map has none', () {
+    expect(mapStyleMatrix(MapStyle.pale), isNotNull);
+    expect(mapStyleMatrix(MapStyle.normal), isNull);
+    expect(mapStyleMatrix(MapStyle.night), isNotNull);
+    expect(mapStyleMatrix(MapStyle.night), isNot(mapStyleMatrix(MapStyle.pale)));
+  });
+
+  test('settings survive as names and fall back to the default', () {
+    final s = MapViewSettings.decode(const MapViewSettings(
+            zoom: MapZoom.far, orientation: MapOrientation.north, style: MapStyle.night)
+        .encode());
+    expect(s.zoom, MapZoom.far);
+    expect(s.orientation, MapOrientation.north);
+    expect(s.style, MapStyle.night);
+    final broken = MapViewSettings.decode('kaputt');
+    expect(broken.zoom, MapZoom.normal);
+    expect(broken.orientation, MapOrientation.heading);
+    expect(broken.style, MapStyle.pale);
+  });
+}

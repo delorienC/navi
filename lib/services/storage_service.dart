@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../logic/map_view.dart';
 import '../models.dart';
 import 'own_trail.dart';
 
@@ -15,6 +16,7 @@ class StorageService {
   static const _headUpHintKey = 'head_up_hint_seen';
   static const _ownLimitKey = 'own_limit';
   static const _ownTrailsKey = 'own_trails';
+  static const _mapViewKey = 'map_view';
   static const maxOwnTrails = 500;
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
@@ -50,6 +52,11 @@ class StorageService {
   }
 
   Future<void> setTravelMode(TravelMode m) async => (await _p).setInt(_modeKey, m.index);
+
+  Future<MapViewSettings> mapView() async =>
+      MapViewSettings.decode((await _p).getString(_mapViewKey));
+  Future<void> setMapView(MapViewSettings v) async =>
+      (await _p).setString(_mapViewKey, v.encode());
 
   Future<bool> voiceOn() async => (await _p).getBool(_voiceKey) ?? true;
   Future<void> setVoiceOn(bool v) async => (await _p).setBool(_voiceKey, v);

@@ -39,6 +39,9 @@ class NavigationOverlay extends StatelessWidget {
   /// The drive hint from the motion sensors, null if none.
   final DriveHint? driveHint;
 
+  /// Opens the map view settings; null hides the button.
+  final VoidCallback? onMapView;
+
   const NavigationOverlay({
     super.key,
     required this.controller,
@@ -48,6 +51,7 @@ class NavigationOverlay extends StatelessWidget {
     required this.onOverview,
     required this.onTraffic,
     this.driveHint,
+    this.onMapView,
   });
 
   @override
@@ -68,6 +72,22 @@ class NavigationOverlay extends StatelessWidget {
       destinationName: c.dest?.name ?? '',
     );
     final strips = StatusStrips(controller: c, onOpen: onTraffic);
+    // The drive hint stands where the other messages are: in the left column
+    // (landscape) or under the banner (portrait).
+    Widget hint({bool fit = false}) {
+      final h = driveHint;
+      final badge = AnimatedSwitcher(
+        duration: const Duration(milliseconds: 150),
+        child: h == null
+            ? const SizedBox.shrink()
+            : DriveHintBadge(key: ValueKey(h), hint: h),
+      );
+      if (!fit) return Padding(padding: const EdgeInsets.only(top: 8), child: badge);
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: badge)),
+      );
+    }
     final bar = NavigationBottomBar(
       nav: c.nav,
       route: route,
@@ -93,10 +113,11 @@ class NavigationOverlay extends StatelessWidget {
               child: Column(children: [
                 Expanded(
                   child: LayoutBuilder(
-                    builder: (_, box) => Align(
-                      alignment: Alignment.topCenter,
-                      child: banner(box.maxHeight),
-                    ),
+                    builder: (_, box) => Column(children: [
+                      banner(box.maxHeight),
+                      // The drive hint takes what the banner leaves (Susi).
+                      Expanded(child: hint(fit: true)),
+                    ]),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -119,7 +140,7 @@ class NavigationOverlay extends StatelessWidget {
           top: pad.top + 8,
           left: 10,
           right: 10,
-          child: Column(children: [banner(), strips]),
+          child: Column(children: [banner(), strips, hint()]),
         ),
         Positioned(
           left: 0,
@@ -143,16 +164,6 @@ class NavigationOverlay extends StatelessWidget {
           },
         ),
       ),
-      // Above the button column: three buttons of 50, two gaps of 10, 12 air.
-      if (driveHint != null)
-        Positioned(
-          right: 12 + pad.right,
-          bottom: float + 3 * 50 + 2 * 10 + 12,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 150),
-            child: DriveHintBadge(key: ValueKey(driveHint), hint: driveHint!),
-          ),
-        ),
       Positioned(
         right: 12,
         bottom: float,
@@ -166,6 +177,13 @@ class NavigationOverlay extends StatelessWidget {
           RoundButton(icon: Icons.alt_route, tooltip: 'Übersicht', onTap: onOverview),
           const SizedBox(height: 10),
           RoundButton(icon: Icons.flip, tooltip: 'Head-up-Anzeige', onTap: c.openHeadUp),
+          if (onMapView != null) ...[
+            const SizedBox(height: 10),
+            Semantics(
+              label: Texts.mapViewSemantics,
+              child: RoundButton(icon: Icons.tune, tooltip: Texts.mapViewTooltip, onTap: onMapView!),
+            ),
+          ],
         ]),
       ),
       if (!c.follow)

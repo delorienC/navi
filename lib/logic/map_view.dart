@@ -1,0 +1,103 @@
+import 'dart:convert';
+
+import '../models.dart';
+
+/// How close the map is while driving, on top of the automatic zoom.
+enum MapZoom { near, normal, far }
+
+/// Which way is up on the map while driving.
+enum MapOrientation { heading, north }
+
+/// How the map tiles look.
+enum MapStyle { pale, normal, night }
+
+/// The map view the driver chose; kept on the phone.
+class MapViewSettings {
+  final MapZoom zoom;
+  final MapOrientation orientation;
+  final MapStyle style;
+
+  const MapViewSettings({
+    this.zoom = MapZoom.normal,
+    this.orientation = MapOrientation.heading,
+    this.style = MapStyle.pale,
+  });
+
+  MapViewSettings copyWith({MapZoom? zoom, MapOrientation? orientation, MapStyle? style}) =>
+      MapViewSettings(
+        zoom: zoom ?? this.zoom,
+        orientation: orientation ?? this.orientation,
+        style: style ?? this.style,
+      );
+
+  String encode() =>
+      jsonEncode({'zoom': zoom.name, 'orientation': orientation.name, 'style': style.name});
+
+  /// Reads saved settings; anything unknown falls back to the default.
+  static MapViewSettings decode(String? text) {
+    Map<String, dynamic> m;
+    try {
+      m = jsonDecode(text ?? '{}') as Map<String, dynamic>;
+    } catch (_) {
+      m = const {};
+    }
+    T pick<T extends Enum>(List<T> values, Object? name, T fallback) =>
+        values.where((v) => v.name == name).firstOrNull ?? fallback;
+    return MapViewSettings(
+      zoom: pick(MapZoom.values, m['zoom'], MapZoom.normal),
+      orientation: pick(MapOrientation.values, m['orientation'], MapOrientation.heading),
+      style: pick(MapStyle.values, m['style'], MapStyle.pale),
+    );
+  }
+}
+
+/// The zoom while navigating: by car the faster, the farther away, smoothly
+/// from 17.5 at 30 km/h to 14.5 at 130 km/h; near and far shift it by one.
+double navZoom({required TravelMode mode, required double kmh, required MapZoom choice}) {
+  final shift = switch (choice) { MapZoom.near => 1.0, MapZoom.normal => 0.0, MapZoom.far => -1.0 };
+  final base = switch (mode) {
+    TravelMode.foot => 18.0,
+    TravelMode.bike => 17.5,
+    TravelMode.car => 17.5 - (kmh.clamp(30, 130) - 30) / 100 * 3,
+  };
+  return base + shift;
+}
+
+/// Moves the zoom towards [target] by at most [step] per position update, so
+/// the map does not jump when the speed changes.
+double glideZoom({required double current, required double target, double step = 0.15}) {
+  final d = target - current;
+  if (d.abs() <= step) return target;
+  return current + step * d.sign;
+}
+
+/// The map rotation in degrees for the chosen orientation.
+double mapBearing(MapOrientation o, double? heading) =>
+    o == MapOrientation.north ? 0 : (heading ?? 0);
+
+/// The colour filter for the map tiles; null for the plain map.
+List<double>? mapStyleMatrix(MapStyle style) => switch (style) {
+      MapStyle.pale => paleMapMatrix,
+      MapStyle.normal => null,
+      MapStyle.night => nightMapMatrix,
+    };
+
+/// Greys the map tiles a little and lightens them, so the motorways are no
+/// longer red and the route and the reports stand out. Saturation 0.4, then
+/// 20 % white. Only the tiles are filtered, lines and symbols lie above.
+const paleMapMatrix = <double>[
+  0.4221, 0.3433, 0.0346, 0, 51, //
+  0.1021, 0.6633, 0.0346, 0, 51, //
+  0.1021, 0.3433, 0.3546, 0, 51, //
+  0, 0, 0, 1, 0,
+];
+
+/// Night: the tiles inverted, 40 % less colour, 15 % darker and a little blue,
+/// so the screen does not glare in the dark.
+const nightMapMatrix = <double>[
+  -0.612, -0.2006, -0.0374, 0, 216.75, //
+  -0.102, -0.7106, -0.0374, 0, 216.75, //
+  -0.102, -0.2006, -0.5474, 0, 226.75, //
+  0, 0, 0, 1, 0,
+];
+
