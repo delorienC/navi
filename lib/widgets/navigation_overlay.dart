@@ -150,8 +150,7 @@ class NavigationOverlay extends StatelessWidget {
       simulating: c.simulating,
       column: landscape,
     );
-    final actions = DriveActionBar(
-        controller: c, landscape: landscape);
+    final actions = DriveActionBar(controller: c, landscape: landscape, voiceMode: c.mic.on);
     // Right of the map, above the end button: the limit sign, then "Zentrieren".
     final rightStack = Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
       if (!c.follow) ...[

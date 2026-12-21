@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
+import '../texts_mic.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'drive_hint_badge.dart';
@@ -34,6 +35,7 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
             _note(ctx, Texts.legendSensorNote),
             _row(const Icon(Icons.speed), Texts.legendSpeedometer),
             _row(const Icon(Icons.menu), Texts.legendMenu),
+            _row(const Icon(Icons.mic), MicTexts.legend),
             _row(const Icon(Icons.stop_circle_outlined), Texts.legendEnd),
             _row(
               Container(
