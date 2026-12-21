@@ -224,8 +224,9 @@ class NaviController extends ChangeNotifier {
     if (engine != null) {
       final st = engine.update(pos, accuracy: accuracy, speed: speed, heading: heading, time: time);
       _nav = st;
-      // Without a GPS course (standing still) use the direction of the route.
-      if (heading == null && !st.offRoute) _heading = st.routeBearing;
+      // On the route the arrow and the map follow the road: steadier than
+      // the GPS course, which some phones send as 0 (north) when unsure.
+      if (!st.offRoute) _heading = st.routeBearing;
       if (!st.offRoute) _rerouter.reset();
       limits.update(pos, heading, speed, along: along);
       if (engine.needsReroute) _reroute();

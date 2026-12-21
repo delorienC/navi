@@ -135,7 +135,13 @@ class _MapScreenState extends State<MapScreen> {
     if (me == null) return;
     if (_c.navigating) {
       final zoom = _zoom = _navZoom();
-      final bearing = mapBearing(_view.orientation, _c.heading);
+      final nav = _c.nav;
+      final bearing = mapBearing(
+          _view.orientation,
+          driveBearing(
+              heading: _c.heading,
+              routeBearing: nav?.routeBearing,
+              onRoute: nav != null && !nav.offRoute));
       // Put the own position into the lower third: the map centre lies ahead.
       final size = MediaQuery.of(context).size;
       final mpp = 156543.03392 * math.cos(me.latitude * math.pi / 180) / math.pow(2, zoom);

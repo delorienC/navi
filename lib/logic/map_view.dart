@@ -71,6 +71,11 @@ double glideZoom({required double current, required double target, double step =
   return current + step * d.sign;
 }
 
+/// Which way the car drives, for the map: on the route the road's direction,
+/// which is steadier than the GPS heading; off the route the GPS heading.
+double? driveBearing({double? heading, double? routeBearing, required bool onRoute}) =>
+    onRoute && routeBearing != null ? routeBearing : heading;
+
 /// The map rotation in degrees for the chosen orientation.
 double mapBearing(MapOrientation o, double? heading) =>
     o == MapOrientation.north ? 0 : (heading ?? 0);

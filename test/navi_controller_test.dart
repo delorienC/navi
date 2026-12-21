@@ -98,6 +98,13 @@ void main() {
 
   int primaryAsks() => routeRequests.where((u) => u.host == 'routing.openstreetmap.de').length;
 
+  test('on the route the arrow follows the road, not a wrong GPS course', () async {
+    await startDriving();
+    // The route leads north; the GPS claims east.
+    c.applyPosition(LatLng(50 + 100 * _metre, 10.0), speed: 14, accuracy: 5, heading: 90);
+    expect(c.heading, 0);
+  });
+
   group('route', () {
     test('a chosen place gets a route and goes into the history', () async {
       c.applyPosition(_start);

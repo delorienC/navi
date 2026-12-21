@@ -40,6 +40,14 @@ void main() {
     expect(mapBearing(MapOrientation.heading, null), 0);
   });
 
+  test('on the route the map follows the road, off the route the GPS heading', () {
+    // A wrong GPS heading of 0 (some phones and the emulator send it) must
+    // not turn the map north while the road leads north-east.
+    expect(driveBearing(heading: 0, routeBearing: 60, onRoute: true), 60);
+    expect(driveBearing(heading: 10, routeBearing: 60, onRoute: false), 10);
+    expect(driveBearing(heading: null, routeBearing: null, onRoute: false), isNull);
+  });
+
   test('each style has its own colour filter, the normal map has none', () {
     expect(mapStyleMatrix(MapStyle.pale), isNotNull);
     expect(mapStyleMatrix(MapStyle.normal), isNull);
