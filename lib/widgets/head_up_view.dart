@@ -7,6 +7,7 @@ import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../services/screen_service.dart';
+import 'breathe.dart';
 import 'maneuver_icon.dart';
 import 'speed_widgets.dart';
 
@@ -255,8 +256,12 @@ class _Guidance extends StatelessWidget {
         flex: 12,
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Flexible(
-            child: _Line('${(speed * 3.6).round()} km/h',
-                size: landscape ? 56 : 64, color: over ? _warning : _bright),
+            child: Breathe(
+              active: over,
+              low: 0.5,
+              child: _Line('${(speed * 3.6).round()} km/h',
+                  size: landscape ? 56 : 64, color: over ? _warning : _bright),
+            ),
           ),
           if (limit != null) ...[
             const SizedBox(width: 16),

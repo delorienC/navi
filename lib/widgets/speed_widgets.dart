@@ -42,7 +42,9 @@ class SpeedLimitSign extends StatelessWidget {
 }
 
 /// The own speed: a dark rectangle, never round, so it is not mistaken for a
-/// sign. It turns amber while the speed is above the limit.
+/// sign. It turns amber and blinks while the speed is above the limit, because
+/// the limit from the map is not always up to date and the driver should look
+/// at the real signs.
 class SpeedBox extends StatelessWidget {
   final double speed;
   final bool over;
@@ -56,7 +58,7 @@ class SpeedBox extends StatelessWidget {
     return Semantics(
       label: '${Texts.speedOwnLabel}: $kmh',
       excludeSemantics: true,
-      child: Material(
+      child: Breathe(active: over, low: 0.5, child: Material(
         elevation: 4,
         borderRadius: BorderRadius.circular(10),
         color: over ? warnAmber : ink,
@@ -76,7 +78,7 @@ class SpeedBox extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

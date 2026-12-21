@@ -7,6 +7,7 @@ import 'package:navi/models.dart';
 import 'package:navi/widgets/end_slider.dart';
 import 'package:navi/widgets/navigation_panels.dart';
 import 'package:navi/widgets/palette.dart';
+import 'package:navi/widgets/breathe.dart';
 import 'package:navi/widgets/speed_widgets.dart';
 
 import 'support/harness.dart';
@@ -201,6 +202,17 @@ void main() {
       final fast = await pump(true);
       expect(fast.color, warnAmber);
       expect(find.text('72'), findsOneWidget);
+    });
+
+    testWidgets('over the limit the own speed blinks, below it stays still', (tester) async {
+      Future<bool> blinks(bool over) async {
+        await tester.pumpWidget(MaterialApp(home: Center(child: SpeedBox(speed: 20, over: over))));
+        final breathe = find.descendant(of: find.byType(SpeedBox), matching: find.byType(Breathe));
+        return breathe.evaluate().isNotEmpty && tester.widget<Breathe>(breathe).active;
+      }
+
+      expect(await blinks(false), isFalse);
+      expect(await blinks(true), isTrue);
     });
 
     testWidgets('the sign is round with the limit as the only text', (tester) async {
