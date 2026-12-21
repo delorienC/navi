@@ -11,6 +11,13 @@ import 'led_blink.dart';
 import 'led_digits.dart';
 import 'led_lamps.dart';
 
+/// The most the portrait speedometer may take (Susi): 112 dp up to 800 dp
+/// screen height, and bar plus speedometer together at most 32 % of the height.
+double tachoMaxHeight(double screenHeight, double barHeight) {
+  final cap = screenHeight <= 800 ? 112.0 : 144.0;
+  return math.max(70.0, math.min(cap, 0.32 * screenHeight - barHeight));
+}
+
 /// The own speed as a retro seven-segment LED display (layout by Susi,
 /// specs/susi-led.md): a dark housing with the speed and a strip of three lamps (too fast, curve, hazard). The places stay reserved, so nothing jumps. It is not operated
 /// and lets taps through to the map.
@@ -36,6 +43,9 @@ class Speedometer extends StatefulWidget {
   /// Show what the speed would cost (Dimitrios, 2026-12-21).
   final bool showFine;
 
+  /// Portrait: the housing is at most this high (Susi: the map needs room).
+  final double maxHeight;
+
   const Speedometer({
     super.key,
     required this.speed,
@@ -46,6 +56,7 @@ class Speedometer extends StatefulWidget {
     this.width = 330,
     this.gap = 200,
     this.showFine = true,
+    this.maxHeight = 144,
   });
 
   @override
@@ -88,7 +99,7 @@ class _SpeedometerState extends State<Speedometer> {
     // Digit height H: the digit block is 2.0 x H wide (specs/susi-osm.md).
     final side = portrait ? 104.0 : 110.0;
     final h = portrait
-        ? math.min((width - 16 - side) / 2, 120.0)
+        ? math.min(math.min((width - 16 - side) / 2, 120.0), widget.maxHeight - 24)
         : math.min(math.min((width - 16 - side) / 2, gap - 20), 112.0);
     final compact = !portrait && h < 56;
     final digit = compact ? 48.0 : h;

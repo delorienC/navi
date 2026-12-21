@@ -10,12 +10,16 @@ import 'action_button.dart';
 import 'limit_picker.dart';
 import 'palette.dart';
 
-/// Height of the buttons: two rows of 76 dp in portrait (a button on a 5.7
-/// inch phone must be about 12 mm), one row of 72 dp in landscape (Susi).
-double actionBarHeight(bool landscape) => landscape ? 72 : 2 * actionButtonHeight + 8;
+/// Height of one button in portrait by screen height (Susi): 56 dp under 700,
+/// 60 dp up to 840, 64 dp above. Big enough to hit, small enough that the
+/// map keeps its room (76 dp took 70 % of a small screen).
+double actionButtonHeight(double screenHeight) =>
+    screenHeight < 700 ? 56 : (screenHeight <= 840 ? 60 : 64);
 
-/// Height of one button in portrait.
-const double actionButtonHeight = 76;
+/// Height of the whole bar: two rows and 8 dp between in portrait, one row of
+/// 64 dp in landscape.
+double actionBarHeight(bool landscape, double screenHeight) =>
+    landscape ? 64 : 2 * actionButtonHeight(screenHeight) + 8;
 
 /// The four buttons at the bottom left: speed limit, roadworks (a limit and a
 /// mark on the map), closure and jam (a mark on the route and a new route that
@@ -93,7 +97,7 @@ class _DriveActionBarState extends State<DriveActionBar> {
             own.active && !works,
             shown == null || works ? null : shown,
             () => _openPicker(roadworks: false),
-            MicTexts.hintLimit,
+            widget.landscape ? MicTexts.hintLimitShort : MicTexts.hintLimit,
           ),
           _button(const ValueKey('action-roadworks'), Icons.construction, Texts.actionRoadworks,
               works ? Texts.actionRoadworksRunningSemantics : Texts.actionRoadworksSemantics, warnAmber,
@@ -109,7 +113,7 @@ class _DriveActionBarState extends State<DriveActionBar> {
           container: true,
           label: Texts.actionBarSemantics,
           child: SizedBox(
-            height: actionBarHeight(widget.landscape),
+            height: actionBarHeight(widget.landscape, MediaQuery.sizeOf(context).height),
             child: widget.landscape
                 ? Row(children: _spaced(buttons))
                 : Column(children: [

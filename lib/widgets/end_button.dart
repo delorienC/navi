@@ -15,7 +15,7 @@ class EndButton extends StatelessWidget {
 
   const EndButton({super.key, required this.onEnd});
 
-  static const size = 64.0;
+  static const size = 56.0;
 
   Future<void> _ask(BuildContext context) async {
     final yes = await showDialog<bool>(

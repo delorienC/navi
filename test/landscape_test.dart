@@ -145,7 +145,7 @@ void main() {
         expect(column, lessThanOrEqualTo(width * 0.55));
 
         final end = _rect(tester, find.byType(EndButton));
-        expect(end.size, const Size(64, 64));
+        expect(end.size, const Size(56, 56));
         expect(screen.contains(end.bottomRight), isTrue);
         expect(end.bottom, lessThanOrEqualTo(height - padding.bottom));
         expect(end.left, greaterThanOrEqualTo(column));
@@ -155,7 +155,7 @@ void main() {
         final banner = _rect(tester, find.byType(LandscapeBanner));
         final tacho = _rect(tester, find.byType(Speedometer));
         final bar = _rect(tester, find.byType(DriveActionBar));
-        expect(bar.height, 72);
+        expect(bar.height, 64);
         expect(bar.bottom, lessThanOrEqualTo(height - padding.bottom + 0.01));
         expect(bar.right, lessThanOrEqualTo(column));
         expect(tacho.top, greaterThanOrEqualTo(banner.bottom));

@@ -69,7 +69,7 @@ class ActionButton extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(icon, size: 28, color: iconColor ?? foreground),
+                  if (!spoken) Icon(icon, size: 24, color: iconColor ?? foreground),
                   Flexible(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,

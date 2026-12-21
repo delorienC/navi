@@ -99,4 +99,10 @@ void main() {
       }
     });
   });
+
+  test('the short hint "Limit 50" on the landscape button is understood', () {
+    expect(parseVoiceCommand('Limit 50'), const SetLimit(50));
+    expect(parseVoiceCommand('Limit fünfzig'), const SetLimit(50));
+    expect(parseVoiceCommand('Limit Ende'), const LiftLimit());
+  });
 }

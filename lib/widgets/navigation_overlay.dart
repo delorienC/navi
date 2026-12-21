@@ -82,6 +82,8 @@ class NavigationOverlay extends StatelessWidget {
     final c = controller;
     final pad = MediaQuery.of(context).padding;
     final width = MediaQuery.sizeOf(context).width;
+    final height = MediaQuery.sizeOf(context).height;
+    final barHeight = actionBarHeight(landscape, height);
     final left = landscape ? bannerColumnWidth(width, pad.left) : 0.0;
     // Portrait: above the notice at the bottom; landscape: Susi's 16 dp.
     final rowBottom = landscape ? 16 + pad.bottom : panelHeight + 36;
@@ -140,6 +142,7 @@ class NavigationOverlay extends StatelessWidget {
           over: c.limits.over,
           hint: driveHint,
           portrait: portrait,
+          maxHeight: tachoMaxHeight(height, barHeight),
           width: width,
           gap: gap,
           showFine: showFine,
@@ -232,7 +235,7 @@ class NavigationOverlay extends StatelessWidget {
       if (!landscape) ...[
         Positioned(
           left: 12,
-          bottom: rowBottom + actionBarHeight(false) + 12,
+          bottom: rowBottom + barHeight + 12,
           child: speedometer(portrait: true, width: width - 12 - rightPad),
         ),
         Positioned(
@@ -254,7 +257,7 @@ class NavigationOverlay extends StatelessWidget {
         // Above the LED display (digits up to 120 dp plus 24 dp frame).
         Positioned(
             right: rightPad,
-            bottom: rowBottom + actionBarHeight(false) + 12 + math.min((width - 12 - rightPad - 88) / 2, 120.0) + 24 + 12,
+            bottom: rowBottom + barHeight + 12 + math.min((width - 12 - rightPad - 88) / 2, 120.0) + 24 + 12,
             child: rightStack),
         // Last: the open menu lies over the LED display and the buttons.
         Positioned(
@@ -277,7 +280,7 @@ class NavigationOverlay extends StatelessWidget {
       ],
       if (landscape) ...[
         Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),
-        Positioned(right: rightPad, bottom: rowBottom + 64 + 12, child: rightStack),
+        Positioned(right: rightPad, bottom: rowBottom + EndButton.size + 12, child: rightStack),
       ],
     ]);
   }

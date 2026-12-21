@@ -36,8 +36,9 @@ void main() {
         expect(menu.size, const Size(56, 56));
         expect(menu.left, lessThan(size.width / 4));
         expect(menu.top, greaterThanOrEqualTo(banner.bottom));
-        expect(bar.height, 160);
-        expect(end.size, const Size(64, 64));
+        expect(bar.height, actionBarHeight(false, size.height));
+        expect(bar.height, size.height < 700 ? 120 : 136);
+        expect(end.size, const Size(56, 56));
         expect(screen.contains(end.bottomRight), isTrue);
         expect(bar.right, lessThanOrEqualTo(end.left));
         expect(tacho.bottom, lessThanOrEqualTo(bar.top));
@@ -79,6 +80,52 @@ void main() {
       await endNavigation(tester, settle);
       await _drive(tester, gps, settle);
       expect(find.text('Ton aus'), findsNothing);
+      await endNavigation(tester, settle);
+    });
+  });
+
+  for (final size in [
+    const Size(360, 640),
+    const Size(360, 760),
+    const Size(360, 800),
+    const Size(411, 891),
+  ]) {
+    testWidgets('portrait $size: buttons 56 to 64 dp high, the map keeps 35 percent', (tester) async {
+      await runNavi(tester, size, FakeServers(), (gps, settle) async {
+        await _drive(tester, gps, settle);
+        final expected = size.height < 700 ? 56.0 : (size.height <= 840 ? 60.0 : 64.0);
+        for (final key in ['speed', 'roadworks', 'closure', 'jam']) {
+          final r = tester.getSize(find.byKey(ValueKey('action-$key')));
+          expect(r.height, expected, reason: '$key at $size');
+          expect(r.width, greaterThanOrEqualTo(130), reason: '$key at $size');
+        }
+        final bar = tester.getRect(find.byType(DriveActionBar));
+        final tacho = tester.getRect(find.byType(Speedometer));
+        expect(bar.height, 2 * expected + 8);
+        if (size.height <= 800) expect(tacho.height, lessThanOrEqualTo(112));
+        expect(bar.height + tacho.height, lessThanOrEqualTo(0.32 * size.height + 0.5));
+        final banner = tester.getRect(find.byType(ManeuverBanner));
+        final foot = tester.getRect(find.byType(NavigationBottomBar));
+        final map = foot.top - banner.bottom - bar.height - tacho.height;
+        expect(map, greaterThanOrEqualTo(0.35 * size.height), reason: 'map at $size');
+        expect(tacho.bottom, lessThanOrEqualTo(bar.top));
+        await endNavigation(tester, settle);
+      });
+    });
+  }
+
+  testWidgets('landscape 760x360: one row, 64 dp high, at least 64 dp wide (the column is 300 dp), nothing overlaps', (tester) async {
+    await runNavi(tester, const Size(760, 360), FakeServers(), (gps, settle) async {
+      await _drive(tester, gps, settle);
+      for (final key in ['speed', 'roadworks', 'closure', 'jam']) {
+        final r = tester.getSize(find.byKey(ValueKey('action-$key')));
+        expect(r.height, 64, reason: key);
+        expect(r.width, greaterThanOrEqualTo(64), reason: key);
+      }
+      final bar = tester.getRect(find.byType(DriveActionBar));
+      expect(bar.height, 64);
+      expect(tester.getRect(find.byType(Speedometer)).bottom, lessThanOrEqualTo(bar.top));
+      expect(bar.right, lessThanOrEqualTo(tester.getRect(find.byType(EndButton)).left));
       await endNavigation(tester, settle);
     });
   });

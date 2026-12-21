@@ -33,7 +33,7 @@ Widget _app(NaviController c, {bool landscape = false, Size size = const Size(41
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: SizedBox(
-                    width: landscape ? 300 : 340,
+                    width: landscape ? 420 : 340,
                     child: DriveActionBar(controller: c, landscape: landscape)),
               ),
             ),
@@ -185,7 +185,7 @@ void main() {
     });
 
     for (final size in [const Size(360, 760), const Size(760, 360), const Size(360, 640)]) {
-      testWidgets('every button and cell is at least 64 dp at $size, the grid needs no scrolling', (tester) async {
+      testWidgets('buttons are at least 56 x 96 dp (130 wide upright), cells 64 dp at $size, the grid needs no scrolling', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -193,8 +193,8 @@ void main() {
         await tester.pumpWidget(_app(c, landscape: size.width > size.height, size: size));
         for (final key in ['speed', 'roadworks', 'closure', 'jam']) {
           final r = tester.getSize(find.byKey(ValueKey('action-$key')));
-          expect(r.width, greaterThanOrEqualTo(64), reason: '$key at $size');
-          expect(r.height, greaterThanOrEqualTo(64), reason: '$key at $size');
+          expect(r.width, greaterThanOrEqualTo(size.width > size.height ? 96 : 130), reason: '$key at $size');
+          expect(r.height, greaterThanOrEqualTo(56), reason: '$key at $size');
         }
         await tester.tap(find.byKey(const ValueKey('action-speed')));
         await tester.pumpAndSettle();
@@ -204,7 +204,7 @@ void main() {
           expect(r.height, greaterThanOrEqualTo(64), reason: '$v at $size');
           expect(tester.getRect(find.byKey(ValueKey('pick-sign-$v'))).bottom, lessThanOrEqualTo(size.height));
         }
-        expect(tester.getSize(find.byKey(const ValueKey('pick-cancel'))).height, greaterThanOrEqualTo(64));
+        expect(tester.getSize(find.byKey(const ValueKey('pick-cancel'))).height, 56);
       });
     }
 
@@ -217,6 +217,15 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('action-speed')), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(find.byType(LimitPicker), findsNothing);
+    });
+
+    testWidgets('in microphone mode the landscape button says the short "Sag: Limit 50", no symbol', (tester) async {
+      await navigate(tester);
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(body: DriveActionBar(controller: c, landscape: true, voiceMode: true))));
+      expect(find.text('Sag: Limit 50'), findsOneWidget);
+      expect(find.text('Sag: Tempolimit 50'), findsNothing);
+      expect(find.byIcon(Icons.speed), findsNothing);
     });
   });
 }

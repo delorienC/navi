@@ -10,6 +10,8 @@ class MicTexts {
   static const offAnnouncement = 'Mikrofon aus';
 
   static const hintLimit = 'Sag: Tempolimit 50';
+  /// Landscape: the button is only about 96 dp wide.
+  static const hintLimitShort = 'Sag: Limit 50';
   static const hintRoadworks = 'Sag: Baustelle 70';
   static const hintClosure = 'Sag: Sperre';
   static const hintJam = 'Sag: Stau';

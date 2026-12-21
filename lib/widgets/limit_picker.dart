@@ -183,7 +183,7 @@ class _LimitPickerState extends State<LimitPicker> {
     });
   }
 
-  /// "Baustelle Ende" (Susi): full width, 72 dp, amber, a flag.
+  /// "Baustelle Ende" (Susi): full width, 64 dp, amber, a flag.
   Widget _end() {
     return Padding(
       padding: const EdgeInsets.only(bottom: _gap),
@@ -203,7 +203,7 @@ class _LimitPickerState extends State<LimitPicker> {
               widget.onEnd?.call();
             },
             child: const SizedBox(
-              height: 72,
+              height: 64,
               width: double.infinity,
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Icons.flag, color: ink, size: 32),
@@ -252,7 +252,7 @@ class _LimitPickerState extends State<LimitPicker> {
         onTap: _close,
         child: SizedBox(
           width: double.infinity,
-          height: 72,
+          height: 56,
           child: OutlinedButton(
             key: const ValueKey('pick-cancel'),
             onPressed: _close,

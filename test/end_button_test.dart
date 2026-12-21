@@ -60,10 +60,10 @@ void main() {
     expect(yes.height, greaterThanOrEqualTo(56));
   });
 
-  testWidgets('the button is round, 64 dp, and a screen reader can use it', (tester) async {
+  testWidgets('the button is round, 56 dp, and a screen reader can use it', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_app(EndButton(onEnd: () => ends.add(1))));
-    expect(tester.getSize(find.byType(EndButton)), const Size(64, 64));
+    expect(tester.getSize(find.byType(EndButton)), const Size(56, 56));
     tester.semantics.tap(find.semantics.byLabel(RegExp('Navigation beenden')));
     await tester.pumpAndSettle();
     expect(find.text('Navigation beenden?'), findsOneWidget);
