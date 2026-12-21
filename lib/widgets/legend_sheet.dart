@@ -26,6 +26,7 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
             _row(const TrafficSymbol(kind: TrafficKind.roadworks), Texts.roadworks),
             _row(const TrafficSymbol(kind: TrafficKind.closure), Texts.closure),
             _row(_limitSign(), Texts.legendSpeedLimit),
+            _row(_manualSign(), Texts.legendManualSigns),
             _row(
               Container(width: 36, height: 14, color: const Color(0xFFCDB1B6)),
               Texts.legendMotorway,
@@ -51,8 +52,8 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
 }
 
 Widget _row(Widget symbol, String text) {
-  return SizedBox(
-    height: 56,
+  return ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 56),
     child: Row(children: [
       SizedBox(width: 44, child: Align(alignment: Alignment.centerLeft, child: symbol)),
       Expanded(child: Text(text, style: const TextStyle(fontSize: 16))),
@@ -73,5 +74,16 @@ Widget _limitSign() => Container(
         color: Colors.white,
         shape: BoxShape.circle,
         border: Border.all(color: hazardRed, width: 4),
+      ),
+    );
+
+/// The grey sign of the row at the bottom.
+Widget _manualSign() => Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F3F4),
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFBDC1C6), width: 4),
       ),
     );

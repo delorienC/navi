@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
+import 'breathe.dart';
 import 'palette.dart';
 
 /// Speed limit sign: round, white, red ring. Only the number, like the real sign.
@@ -8,14 +9,17 @@ class SpeedLimitSign extends StatelessWidget {
   final int kmh;
   final double size;
 
-  const SpeedLimitSign({super.key, required this.kmh, this.size = 64});
+  /// The own limit needs a look: the ring turns amber and breathes.
+  final bool blinking;
+
+  const SpeedLimitSign({super.key, required this.kmh, this.size = 64, this.blinking = false});
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       label: '${Texts.speedLimitLabel}: $kmh',
       excludeSemantics: true,
-      child: Material(
+      child: Breathe(active: blinking, low: 0.5, child: Material(
         elevation: 4,
         shape: const CircleBorder(),
         color: Colors.white,
@@ -25,14 +29,14 @@ class SpeedLimitSign extends StatelessWidget {
           padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: hazardRed, width: 7),
+            border: Border.all(color: blinking ? warnAmber : hazardRed, width: 7),
           ),
           child: FittedBox(
             child: Text('$kmh',
                 style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: ink)),
           ),
         ),
-      ),
+      )),
     );
   }
 }

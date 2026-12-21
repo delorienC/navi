@@ -58,6 +58,7 @@ class NavigationOverlay extends StatelessWidget {
       route: route,
       simulating: c.simulating,
       onStop: c.stopNavigation,
+      speed: c.limits,
       column: landscape,
     );
     return Stack(children: [

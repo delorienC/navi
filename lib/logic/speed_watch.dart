@@ -55,6 +55,9 @@ class SpeedWatch {
 
   bool get over => _over;
 
+  /// The limit read from OpenStreetMap, whatever the driver has set.
+  SpeedLimit get osm => _osm;
+
   /// Class of the road being driven, which decides the signs offered.
   RoadClass get roadClass => _roadClass;
 

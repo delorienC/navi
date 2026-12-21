@@ -175,7 +175,8 @@ class _MapScreenState extends State<MapScreen> {
                   onTrafficTap: _openTraffic,
                 ),
               ),
-              if (_c.navigating)
+              // The head-up view is not operated: no signs, no slider beneath it.
+              if (_c.navigating && !_c.headUp)
                 Positioned.fill(
                   child: NavigationOverlay(
                     controller: _c,
@@ -189,7 +190,7 @@ class _MapScreenState extends State<MapScreen> {
                     onTraffic: _openTraffic,
                   ),
                 )
-              else
+              else if (!_c.navigating)
                 Positioned.fill(child: _browseUi(context, sideSheet)),
               if (_c.navigating && _c.headUp) Positioned.fill(child: _headUpView()),
               _attribution(context, column, landscape),
@@ -222,6 +223,7 @@ class _MapScreenState extends State<MapScreen> {
       mode: _c.engine!.route.mode,
       speed: _c.speed,
       limit: _c.limits.shownLimit,
+      limitBlinking: _c.limits.own.blinking,
       over: _c.limits.over,
       gpsLost: _c.gpsLost,
       rerouting: _c.rerouting,

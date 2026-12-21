@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/services/navigation_engine.dart';
 import 'package:navi/models.dart';
+import 'package:navi/widgets/end_slider.dart';
 import 'package:navi/widgets/navigation_panels.dart';
 import 'package:navi/widgets/palette.dart';
 import 'package:navi/widgets/speed_widgets.dart';
@@ -72,9 +73,8 @@ void main() {
         expectFree([find.text('Starten'), find.byTooltip('Mein Standort'), find.text('Auto')]);
         await tester.tap(find.text('Starten'));
         await settle();
-        expectFree([find.text('Beenden'), find.byType(SpeedBox), find.byTooltip('Ton aus')]);
-        await tester.tap(find.text('Beenden'));
-        await settle();
+        expectFree([find.byType(EndSlider), find.byType(SpeedBox), find.byTooltip('Ton aus')]);
+        await slideToEnd(tester, settle);
       });
     });
   }
@@ -90,8 +90,7 @@ void main() {
       final buttons = _rect(tester, find.byTooltip('Ton aus'));
       expect(banner.overlaps(buttons), isFalse);
       expect(_rect(tester, find.byType(SpeedBox)).left, greaterThan(banner.right));
-      await tester.tap(find.text('Beenden'));
-      await settle();
+      await slideToEnd(tester, settle);
     });
   });
 
@@ -115,8 +114,7 @@ void main() {
       await tester.tap(find.text('Starten'));
       await settle();
       expect(find.byTooltip('Legende'), findsNothing);
-      await tester.tap(find.text('Beenden'));
-      await settle();
+      await slideToEnd(tester, settle);
     });
   });
 
@@ -165,8 +163,7 @@ void main() {
       await tester.tap(find.byTooltip('Schließen'));
       await settle();
       expect(find.text('Sperrung auf deiner Route'), findsNothing);
-      await tester.tap(find.text('Beenden'));
-      await settle();
+      await slideToEnd(tester, settle);
     });
   });
 

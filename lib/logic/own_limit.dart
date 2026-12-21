@@ -76,10 +76,7 @@ class OwnLimit {
     final first = _osmSeen.kind == SpeedLimitKind.unknown;
     _osmSeen = seen;
     if (first) return changed;
-    if (seen == _limit) {
-      clear(); // the own value now agrees with the data
-      return true;
-    }
+    if (seen == _limit) return changed; // the data now agrees: nothing to correct
     if (_blinkSince == null) {
       _blinkSince = _now();
       changed = true;

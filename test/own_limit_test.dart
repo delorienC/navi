@@ -122,10 +122,12 @@ void main() {
       expect(own.blinking, isFalse);
     });
 
-    test('a new value that equals the own one removes it quietly', () {
+    test('a new value that equals the own one neither blinks nor removes it', () {
       own.observe(k70);
       expect(own.blinking, isFalse);
-      expect(own.active, isFalse);
+      expect(own.limit, k70);
+      own.observe(k50);
+      expect(own.blinking, isTrue);
     });
   });
 

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/widgets/end_slider.dart';
+import 'package:navi/widgets/speed_sign_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/harness.dart';
@@ -24,7 +26,8 @@ void main() {
       expectAttributionAbove(find.text('Testort').last);
       await tester.tap(find.text('Starten'));
       await settle();
-      expectAttributionAbove(find.text('Beenden'));
+      expectAttributionAbove(find.byType(EndSlider));
+      expect(find.byType(SpeedSignRow), findsOneWidget);
       expect(find.text('Der Route folgen'), findsOneWidget);
       expect(find.text('Ziel erreicht'), findsNothing);
       expect(find.text('Kein GPS'), findsNothing);
@@ -42,6 +45,8 @@ void main() {
       await tester.tap(find.byTooltip('Head-up-Anzeige'));
       await settle();
       expect(find.textContaining('Bedienen nur bei stehendem'), findsOneWidget);
+      expect(find.byType(SpeedSignRow), findsNothing);
+      expect(find.byType(EndSlider), findsNothing);
       await tester.tap(find.text('Verstanden'));
       await settle();
       expect(find.textContaining('Bedienen nur bei stehendem'), findsNothing);
@@ -50,8 +55,7 @@ void main() {
       expect(find.byTooltip('Head-up-Anzeige'), findsOneWidget);
       expect((await SharedPreferences.getInstance()).getBool('head_up_hint_seen'), isTrue);
 
-      await tester.tap(find.text('Beenden'));
-      await settle();
+      await slideToEnd(tester, settle);
     });
   });
 }

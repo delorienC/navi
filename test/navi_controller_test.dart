@@ -350,4 +350,29 @@ void main() {
       expect(c.me, before);
     });
   });
+
+  group('own speed limit', () {
+    test('a tapped sign is kept while driving and after a new route, and ends with the navigation',
+        () async {
+      await startDriving();
+      c.limits.tapSign(80);
+      await idle();
+      expect(c.limits.shownLimit, 80);
+      expect((await StorageService().ownLimit())?.sign, 80);
+      driveTo(300);
+      expect(c.limits.shownLimit, 80);
+      c.stopNavigation();
+      await idle();
+      expect(c.limits.own.active, isFalse);
+      expect(await StorageService().ownLimit(), isNull);
+    });
+
+    test('the controller tells its listeners when the sign is tapped', () async {
+      await startDriving();
+      var calls = 0;
+      c.addListener(() => calls++);
+      c.limits.tapSign(70);
+      expect(calls, greaterThan(0));
+    });
+  });
 }

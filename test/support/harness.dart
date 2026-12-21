@@ -121,6 +121,12 @@ Future<void> runNavi(
   expect(rest, isEmpty);
 }
 
+/// Ends the navigation the way a user does: drag the handle to the right end.
+Future<void> slideToEnd(WidgetTester tester, Future<void> Function() settle) async {
+  await tester.drag(find.byKey(const ValueKey('end-slider-handle')), const Offset(2000, 0));
+  await settle();
+}
+
 Position fix(double lat, double lon, {double speed = 0}) => Position(
       latitude: lat,
       longitude: lon,

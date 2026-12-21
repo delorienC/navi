@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/speed_watch.dart';
 import '../models.dart';
 import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../texts.dart';
+import 'end_slider.dart';
 import 'maneuver_icon.dart';
 import 'palette.dart';
+import 'speed_sign_row.dart';
 
 /// Green banner with the next manoeuvre, or the reason why there is none.
 class ManeuverBanner extends StatelessWidget {
@@ -121,12 +124,16 @@ class ManeuverBanner extends StatelessWidget {
   }
 }
 
-/// Remaining time and distance, arrival, and the button to stop.
+/// Remaining time and distance, arrival, the speed limit signs and the
+/// slider that ends the navigation.
 class NavigationBottomBar extends StatelessWidget {
   final NavState? nav;
   final RouteResult route;
   final bool simulating;
   final VoidCallback onStop;
+
+  /// Null when no signs are offered (on foot or by bike).
+  final SpeedWatch? speed;
 
   /// In the narrow column beside the map (landscape): stacked, no rounded top.
   final bool column;
@@ -137,6 +144,7 @@ class NavigationBottomBar extends StatelessWidget {
     required this.route,
     required this.simulating,
     required this.onStop,
+    this.speed,
     this.column = false,
   });
 
@@ -146,68 +154,65 @@ class NavigationBottomBar extends StatelessWidget {
     final remaining = nav?.remainingDistance ?? route.distance;
     final seconds = nav?.remainingDuration ?? route.duration;
     final eta = DateTime.now().add(Duration(seconds: seconds.round()));
-    if (column) return _columnLayout(seconds, remaining, eta, bottomPad);
+    final signs = speed != null && speed!.signsAvailable;
+    final info = _info(seconds, remaining, eta);
+    if (column) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(10, 8, 10, 12 + bottomPad),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            info,
+            const SizedBox(height: 6),
+            if (signs) ...[
+              SpeedSignRow(watch: speed!, landscape: true),
+              const SizedBox(height: 8),
+            ],
+            EndSlider(onEnd: onStop, landscape: true),
+          ],
+        ),
+      );
+    }
     return Material(
       elevation: 12,
       color: Colors.white,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 14, 12, 14 + bottomPad),
-        child: Row(
+        padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + bottomPad),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(formatDuration(seconds),
-                      style: const TextStyle(
-                          fontSize: 24, fontWeight: FontWeight.w700, color: navGreen)),
-                  Text('${formatDistance(remaining)} · Ankunft ${formatClock(eta)}',
-                      style: const TextStyle(fontSize: 15, color: Colors.black54)),
-                ],
-              ),
-            ),
-            if (simulating)
-              const Padding(
-                padding: EdgeInsets.only(right: 8),
-                child: Chip(label: Text('Simulation')),
-              ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: stopButton,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              ),
-              onPressed: onStop,
-              child: const Text('Beenden', style: TextStyle(fontSize: 16)),
-            ),
+            info,
+            const SizedBox(height: 8),
+            if (signs) ...[
+              SpeedSignRow(watch: speed!),
+              const SizedBox(height: 10),
+            ],
+            EndSlider(onEnd: onStop),
           ],
         ),
       ),
     );
   }
 
-  Widget _columnLayout(double seconds, double remaining, DateTime eta, double bottomPad) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(14, 8, 14, 12 + bottomPad),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(formatDuration(seconds),
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: navGreen)),
-          Text('${formatDistance(remaining)} · Ankunft ${formatClock(eta)}',
-              style: const TextStyle(fontSize: 15, color: neutralGrey)),
-          if (simulating) const Text('Simulation'),
-          const SizedBox(height: 8),
-          FilledButton(
-            style: FilledButton.styleFrom(
-                backgroundColor: stopButton, minimumSize: const Size.fromHeight(52)),
-            onPressed: onStop,
-            child: const Text('Beenden', style: TextStyle(fontSize: 16)),
-          ),
-        ],
+  Widget _info(double seconds, double remaining, DateTime eta) {
+    return Row(children: [
+      Expanded(
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          children: [
+            Text(formatDuration(seconds),
+                style: TextStyle(
+                    fontSize: column ? 20 : 24, fontWeight: FontWeight.w700, color: navGreen)),
+            Text('${formatDistance(remaining)} · Ankunft ${formatClock(eta)}',
+                style: const TextStyle(fontSize: 15, color: neutralGrey)),
+          ],
+        ),
       ),
-    );
+      if (simulating) const Chip(label: Text('Simulation')),
+    ]);
   }
 }

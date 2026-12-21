@@ -26,6 +26,7 @@ class HeadUpView extends StatefulWidget {
 
   /// Limit in km/h to show next to the speed; null shows nothing.
   final int? limit;
+  final bool limitBlinking;
   final bool over;
   final bool gpsLost;
   final bool rerouting;
@@ -40,6 +41,7 @@ class HeadUpView extends StatefulWidget {
     required this.mode,
     required this.speed,
     this.limit,
+    this.limitBlinking = false,
     this.over = false,
     required this.gpsLost,
     required this.rerouting,
@@ -146,7 +148,12 @@ class _HeadUpViewState extends State<HeadUpView> {
       return _status(Icons.sync, 'Route wird neu berechnet …', _warning);
     }
     return _Guidance(
-        nav: nav, mode: widget.mode, speed: widget.speed, limit: widget.limit, over: widget.over);
+        nav: nav,
+        mode: widget.mode,
+        speed: widget.speed,
+        limit: widget.limit,
+        limitBlinking: widget.limitBlinking,
+        over: widget.over);
   }
 
   Widget _status(IconData icon, String text, Color color) {
@@ -209,6 +216,7 @@ class _Guidance extends StatelessWidget {
   final TravelMode mode;
   final double speed;
   final int? limit;
+  final bool limitBlinking;
   final bool over;
 
   const _Guidance({
@@ -216,6 +224,7 @@ class _Guidance extends StatelessWidget {
     required this.mode,
     required this.speed,
     required this.limit,
+    required this.limitBlinking,
     required this.over,
   });
 
@@ -253,7 +262,7 @@ class _Guidance extends StatelessWidget {
             const SizedBox(width: 16),
             Flexible(
               child: FittedBox(
-                child: SpeedLimitSign(kmh: limit!, size: landscape ? 64 : 72),
+                child: SpeedLimitSign(kmh: limit!, size: landscape ? 64 : 72, blinking: limitBlinking),
               ),
             ),
           ],
