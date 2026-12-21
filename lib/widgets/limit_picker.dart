@@ -33,6 +33,8 @@ Future<void> showLimitPicker(
   required bool roadworks,
   required bool landscape,
   required ValueChanged<int> onPick,
+  bool roadworksRunning = false,
+  VoidCallback? onEnd,
 }) {
   return showGeneralDialog<void>(
     context: context,
@@ -44,7 +46,14 @@ Future<void> showLimitPicker(
       controller: controller,
       anchor: anchor,
       roadworks: roadworks,
+      roadworksRunning: roadworksRunning,
       landscape: landscape,
+      onEnd: onEnd == null
+          ? null
+          : () {
+              Navigator.of(sheet).pop();
+              onEnd();
+            },
       onPick: (sign) {
         Navigator.of(sheet).pop();
         onPick(sign);
@@ -64,6 +73,10 @@ class LimitPicker extends StatefulWidget {
   final ValueChanged<int> onPick;
   final VoidCallback onClose;
 
+  /// Roadworks go on: the title says so and "Baustelle Ende" is offered.
+  final bool roadworksRunning;
+  final VoidCallback? onEnd;
+
   const LimitPicker({
     super.key,
     required this.controller,
@@ -72,6 +85,8 @@ class LimitPicker extends StatefulWidget {
     required this.landscape,
     required this.onPick,
     required this.onClose,
+    this.roadworksRunning = false,
+    this.onEnd,
   });
 
   @override
@@ -111,6 +126,7 @@ class _LimitPickerState extends State<LimitPicker> {
     }
     return switch (state) {
       TempoSignState.grey => Texts.speedValueSemantics(sign),
+      TempoSignState.active when widget.roadworksRunning => Texts.speedValueRoadworksActiveSemantics(sign),
       TempoSignState.active => Texts.speedValueActiveSemantics(sign),
       TempoSignState.blinking => Texts.signBlinking(sign, osmText),
     };
@@ -156,37 +172,35 @@ class _LimitPickerState extends State<LimitPicker> {
     );
   }
 
-  Widget _lift() {
-    final state = _stateOf(liftSign);
-    final set = state != TempoSignState.grey;
+  /// "Baustelle Ende" (Susi): full width, 56 dp, amber, a flag.
+  Widget _end() {
     return Semantics(
       button: true,
-      selected: set,
-      label: _label(liftSign, state),
+      label: Texts.roadworksEndSemantics,
       excludeSemantics: true,
-      onTap: () => widget.onPick(liftSign),
-      child: Material(
-        color: set ? Colors.white : context.raisedColor,
-        shape: StadiumBorder(side: BorderSide(color: set ? routeBlue : context.lineColor, width: set ? 3 : 1)),
-        child: InkWell(
-          key: const ValueKey('pick-sign-0'),
-          customBorder: const StadiumBorder(),
-          onTap: () {
-            _timer?.cancel();
-            widget.onPick(liftSign);
-          },
-          child: SizedBox(
-            height: 56,
-            width: double.infinity,
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.restart_alt, color: set ? Colors.black87 : context.softTextColor),
-              const SizedBox(width: 8),
-              Text(widget.roadworks ? Texts.speedLiftRoadworks : Texts.speedLift,
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: set ? Colors.black87 : context.textColor)),
-            ]),
+      onTap: widget.onEnd,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: warnAmber,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            key: const ValueKey('roadworks-end'),
+            customBorder: const StadiumBorder(),
+            onTap: () {
+              _timer?.cancel();
+              widget.onEnd?.call();
+            },
+            child: const SizedBox(
+              height: 56,
+              width: double.infinity,
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.flag, color: ink),
+                SizedBox(width: 8),
+                Text(Texts.roadworksEnd,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
+              ]),
+            ),
           ),
         ),
       ),
@@ -204,7 +218,7 @@ class _LimitPickerState extends State<LimitPicker> {
         ? math.max(8.0, size.height - a.bottom)
         : math.max(8.0, size.height - a.top + 8);
     final inner = width - 24;
-    final d = ((inner - 16) / 5).floorToDouble().clamp(48.0, 56.0);
+    final d = widget.landscape ? 48.0 : ((inner - 16) / 5).floorToDouble().clamp(48.0, 56.0);
     final road = widget.controller.limits.roadClass;
     return Stack(children: [
       Positioned(
@@ -230,9 +244,11 @@ class _LimitPickerState extends State<LimitPicker> {
                           child: Semantics(
                             header: true,
                             child: Text(
-                                widget.roadworks
-                                    ? Texts.speedPickerTitleRoadworks
-                                    : Texts.speedPickerTitle,
+                                widget.roadworksRunning
+                                    ? Texts.speedPickerTitleRoadworksRunning
+                                    : widget.roadworks
+                                        ? Texts.speedPickerTitleRoadworks
+                                        : Texts.speedPickerTitle,
                                 style: TextStyle(
                                     fontSize: 16, fontWeight: FontWeight.w600, color: context.textColor)),
                           ),
@@ -245,9 +261,15 @@ class _LimitPickerState extends State<LimitPicker> {
                           onPressed: widget.onClose,
                         ),
                       ]),
+                      if (widget.onEnd != null) _end(),
                       for (final g in limitGroups)
-                        _group(g.roadClass, g.values, d, g.roadClass == road),
-                      _lift(),
+                        _group(
+                            g.roadClass,
+                            // The lifting sign sits round in the last row, so
+                            // nothing is cut off in landscape (Susi).
+                            [...g.values, if (g == limitGroups.last) liftSign],
+                            d,
+                            g.roadClass == road),
                     ]),
               ),
             ),

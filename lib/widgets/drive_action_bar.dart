@@ -36,32 +36,46 @@ class _DriveActionBarState extends State<DriveActionBar> {
   }
 
   void _openPicker({required bool roadworks}) {
+    final running = roadworks && _c.reports.openRoadworks != null;
     showLimitPicker(
       context,
       controller: _c,
       anchor: _anchor(),
       roadworks: roadworks,
+      roadworksRunning: running,
       landscape: widget.landscape,
       onPick: (sign) => roadworks ? _pickRoadworks(sign) : _c.limits.tapSign(sign),
+      onEnd: running ? _endRoadworks : null,
     );
   }
 
-  /// A limit and the mark on the map where the driver is. If the tap switched
-  /// the limit off, the mark goes with it (the controller sees to that).
+  /// A limit and the mark on the map where the driver is; in running roadworks
+  /// a new value changes their limit. The value in force stays on a second
+  /// tap: roadworks end only with "Baustelle Ende" (Dimitrios).
   void _pickRoadworks(int sign) {
     final me = _c.me;
-    if (me == null) return;
-    _c.limits.tapSign(sign);
     final own = _c.limits.own;
+    if (!(own.active && own.sign == sign)) _c.limits.tapSign(sign);
     if (!own.active) return;
-    _c.reports.add(ReportKind.roadworks, me, kmh: own.sign == liftSign ? null : own.sign);
+    final kmh = own.sign == liftSign ? null : own.sign;
+    if (_c.reports.openRoadworks != null) {
+      _c.reports.setRoadworksLimit(kmh);
+    } else if (me != null) {
+      _c.reports.add(ReportKind.roadworks, me, kmh: kmh);
+    }
   }
 
-  void _roadworks() {
-    if (!_c.reports.has(ReportKind.roadworks)) return _openPicker(roadworks: true);
-    _c.reports.removeKind(ReportKind.roadworks);
+  /// The roadworks end here: their limit ends, the stretch stays on the map.
+  void _endRoadworks() {
+    final me = _c.me;
+    if (me == null) return;
+    _c.reports.endRoadworks(me);
     _c.limits.release();
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(const SnackBar(content: Text(Texts.roadworksEndDone)));
   }
+
+  void _roadworks() => _openPicker(roadworks: true);
 
   void _block(ReportKind kind) {
     final made = _c.reports.ofKind(kind);
@@ -81,7 +95,7 @@ class _DriveActionBarState extends State<DriveActionBar> {
       listenable: _c,
       builder: (context, _) {
         final own = _c.limits.own;
-        final works = _c.reports.has(ReportKind.roadworks);
+        final works = _c.reports.openRoadworks != null;
         final closure = _c.reports.has(ReportKind.closure);
         final jam = _c.reports.has(ReportKind.jam);
         final shown = own.sign != null && own.sign != liftSign ? '${own.sign}' : null;
@@ -106,7 +120,8 @@ class _DriveActionBarState extends State<DriveActionBar> {
               ),
               _gap(),
               _button(const ValueKey('action-roadworks'), Icons.construction, Texts.actionRoadworks,
-                  _semantics(Texts.actionRoadworksSemantics, works), warnAmber, ink, ink, works, null, _roadworks),
+                  works ? Texts.actionRoadworksRunningSemantics : Texts.actionRoadworksSemantics, warnAmber,
+                  ink, ink, works, works ? shown : null, _roadworks),
               _gap(),
               _button(const ValueKey('action-closure'), Icons.block, Texts.actionClosure,
                   _semantics(Texts.actionClosureSemantics, closure), hazardRed, Colors.white, Colors.white, closure,

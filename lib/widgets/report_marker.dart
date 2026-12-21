@@ -12,6 +12,9 @@ import 'traffic_symbols.dart';
 const double reportMarkerSize = 44;
 
 String reportSemantics(RoadReport r) => switch (r.kind) {
+      ReportKind.roadworks when r.end != null => r.kmh == null
+          ? Texts.roadworksOnMapEndedNoLimit
+          : Texts.roadworksOnMapEndedSemantics('${r.kmh}'),
       ReportKind.roadworks =>
         r.kmh == null ? Texts.roadworksOnMapNoLimit : Texts.roadworksOnMapSemantics('${r.kmh}'),
       ReportKind.closure => Texts.closureOnMapSemantics,

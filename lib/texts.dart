@@ -160,8 +160,6 @@ class Texts {
   static const speedGroupUrban = 'Ortschaft';
   static const speedGroupRural = 'Landstraße';
   static const speedGroupMotorway = 'Autobahn';
-  static const speedLift = 'Aufheben';
-  static const speedLiftRoadworks = 'Ohne Tempolimit';
   static const speedPickerClose = 'Schließen';
   static const speedPickerCloseSemantics = 'Auswahl schließen, ohne etwas zu ändern';
   static String speedGroupSemantics(String group) => 'Tempolimits für $group';
@@ -194,5 +192,19 @@ class Texts {
   static const jamOnMapSemantics = 'Stau von dir gemeldet. Tippen zum Aufheben.';
   static const legendActionBar =
       'Knöpfe unten links: Tempolimit und Baustelle setzen ein Tempo selbst. Sperre und Stau suchen eine andere Route.';
-  static const legendRoadworks = 'Baustelle von dir: Sie bleibt auf der Karte, bis du sie aufhebst.';
+  // Baustelle mit Ende (Diana)
+  static const roadworksEnd = 'Baustelle Ende';
+  static const roadworksEndSemantics =
+      'Baustelle hier beenden. Das Tempolimit der Baustelle endet. Die Strecke bleibt auf der Karte.';
+  static const roadworksEndDone = 'Baustelle zu Ende. Die Strecke bleibt auf der Karte.';
+  static const speedPickerTitleRoadworksRunning = 'Baustelle läuft. Welches Tempo gilt jetzt?';
+  static const actionRoadworksRunningSemantics =
+      'Baustelle läuft. Öffnet die Auswahl, um das Tempo zu ändern oder die Baustelle zu beenden. Eingeschaltet.';
+  static String speedValueRoadworksActiveSemantics(int speed) => 'Tempo $speed gilt in der Baustelle. Ausgewählt.';
+  static const roadworksOnMapEnded = 'Baustelle von dir, zu Ende';
+  static String roadworksOnMapEndedSemantics(String speed) =>
+      'Baustelle von dir, zu Ende. Tempolimit war $speed. Tippen zum Aufheben.';
+  static const roadworksOnMapEndedNoLimit = 'Baustelle von dir, zu Ende. Tippen zum Aufheben.';
+  static const legendRoadworks =
+      'Baustelle von dir: Tippe noch einmal auf Baustelle, um das Tempo zu ändern oder sie zu beenden. Die Strecke bleibt auf der Karte, bis du sie aufhebst.';
 }

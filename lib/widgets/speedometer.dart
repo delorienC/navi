@@ -7,12 +7,13 @@ import 'app_theme.dart';
 import 'breathe.dart';
 import 'drive_hint_badge.dart';
 import 'palette.dart';
+import 'speedometer_painter.dart';
 
-/// The own speed as an open arc (270 degrees, open at the bottom, so it is
-/// not mistaken for a traffic sign) with its warnings around it (layout by
-/// Susi): left "too fast", right the drive hint (curve or full braking), below
-/// the air pressure of the phone's barometer. The places stay reserved, so
-/// nothing jumps. It is not operated and lets taps through to the map.
+/// The own speed as an analogue car dial (0 to 240 km/h over 270 degrees,
+/// needle, limit mark; layout by Susi) with its warnings around it: left "too
+/// fast", right the drive hint (curve or full braking), below the air pressure
+/// of the phone's barometer. The places stay reserved, so nothing jumps. It is
+/// not operated and lets taps through to the map.
 class Speedometer extends StatelessWidget {
   /// Speed in m/s.
   final double speed;
@@ -31,7 +32,7 @@ class Speedometer extends StatelessWidget {
   /// The first minute of the fall: a short text instead of the number.
   final bool pressureAlert;
 
-  /// Diameter of the arc in dp.
+  /// Diameter of the dial in dp.
   final double dial;
 
   /// A card behind it (portrait): else it would vanish on the map.
@@ -49,20 +50,10 @@ class Speedometer extends StatelessWidget {
     this.pressure,
     this.pressureDropping = false,
     this.pressureAlert = false,
-    this.dial = 112,
+    this.dial = 180,
     this.card = false,
     this.compact = false,
   });
-
-  /// Without a limit the arc is full at this speed in km/h.
-  static const scaleNoLimit = 160.0;
-
-  /// With a limit it is full at this share of the limit.
-  static const scaleOverLimit = 1.3;
-
-  /// How full the arc is, 0 to 1.
-  static double share(double kmh, int? limit) =>
-      (kmh / (limit == null ? scaleNoLimit : limit * scaleOverLimit)).clamp(0.0, 1.0);
 
   static const badge = 56.0;
 
@@ -125,35 +116,60 @@ class Speedometer extends StatelessWidget {
         ),
       );
 
-  Color _bar(BuildContext context) =>
-      over ? warnAmber : (context.isDark ? context.linkColor : routeBlue);
-
   Widget _dial(BuildContext context, int kmh) {
-    final numberColor = over ? warnAmber : context.textColor;
-    final arc = SizedBox(
-      width: dial,
-      height: dial,
-      child: CustomPaint(
-        painter: _ArcPainter(
-          share: share(speed * 3.6, limit),
-          track: context.lineColor,
-          bar: _bar(context),
-          stroke: 10,
-        ),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('$kmh',
-                  style: TextStyle(fontSize: 44, fontWeight: FontWeight.w700, color: numberColor)),
-              Text(Texts.speedometerUnit,
-                  style: TextStyle(fontSize: 12, color: context.softTextColor)),
-            ]),
+    final level = DialMath.level(speed * 3.6, limit);
+    final small = dial < 130;
+    final numberColor = level == OverLevel.critical
+        ? hazardRed
+        : level == OverLevel.warn
+            ? warnAmber
+            : context.textColor;
+    final isDark = context.isDark;
+    return RepaintBoundary(
+      child: SizedBox(
+        width: dial,
+        height: dial,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: speed * 3.6),
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+          builder: (_, v, _) => TweenAnimationBuilder<double>(
+            tween: Tween(end: (limit ?? -1).toDouble()),
+            duration: const Duration(milliseconds: 300),
+            builder: (_, l, _) => CustomPaint(
+              painter: DialPainter(
+                kmh: v,
+                limit: limit == null ? null : l,
+                level: level,
+                dark: isDark,
+                compact: small,
+              ),
+              child: Stack(children: [
+                Align(
+                  alignment: const Alignment(0, 0.52),
+                  child: Text('$kmh',
+                      style: TextStyle(
+                          fontSize: dial * 0.14,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: isDark || level != OverLevel.none
+                              ? (level == OverLevel.none ? const Color(0xFFF1F3F4) : numberColor)
+                              : ink)),
+                ),
+                if (!small)
+                  Align(
+                    alignment: const Alignment(0, 0.76),
+                    child: Text(Texts.speedometerUnit,
+                        style: TextStyle(
+                            fontSize: math.max(10, dial * 0.07),
+                            color: isDark ? const Color(0xFFBDC1C6) : neutralGrey)),
+                  ),
+              ]),
+            ),
           ),
         ),
       ),
     );
-    return Breathe(active: over, low: 0.5, child: arc);
   }
 
   Widget _pill(BuildContext context, int kmh) {
@@ -215,31 +231,4 @@ class Speedometer extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A 270 degree arc, open at the bottom.
-class _ArcPainter extends CustomPainter {
-  final double share, stroke;
-  final Color track, bar;
-
-  const _ArcPainter(
-      {required this.share, required this.track, required this.bar, required this.stroke});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(
-        stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
-    const start = 3 * math.pi / 4;
-    const sweep = 3 * math.pi / 2;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = stroke;
-    canvas.drawArc(rect, start, sweep, false, paint..color = track);
-    if (share > 0) canvas.drawArc(rect, start, sweep * share, false, paint..color = bar);
-  }
-
-  @override
-  bool shouldRepaint(_ArcPainter old) =>
-      old.share != share || old.track != track || old.bar != bar;
 }

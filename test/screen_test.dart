@@ -10,6 +10,7 @@ import 'package:navi/widgets/navigation_panels.dart';
 import 'package:navi/widgets/breathe.dart';
 import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/speedometer.dart';
+import 'package:navi/widgets/speedometer_painter.dart';
 
 import 'support/harness.dart';
 
@@ -193,7 +194,7 @@ void main() {
   group('own speed and the limit', () {
     Widget app(Widget child) => MaterialApp(home: Center(child: child));
 
-    testWidgets('the speedometer is an arc with the number, never a sign', (tester) async {
+    testWidgets('the speedometer is a dial with the number, never a sign', (tester) async {
       await tester.pumpWidget(app(const Speedometer(speed: 20, limit: 80, over: false)));
       expect(find.text('72'), findsOneWidget);
       expect(find.text('km/h'), findsOneWidget);
@@ -217,12 +218,37 @@ void main() {
       expect(find.byIcon(Icons.speed), findsOneWidget);
     });
 
-    test('the arc fills with the speed against the limit, 160 without one', () {
-      expect(Speedometer.share(0, 50), 0);
-      expect(Speedometer.share(65, 50), 1);
-      expect(Speedometer.share(120, 50), 1);
-      expect(Speedometer.share(80, null), 0.5);
-      expect(Speedometer.share(32.5, 50), closeTo(0.5, 1e-9));
+    test('the needle angle follows the speed on a 270 degree scale up to 240', () {
+      expect(DialMath.angle(0), DialMath.start);
+      expect(DialMath.angle(120), closeTo(DialMath.start + DialMath.sweep / 2, 1e-9));
+      expect(DialMath.angle(240), closeTo(DialMath.start + DialMath.sweep, 1e-9));
+      expect(DialMath.angle(400), DialMath.angle(240));
+      expect(DialMath.needleKmh(2.9), 0);
+      expect(DialMath.needleKmh(3), 3);
+    });
+
+    test('over the limit: amber from +1, red from +10 percent or +5 km/h', () {
+      expect(DialMath.level(50, null), OverLevel.none);
+      expect(DialMath.level(50.5, 50), OverLevel.none);
+      expect(DialMath.level(51, 50), OverLevel.warn);
+      expect(DialMath.level(54.9, 50), OverLevel.warn);
+      expect(DialMath.level(55, 50), OverLevel.critical);
+      expect(DialMath.level(125, 120), OverLevel.warn);
+      expect(DialMath.level(132, 120), OverLevel.critical);
+    });
+
+    testWidgets('the dial paints the scale and the limit mark without errors', (tester) async {
+      for (final dark in [false, true]) {
+        for (final size in [200.0, 100.0]) {
+          await tester.pumpWidget(MaterialApp(
+            theme: dark ? ThemeData.dark() : ThemeData.light(),
+            home: Center(child: Speedometer(speed: 20, limit: 80, over: false, dial: size)),
+          ));
+          await tester.pumpAndSettle();
+          expect(find.byType(CustomPaint), findsWidgets);
+          expect(tester.takeException(), isNull);
+        }
+      }
     });
 
     testWidgets('no air pressure pill without a barometer, with one it shows', (tester) async {

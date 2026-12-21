@@ -139,7 +139,7 @@ void main() {
     expect(find.byType(LimitPicker), findsNothing);
   });
 
-  testWidgets('roadworks: limit plus a mark where the driver is, lifted with the second tap', (tester) async {
+  testWidgets('roadworks: limit plus a mark; a second tap changes the limit, Ende ends them', (tester) async {
     await navigate(tester);
     await tester.pumpWidget(_app(c));
     await tester.tap(find.byKey(const ValueKey('action-roadworks')));
@@ -151,11 +151,28 @@ void main() {
     final mark = c.reports.ofKind(ReportKind.roadworks)!;
     expect(mark.kmh, 60);
     expect(mark.position, c.me);
-    // second tap lifts mark and limit
+    // a second tap opens the values again: a new limit, the mark stays
     await tester.tap(find.byKey(const ValueKey('action-roadworks')));
     await tester.pumpAndSettle();
-    expect(c.reports.has(ReportKind.roadworks), isFalse);
+    expect(find.text(Texts.speedPickerTitleRoadworksRunning), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pick-sign-30')));
+    await tester.pumpAndSettle();
+    expect(c.limits.shownLimit, 30);
+    expect(c.reports.openRoadworks!.kmh, 30);
+    // the value in force tapped again stays
+    await tester.tap(find.byKey(const ValueKey('action-roadworks')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick-sign-30')));
+    await tester.pumpAndSettle();
+    expect(c.limits.shownLimit, 30);
+    // Ende: the limit ends, the roadworks stay on the map with an end
+    await tester.tap(find.byKey(const ValueKey('action-roadworks')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('roadworks-end')));
+    await tester.pumpAndSettle();
     expect(c.limits.own.active, isFalse);
+    expect(c.reports.openRoadworks, isNull);
+    expect(c.reports.ofKind(ReportKind.roadworks)!.end, c.me);
   });
 
   testWidgets('roadworks with "ohne Tempolimit" keep the mark without a number', (tester) async {

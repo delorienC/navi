@@ -136,16 +136,13 @@ void main() {
       expect(again.all, isEmpty);
     });
 
-    test('roadworks come back only together with their own limit', () async {
+    test('roadworks come back after any time, without an own limit', () async {
       reports.add(ReportKind.roadworks, _start, kmh: 60);
       await Future<void>.delayed(Duration.zero);
-      final without = RoadReports(storage: StorageService(), now: () => now);
-      await without.load();
-      expect(without.all, isEmpty);
-      await StorageService().setOwnLimit(60, 60, now);
-      final withLimit = RoadReports(storage: StorageService(), now: () => now);
-      await withLimit.load();
-      expect(withLimit.has(ReportKind.roadworks), isTrue);
+      now = now.add(const Duration(days: 3));
+      final again = RoadReports(storage: StorageService(), now: () => now);
+      await again.load();
+      expect(again.ofKind(ReportKind.roadworks)!.kmh, 60);
     });
 
     test('lifting one report leaves the others', () {
@@ -156,28 +153,39 @@ void main() {
       expect(reports.all.single.kind, ReportKind.jam);
     });
 
-    test('only one roadworks at a time', () {
+    test('only one open roadworks at a time, ended ones stay', () {
       reports.add(ReportKind.roadworks, _start, kmh: 60);
+      reports.endRoadworks(const LatLng(1, 1));
+      reports.add(ReportKind.roadworks, _start, kmh: 30);
       reports.add(ReportKind.roadworks, _start, kmh: 80);
-      expect(reports.all.single.kmh, 80);
+      expect(reports.all.map((r) => (r.kmh, r.open)), [(60, false), (80, true)]);
+    });
+
+    test('running roadworks change their limit and end where the driver says', () async {
+      reports.add(ReportKind.roadworks, _start, kmh: 60);
+      reports.setRoadworksLimit(30);
+      expect(reports.openRoadworks!.kmh, 30);
+      expect(reports.endRoadworks(const LatLng(1, 1)), isTrue);
+      expect(reports.openRoadworks, isNull);
+      expect(reports.endRoadworks(const LatLng(2, 2)), isFalse);
+      await Future<void>.delayed(Duration.zero);
+      final again = RoadReports(storage: StorageService(), now: () => now);
+      await again.load();
+      expect(again.all.single.end, const LatLng(1, 1));
+    });
+
+    test('the end of the navigation keeps roadworks and ends them there', () {
+      reports.add(ReportKind.roadworks, _start, kmh: 60);
+      reports.add(ReportKind.jam, _start);
+      reports.clear(at: const LatLng(3, 3));
+      expect(reports.all.single.kind, ReportKind.roadworks);
+      expect(reports.all.single.end, const LatLng(3, 3));
     });
 
     test('closures and jams are points to avoid, roadworks are not', () {
       reports.add(ReportKind.roadworks, const LatLng(1, 1));
       reports.add(ReportKind.jam, const LatLng(2, 2));
       expect(reports.blockedPoints, [const LatLng(2, 2)]);
-    });
-
-    test('roadworks go when the own limit goes, not before', () {
-      reports.add(ReportKind.roadworks, _start, kmh: 60);
-      expect(reports.syncLimit(ownActive: true), isFalse);
-      expect(reports.has(ReportKind.roadworks), isTrue);
-      expect(reports.syncLimit(ownActive: false), isTrue);
-      expect(reports.has(ReportKind.roadworks), isFalse);
-    });
-
-    test('a limit that was never on does not lift roadworks that were just read', () {
-      expect(reports.syncLimit(ownActive: false), isFalse);
     });
 
     test('a passed closure is forgotten, one ahead is not', () {
@@ -409,12 +417,12 @@ void main() {
       expect(c.reports.has(ReportKind.jam), isFalse);
     });
 
-    test('roadworks go together with the own limit', () async {
+    test('roadworks stay when the own limit goes', () async {
       await drive();
       c.limits.tapSign(60);
       c.reports.add(ReportKind.roadworks, _start, kmh: 60);
       c.limits.tapSign(60); // the same sign again: off
-      expect(c.reports.has(ReportKind.roadworks), isFalse);
+      expect(c.reports.has(ReportKind.roadworks), isTrue);
     });
   });
 }

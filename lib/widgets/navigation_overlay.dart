@@ -176,12 +176,12 @@ class NavigationOverlay extends StatelessWidget {
                       banner(box.maxHeight),
                       Expanded(
                         child: LayoutBuilder(builder: (_, gap) {
-                          final compact = gap.maxHeight < 128;
+                          final compact = gap.maxHeight < 108;
                           return Center(
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: speedometer(
-                                  dial: (gap.maxHeight - 40).clamp(88.0, 128.0), compact: compact),
+                                  dial: math.min(190.0, gap.maxHeight - 20).clamp(88.0, 190.0), compact: compact),
                             ),
                           );
                         }),

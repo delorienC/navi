@@ -17,13 +17,28 @@ class RoadReport {
   final int? kmh;
   final DateTime madeAt;
 
+  /// Where the driver ended the roadworks; null while they go on.
+  final LatLng? end;
+
   const RoadReport({
     required this.id,
     required this.kind,
     required this.position,
     required this.madeAt,
     this.kmh,
+    this.end,
   });
+
+  /// Roadworks the driver is still in.
+  bool get open => kind == ReportKind.roadworks && end == null;
+
+  RoadReport copyWith({int? kmh, bool clearKmh = false, LatLng? end}) => RoadReport(
+      id: id,
+      kind: kind,
+      position: position,
+      madeAt: madeAt,
+      kmh: clearKmh ? null : kmh ?? this.kmh,
+      end: end ?? this.end);
 
   /// Closure and jam: the new route has to avoid them.
   bool get blocks => kind != ReportKind.roadworks;
@@ -35,6 +50,8 @@ class RoadReport {
         'lon': position.longitude,
         'kmh': ?kmh,
         't': madeAt.millisecondsSinceEpoch,
+        if (end != null) 'elat': end!.latitude,
+        if (end != null) 'elon': end!.longitude,
       });
 
   static RoadReport? decode(String raw) {
@@ -48,6 +65,9 @@ class RoadReport {
         position: LatLng((m['lat'] as num).toDouble(), (m['lon'] as num).toDouble()),
         kmh: m['kmh'] as int?,
         madeAt: DateTime.fromMillisecondsSinceEpoch(m['t'] as int),
+        end: m['elat'] == null
+            ? null
+            : LatLng((m['elat'] as num).toDouble(), (m['elon'] as num).toDouble()),
       );
     } catch (_) {
       return null;
@@ -55,10 +75,9 @@ class RoadReport {
   }
 }
 
-/// The reports of the driver during a navigation. They are saved on the device,
-/// so they are drawn again after a restart, but not longer than [keepFor].
-/// Roadworks belong to the own speed limit: when it goes (lifted, tapped off
-/// or fallen back after blinking) the roadworks go with it.
+/// The reports of the driver. They are saved on the device. Closures and jams
+/// are taken up again after a restart for [keepFor] and go when the navigation
+/// ends; roadworks stay on the map until the driver lifts them (Dimitrios).
 class RoadReports {
   /// A saved report older than this is not taken up again.
   static const keepFor = Duration(hours: 1);
@@ -67,7 +86,6 @@ class RoadReports {
   final DateTime Function() _now;
   final void Function() _onChange;
   final _list = <RoadReport>[];
-  bool _limitSeen = false;
   int _counter = 0;
 
   RoadReports({StorageService? storage, DateTime Function()? now, void Function()? onChange})
@@ -89,22 +107,42 @@ class RoadReports {
 
   bool has(ReportKind kind) => ofKind(kind) != null;
 
-  /// Takes up the saved reports that are still young enough.
+  /// Takes up the saved roadworks and the closures and jams that are still
+  /// young enough.
   Future<void> load() async {
     final saved = await _storage.roadReports();
-    // Roadworks only make sense with the own limit that belongs to them.
-    final ownLimit = await _storage.ownLimit();
     final fresh = [
       for (final r in saved)
-        if (_now().difference(r.madeAt) <= keepFor &&
-            (r.kind != ReportKind.roadworks || ownLimit != null))
-          r
+        if (r.kind == ReportKind.roadworks || _now().difference(r.madeAt) <= keepFor) r
     ];
     if (fresh.isEmpty) return;
     _list
       ..clear()
       ..addAll(fresh);
     _onChange();
+  }
+
+  /// The roadworks the driver is in, null if none.
+  RoadReport? get openRoadworks {
+    for (final r in _list.reversed) {
+      if (r.open) return r;
+    }
+    return null;
+  }
+
+  /// A new limit within the open roadworks.
+  void setRoadworksLimit(int? kmh) => _replaceOpen((r) => r.copyWith(kmh: kmh, clearKmh: kmh == null));
+
+  /// The driver ends the roadworks at [at]: drawn from start to end until lifted.
+  bool endRoadworks(LatLng at) => _replaceOpen((r) => r.copyWith(end: at));
+
+  bool _replaceOpen(RoadReport Function(RoadReport) change) {
+    final r = openRoadworks;
+    if (r == null) return false;
+    _list[_list.indexOf(r)] = change(r);
+    _save();
+    _onChange();
+    return true;
   }
 
   RoadReport add(ReportKind kind, LatLng position, {int? kmh}) {
@@ -116,9 +154,8 @@ class RoadReports {
       madeAt: now,
       kmh: kmh,
     );
-    if (kind == ReportKind.roadworks) _list.removeWhere((r) => r.kind == kind); // one at a time
+    if (kind == ReportKind.roadworks) _list.removeWhere((r) => r.open); // one open at a time
     _list.add(report);
-    if (kind == ReportKind.roadworks) _limitSeen = true;
     _save();
     _onChange();
     return report;
@@ -140,20 +177,6 @@ class RoadReports {
     return r != null && remove(r.id);
   }
 
-  /// Call with every change of the own limit. Once it has been on and is off
-  /// again, the roadworks are lifted. Returns true if they were.
-  bool syncLimit({required bool ownActive}) {
-    if (ownActive) {
-      _limitSeen = true;
-      return false;
-    }
-    if (!_limitSeen) return false;
-    _limitSeen = false;
-    final had = has(ReportKind.roadworks);
-    if (had) removeKind(ReportKind.roadworks);
-    return had;
-  }
-
   /// Removes the closures and jams that lie behind the car: [behind] says if
   /// a point has been passed.
   void dropPassed(bool Function(LatLng point) behind) {
@@ -164,11 +187,14 @@ class RoadReports {
     _onChange();
   }
 
-  /// The navigation ends: all reports go.
-  void clear() {
-    _limitSeen = false;
+  /// The navigation ends: closures and jams go, roadworks stay until lifted;
+  /// open ones end where the navigation ended.
+  void clear({LatLng? at}) {
     if (_list.isEmpty) return;
-    _list.clear();
+    _list.removeWhere((r) => r.blocks);
+    for (var i = 0; i < _list.length; i++) {
+      if (_list[i].open) _list[i] = _list[i].copyWith(end: at ?? _list[i].position);
+    }
     _save();
     _onChange();
   }

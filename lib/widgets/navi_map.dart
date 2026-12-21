@@ -6,7 +6,6 @@ import '../logic/map_view.dart';
 import '../logic/detour.dart';
 import '../logic/navi_controller.dart';
 import '../logic/road_report.dart';
-import '../services/geo_math.dart';
 import '../services/api_config.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
@@ -80,18 +79,17 @@ class NaviMap extends StatelessWidget {
       ));
     }
 
-    // Roadworks of the driver: a dashed amber line on the route up to the mark.
-    if (r != null) {
-      for (final w in c.reports.all.where((x) => x.kind == ReportKind.roadworks)) {
-        final at = projectOnLine(w.position, r.points, r.cumulative);
-        if (at.offset > detourClearance) continue;
-        polylines.add(Polyline(
-          points: routeSlice(r, at.along - 150, at.along),
-          strokeWidth: 6,
-          color: warnAmber,
-          pattern: StrokePattern.dashed(segments: const [14, 10]),
-        ));
-      }
+    // Roadworks of the driver: a dashed amber line up to the mark while they
+    // go on, from the mark to their end once ended.
+    for (final w in c.reports.all.where((x) => x.kind == ReportKind.roadworks)) {
+      final line = roadworksLine(w, r);
+      if (line.length < 2) continue;
+      polylines.add(Polyline(
+        points: line,
+        strokeWidth: 6,
+        color: warnAmber,
+        pattern: StrokePattern.dashed(segments: const [14, 10]),
+      ));
     }
 
     final nav = c.nav;

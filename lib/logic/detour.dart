@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/geo_math.dart';
+import 'road_report.dart';
 import '../services/routing_service.dart';
 
 /// How far a route may pass a closure or a jam and still count as avoiding it.
@@ -91,4 +92,22 @@ List<LatLng> routeSlice(RouteResult route, double from, double to) {
       if (cum[i] > a && cum[i] < b) route.points[i],
     pointAlong(route.points, cum, b),
   ];
+}
+
+/// The line to draw for roadworks: on [route] the 150 m before the mark while
+/// they go on, the stretch from the mark to the end once ended; off the route
+/// a straight line from the mark to the end.
+List<LatLng> roadworksLine(RoadReport w, RouteResult? route) {
+  final end = w.end;
+  if (route != null) {
+    final a = projectOnLine(w.position, route.points, route.cumulative);
+    if (end == null) {
+      return a.offset > detourClearance ? const [] : routeSlice(route, a.along - 150, a.along);
+    }
+    final b = projectOnLine(end, route.points, route.cumulative);
+    if (a.offset <= detourClearance && b.offset <= detourClearance && b.along > a.along) {
+      return routeSlice(route, a.along, b.along);
+    }
+  }
+  return end == null ? const [] : [w.position, end];
 }

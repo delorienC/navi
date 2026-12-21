@@ -168,7 +168,6 @@ class NaviController extends ChangeNotifier {
 
   void _changed() {
     if (_disposed) return;
-    reports.syncLimit(ownActive: limits.own.active);
     notifyListeners();
   }
 
@@ -426,7 +425,7 @@ class NaviController extends ChangeNotifier {
     _voice.stop();
     _awake.set(false);
     limits.stop();
-    reports.clear();
+    reports.clear(at: _me);
     traffic.clear();
     gps.subscribe();
     _camera(CameraAction.north);
