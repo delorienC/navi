@@ -33,6 +33,8 @@ import 'navigation_session.dart';
 import 'speed_watch.dart';
 import 'traffic_watch.dart';
 
+export 'navi_controller_shortcuts.dart';
+
 /// Everything the map screen decides: position, search, route, navigation,
 /// simulation and new routes. It knows no widgets; the services come in through
 /// the constructor so tests can replace what has no place in a test.
@@ -286,7 +288,7 @@ class NaviController extends ChangeNotifier {
       if (engine.needsReroute) session.reroute();
       if (st.arrived) _handleArrival();
     } else if (first && plan.dest != null && plan.routes.isEmpty && !plan.routing) {
-      calculateRoute(); // the route was waiting for the first fix
+      plan.calculateRoute(); // the route was waiting for the first fix
     }
 
     _changed();
@@ -312,19 +314,6 @@ class NaviController extends ChangeNotifier {
     _follow = false;
     _changed();
   }
-
-  void reopenSearch() => plan.reopenSearch();
-  void submitSearch(String text) => plan.submitSearch(text);
-  Future<void> selectPlace(Place p) => plan.selectPlace(p);
-  Future<void> setDestinationAt(LatLng point) async {
-    if (!navigating) await plan.setDestinationAt(point);
-  }
-
-  void closeDestination() => plan.closeDestination();
-  Future<void> calculateRoute({bool fit = true}) => plan.calculateRoute(fit: fit);
-  void selectRoute(int index) => plan.selectRoute(index);
-  void setMode(TravelMode m) => plan.setMode(m);
-  void toggleSteps() => plan.toggleSteps();
 
   /// [sendNotes]: the driver allowed the notes of this drive to go to
   /// OpenStreetMap. A simulated drive never sends.
@@ -382,19 +371,5 @@ class NaviController extends ChangeNotifier {
     });
   }
 
-  void toggleVoice() => prefs.toggleVoice();
-  void openHeadUp() => prefs.openHeadUp();
-  void closeHeadUp() => prefs.closeHeadUp();
-  void markHeadUpHintSeen() => prefs.markHeadUpHintSeen();
-
   bool get isDisposed => _disposed;
-
-  Future<void> saveFavorite({required bool home}) async {
-    final d = plan.dest;
-    if (d != null) await search.saveFavorite(d, home: home);
-  }
-
-  Future<void> openLocationSettings() => gps.openSettings();
-
-  Future<void> openAppSettings() => gps.openAppSettings();
 }

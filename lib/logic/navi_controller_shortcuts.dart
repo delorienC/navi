@@ -1,0 +1,35 @@
+import 'package:latlong2/latlong.dart';
+
+import '../models.dart';
+import 'navi_controller.dart';
+
+/// Plain hand-throughs of the controller to its parts (planner, search,
+/// preferences, GPS). They live here to keep the controller short.
+extension NaviControllerShortcuts on NaviController {
+  void reopenSearch() => plan.reopenSearch();
+  void submitSearch(String text) => plan.submitSearch(text);
+  Future<void> selectPlace(Place p) => plan.selectPlace(p);
+  Future<void> setDestinationAt(LatLng point) async {
+    if (!navigating) await plan.setDestinationAt(point);
+  }
+
+  void closeDestination() => plan.closeDestination();
+  Future<void> calculateRoute({bool fit = true}) => plan.calculateRoute(fit: fit);
+  void selectRoute(int index) => plan.selectRoute(index);
+  void setMode(TravelMode m) => plan.setMode(m);
+  void toggleSteps() => plan.toggleSteps();
+
+  void toggleVoice() => prefs.toggleVoice();
+  void openHeadUp() => prefs.openHeadUp();
+  void closeHeadUp() => prefs.closeHeadUp();
+  void markHeadUpHintSeen() => prefs.markHeadUpHintSeen();
+
+  Future<void> saveFavorite({required bool home}) async {
+    final d = plan.dest;
+    if (d != null) await search.saveFavorite(d, home: home);
+  }
+
+  Future<void> openLocationSettings() => gps.openSettings();
+
+  Future<void> openAppSettings() => gps.openAppSettings();
+}
