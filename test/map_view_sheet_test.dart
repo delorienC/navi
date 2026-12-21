@@ -42,6 +42,7 @@ void main() {
       await tester.tap(find.text('Starten'));
       await settle();
       await openMenu(tester, settle);
+      await tester.ensureVisible(find.text(Texts.menuMapView)); // the menu scrolls
       await tester.tap(find.text(Texts.menuMapView));
       await settle();
       expect(find.text(Texts.mapViewTitle), findsOneWidget);

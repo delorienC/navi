@@ -114,5 +114,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     expect(state.open, isTrue);
+    state.close();
   });
 }
