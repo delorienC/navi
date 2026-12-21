@@ -6,6 +6,7 @@ import '../services/format.dart';
 import '../services/geo_math.dart';
 import '../services/location_service.dart';
 import '../texts.dart';
+import 'app_theme.dart';
 import 'palette.dart';
 
 /// Search field with the button to clear it.
@@ -27,11 +28,11 @@ class SearchField extends StatelessWidget {
     return Material(
       elevation: 4,
       borderRadius: BorderRadius.circular(28),
-      color: Colors.white,
+      color: context.panelColor,
       child: Row(
         children: [
           const SizedBox(width: 16),
-          Icon(c.dest != null ? Icons.place : Icons.search, color: Colors.black54),
+          Icon(c.dest != null ? Icons.place : Icons.search, color: context.softTextColor),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -75,10 +76,10 @@ class SearchList extends StatelessWidget {
     final s = controller.search;
     final items = <Widget>[];
     if (s.query.trim().length < 2) {
-      if (s.home != null) items.add(_tile(s.home!, icon: Icons.home, title: 'Zuhause'));
-      if (s.work != null) items.add(_tile(s.work!, icon: Icons.work, title: 'Arbeit'));
+      if (s.home != null) items.add(_tile(context, s.home!, icon: Icons.home, title: 'Zuhause'));
+      if (s.work != null) items.add(_tile(context, s.work!, icon: Icons.work, title: 'Arbeit'));
       for (final p in s.recent) {
-        items.add(_tile(p, icon: Icons.history));
+        items.add(_tile(context, p, icon: Icons.history));
       }
       if (items.isEmpty) {
         items.add(const ListTile(
@@ -94,7 +95,7 @@ class SearchList extends StatelessWidget {
       final me = controller.me;
       for (final p in s.results) {
         final d = me == null ? null : distanceMeters(me, p.location);
-        items.add(_tile(p, icon: Icons.place, trailing: d == null ? null : formatDistance(d)));
+        items.add(_tile(context, p, icon: Icons.place, trailing: d == null ? null : formatDistance(d)));
       }
     }
     return Container(
@@ -103,25 +104,25 @@ class SearchList extends StatelessWidget {
       child: Material(
         elevation: 4,
         borderRadius: BorderRadius.circular(16),
-        color: Colors.white,
+        color: context.panelColor,
         clipBehavior: Clip.antiAlias,
         child: ListView(shrinkWrap: true, padding: EdgeInsets.zero, children: items),
       ),
     );
   }
 
-  Widget _tile(Place p, {required IconData icon, String? title, String? trailing}) {
+  Widget _tile(BuildContext context, Place p, {required IconData icon, String? title, String? trailing}) {
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: const Color(0xFFE8EAED),
-        child: Icon(icon, color: Colors.black54, size: 20),
+        backgroundColor: context.lineColor,
+        child: Icon(icon, color: context.softTextColor, size: 20),
       ),
       title: Text(title ?? p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(title != null ? p.name : p.subtitle,
           maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: trailing == null
           ? null
-          : Text(trailing, style: const TextStyle(color: Colors.black54, fontSize: 12)),
+          : Text(trailing, style: TextStyle(color: context.softTextColor, fontSize: 12)),
       onTap: () => controller.selectPlace(p),
     );
   }
@@ -129,12 +130,12 @@ class SearchList extends StatelessWidget {
   /// At the end of the list, so it is not hit by mistake when choosing a place.
   Widget _clearHistory(BuildContext context) {
     return Column(children: [
-      const Divider(height: 1, color: Color(0xFFE8EAED)),
+      Divider(height: 1, color: context.lineColor),
       ListTile(
         minTileHeight: 56,
-        leading: const Icon(Icons.delete_outline, color: neutralGrey),
-        title: const Text(Texts.clearHistoryButton,
-            style: TextStyle(fontSize: 16, color: neutralGrey)),
+        leading: Icon(Icons.delete_outline, color: context.softTextColor),
+        title: Text(Texts.clearHistoryButton,
+            style: TextStyle(fontSize: 16, color: context.softTextColor)),
         onTap: () => confirmClearHistory(context, controller),
       ),
     ]);
@@ -157,7 +158,7 @@ Future<void> confirmClearHistory(BuildContext context, NaviController controller
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-              backgroundColor: stopButton, minimumSize: const Size(64, 48)),
+              backgroundColor: dialog.isDark ? const Color(0xFF5F6368) : stopButton, minimumSize: const Size(64, 48)),
           onPressed: () => Navigator.pop(dialog, true),
           child: const Text(Texts.clearHistoryYes),
         ),
@@ -189,10 +190,12 @@ class LocationHint extends StatelessWidget {
       child: Material(
         elevation: 3,
         borderRadius: BorderRadius.circular(12),
-        color: const Color(0xFFFFF4E5),
+        color: context.isDark ? const Color(0xFF3E2E12) : const Color(0xFFFFF4E5),
         child: ListTile(
-          leading: const Icon(Icons.location_off, color: Colors.orange),
-          title: Text(text),
+          leading: Icon(Icons.location_off,
+              color: context.isDark ? const Color(0xFFFFB74D) : Colors.orange),
+          title: Text(text,
+              style: context.isDark ? const TextStyle(color: Color(0xFFFFD9A0)) : null),
           trailing: TextButton(onPressed: onTap, child: Text(action)),
         ),
       ),

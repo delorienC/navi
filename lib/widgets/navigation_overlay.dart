@@ -7,6 +7,7 @@ import '../logic/own_limit.dart';
 import '../services/speed_limit.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
+import 'app_theme.dart';
 import 'drive_hint_badge.dart';
 import 'measure_height.dart';
 import 'navigation_panels.dart';
@@ -105,7 +106,7 @@ class NavigationOverlay extends StatelessWidget {
           width: left,
           child: Material(
             elevation: 8,
-            color: Colors.white,
+            color: context.panelColor,
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                   10 + pad.left, pad.top + 8, 10, math.max(8, pad.bottom)),

@@ -5,6 +5,7 @@ import '../logic/navi_controller.dart';
 import '../models.dart';
 import '../services/format.dart';
 import '../services/instructions.dart';
+import 'app_theme.dart';
 import 'maneuver_icon.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
@@ -31,8 +32,11 @@ class DestinationSheet extends StatelessWidget {
     final bottom = MediaQuery.of(context).padding.bottom;
     return Material(
       elevation: 12,
-      color: Colors.white,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      color: context.panelColor,
+      shape: RoundedRectangleBorder(
+        side: context.panelEdge,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + bottom),
         child: Column(
@@ -44,13 +48,13 @@ class DestinationSheet extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.black26,
+                  color: context.isDark ? darkOutline : Colors.black26,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 10),
-            _title(c.dest!),
+            _title(context, c.dest!),
             const SizedBox(height: 10),
             SegmentedButton<TravelMode>(
               segments: const [
@@ -77,10 +81,10 @@ class DestinationSheet extends StatelessWidget {
             else if (r != null) ...[
               if (c.routes.length > 1) _routeChoice(),
               const SizedBox(height: 8),
-              ..._closureWarning(),
-              _summary(r),
+              ..._closureWarning(context),
+              _summary(context, r),
               const SizedBox(height: 10),
-              _actions(),
+              _actions(context),
               if (c.showSteps) _stepsList(context, r),
             ],
           ],
@@ -90,7 +94,7 @@ class DestinationSheet extends StatelessWidget {
   }
 
   /// Warns before the start when the route runs into a closure.
-  List<Widget> _closureWarning() {
+  List<Widget> _closureWarning(BuildContext context) {
     final closures = [
       for (final r in controller.traffic.ahead(0))
         if (r.blocksRoute) r,
@@ -103,7 +107,7 @@ class DestinationSheet extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(10, 6, 0, 6),
         decoration: BoxDecoration(
-          color: const Color(0xFFFCE8E6),
+          color: context.isDark ? const Color(0xFF4A1F1C) : const Color(0xFFFCE8E6),
           border: Border.all(color: hazardRed, width: 1.5),
           borderRadius: BorderRadius.circular(12),
         ),
@@ -114,12 +118,15 @@ class DestinationSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(Texts.closureOnRoute,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ink)),
+                Text(Texts.closureOnRoute,
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: context.isDark ? const Color(0xFFF6C7C3) : ink)),
                 Text(
                   '${first.event.road}, ${formatDistance(first.alongStart)} voraus'
                   '${more > 0 ? ' · +$more weitere' : ''}',
-                  style: const TextStyle(color: ink),
+                  style: TextStyle(color: context.isDark ? const Color(0xFFF6C7C3) : ink),
                 ),
               ],
             ),
@@ -134,7 +141,7 @@ class DestinationSheet extends StatelessWidget {
     ];
   }
 
-  Widget _title(Place dest) {
+  Widget _title(BuildContext context, Place dest) {
     return Row(
       children: [
         Expanded(
@@ -147,7 +154,7 @@ class DestinationSheet extends StatelessWidget {
                   overflow: TextOverflow.ellipsis),
               if (dest.subtitle.isNotEmpty)
                 Text(dest.subtitle,
-                    style: const TextStyle(color: Colors.black54),
+                    style: TextStyle(color: context.softTextColor),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
             ],
@@ -186,7 +193,7 @@ class DestinationSheet extends StatelessWidget {
     );
   }
 
-  Widget _summary(RouteResult r) {
+  Widget _summary(BuildContext context, RouteResult r) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -197,21 +204,22 @@ class DestinationSheet extends StatelessWidget {
           child: Text(
             '(${formatDistance(r.distance)}) · Ankunft '
             '${formatClock(DateTime.now().add(Duration(seconds: r.duration.round())))}',
-            style: const TextStyle(color: Colors.black54),
+            style: TextStyle(color: context.softTextColor),
           ),
         ),
       ],
     );
   }
 
-  Widget _actions() {
+  Widget _actions(BuildContext context) {
     final c = controller;
     return Row(
       children: [
         Expanded(
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: routeBlue,
+              backgroundColor: context.isDark ? const Color(0xFF8AB4F8) : routeBlue,
+              foregroundColor: context.isDark ? darkSurface : Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
             onPressed: () => c.startNavigation(),

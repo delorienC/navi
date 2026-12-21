@@ -78,7 +78,7 @@ class Texts {
   // Map view while driving (texts by Diana).
   static const mapViewTitle = 'Kartenansicht';
   static const mapViewTooltip = 'Kartenansicht einstellen';
-  static const mapViewSemantics = 'Kartenansicht einstellen. Öffnet Zoom, Ausrichtung und Kartenstil.';
+  static const mapViewSemantics = 'Kartenansicht einstellen. Öffnet Zoom, Ausrichtung, Kartenstil und Darstellung.';
   static const mapZoomHeading = 'Zoom';
   static const mapZoomNear = 'Näher';
   static const mapZoomNormal = 'Normal';
@@ -95,4 +95,17 @@ class Texts {
   static const mapStyleNight = 'Nacht';
   static const mapStyleNote =
       'Blass: Route und Schilder treten hervor. Normal: bunte Karte. Nacht: dunkel.';
+
+  // Appearance (light / dark), texts by Diana (specs/diana-dark.md).
+  static const appearanceHeading = 'Darstellung';
+  static const appearanceLight = 'Hell';
+  static const appearanceDark = 'Dunkel';
+  static const appearanceSystem = 'Wie Handy';
+  static const appearanceLightLabel = 'Darstellung hell';
+  static const appearanceDarkLabel = 'Darstellung dunkel';
+  static const appearanceSystemLabel = 'Darstellung wie am Handy eingestellt';
+  static const appearanceNote =
+      'Wie Handy: Die App wird dunkel, wenn dein Handy dunkel eingestellt ist. Der Kartenstil bleibt, wie du ihn gewählt hast.';
+  static const legendAppearance =
+      'Darstellung: Hell, Dunkel oder Wie Handy. Das gilt für die ganze App. Verkehrsschilder bleiben weiß mit rotem Rand.';
 }

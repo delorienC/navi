@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/format.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
-import 'palette.dart';
+import 'app_theme.dart';
 import 'traffic_symbols.dart';
 
 String trafficTitle(TrafficKind kind) => switch (kind) {
@@ -38,10 +38,10 @@ Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
                 style: const TextStyle(fontSize: 16)),
             if (distance > 0)
               Text('in ${formatDistance(distance)}',
-                  style: const TextStyle(fontSize: 16, color: routeBlue)),
+                  style: TextStyle(fontSize: 16, color: context.linkColor)),
             if (e.start != null)
               Text('Seit ${formatClock(e.start!)}',
-                  style: const TextStyle(fontSize: 16, color: neutralGrey)),
+                  style: TextStyle(fontSize: 16, color: context.softTextColor)),
             const SizedBox(height: 8),
             Text(e.description.isEmpty ? 'Keine weiteren Angaben.' : e.description,
                 maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
@@ -52,7 +52,7 @@ Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
                 if (updated != null) '${Texts.sheetUpdated}: ${formatClock(updated)}',
                 Texts.disclaimerShort,
               ].join(' · '),
-              style: const TextStyle(fontSize: 12, color: neutralGrey),
+              style: TextStyle(fontSize: 12, color: context.softTextColor),
             ),
             const SizedBox(height: 8),
             Builder(

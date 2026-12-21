@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
+import 'app_theme.dart';
 import 'palette.dart';
 
 /// Ends the navigation only by sliding the handle to the right end. Past 90 %
@@ -88,7 +89,10 @@ class _EndSliderState extends State<EndSlider> with SingleTickerProviderStateMix
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                    color: stopButton, borderRadius: BorderRadius.circular(height / 2)),
+                  color: context.isDark ? const Color(0xFF5F6368) : stopButton,
+                  borderRadius: BorderRadius.circular(height / 2),
+                  border: context.isDark ? Border.all(color: darkTextSoft, width: 1.5) : null,
+                ),
                 child: Center(
                   child: Opacity(
                     opacity: (1 - _pos).clamp(0.0, 1.0),

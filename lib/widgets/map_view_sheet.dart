@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/map_view.dart';
 import '../texts.dart';
-import 'palette.dart';
+import 'app_theme.dart';
 
 /// The sheet to set the map view (layout by Susi, texts by Diana): three rows
 /// of segmented buttons, every choice works at once, the map stays visible.
@@ -63,7 +63,7 @@ class _MapViewPanelState extends State<MapViewPanel> {
 
   Widget _note(String text) => Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Text(text, style: const TextStyle(color: neutralGrey)),
+        child: Text(text, style: TextStyle(color: context.softTextColor)),
       );
 
   @override
@@ -109,6 +109,13 @@ class _MapViewPanelState extends State<MapViewPanel> {
                   (MapStyle.night, Texts.mapStyleNight, Texts.mapStyleNight),
                 ], _s.style, (v) => _set(_s.copyWith(style: v))),
                 _note(Texts.mapStyleNote),
+                _heading(Texts.appearanceHeading),
+                _segments([
+                  (Appearance.light, Texts.appearanceLight, Texts.appearanceLightLabel),
+                  (Appearance.dark, Texts.appearanceDark, Texts.appearanceDarkLabel),
+                  (Appearance.system, Texts.appearanceSystem, Texts.appearanceSystemLabel),
+                ], _s.appearance, (v) => _set(_s.copyWith(appearance: v))),
+                _note(Texts.appearanceNote),
               ]),
             ),
           ],

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
+import 'app_theme.dart';
 import 'breathe.dart';
 import 'palette.dart';
 
@@ -62,9 +63,15 @@ class SpeedBox extends StatelessWidget {
         elevation: 4,
         borderRadius: BorderRadius.circular(10),
         color: over ? warnAmber : ink,
-        child: SizedBox(
+        child: Container(
           width: 76,
           height: 56,
+          // On the dark bar the dark box would vanish.
+          foregroundDecoration: context.isDark && !over
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: darkOutline, width: 1.5))
+              : null,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Column(

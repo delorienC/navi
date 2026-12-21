@@ -6,6 +6,7 @@ import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../texts.dart';
+import 'app_theme.dart';
 import 'end_slider.dart';
 import 'landscape_banner.dart';
 import 'maneuver_icon.dart';
@@ -166,7 +167,7 @@ class NavigationBottomBar extends StatelessWidget {
     final seconds = nav?.remainingDuration ?? route.duration;
     final eta = DateTime.now().add(Duration(seconds: seconds.round()));
     final signs = speed != null && speed!.signsAvailable;
-    final info = _info(seconds, remaining, eta);
+    final info = _info(context, seconds, remaining, eta);
     if (column) {
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -184,8 +185,11 @@ class NavigationBottomBar extends StatelessWidget {
     }
     return Material(
       elevation: 12,
-      color: Colors.white,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      color: context.panelColor,
+      shape: RoundedRectangleBorder(
+        side: context.panelEdge,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + bottomPad),
         child: Column(
@@ -205,8 +209,8 @@ class NavigationBottomBar extends StatelessWidget {
     );
   }
 
-  Widget _info(double seconds, double remaining, DateTime eta) {
-    if (column) return _landscapeInfo(seconds, remaining, eta);
+  Widget _info(BuildContext context, double seconds, double remaining, DateTime eta) {
+    if (column) return _landscapeInfo(context, seconds, remaining, eta);
     return Row(children: [
       Expanded(
         child: Wrap(
@@ -214,9 +218,9 @@ class NavigationBottomBar extends StatelessWidget {
           spacing: 10,
           children: [
             Text(formatDuration(seconds),
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: navGreen)),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: context.etaColor)),
             Text('${formatDistance(remaining)} · Ankunft ${formatClock(eta)}',
-                style: const TextStyle(fontSize: 15, color: neutralGrey)),
+                style: TextStyle(fontSize: 15, color: context.softTextColor)),
           ],
         ),
       ),
@@ -225,7 +229,7 @@ class NavigationBottomBar extends StatelessWidget {
   }
 
   /// One line of 28 dp that never wraps; "SIM" stands for the simulation chip.
-  Widget _landscapeInfo(double seconds, double remaining, DateTime eta) {
+  Widget _landscapeInfo(BuildContext context, double seconds, double remaining, DateTime eta) {
     return SizedBox(
       height: 28,
       child: FittedBox(
@@ -244,9 +248,9 @@ class NavigationBottomBar extends StatelessWidget {
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ink)),
             ),
           Text(formatDuration(seconds),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: navGreen)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.etaColor)),
           Text(' · ${formatDistance(remaining)} · ${formatClock(eta)}',
-              style: const TextStyle(fontSize: 14, color: neutralGrey)),
+              style: TextStyle(fontSize: 14, color: context.softTextColor)),
         ]),
       ),
     );

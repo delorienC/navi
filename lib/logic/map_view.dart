@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'dart:ui' show Brightness;
+
 import '../models.dart';
 
 /// How close the map is while driving, on top of the automatic zoom.
@@ -11,27 +13,44 @@ enum MapOrientation { heading, north }
 /// How the map tiles look.
 enum MapStyle { pale, normal, night }
 
+/// Whether the app is light or dark: fixed by the driver or following the phone.
+enum Appearance { light, dark, system }
+
+/// True when the app should be dark, given the choice and the phone's own mode.
+bool isDarkAppearance(Appearance choice, Brightness system) => switch (choice) {
+      Appearance.light => false,
+      Appearance.dark => true,
+      Appearance.system => system == Brightness.dark,
+    };
+
 /// The map view the driver chose; kept on the phone.
 class MapViewSettings {
   final MapZoom zoom;
   final MapOrientation orientation;
   final MapStyle style;
+  final Appearance appearance;
 
   const MapViewSettings({
     this.zoom = MapZoom.normal,
     this.orientation = MapOrientation.heading,
     this.style = MapStyle.pale,
+    this.appearance = Appearance.system,
   });
 
-  MapViewSettings copyWith({MapZoom? zoom, MapOrientation? orientation, MapStyle? style}) =>
+  MapViewSettings copyWith({MapZoom? zoom, MapOrientation? orientation, MapStyle? style, Appearance? appearance}) =>
       MapViewSettings(
         zoom: zoom ?? this.zoom,
         orientation: orientation ?? this.orientation,
         style: style ?? this.style,
+        appearance: appearance ?? this.appearance,
       );
 
-  String encode() =>
-      jsonEncode({'zoom': zoom.name, 'orientation': orientation.name, 'style': style.name});
+  String encode() => jsonEncode({
+        'zoom': zoom.name,
+        'orientation': orientation.name,
+        'style': style.name,
+        'appearance': appearance.name,
+      });
 
   /// Reads saved settings; anything unknown falls back to the default.
   static MapViewSettings decode(String? text) {
@@ -47,6 +66,7 @@ class MapViewSettings {
       zoom: pick(MapZoom.values, m['zoom'], MapZoom.normal),
       orientation: pick(MapOrientation.values, m['orientation'], MapOrientation.heading),
       style: pick(MapStyle.values, m['style'], MapStyle.pale),
+      appearance: pick(Appearance.values, m['appearance'], Appearance.system),
     );
   }
 }

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
 import '../traffic_models.dart';
-import 'palette.dart';
+import 'app_theme.dart';
 
 /// "© OpenStreetMap" in a small capsule, always above the other widgets. Tapping
 /// it opens the sources and the notice.
@@ -27,12 +27,12 @@ class OsmAttribution extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.88),
+              color: (context.isDark ? darkSurface : Colors.white).withValues(alpha: 0.88),
               borderRadius: BorderRadius.circular(11),
             ),
             child: Text(
               withTraffic ? '© OpenStreetMap · Autobahn GmbH' : '© OpenStreetMap',
-              style: const TextStyle(fontSize: 11, color: ink),
+              style: TextStyle(fontSize: 11, color: context.textColor),
             ),
           ),
         ),

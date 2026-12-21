@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
 import '../traffic_models.dart';
+import 'app_theme.dart';
 import 'drive_hint_badge.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
@@ -12,7 +13,7 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
     context: context,
     isScrollControlled: true,
     constraints: const BoxConstraints(maxWidth: 360),
-    builder: (_) => SafeArea(
+    builder: (ctx) => SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(
@@ -30,23 +31,29 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
             _row(_manualSign(), Texts.legendManualSigns),
             _row(const DriveHintBadge(hint: DriveHint.curve, size: 40, pulse: false), Texts.legendCurve),
             _row(const DriveHintBadge(hint: DriveHint.brake, size: 40, pulse: false), Texts.legendBrake),
-            const Text(Texts.legendSensorNote, style: TextStyle(color: neutralGrey)),
+            _note(ctx, Texts.legendSensorNote),
             _row(
-              Container(width: 36, height: 14, color: const Color(0xFFCDB1B6)),
+              Container(
+                width: 36,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFCDB1B6),
+                  border: ctx.isDark ? Border.all(color: darkOutline) : null,
+                ),
+              ),
               Texts.legendMotorway,
             ),
             const SizedBox(height: 4),
-            const Text(Texts.trafficOnlyMotorways, style: TextStyle(color: neutralGrey)),
+            _note(ctx, Texts.trafficOnlyMotorways),
             if (trafficUnavailable)
-              const Text(Texts.trafficUnavailable, style: TextStyle(color: neutralGrey)),
-            const Text(Texts.disclaimerShort, style: TextStyle(color: neutralGrey)),
+              _note(ctx, Texts.trafficUnavailable),
+            _note(ctx, Texts.disclaimerShort),
+            _note(ctx, Texts.legendAppearance),
             const SizedBox(height: 8),
-            Builder(
-              builder: (ctx) => OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text(Texts.close),
-              ),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text(Texts.close),
             ),
           ],
         ),
@@ -54,6 +61,9 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
     ),
   );
 }
+
+Widget _note(BuildContext context, String text) =>
+    Text(text, style: TextStyle(color: context.softTextColor));
 
 Widget _row(Widget symbol, String text) {
   return ConstrainedBox(

@@ -1,3 +1,5 @@
+import 'dart:ui' show Brightness;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/logic/map_view.dart';
 import 'package:navi/models.dart';
@@ -66,5 +68,34 @@ void main() {
     expect(broken.zoom, MapZoom.normal);
     expect(broken.orientation, MapOrientation.heading);
     expect(broken.style, MapStyle.pale);
+  });
+
+  group('appearance', () {
+    test('is saved and read again', () {
+      for (final a in Appearance.values) {
+        expect(MapViewSettings.decode(MapViewSettings(appearance: a).encode()).appearance, a);
+      }
+    });
+
+    test('settings saved before it existed, and broken ones, follow the phone', () {
+      expect(MapViewSettings.decode('{"zoom":"far","style":"night"}').appearance, Appearance.system);
+      expect(MapViewSettings.decode('{"appearance":"purple"}').appearance, Appearance.system);
+      expect(MapViewSettings.decode(null).appearance, Appearance.system);
+      expect(MapViewSettings.decode('{"zoom":"far"}').zoom, MapZoom.far);
+    });
+
+    test('changing another setting keeps it', () {
+      final s = const MapViewSettings(appearance: Appearance.dark).copyWith(zoom: MapZoom.near);
+      expect(s.appearance, Appearance.dark);
+    });
+
+    test('light and dark win over the phone, system follows it', () {
+      for (final phone in Brightness.values) {
+        expect(isDarkAppearance(Appearance.light, phone), isFalse);
+        expect(isDarkAppearance(Appearance.dark, phone), isTrue);
+      }
+      expect(isDarkAppearance(Appearance.system, Brightness.dark), isTrue);
+      expect(isDarkAppearance(Appearance.system, Brightness.light), isFalse);
+    });
   });
 }
