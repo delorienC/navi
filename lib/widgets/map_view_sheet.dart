@@ -124,6 +124,18 @@ class _MapViewPanelState extends State<MapViewPanel> {
                   (Appearance.system, Texts.appearanceSystem, Texts.appearanceSystemLabel),
                 ], _s.appearance, (v) => _set(_s.copyWith(appearance: v))),
                 _note(Texts.appearanceNote),
+                Semantics(
+                  label: Texts.fineSwitchSemantics,
+                  excludeSemantics: true,
+                  container: true,
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(Texts.fineSwitchTitle),
+                    value: _s.showFine,
+                    onChanged: (v) => _set(_s.copyWith(showFine: v)),
+                  ),
+                ),
+                _note(Texts.fineSwitchNote),
                 if (widget.onNotes != null)
                   NoteSettingsGroup(
                       settings: _n,

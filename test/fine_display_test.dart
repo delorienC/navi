@@ -1,0 +1,161 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:navi/logic/map_view.dart';
+import 'package:navi/texts.dart';
+import 'package:navi/widgets/led_digits.dart';
+import 'package:navi/widgets/map_view_sheet.dart';
+import 'package:navi/widgets/speedometer.dart';
+
+void main() {
+  double ms(num kmh) => kmh / 3.6;
+  Widget app(Widget child) => MaterialApp(home: Center(child: child));
+  Speedometer meter(
+    num kmh, {
+    int? limit = 50,
+    bool showFine = true,
+    bool portrait = false,
+    double gap = 200,
+    double width = 330,
+  }) => Speedometer(
+    speed: ms(kmh),
+    limit: limit,
+    over: limit != null && kmh > limit,
+    showFine: showFine,
+    portrait: portrait,
+    gap: gap,
+    width: width,
+  );
+
+  group('the fine in the LED display', () {
+    testWidgets(
+      'nothing under the limit, without a limit or when switched off',
+      (tester) async {
+        for (final m in [
+          meter(50),
+          meter(90, limit: null),
+          meter(90, showFine: false),
+        ]) {
+          await tester.pumpWidget(app(m));
+          expect(find.text('€'), findsNothing);
+          expect(find.text('P'), findsNothing);
+        }
+      },
+    );
+
+    testWidgets(
+      'over the limit amount, points and ban show, in red with a ban',
+      (tester) async {
+        await tester.pumpWidget(
+          app(meter(80)),
+        ); // 77 - 50 = 27 over: 180 EUR, 1 point
+        expect(find.text('€'), findsOneWidget);
+        expect(find.text('P'), findsOneWidget);
+        expect(find.text('M'), findsNothing);
+        expect(
+          find.bySemanticsLabel(
+            RegExp('180 Euro und 1 Punkt in Flensburg kosten'),
+          ),
+          findsOneWidget,
+        );
+        await tester.pumpWidget(
+          app(meter(90)),
+        ); // 87 - 50 = 37: 260 EUR, 2 P, 1 M
+        expect(find.text('M'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(
+            RegExp(
+              '260 Euro, 2 Punkte in Flensburg und 1 Monat Fahrverbot kosten',
+            ),
+          ),
+          findsOneWidget,
+        );
+        final numbers = tester
+            .widgetList<LedNumber>(find.byType(LedNumber))
+            .toList();
+        expect(numbers.length, 4); // speed, euro, points, months
+        expect(numbers.skip(1).every((n) => n.color == LedMath.red), isTrue);
+      },
+    );
+
+    testWidgets(
+      'only the amount below the point steps, and it counts back when braking',
+      (tester) async {
+        await tester.pumpWidget(
+          app(meter(60)),
+        ); // 57 - 50 = 7: 30 EUR, no point
+        expect(find.text('P'), findsNothing);
+        expect(find.bySemanticsLabel(RegExp('30 Euro kosten')), findsOneWidget);
+        await tester.pumpWidget(app(meter(90)));
+        expect(find.bySemanticsLabel(RegExp('260 Euro')), findsOneWidget);
+        await tester.pumpWidget(app(meter(60)));
+        expect(find.bySemanticsLabel(RegExp('30 Euro')), findsOneWidget);
+        await tester.pumpWidget(app(meter(50)));
+        expect(find.text('€'), findsNothing);
+      },
+    );
+
+    testWidgets('the live region says points and months only, not the amount', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(meter(90)));
+      expect(find.bySemanticsLabel(Texts.fineAnnounce(2, 1)), findsOneWidget);
+      await tester.pumpWidget(app(meter(50)));
+      expect(find.bySemanticsLabel(Texts.fineAnnounce(2, 1)), findsNothing);
+    });
+
+    testWidgets(
+      'no overflow in portrait, landscape and compact, with the heaviest fine',
+      (tester) async {
+        await tester.pumpWidget(app(meter(150, portrait: true, width: 360)));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(app(meter(150, width: 263, gap: 160)));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(app(meter(150, gap: 70)));
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(Speedometer)).height, 64);
+        expect(tester.getSize(find.byType(Speedometer)).width, closeTo(164, 1));
+      },
+    );
+  });
+
+  group('the switch "Strafe anzeigen"', () {
+    test('is on by default, saved and read again', () {
+      expect(const MapViewSettings().showFine, isTrue);
+      expect(MapViewSettings.decode(null).showFine, isTrue);
+      expect(MapViewSettings.decode('{"showFine":"x"}').showFine, isTrue);
+      expect(
+        MapViewSettings.decode(const MapViewSettings(showFine: false).encode())
+            .showFine,
+        isFalse,
+      );
+      expect(
+        const MapViewSettings(showFine: false)
+            .copyWith(zoom: MapZoom.far)
+            .showFine,
+        isFalse,
+      );
+    });
+
+    testWidgets('sits in the map view sheet and switches', (tester) async {
+      MapViewSettings? got;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MapViewPanel(
+              settings: const MapViewSettings(),
+              onChanged: (s) => got = s,
+            ),
+          ),
+        ),
+      );
+      await tester.scrollUntilVisible(
+        find.text(Texts.fineSwitchTitle),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text(Texts.fineSwitchTitle));
+      expect(got?.showFine, isFalse);
+      expect(find.text(Texts.fineSwitchNote), findsOneWidget);
+    });
+  });
+}

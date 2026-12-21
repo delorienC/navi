@@ -55,6 +55,9 @@ class NavigationOverlay extends StatelessWidget {
   /// Opens the map view settings; null hides the button.
   final VoidCallback? onMapView;
 
+  /// Show what being too fast would cost, in the LED display.
+  final bool showFine;
+
   /// Open or closed state of the menu top left.
   final AutoClose menu;
 
@@ -70,6 +73,7 @@ class NavigationOverlay extends StatelessWidget {
     required this.menu,
     this.driveHint,
     this.onMapView,
+    this.showFine = true,
   });
 
   @override
@@ -116,6 +120,7 @@ class NavigationOverlay extends StatelessWidget {
           portrait: portrait,
           width: width,
           gap: gap,
+          showFine: showFine,
         );
     final bar = NavigationBottomBar(
       nav: c.nav,

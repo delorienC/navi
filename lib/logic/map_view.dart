@@ -30,19 +30,25 @@ class MapViewSettings {
   final MapStyle style;
   final Appearance appearance;
 
+  /// Show what being too fast would cost (the "fine" lines of the LED display).
+  final bool showFine;
+
   const MapViewSettings({
     this.zoom = MapZoom.normal,
     this.orientation = MapOrientation.heading,
     this.style = MapStyle.pale,
     this.appearance = Appearance.system,
+    this.showFine = true,
   });
 
-  MapViewSettings copyWith({MapZoom? zoom, MapOrientation? orientation, MapStyle? style, Appearance? appearance}) =>
+  MapViewSettings copyWith(
+          {MapZoom? zoom, MapOrientation? orientation, MapStyle? style, Appearance? appearance, bool? showFine}) =>
       MapViewSettings(
         zoom: zoom ?? this.zoom,
         orientation: orientation ?? this.orientation,
         style: style ?? this.style,
         appearance: appearance ?? this.appearance,
+        showFine: showFine ?? this.showFine,
       );
 
   String encode() => jsonEncode({
@@ -50,6 +56,7 @@ class MapViewSettings {
         'orientation': orientation.name,
         'style': style.name,
         'appearance': appearance.name,
+        'showFine': showFine,
       });
 
   /// Reads saved settings; anything unknown falls back to the default.
@@ -67,6 +74,7 @@ class MapViewSettings {
       orientation: pick(MapOrientation.values, m['orientation'], MapOrientation.heading),
       style: pick(MapStyle.values, m['style'], MapStyle.pale),
       appearance: pick(Appearance.values, m['appearance'], Appearance.system),
+      showFine: m['showFine'] is bool ? m['showFine'] as bool : true,
     );
   }
 }

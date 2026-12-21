@@ -266,6 +266,7 @@ class _MapScreenState extends State<MapScreen> {
                     driveHint: driveHintOf(curve: _hints.curveHint, brake: _hints.brakeHint),
                     menu: _menu,
                     onMapView: _openMapView,
+                    showFine: _view.showFine,
                   ),
                 )
               else if (!_c.navigating)

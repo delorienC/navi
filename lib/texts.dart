@@ -95,6 +95,34 @@ class Texts {
   static const mapStyleNote =
       'Blass: Route und Schilder treten hervor. Normal: bunte Karte. Nacht: dunkel.';
 
+  // "What it would cost" in the LED display (Diana, specs/diana-strafe.md)
+  static const fineUnitPoints = 'P';
+  static const fineUnitEuro = '€';
+  static const fineUnitMonths = 'M';
+  static String _points(int n) => n == 1 ? '1 Punkt' : '$n Punkte';
+  static String _months(int n) => n == 1 ? '1 Monat' : '$n Monate';
+
+  /// Whole label of the display: with the amount, read when touched.
+  static String fineSemantics(int euro, int points, int months) {
+    final parts = ['$euro Euro'];
+    if (points > 0) parts.add('${_points(points)} in Flensburg');
+    if (months > 0) parts.add('${_months(months)} Fahrverbot');
+    final text = parts.length == 1
+        ? parts.first
+        : '${parts.sublist(0, parts.length - 1).join(', ')} und ${parts.last}';
+    return 'Zu schnell. Das würde $text kosten.';
+  }
+
+  /// Said aloud when the step goes up: points and months only, no amount.
+  static String fineAnnounce(int points, int months) => months > 0
+      ? 'Das würde ${_points(points)} in Flensburg und ${_months(months)} Fahrverbot kosten.'
+      : 'Das würde ${_points(points)} in Flensburg kosten.';
+  static const fineSwitchTitle = 'Strafe anzeigen';
+  static const fineSwitchNote =
+      'Zeigt beim Zu-schnell-Fahren, was es laut Bußgeldkatalog kosten würde. Nur eine Rechnung, kein echtes Bußgeld.';
+  static const fineSwitchSemantics =
+      'Strafe anzeigen. Zeigt, was zu schnell laut Bußgeldkatalog kosten würde.';
+
   // Appearance (light / dark), texts by Diana (specs/diana-dark.md).
   static const appearanceHeading = 'Darstellung';
   static const appearanceLight = 'Hell';

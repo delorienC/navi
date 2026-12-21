@@ -2,8 +2,11 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/fine_announcer.dart';
+import '../logic/fine_table.dart';
 import '../texts.dart';
 import 'drive_hint_badge.dart';
+import 'fine_lines.dart';
 import 'led_blink.dart';
 import 'led_digits.dart';
 import 'led_lamps.dart';
@@ -11,7 +14,7 @@ import 'led_lamps.dart';
 /// The own speed as a retro seven-segment LED display (layout by Susi,
 /// specs/susi-led.md): a dark housing with the speed and a strip of three lamps (too fast, curve, hazard). The places stay reserved, so nothing jumps. It is not operated
 /// and lets taps through to the map.
-class Speedometer extends StatelessWidget {
+class Speedometer extends StatefulWidget {
   /// Speed in m/s.
   final double speed;
 
@@ -30,6 +33,9 @@ class Speedometer extends StatelessWidget {
   /// Landscape: the measured height of the gap; the digits follow it.
   final double gap;
 
+  /// Show what the speed would cost (Dimitrios, 2026-12-21).
+  final bool showFine;
+
   const Speedometer({
     super.key,
     required this.speed,
@@ -39,22 +45,46 @@ class Speedometer extends StatelessWidget {
     this.portrait = false,
     this.width = 330,
     this.gap = 200,
+    this.showFine = true,
   });
 
+  @override
+  State<Speedometer> createState() => _SpeedometerState();
+}
+
+class _SpeedometerState extends State<Speedometer> {
   static const _housing = Color(0xFF0B0B0D);
   static const _rim = Color(0xFF3A3A40);
 
+  final _tracker = FineTracker();
+  final _announcer = FineAnnouncer();
+  String? _announce;
+
   @override
   Widget build(BuildContext context) {
+    final speed = widget.speed, limit = widget.limit, over = widget.over;
+    final hint = widget.hint, portrait = widget.portrait;
+    final width = widget.width, gap = widget.gap;
     final kmh = (speed * 3.6).round();
     final lim = limit;
     final level = over && LedMath.level(speed * 3.6, lim) == OverLevel.none
         ? OverLevel.warn
         : LedMath.level(speed * 3.6, lim);
     final base = Texts.ledSemantics(kmh, lim);
-    final label = over && lim != null
-        ? '$base ${Texts.tooFastSemantics(lim)}'
-        : base;
+    // The fine follows the shown km/h, so display and fine never disagree.
+    final computed = _tracker.update(kmh.toDouble(), lim);
+    final fine = widget.showFine ? computed : null;
+    if (_announcer.update(fine)) {
+      _announce = Texts.fineAnnounce(fine!.points, fine.banMonths);
+    } else if (fine == null) {
+      _announce = null;
+    }
+    final String label;
+    if (fine != null) {
+      label = '$base ${Texts.fineSemantics(fine.euro, fine.points, fine.banMonths)}';
+    } else {
+      label = over && lim != null ? '$base ${Texts.tooFastSemantics(lim)}' : base;
+    }
     // Digit height H: the digit block is 2.0 x H wide (specs/susi-osm.md).
     final side = portrait ? 104.0 : 72.0;
     final h = portrait
@@ -73,6 +103,13 @@ class Speedometer extends StatelessWidget {
       hazard: hint == DriveHint.brake,
     );
     final zone = compact ? 52.0 : side;
+    final fineSize = portrait ? 14.0 : (compact ? 9.0 : 11.0);
+    final lampSize = compact ? 14.0 : (portrait ? 32.0 : 26.0);
+    final fineColor = fine == null
+        ? LedMath.amber
+        : (fine.banMonths > 0
+            ? LedMath.red
+            : LedMath.color(level == OverLevel.none ? OverLevel.warn : level));
     final boxHeight = portrait
         ? digit + 24
         : (compact ? 64.0 : math.min(gap - 4, 124.0));
@@ -108,10 +145,14 @@ class Speedometer extends StatelessWidget {
             child: _zone(
               compact,
               level,
-              lamps(
-                compact ? 14 : (portrait ? 32 : 26),
-                portrait || compact ? Axis.horizontal : Axis.vertical,
-              ),
+              lamps(lampSize, portrait || compact ? Axis.horizontal : Axis.vertical),
+              fine: fine,
+              fineSize: fineSize,
+              fineColor: fineColor,
+              // Landscape with a small gap: the lines go before the lamps shrink.
+              fineRoom: portrait ||
+                  compact ||
+                  (boxHeight - 16) / (3 * lampSize + 18 + 2 * (fineSize * 1.12 + 3)) >= 0.85,
             ),
           ),
         ],
@@ -122,10 +163,12 @@ class Speedometer extends StatelessWidget {
         children: [
           Semantics(
             label: label,
-            liveRegion: over,
+            liveRegion: over && fine == null,
             excludeSemantics: true,
             child: RepaintBoundary(child: housing),
           ),
+          if (_announce != null)
+            Semantics(liveRegion: true, label: _announce, child: const SizedBox.shrink()),
           if (hint != null)
             Semantics(
               liveRegion: true,
@@ -153,8 +196,42 @@ class Speedometer extends StatelessWidget {
     );
   }
 
-  Widget _zone(bool compact, OverLevel level, Widget lamps) {
-    if (compact) return Center(child: lamps);
+  Widget _zone(
+    bool compact,
+    OverLevel level,
+    Widget lamps, {
+    required Fine? fine,
+    required double fineSize,
+    required Color fineColor,
+    required bool fineRoom,
+  }) {
+    final fontSize = compact ? 8.0 : 10.0;
+    // Points (and months) above the lamps, the amount under them; the places
+    // stay reserved, so nothing jumps (specs/susi-strafe.md).
+    Widget line(List<FinePart> slots, List<FinePart> parts) => FineLine(
+          slots: slots,
+          parts: parts,
+          color: fineColor,
+          digit: fineSize,
+          fontSize: fontSize,
+        );
+    const pointSlots = [FinePart(0, 1, Texts.fineUnitPoints), FinePart(0, 1, Texts.fineUnitMonths)];
+    const euroSlots = [FinePart(0, 4, Texts.fineUnitEuro)];
+    final f = fine;
+    final top = line(pointSlots, [
+      if (f != null && f.points > 0) FinePart(f.points, 1, Texts.fineUnitPoints),
+      if (f != null && f.banMonths > 0) FinePart(f.banMonths, 1, Texts.fineUnitMonths),
+    ]);
+    final bottom = line(euroSlots, [if (f != null) FinePart(f.euro, 4, Texts.fineUnitEuro)]);
+    const gap = SizedBox(height: 3);
+    if (compact) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: fineRoom ? [top, lamps, bottom] : [lamps],
+        ),
+      );
+    }
     final unit = Text(
       Texts.ledUnit,
       style: TextStyle(
@@ -168,7 +245,13 @@ class Speedometer extends StatelessWidget {
       fit: BoxFit.scaleDown,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [lamps, const SizedBox(height: 8), unit],
+        children: [
+          if (fineRoom) ...[top, gap],
+          lamps,
+          const SizedBox(height: 8),
+          unit,
+          if (fineRoom) ...[gap, bottom],
+        ],
       ),
     );
   }
