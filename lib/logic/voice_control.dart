@@ -7,6 +7,7 @@ import '../texts_mic.dart';
 import 'drive_actions.dart';
 import 'own_limit.dart';
 import 'road_report.dart';
+import 'voice_cue.dart';
 import 'voice_command.dart';
 
 /// What the microphone indicator shows.
@@ -34,6 +35,8 @@ class VoiceControl extends ChangeNotifier {
   bool _hearing = false;
   String? _banner;
   String? _problem;
+  VoiceCue? _cue;
+  int _cueCount = 0;
   String? _lastText;
   DateTime? _lastAt;
   Timer? _bannerTimer;
@@ -54,6 +57,9 @@ class VoiceControl extends ChangeNotifier {
 
   /// "Verstanden: ..." for a moment after a command, else null.
   String? get banner => _banner;
+
+  /// The last understood command, for the picture on the map; null before.
+  VoiceCue? get cue => _cue;
 
   /// Why the microphone is off against the driver's wish, else null.
   String? get problem => _problem;
@@ -132,24 +138,32 @@ class VoiceControl extends ChangeNotifier {
         if (done) _show(MicTexts.heardUndo);
       case SetLimit(:final kmh):
         _actions.setLimit(kmh);
+        _cueOf(CueKind.limit, kmh);
         _confirm('Tempolimit $kmh');
       case LiftLimit():
         _actions.setLimit(liftSign);
+        _cueOf(CueKind.liftLimit);
         _confirm('Tempolimit Ende');
       case StartRoadworks(:final kmh):
         _actions.startRoadworks(kmh);
+        _cueOf(CueKind.roadworks, kmh);
         _confirm(kmh == null ? 'Baustelle' : 'Baustelle $kmh');
       case EndRoadworks():
         _actions.endRoadworks();
+        _cueOf(CueKind.roadworksEnd);
         _confirm('Baustelle Ende');
       case ReportClosure():
         _actions.block(ReportKind.closure);
+        _cueOf(CueKind.closure);
         _confirm('Sperre');
       case ReportJam():
         _actions.block(ReportKind.jam);
+        _cueOf(CueKind.jam);
         _confirm('Stau');
     }
   }
+
+  void _cueOf(CueKind kind, [int? kmh]) => _cue = VoiceCue(++_cueCount, kind, kmh);
 
   void _confirm(String what) {
     _say(MicTexts.saved(what));

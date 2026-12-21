@@ -21,6 +21,7 @@ import 'palette.dart';
 import 'speed_widgets.dart';
 import 'speedometer.dart';
 import 'status_strips.dart';
+import 'voice_cue_overlay.dart';
 
 /// Width of the column with the banner when the screen is wide.
 ///
@@ -285,6 +286,8 @@ class NavigationOverlay extends StatelessWidget {
         Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),
         Positioned(right: rightPad, bottom: rowBottom + EndButton.size + 12, child: rightStack),
       ],
+      // Last: the sign of an understood voice command lies over everything.
+      Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0)),
     ]);
   }
 }
