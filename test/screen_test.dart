@@ -201,6 +201,17 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('Dein Tempo: 72')), findsOneWidget);
     });
 
+    testWidgets('the display shows only the own speed, the limit stays on the map', (tester) async {
+      for (final portrait in [false, true]) {
+        await tester.pumpWidget(app(Speedometer(speed: 20, limit: 80, over: false, portrait: portrait)));
+        expect(find.descendant(of: find.byType(Speedometer), matching: find.byType(LedNumber)),
+            findsOneWidget);
+        expect(find.text(Texts.ledLimit), findsNothing);
+      }
+      await tester.pumpWidget(app(const Speedometer(speed: 20, limit: 80, over: false, gap: 70)));
+      expect(find.text('80'), findsNothing);
+    });
+
     testWidgets('over the limit the digits blink and the lamp says so, below it stays still',
         (tester) async {
       Future<bool> blinks(bool over) async {
@@ -223,7 +234,6 @@ void main() {
       expect(LedMath.speedChars(72), [' ', '7', '2']);
       expect(LedMath.speedChars(130), ['1', '3', '0']);
       expect(LedMath.speedChars(1500), ['9', '9', '9']);
-      expect(LedMath.limitChars(null), ['-', '-', '-']);
     });
 
     test('each digit lights the right segments', () {
@@ -284,7 +294,7 @@ void main() {
     testWidgets('the compact form (gap under 76 dp) is a small housing with dots and no unit line', (tester) async {
       await tester.pumpWidget(app(const Speedometer(speed: 10, limit: 50, over: false, gap: 70)));
       expect(find.text('KM/H'), findsNothing);
-      expect(find.text('50'), findsOneWidget);
+      expect(find.text('50'), findsNothing);
       expect(tester.getSize(find.byType(Speedometer)).height, 64);
       expect(tester.getSize(find.byType(Speedometer)).width, closeTo(156, 1));
     });

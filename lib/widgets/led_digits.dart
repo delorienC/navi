@@ -11,7 +11,6 @@ class LedMath {
   static const amber = Color(0xFFFFB000);
   static const orange = Color(0xFFFF5A1F);
   static const red = Color(0xFFFF2020);
-  static const green = Color(0xFF3DDC84);
 
   /// Alpha of an unlit segment.
   static const unlit = 0.12;
@@ -43,8 +42,6 @@ class LedMath {
   }
 
   /// The same for the limit; null shows "---".
-  static List<String> limitChars(int? limit) => limit == null ? ['-', '-', '-'] : speedChars(limit);
-
   static const _digits = {
     '0': 'abcdef',
     '1': 'bc',

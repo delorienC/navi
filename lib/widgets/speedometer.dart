@@ -9,14 +9,14 @@ import 'led_digits.dart';
 import 'led_lamps.dart';
 
 /// The own speed as a retro seven-segment LED display (layout by Susi,
-/// specs/susi-led.md): a dark housing with the speed, the limit as a second
-/// green line and a strip of three lamps (too fast, curve, hazard). The places stay reserved, so nothing jumps. It is not operated
+/// specs/susi-led.md): a dark housing with the speed and a strip of three lamps (too fast, curve, hazard). The places stay reserved, so nothing jumps. It is not operated
 /// and lets taps through to the map.
 class Speedometer extends StatelessWidget {
   /// Speed in m/s.
   final double speed;
 
-  /// The limit shown on the map; null: "---".
+  /// The limit shown on the map; it only sets the colour, the display
+  /// itself does not show it (Dimitrios, 2026-12-21).
   final int? limit;
   final bool over;
   final DriveHint? hint;
@@ -106,9 +106,7 @@ class Speedometer extends StatelessWidget {
           SizedBox(
             width: zone,
             child: _zone(
-              lim,
               compact,
-              portrait,
               level,
               lamps(
                 compact ? 8 : (portrait ? 22 : 18),
@@ -155,30 +153,8 @@ class Speedometer extends StatelessWidget {
     );
   }
 
-  Widget _zone(
-    int? lim,
-    bool compact,
-    bool portrait,
-    OverLevel level,
-    Widget lamps,
-  ) {
-    final limitText = lim == null ? Texts.ledNoLimit : '$lim';
-    if (compact) {
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            limitText,
-            style: const TextStyle(
-              fontSize: 14,
-              color: LedMath.green,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          lamps,
-        ],
-      );
-    }
+  Widget _zone(bool compact, OverLevel level, Widget lamps) {
+    if (compact) return Center(child: lamps);
     final unit = Text(
       Texts.ledUnit,
       style: TextStyle(
@@ -187,36 +163,12 @@ class Speedometer extends StatelessWidget {
         color: LedMath.color(level).withValues(alpha: 0.6),
       ),
     );
-    final limitBlock = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text(
-          Texts.ledLimit,
-          style: TextStyle(
-            fontSize: 9,
-            height: 1,
-            color: LedMath.green,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        LedNumber(
-          chars: LedMath.limitChars(lim),
-          height: portrait ? 28 : 22,
-          color: LedMath.green,
-          alpha: lim == null ? 0.4 : 1,
-          glow: false,
-        ),
-      ],
-    );
     // Never taller than the housing: it shrinks a little instead of overflowing.
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: SizedBox(
-        width: portrait ? 72 : 54,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [lamps, limitBlock, unit],
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [lamps, const SizedBox(height: 8), unit],
       ),
     );
   }
