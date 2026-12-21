@@ -32,4 +32,16 @@ extension NaviControllerShortcuts on NaviController {
   Future<void> openLocationSettings() => gps.openSettings();
 
   Future<void> openAppSettings() => gps.openAppSettings();
+
+  /// Whether the switch "send notes" can work: only on a real drive.
+  bool get canSwitchNotes => navigating && !simulating;
+
+  /// Whether the notes of the running drive go to OpenStreetMap.
+  bool get sendingNotes => noteCenter.sending;
+
+  /// Switches sending for the running drive, at once. Returns how many
+  /// waiting notes were dropped.
+  int setSendingNotes(bool on) {
+    return noteCenter.setSending(on, canSwitch: canSwitchNotes);
+  }
 }

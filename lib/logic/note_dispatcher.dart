@@ -72,6 +72,27 @@ class NoteDispatcher {
     _undone.clear();
   }
 
+  /// The driver switches sending on or off during the drive. Off: what waits
+  /// out its pause is dropped, and returns how many; notes that arise while it
+  /// is off are never sent, not even when it is switched on again.
+  int setAllowed(bool on, {Iterable<String> current = const []}) {
+    if (on == allowed) return 0;
+    allowed = on;
+    var dropped = 0;
+    if (!on) {
+      dropped = _pending.length;
+      _undone.addAll(_pending.keys);
+      for (final p in _pending.values) {
+        p.timer.cancel();
+      }
+      _pending.clear();
+    } else {
+      _undone.addAll(current);
+    }
+    _onChange();
+    return dropped;
+  }
+
   /// The drive ended: what is scheduled still goes out.
   void endDrive() {
     _detached.addAll(_pending.values);

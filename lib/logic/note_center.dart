@@ -47,6 +47,17 @@ class NoteCenter {
     _driveStart = _now();
   }
 
+  /// Sending is on for the running drive.
+  bool get sending => dispatcher.allowed;
+
+  /// The driver switches sending on or off during the drive; it counts at
+  /// once. Returns how many waiting notes were dropped. A simulated drive
+  /// never sends, so [canSwitch] is false there.
+  int setSending(bool on, {required bool canSwitch}) {
+    if (!canSwitch) return 0;
+    return dispatcher.setAllowed(on, current: [for (final n in notes.list) n.id]);
+  }
+
   void endDrive() {
     dispatcher.endDrive();
     notes.clear();

@@ -96,6 +96,24 @@ class NavigationOverlay extends StatelessWidget {
     );
     final menuButton = MapMenu(state: menu, entries: [
       MapMenuEntry(
+      if (c.canSwitchNotes)
+        MapMenuEntry(
+          icon: c.sendingNotes ? Icons.cloud_upload : Icons.cloud_off,
+          tooltip: Texts.sendNotesSwitchTitle,
+          note: Texts.sendNotesSwitchNote,
+          semantics: Texts.sendNotesSwitchSemantics(c.sendingNotes),
+          on: c.sendingNotes,
+          keepOpen: true,
+          onTap: () {
+            final on = !c.sendingNotes;
+            c.setSendingNotes(on);
+            ScaffoldMessenger.maybeOf(context)
+              ?..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(
+                  content: Text(on ? Texts.sendNotesOnToast : Texts.sendNotesOffToast),
+                  duration: const Duration(seconds: 2)));
+          },
+        ),
         icon: c.voiceOn ? Icons.volume_up : Icons.volume_off,
         tooltip: c.voiceOn ? 'Ton aus' : 'Ton an',
         keepOpen: true,

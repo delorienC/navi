@@ -4,6 +4,13 @@ class Texts {
   static const offlineAnnouncement = 'Keine Verbindung. Die alte Route bleibt.';
   static const rerouteAnnouncement = 'Route wird neu berechnet';
   static const arrivedAnnouncement = 'Du hast dein Ziel erreicht';
+  static const sendNotesSwitchTitle = 'Meldungen senden';
+  static const sendNotesSwitchNote =
+      'Gilt sofort für diese Fahrt. Aus: Meldungen, die noch warten, werden verworfen.';
+  static String sendNotesSwitchSemantics(bool on) =>
+      'Meldungen senden, ${on ? 'an' : 'aus'}. Gilt sofort für diese Fahrt.';
+  static const sendNotesOffToast = 'Meldungen aus';
+  static const sendNotesOnToast = 'Meldungen an';
   static const arrivedAutoEndHint = 'Die Navigation endet gleich von selbst.';
   static const searchErrorSuggestions =
       'Vorschläge gerade nicht verfügbar. Mit „Suchen“ auf der Tastatur kannst du trotzdem suchen.';

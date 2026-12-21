@@ -87,4 +87,32 @@ void main() {
     await tester.pumpAndSettle();
     handle.dispose();
   });
+
+  testWidgets('a switch entry shows its state and note, a tap runs it and keeps the menu open',
+      (tester) async {
+    var on = false;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, set) => MapMenu(state: state, entries: [
+            MapMenuEntry(
+                icon: Icons.cloud_off,
+                tooltip: 'Meldungen senden',
+                note: 'Gilt sofort',
+                on: on,
+                keepOpen: true,
+                onTap: () => set(() => on = !on)),
+          ]),
+        ),
+      ),
+    ));
+    await tester.tap(find.byKey(const ValueKey('map-menu-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('Gilt sofort'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    await tester.tap(find.text('Meldungen senden'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(state.open, isTrue);
+  });
 }

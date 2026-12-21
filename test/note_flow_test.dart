@@ -97,6 +97,38 @@ void main() {
       c.stopNavigation();
     });
 
+    test('switching sending off during the drive drops the waiting notes at once', () async {
+      await startDriving(send: true);
+      c.reports.add(ReportKind.closure, const LatLng(50.005, 10.0));
+      expect(c.noteCenter.dispatcher.pending, 1);
+      expect(c.setSendingNotes(false), 1);
+      expect(c.sendingNotes, isFalse);
+      expect(c.noteCenter.dispatcher.pending, 0);
+      c.reports.add(ReportKind.closure, const LatLng(50.012, 10.0)); // arises while off
+      expect(c.noteCenter.dispatcher.pending, 0);
+    });
+
+    test('switching sending on during the drive counts for new notes only', () async {
+      await startDriving();
+      expect(c.sendingNotes, isFalse);
+      c.reports.add(ReportKind.closure, const LatLng(50.005, 10.0)); // while off
+      c.setSendingNotes(true);
+      expect(c.noteCenter.dispatcher.pending, 0);
+      c.reports.add(ReportKind.closure, const LatLng(50.012, 10.0));
+      expect(c.noteCenter.dispatcher.pending, 1);
+    });
+
+    test('a simulated drive cannot be switched to sending', () async {
+      c.applyPosition(_start);
+      await c.selectPlace(_goal);
+      c.startNavigation(simulate: true, sendNotes: true);
+      expect(c.canSwitchNotes, isFalse);
+      c.setSendingNotes(true);
+      c.reports.add(ReportKind.closure, const LatLng(50.005, 10.0));
+      expect(c.noteCenter.dispatcher.pending, 0);
+      c.stopNavigation();
+    });
+
     test('a note that is scheduled when the drive ends is not lost', () async {
       await startDriving(send: true);
       c.reports.add(ReportKind.closure, const LatLng(50.005, 10.0));
