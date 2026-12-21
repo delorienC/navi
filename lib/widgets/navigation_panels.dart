@@ -7,6 +7,7 @@ import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../texts.dart';
 import 'end_slider.dart';
+import 'landscape_banner.dart';
 import 'maneuver_icon.dart';
 import 'palette.dart';
 import 'speed_sign_row.dart';
@@ -22,6 +23,9 @@ class ManeuverBanner extends StatelessWidget {
   final bool offline;
   final String destinationName;
 
+  /// In the landscape column: the most height the banner may take.
+  final double? maxHeight;
+
   const ManeuverBanner({
     super.key,
     required this.nav,
@@ -30,6 +34,7 @@ class ManeuverBanner extends StatelessWidget {
     required this.gpsLost,
     this.offline = false,
     required this.destinationName,
+    this.maxHeight,
   });
 
   @override
@@ -68,6 +73,12 @@ class ManeuverBanner extends StatelessWidget {
     }
     final step = nav.nextStep;
     final after = nav.stepAfter;
+    if (maxHeight != null) {
+      return Opacity(
+        opacity: gpsLost ? 0.6 : 1,
+        child: LandscapeBanner(nav: nav, mode: mode, maxHeight: maxHeight!),
+      );
+    }
     return Opacity(
       opacity: gpsLost ? 0.6 : 1,
       child: Column(
@@ -157,21 +168,18 @@ class NavigationBottomBar extends StatelessWidget {
     final signs = speed != null && speed!.signsAvailable;
     final info = _info(seconds, remaining, eta);
     if (column) {
-      return Padding(
-        padding: EdgeInsets.fromLTRB(10, 8, 10, 12 + bottomPad),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            info,
-            const SizedBox(height: 6),
-            if (signs) ...[
-              SpeedSignRow(watch: speed!, landscape: true),
-              const SizedBox(height: 8),
-            ],
-            EndSlider(onEnd: onStop, landscape: true),
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          info,
+          if (signs) ...[
+            const SizedBox(height: 4),
+            SpeedSignRow(watch: speed!, landscape: true),
           ],
-        ),
+          const SizedBox(height: 6),
+          EndSlider(onEnd: onStop, landscape: true),
+        ],
       );
     }
     return Material(
@@ -198,6 +206,7 @@ class NavigationBottomBar extends StatelessWidget {
   }
 
   Widget _info(double seconds, double remaining, DateTime eta) {
+    if (column) return _landscapeInfo(seconds, remaining, eta);
     return Row(children: [
       Expanded(
         child: Wrap(
@@ -205,8 +214,7 @@ class NavigationBottomBar extends StatelessWidget {
           spacing: 10,
           children: [
             Text(formatDuration(seconds),
-                style: TextStyle(
-                    fontSize: column ? 20 : 24, fontWeight: FontWeight.w700, color: navGreen)),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: navGreen)),
             Text('${formatDistance(remaining)} · Ankunft ${formatClock(eta)}',
                 style: const TextStyle(fontSize: 15, color: neutralGrey)),
           ],
@@ -214,5 +222,33 @@ class NavigationBottomBar extends StatelessWidget {
       ),
       if (simulating) const Chip(label: Text('Simulation')),
     ]);
+  }
+
+  /// One line of 28 dp that never wraps; "SIM" stands for the simulation chip.
+  Widget _landscapeInfo(double seconds, double remaining, DateTime eta) {
+    return SizedBox(
+      height: 28,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (simulating)
+            Container(
+              height: 20,
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              alignment: Alignment.center,
+              decoration:
+                  BoxDecoration(color: calmAmber, borderRadius: BorderRadius.circular(10)),
+              child: const Text('SIM',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ink)),
+            ),
+          Text(formatDuration(seconds),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: navGreen)),
+          Text(' · ${formatDistance(remaining)} · ${formatClock(eta)}',
+              style: const TextStyle(fontSize: 14, color: neutralGrey)),
+        ]),
+      ),
+    );
   }
 }

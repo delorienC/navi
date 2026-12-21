@@ -14,32 +14,6 @@ import 'support/harness.dart';
 const _portrait = Size(412, 915);
 const _landscape = Size(915, 412);
 
-/// A closure on the route in the shape of the Autobahn API (the real answers
-/// in the fixtures hold no closure near the test route).
-Map<String, Object> _closure() => {
-      'closure': [
-        {
-          'identifier': 'TEST_CLOSURE_1',
-          'isBlocked': 'true',
-          'future': false,
-          'title': 'A8 | Teststrecke',
-          'subtitle': ' Nord -> Süd',
-          'startTimestamp': '2026-12-21T06:54:00+01:00',
-          'coordinate': {'lat': 50.004, 'long': 10.0},
-          'description': ['Vollsperrung'],
-          'geometry': {
-            'type': 'LineString',
-            'coordinates': [
-              [10.0, 50.003],
-              [10.0, 50.004],
-              [10.0, 50.006],
-              [10.0, 50.007],
-            ]
-          },
-        }
-      ]
-    };
-
 Future<void> _chooseDestination(WidgetTester tester, Future<void> Function() settle,
     FakeGeolocator gps) async {
   gps.positions.add(fix(50, 10));
@@ -95,7 +69,7 @@ void main() {
   });
 
   testWidgets('in landscape with a warning the end slider stays fully on screen', (tester) async {
-    final servers = FakeServers()..autobahn['A8/closure'] = _closure();
+    final servers = FakeServers()..autobahn['A8/closure'] = closureAnswer();
     await runNavi(tester, _landscape, servers, (gps, settle) async {
       await _chooseDestination(tester, settle, gps);
       await tester.ensureVisible(find.text('Starten'));
@@ -167,7 +141,7 @@ void main() {
   });
 
   testWidgets('a closure on the route is warned about before and during the drive', (tester) async {
-    final servers = FakeServers()..autobahn['A8/closure'] = _closure();
+    final servers = FakeServers()..autobahn['A8/closure'] = closureAnswer();
     await runNavi(tester, _portrait, servers, (gps, settle) async {
       await _chooseDestination(tester, settle, gps);
       expect(find.text('Sperrung auf deiner Route'), findsOneWidget);

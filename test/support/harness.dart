@@ -36,10 +36,13 @@ class FakeServers {
   final Map<String, Object> autobahn = {};
   bool photonDown = false;
 
+  /// Overpass elements (roads) along the test route; none by default.
+  List<Object> overpassWays = [];
+
   http.Response answer(http.Request request) {
     final host = request.url.host;
     if (host.startsWith('tile')) return http.Response('', 404);
-    if (host.contains('overpass')) return jsonResponse({'elements': []});
+    if (host.contains('overpass')) return jsonResponse({'elements': overpassWays});
     if (host == 'verkehr.autobahn.de') {
       final parts = request.url.pathSegments;
       final key = '${parts[parts.length - 3]}/${parts.last}';
@@ -82,6 +85,32 @@ class FakeServers {
     });
   }
 }
+
+/// A closure on the route in the shape of the Autobahn API (the real answers
+/// in the fixtures hold no closure near the test route).
+Map<String, Object> closureAnswer() => {
+      'closure': [
+        {
+          'identifier': 'TEST_CLOSURE_1',
+          'isBlocked': 'true',
+          'future': false,
+          'title': 'A8 | Teststrecke',
+          'subtitle': ' Nord -> Süd',
+          'startTimestamp': '2026-12-21T06:54:00+01:00',
+          'coordinate': {'lat': 50.004, 'long': 10.0},
+          'description': ['Vollsperrung'],
+          'geometry': {
+            'type': 'LineString',
+            'coordinates': [
+              [10.0, 50.003],
+              [10.0, 50.004],
+              [10.0, 50.006],
+              [10.0, 50.007],
+            ]
+          },
+        }
+      ]
+    };
 
 /// Starts the app with fake GPS and servers and runs [body].
 Future<void> runNavi(

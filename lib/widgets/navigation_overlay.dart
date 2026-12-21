@@ -12,7 +12,13 @@ import 'speed_widgets.dart';
 import 'status_strips.dart';
 
 /// Width of the column with the banner when the screen is wide.
-double bannerColumnWidth(double screenWidth) => math.min(320, screenWidth * 0.36);
+///
+/// Five signs of 56 dp need 300 dp, so a narrow screen gets a wider column
+/// than 36 percent, but never more than 55 percent of the width.
+/// [padLeft] is the notch or rounded corner on the left, which the column
+/// has to make room for as well.
+double bannerColumnWidth(double screenWidth, [double padLeft = 0]) =>
+    math.min(math.min(320, screenWidth * 0.55), math.max(screenWidth * 0.36, 300)) + padLeft;
 
 /// Everything on top of the map while navigating. Wide screens get a column
 /// with the banner on the left, so the banner does not eat a third of the height.
@@ -41,10 +47,11 @@ class NavigationOverlay extends StatelessWidget {
     final c = controller;
     final pad = MediaQuery.of(context).padding;
     final width = MediaQuery.sizeOf(context).width;
-    final left = landscape ? bannerColumnWidth(width) : 0.0;
+    final left = landscape ? bannerColumnWidth(width, pad.left) : 0.0;
     final float = landscape ? 36 + pad.bottom : panelHeight + 36;
     final route = c.engine!.route;
-    final banner = ManeuverBanner(
+    ManeuverBanner banner([double? maxHeight]) => ManeuverBanner(
+      maxHeight: maxHeight,
       nav: c.nav,
       mode: route.mode,
       rerouting: c.rerouting,
@@ -72,26 +79,39 @@ class NavigationOverlay extends StatelessWidget {
             elevation: 8,
             color: Colors.white,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(10 + pad.left, pad.top + 8, 10, 0),
-              // The bar with the signs and the slider keeps its full size;
-              // banner and warnings scroll if the column gets too short.
+              padding: EdgeInsets.fromLTRB(
+                  10 + pad.left, pad.top + 8, 10, math.max(8, pad.bottom)),
+              // Banner takes what is left; bar with signs and slider is fixed.
               child: Column(children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(children: [banner, strips]),
+                  child: LayoutBuilder(
+                    builder: (_, box) => Align(
+                      alignment: Alignment.topCenter,
+                      child: banner(box.maxHeight),
+                    ),
                   ),
                 ),
+                const SizedBox(height: 4),
                 bar,
               ]),
             ),
           ),
-        )
-      else ...[
+        ),
+      if (landscape)
+        Positioned(
+          left: left + 12,
+          top: pad.top + 8,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: (width - left) * 0.6),
+            child: StatusStrips(controller: c, onOpen: onTraffic, capsule: true),
+          ),
+        ),
+      if (!landscape) ...[
         Positioned(
           top: pad.top + 8,
           left: 10,
           right: 10,
-          child: Column(children: [banner, strips]),
+          child: Column(children: [banner(), strips]),
         ),
         Positioned(
           left: 0,

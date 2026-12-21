@@ -10,16 +10,34 @@ import 'traffic_symbols.dart';
 /// Most strips shown at the same time.
 const _maxStrips = 2;
 
+/// What one warning looks like and does.
+class _Warning {
+  final Widget icon;
+  final String text;
+  final Color fill;
+  final Color color;
+  final RouteTrafficEvent? report;
+  final double along;
+
+  const _Warning(this.icon, this.text, this.fill, this.color, {this.report, this.along = 0});
+}
+
 /// Strips under the manoeuvre banner: closure, no GPS, jam, no connection and
 /// roadworks, in this order. The banner itself stays, its instruction may be old.
+/// In landscape [capsule] shows only the most important one on the map.
 class StatusStrips extends StatelessWidget {
   final NaviController controller;
   final void Function(RouteTrafficEvent report) onOpen;
+  final bool capsule;
 
-  const StatusStrips({super.key, required this.controller, required this.onOpen});
+  const StatusStrips({
+    super.key,
+    required this.controller,
+    required this.onOpen,
+    this.capsule = false,
+  });
 
-  @override
-  Widget build(BuildContext context) {
+  List<_Warning> _warnings() {
     final c = controller;
     final along = c.along;
     final ahead = c.nav?.arrived ?? false ? <RouteTrafficEvent>[] : c.traffic.ahead(along);
@@ -30,45 +48,106 @@ class StatusStrips extends StatelessWidget {
       return null;
     }
 
+    _Warning traffic(RouteTrafficEvent r, String title, Color fill, Color text) =>
+        _Warning(TrafficSymbol(kind: r.event.kind, size: capsule ? 24 : 28), title, fill, text,
+            report: r, along: along);
+
     final closure = first(TrafficKind.closure, 30000);
     final jam = first(TrafficKind.jam, 20000);
     final works = first(TrafficKind.roadworks, 10000);
-    final strips = <Widget>[
-      if (closure != null)
-        _trafficStrip(closure, along, Texts.closureOnRoute, hazardRedDark, Colors.white),
+    return [
+      if (closure != null) traffic(closure, Texts.closureOnRoute, hazardRedDark, Colors.white),
       if (c.gpsLost && !(c.nav?.arrived ?? false))
-        _strip(const Icon(Icons.gps_off, color: Colors.white, size: 22), Texts.noGps,
+        const _Warning(Icon(Icons.gps_off, color: Colors.white, size: 22), Texts.noGps,
             neutralGrey, Colors.white),
-      if (jam != null) _trafficStrip(jam, along, Texts.jam, hazardRed, Colors.white),
+      if (jam != null) traffic(jam, Texts.jam, hazardRed, Colors.white),
       if (c.rerouteFailed)
-        _strip(const Icon(Icons.cloud_off, color: ink, size: 22), Texts.offlineBanner,
-            const Color(0xFFFDE293), ink),
-      if (works != null) _trafficStrip(works, along, Texts.roadworks, warnAmber, ink),
-    ].take(_maxStrips).toList();
-    if (strips.isEmpty) return const SizedBox.shrink();
+        const _Warning(Icon(Icons.cloud_off, color: ink, size: 22), Texts.offlineBanner,
+            calmAmber, ink),
+      if (works != null) traffic(works, Texts.roadworks, warnAmber, ink),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final all = _warnings();
+    if (all.isEmpty) return const SizedBox.shrink();
+    if (capsule) return _capsule(all.first, all.length - 1);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final s in strips) Padding(padding: const EdgeInsets.only(bottom: 4), child: s),
+          for (final w in all.take(_maxStrips))
+            Padding(padding: const EdgeInsets.only(bottom: 4), child: _stripFor(w)),
         ],
       ),
     );
   }
 
-  Widget _trafficStrip(
-      RouteTrafficEvent r, double along, String title, Color fill, Color textColor) {
-    final distance = r.alongStart - along;
+  Widget _stripFor(_Warning w) {
+    final r = w.report;
+    if (r == null) return _strip(w.icon, w.text, w.fill, w.color);
+    final distance = r.alongStart - w.along;
     final detail = [
       r.event.road,
       distance > 0 ? '${formatDistance(distance)} voraus' : 'jetzt',
     ].join(', ');
     return GestureDetector(
       onTap: () => onOpen(r),
-      child: _strip(TrafficSymbol(kind: r.event.kind, size: 28), title, fill, textColor,
-          detail: detail,
-          onClose: () => controller.traffic.dismiss(r.event.id)),
+      child: _strip(w.icon, w.text, w.fill, w.color,
+          detail: detail, onClose: () => controller.traffic.dismiss(r.event.id)),
+    );
+  }
+
+  /// Landscape: one small pill on the map, "+n" if more warnings wait.
+  Widget _capsule(_Warning w, int more) {
+    final r = w.report;
+    return Semantics(
+      button: r != null,
+      label: more > 0 ? '${w.text}, +$more' : w.text,
+      excludeSemantics: true,
+      child: Material(
+        color: w.fill,
+        elevation: 4,
+        shape: const StadiumBorder(side: BorderSide(color: Colors.white, width: 2)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: r == null
+              ? null
+              : () {
+                  onOpen(r);
+                  controller.traffic.dismiss(r.event.id);
+                },
+          child: SizedBox(
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                w.icon,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(w.text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: w.color)),
+                ),
+                if (more > 0) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 20,
+                    height: 20,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: w.color),
+                    child: Text('+$more',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: w.fill)),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

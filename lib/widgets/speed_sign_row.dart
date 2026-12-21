@@ -100,7 +100,7 @@ class _SpeedSignRowState extends State<SpeedSignRow> {
   @override
   Widget build(BuildContext context) {
     final signs = tempoSigns(_shown);
-    final tapHeight = widget.landscape ? 64.0 : 72.0;
+    final tapHeight = widget.landscape ? 56.0 : 72.0;
     final maxCircle = widget.landscape ? 56.0 : 64.0;
     return Semantics(
       container: true,
@@ -114,7 +114,9 @@ class _SpeedSignRowState extends State<SpeedSignRow> {
           child: Stack(children: [
             LayoutBuilder(builder: (context, box) {
               final slot = box.maxWidth / signs.length;
-              final circle = math.min(maxCircle, math.max(56.0, slot - 8));
+              final circle = widget.landscape
+                  ? math.min(maxCircle, math.max(48.0, slot - 4))
+                  : math.min(maxCircle, math.max(56.0, slot - 8));
               return AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 child: Row(

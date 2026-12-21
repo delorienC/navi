@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,8 +71,9 @@ class _EndSliderState extends State<EndSlider> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final height = widget.landscape ? 52.0 : 56.0;
-    final knob = widget.landscape ? 44.0 : 48.0;
+    final height = widget.landscape ? 48.0 : 56.0;
+    final knob = widget.landscape ? 40.0 : 48.0;
+    final hit = math.min(56.0, height);
     const gap = 4.0;
     return Semantics(
       button: true,
@@ -89,19 +92,21 @@ class _EndSliderState extends State<EndSlider> with SingleTickerProviderStateMix
                 child: Center(
                   child: Opacity(
                     opacity: (1 - _pos).clamp(0.0, 1.0),
-                    child: const Padding(
-                      padding: EdgeInsets.only(left: 40),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 40),
                       child: Text(Texts.endSliderLabel,
                           style: TextStyle(
-                              color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                              color: Colors.white,
+                              fontSize: widget.landscape ? 15 : 16,
+                              fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ),
               ),
             ),
             Positioned(
-              left: gap - (56 - knob) / 2 + _pos * travel,
-              top: (height - 56) / 2,
+              left: gap - (hit - knob) / 2 + _pos * travel,
+              top: (height - hit) / 2,
               child: GestureDetector(
                 key: const ValueKey('end-slider-handle'),
                 behavior: HitTestBehavior.opaque,
@@ -109,8 +114,8 @@ class _EndSliderState extends State<EndSlider> with SingleTickerProviderStateMix
                 onHorizontalDragEnd: (_) => _release(),
                 onHorizontalDragCancel: _release,
                 child: SizedBox(
-                  width: 56,
-                  height: 56,
+                  width: hit,
+                  height: hit,
                   child: Center(
                     child: Container(
                       width: knob,

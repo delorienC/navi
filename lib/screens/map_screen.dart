@@ -158,7 +158,7 @@ class _MapScreenState extends State<MapScreen> {
         final column = !landscape
             ? 0.0
             : _c.navigating
-                ? bannerColumnWidth(size.width)
+                ? bannerColumnWidth(size.width, MediaQuery.paddingOf(context).left)
                 : (sideSheet ? _sheetColumn : 0.0);
         return Scaffold(
           resizeToAvoidBottomInset: false,
