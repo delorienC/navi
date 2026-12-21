@@ -93,6 +93,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('switch')));
     await tester.pumpAndSettle();
     expect(find.text(MicTexts.permissionBody), findsOneWidget);
+    // Diana's wording: says where the speech is recognised.
+    expect(MicTexts.permissionBody, contains('Dein Handy erkennt, was du sagst'));
     await tester.tap(find.text(MicTexts.permissionNo));
     await tester.pumpAndSettle();
     expect(c.mic.on, isFalse);

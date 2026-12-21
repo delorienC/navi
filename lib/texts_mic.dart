@@ -27,8 +27,8 @@ class MicTexts {
   // keeps nothing. Sentence 1 had to say who recognises the speech: with a
   // missing offline pack Android and iOS may use their online service.
   static const permissionBody =
-      'Navi hört nur zu, solange das Mikrofon an ist. Die Sprache erkennt die Spracherkennung deines Handys, '
-      'wenn möglich auf dem Gerät, sonst über das Netz. Navi speichert keine Aufnahmen.';
+      'Navi hört nur zu, solange das Mikrofon an ist. Dein Handy erkennt, was du sagst: '
+      'wenn möglich auf dem Gerät, sonst über das Internet. Navi speichert keine Aufnahmen.';
   static const permissionYes = 'Erlauben';
   static const permissionNo = 'Nicht jetzt';
   static const deniedBanner = 'Ohne Erlaubnis geht kein Sprechen. Die Knöpfe bleiben zum Tippen.';
