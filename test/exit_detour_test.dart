@@ -333,7 +333,7 @@ void main() {
       expect(c.route, same(before));
       expect(
         detourNoticeText(c.reporter.notice!),
-        'Keine Ausfahrt gefunden. Route bleibt.',
+        'Keine Ausfahrt gefunden. Die Route bleibt.',
       );
       expect(voice.said, contains('Keine Ausfahrt gefunden. Die alte Route bleibt.'));
     });

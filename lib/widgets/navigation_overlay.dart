@@ -42,6 +42,9 @@ class NavigationOverlay extends StatelessWidget {
   /// Height of the bar at the bottom (portrait), for what floats above it.
   final double panelHeight;
   final ValueChanged<double> onPanelHeight;
+
+  /// Told how far down the banners at the top reach (portrait), for the camera.
+  final ValueChanged<double>? onTopInset;
   final VoidCallback onOverview;
   final void Function(RouteTrafficEvent report) onTraffic;
 
@@ -61,6 +64,7 @@ class NavigationOverlay extends StatelessWidget {
     required this.landscape,
     required this.panelHeight,
     required this.onPanelHeight,
+    this.onTopInset,
     required this.onOverview,
     required this.onTraffic,
     required this.menu,
@@ -204,15 +208,18 @@ class NavigationOverlay extends StatelessWidget {
           top: pad.top + 8,
           left: 10,
           right: 10,
-          child: Column(children: [
-            banner(),
-            StatusStrips(controller: c, onOpen: onTraffic),
-            DetourNotice(controller: c),
-            Padding(
-              padding: const EdgeInsets.only(top: 8, left: 2),
-              child: Align(alignment: Alignment.centerLeft, child: menuButton),
-            ),
-          ]),
+          child: MeasureHeight(
+            onHeight: (h) => onTopInset?.call(pad.top + 8 + h),
+            child: Column(children: [
+              banner(),
+              StatusStrips(controller: c, onOpen: onTraffic),
+              DetourNotice(controller: c),
+              Padding(
+                padding: const EdgeInsets.only(top: 8, left: 2),
+                child: Align(alignment: Alignment.centerLeft, child: menuButton),
+              ),
+            ]),
+          ),
         ),
         Positioned(
           left: 12,

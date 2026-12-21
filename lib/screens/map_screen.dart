@@ -4,6 +4,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/arrow_anchor.dart';
+export '../logic/arrow_anchor.dart' show routeFitPadding;
 import '../logic/auto_close.dart';
 import '../logic/camera_request.dart';
 import '../logic/drive_hints.dart';
@@ -58,6 +60,7 @@ class _MapScreenState extends State<MapScreen> {
   bool _mapReady = false;
   double _mapRotation = 0;
   double _panelHeight = 0;
+  double _topInset = 0;
   late final DriveHints _hints;
   late final AutoClose _menu;
   final _storage = StorageService();
@@ -167,12 +170,10 @@ class _MapScreenState extends State<MapScreen> {
               heading: _c.heading,
               routeBearing: nav?.routeBearing,
               onRoute: nav != null && !nav.offRoute));
-      // Put the own position into the lower third: the map centre lies ahead.
       final size = MediaQuery.of(context).size;
       final mpp = 156543.03392 * math.cos(me.latitude * math.pi / 180) / math.pow(2, zoom);
-      // Wide screens: the arrow sits at 62 % of the height, else at 72 %.
-      final shift = size.width > size.height ? 0.12 : 0.22;
-      final center = const Distance().offset(me, size.height * shift * mpp, bearing);
+      final shift = arrowShift(size, MediaQuery.paddingOf(context), _topInset, _panelHeight);
+      final center = const Distance().offset(me, shift * mpp, bearing);
       _map.moveAndRotate(center, zoom, -bearing);
     } else {
       _map.move(me, math.max(_map.camera.zoom, 15));
@@ -256,6 +257,7 @@ class _MapScreenState extends State<MapScreen> {
                     landscape: landscape,
                     panelHeight: _panelHeight,
                     onPanelHeight: _setPanelHeight,
+                    onTopInset: _setTopInset,
                     onOverview: () {
                       _c.stopFollowing();
                       _fitRoute();
@@ -279,6 +281,12 @@ class _MapScreenState extends State<MapScreen> {
 
   void _setPanelHeight(double h) {
     if (h != _panelHeight && mounted) setState(() => _panelHeight = h);
+    _setTopInset(_topInset);
+  }
+
+  void _setTopInset(double h) {
+    _topInset = h;
+    if (_mapReady && _c.navigating && _c.follow) _followMe();
   }
 
   /// Last child of the stack: nothing can cover it.
@@ -386,14 +394,6 @@ class _MapScreenState extends State<MapScreen> {
         ),
     ]);
   }
-}
-
-/// Space around the route when it is fitted into view. On wide screens the
-/// destination sheet sits beside the map, so little room is needed at the
-/// bottom; a padding taller than the map would zoom out to the whole world.
-EdgeInsets routeFitPadding(Size size) {
-  if (size.width > size.height) return const EdgeInsets.fromLTRB(40, 110, 90, 80);
-  return const EdgeInsets.fromLTRB(40, 140, 40, 320);
 }
 
 /// Width of the destination column on wide screens.

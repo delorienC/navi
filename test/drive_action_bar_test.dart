@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -43,6 +44,9 @@ Widget _app(NaviController c, {bool landscape = false, Size size = const Size(41
         ),
       ),
     );
+
+/// The strip must stay a strip, not fill its parent.
+Rect box0(WidgetTester t) => t.getRect(find.byKey(const ValueKey('detour-notice')));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -312,4 +316,42 @@ void main() {
       expect(c.limits.own.active, isFalse);
     });
   });
+
+  for (final scale in [1.0, 1.3]) {
+    for (final size in [const Size(923, 411), const Size(411, 923)]) {
+      testWidgets('the notice is read in full and "Rückgängig" sits below ($size, x$scale)',
+          (tester) async {
+        await navigate(tester);
+        final wide = size.width > size.height;
+        await tester.pumpWidget(MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(width: wide ? 297 : 390, child: DetourNotice(controller: c)),
+              ),
+            ),
+          ),
+        ));
+        await tester.runAsync(() async {
+          await c.reporter.reportBlock(ReportKind.closure);
+        });
+        await tester.pump();
+        final text = find.byKey(const ValueKey('detour-text'));
+        final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
+            of: text, matching: find.byType(RichText)));
+        expect(paragraph.didExceedMaxLines, isFalse);
+        expect(tester.widget<Text>(text).overflow, isNull);
+        expect(tester.widget<Text>(text).maxLines, isNull);
+        expect(box0(tester).height, lessThan(size.height));
+        final undo = tester.getRect(find.byKey(const ValueKey('detour-undo')));
+        final box = tester.getRect(find.byKey(const ValueKey('detour-notice')));
+        expect(undo.top, greaterThanOrEqualTo(tester.getRect(text).bottom));
+        expect(box.contains(undo.bottomRight), isTrue);
+        expect(undo.height, greaterThanOrEqualTo(48));
+        await tester.pump(detourNoticeTime + const Duration(seconds: 1));
+      });
+    }
+  }
 }

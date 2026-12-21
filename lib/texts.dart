@@ -183,8 +183,8 @@ class Texts {
   static const detourNone = 'Keine andere Route gefunden';
   static const detourNoneBody = 'Es gibt keine Route, die die Stelle meidet. Die alte Route bleibt.';
   static const detourNoneAnnouncement = 'Keine andere Route gefunden. Die alte Route bleibt.';
-  static const detourOffline = 'Neue Route nicht möglich. Prüfe die Internetverbindung.';
-  static const detourTooClose = 'Das Ziel ist gleich da. Keine andere Route nötig.'; // Bau B, Diana bitte prüfen
+  static const detourOffline = 'Keine Verbindung. Die alte Route bleibt.';
+  static const detourTooClose = 'Du bist gleich da. Die Route bleibt.';
   // Detour over the next motorway exit (texts by Diana, spec ausfahrt.md)
   static const detourExitNoRef = 'Umleitung über die nächste Ausfahrt';
   static String detourExit(String distance) => 'Umleitung: nächste Ausfahrt in $distance';
@@ -199,8 +199,8 @@ class Texts {
   static String detourExitAnnouncement({bool closure = false}) =>
       '${closure ? 'Sperre' : 'Stau'} gemeldet. Umleitung über die nächste Ausfahrt.';
   static const detourExitNoneAnnouncement = 'Keine Ausfahrt gefunden. Die alte Route bleibt.';
-  static const detourExitNoneShort = 'Keine Ausfahrt gefunden. Route bleibt.';
-  static const detourNoneShort = 'Keine andere Route. Alte Route bleibt.';
+  static const detourExitNoneShort = 'Keine Ausfahrt gefunden. Die Route bleibt.';
+  static const detourNoneShort = 'Keine andere Route gefunden. Die Route bleibt.';
   static const detourUndo = 'Rückgängig';
   static const detourRemove = 'Meldung aufheben';
   static const closureOnMap = 'Sperre von dir';
