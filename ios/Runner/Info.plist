@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Navi nutzt das Mikrofon, damit du Tempolimits und Baustellen per Sprache melden kannst.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Navi erkennt mit der Spracherkennung deines iPhones, was du sagst, zum Beispiel „Tempolimit 50“.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Navi braucht deinen Standort, um dich zu navigieren.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
