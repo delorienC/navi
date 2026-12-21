@@ -15,6 +15,7 @@ import 'drive_hint_badge.dart';
 import 'end_button.dart';
 import 'map_menu.dart';
 import 'measure_height.dart';
+import 'mic_status.dart';
 import 'navigation_panels.dart';
 import 'palette.dart';
 import 'speed_widgets.dart';
@@ -95,7 +96,6 @@ class NavigationOverlay extends StatelessWidget {
       destinationName: c.dest?.name ?? '',
     );
     final menuButton = MapMenu(state: menu, entries: [
-      MapMenuEntry(
       if (c.canSwitchNotes)
         MapMenuEntry(
           icon: c.sendingNotes ? Icons.cloud_upload : Icons.cloud_off,
@@ -114,6 +114,8 @@ class NavigationOverlay extends StatelessWidget {
                   duration: const Duration(seconds: 2)));
           },
         ),
+      micMenuEntry(context, c),
+      MapMenuEntry(
         icon: c.voiceOn ? Icons.volume_up : Icons.volume_off,
         tooltip: c.voiceOn ? 'Ton aus' : 'Ton an',
         keepOpen: true,
@@ -130,6 +132,8 @@ class NavigationOverlay extends StatelessWidget {
             semantics: Texts.mapViewSemantics,
             onTap: onMapView!),
     ]);
+    final menuWithMic = Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
+        children: [menuButton, MicStatus(mic: c.mic)]);
     Widget speedometer({bool portrait = false, double width = 330, double gap = 200}) => Speedometer(
           speed: c.speed,
           limit: c.limits.shownLimit,
@@ -215,7 +219,7 @@ class NavigationOverlay extends StatelessWidget {
           left: left + 12,
           top: pad.top + 8,
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            menuButton,
+            menuWithMic,
             const SizedBox(width: 8),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: (width - left) * 0.6 - MapMenu.size - 8),
@@ -239,7 +243,7 @@ class NavigationOverlay extends StatelessWidget {
               DetourNotice(controller: c),
               Padding(
                 padding: const EdgeInsets.only(top: 8, left: 2),
-                child: Align(alignment: Alignment.centerLeft, child: menuButton),
+                child: Align(alignment: Alignment.centerLeft, child: menuWithMic),
               ),
             ]),
           ),
