@@ -95,8 +95,9 @@ List<LatLng> routeSlice(RouteResult route, double from, double to) {
 }
 
 /// The line to draw for roadworks: on [route] the 150 m before the mark while
-/// they go on, the stretch from the mark to the end once ended; off the route
-/// a straight line from the mark to the end.
+/// they go on, the stretch from the mark to the end once ended. Off the
+/// route nothing: a straight line would cut across the map, the sign at the
+/// mark is enough.
 List<LatLng> roadworksLine(RoadReport w, RouteResult? route) {
   final end = w.end;
   if (route != null) {
@@ -109,5 +110,5 @@ List<LatLng> roadworksLine(RoadReport w, RouteResult? route) {
       return routeSlice(route, a.along, b.along);
     }
   }
-  return end == null ? const [] : [w.position, end];
+  return const [];
 }

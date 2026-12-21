@@ -80,7 +80,7 @@ class NaviMap extends StatelessWidget {
     }
 
     // Roadworks of the driver: a dashed amber line up to the mark while they
-    // go on, from the mark to their end once ended.
+    // go on, from the mark to their end once ended; only along the route.
     for (final w in c.reports.all.where((x) => x.kind == ReportKind.roadworks)) {
       final line = roadworksLine(w, r);
       if (line.length < 2) continue;
