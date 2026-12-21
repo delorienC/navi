@@ -204,7 +204,11 @@ void main() {
     testWidgets('the display shows only the own speed, the limit stays on the map', (tester) async {
       for (final portrait in [false, true]) {
         await tester.pumpWidget(app(Speedometer(speed: 20, limit: 80, over: false, portrait: portrait)));
-        expect(find.descendant(of: find.byType(Speedometer), matching: find.byType(LedNumber)),
+        // Only the speed lights up; the fine places are dark shading.
+        expect(
+            find.descendant(
+                of: find.byType(Speedometer),
+                matching: find.byWidgetPredicate((w) => w is LedNumber && w.chars.any((c) => c != ' '))),
             findsOneWidget);
         expect(find.text('LIMIT'), findsNothing);
       }

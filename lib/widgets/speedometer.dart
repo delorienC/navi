@@ -152,7 +152,7 @@ class _SpeedometerState extends State<Speedometer> {
           Expanded(
             child: Center(
               child: SizedBox(
-                width: 2.0 * digit,
+                width: portrait ? null : 2.0 * digit,
                 child: _speed(
                   level,
                   kmh,
@@ -221,16 +221,17 @@ class _SpeedometerState extends State<Speedometer> {
       ),
     );
     if (!unit) return number;
-    // Portrait: "km/h" small at the bottom right of the last digit.
-    return Stack(clipBehavior: Clip.none, children: [
-      number,
-      Positioned(
-        right: -30,
-        bottom: -2,
-        child: Text(Texts.ledUnit,
+    // Portrait: "km/h" small and centred in front of the digits (Dimitrios,
+    // 2026-12-21); it shrinks with them if the place gets narrow.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(Texts.ledUnit,
             style: TextStyle(fontSize: 11, height: 1, color: color.withValues(alpha: 0.6))),
-      ),
-    ]);
+        const SizedBox(width: 6),
+        number,
+      ]),
+    );
   }
 
   Widget _zone(
@@ -253,6 +254,7 @@ class _SpeedometerState extends State<Speedometer> {
           color: fineColor,
           digit: fineSize,
           fontSize: fontSize,
+          shaded: widget.showFine,
         );
     const pointSlots = [FinePart(0, 1, Texts.fineUnitPoints), FinePart(0, 1, Texts.fineUnitMonths)];
     const euroSlots = [FinePart(0, 4, Texts.fineUnitEuro)];
@@ -264,15 +266,15 @@ class _SpeedometerState extends State<Speedometer> {
     final bottom = line(euroSlots, [if (f != null) FinePart(f.euro, 4, Texts.fineUnitEuro)]);
     const gap = SizedBox(height: 3);
     if (portrait) {
-      // Never dropped: lamps, the amount, points and months in three rows;
-      // only the width may shrink.
+      // Never dropped: points and months, the lamps, the amount in three rows
+      // (Dimitrios, 2026-12-21: as in landscape); only the width may shrink.
       return FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerRight,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
-          children: [lamps, bottom, top],
+          children: [top, lamps, bottom],
         ),
       );
     }
