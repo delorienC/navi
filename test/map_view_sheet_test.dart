@@ -41,7 +41,8 @@ void main() {
       await tester.ensureVisible(find.text('Starten'));
       await tester.tap(find.text('Starten'));
       await settle();
-      await tester.tap(find.byTooltip(Texts.mapViewTooltip));
+      await openMenu(tester, settle);
+      await tester.tap(find.text(Texts.mapViewTooltip));
       await settle();
       expect(find.text(Texts.mapViewTitle), findsOneWidget);
       await tester.tap(find.text(Texts.mapStyleNight));

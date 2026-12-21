@@ -42,10 +42,6 @@ class Texts {
   static const sheetUpdated = 'Stand';
 
   // End slider and speed limit signs (Diana, specs/diana-tempo.md)
-  static const endSliderLabel = 'Zum Beenden schieben';
-  static const endSliderSemantics =
-      'Navigation beenden. Zum Beenden nach rechts wischen oder doppeltippen und halten.';
-  static const endSliderDone = 'Navigation beendet';
   static const signBlinkLive = 'Tempolimit prüfen';
   static const signFallbackLive = 'Tempolimit aus der Karte';
   static const signNoLimit = 'kein Limit';
@@ -108,11 +104,95 @@ class Texts {
       'Wie Handy: Die App wird dunkel, wenn dein Handy dunkel eingestellt ist. Der Kartenstil bleibt, wie du ihn gewählt hast.';
   static const legendAppearance =
       'Darstellung: Hell, Dunkel oder Wie Handy. Das gilt für die ganze App. Verkehrsschilder bleiben weiß mit rotem Rand.';
-  // Diana: the "Mehr" sign of the speed sign row and its grid.
-  static const moreSignLabel = 'Mehr';
-  static const moreSignSemantics = 'Mehr Tempolimits. Öffnet eine Auswahl mit weiteren Werten.';
-  static String moreSignSemanticsSet(String speed) =>
-      'Mehr Tempolimits. Tempolimit $speed, von dir gesetzt. Öffnet eine Auswahl mit weiteren Werten.';
-  static const moreGridTitle = 'Weitere Tempolimits';
-  static const moreGridCloseSemantics = 'Auswahl schließen, ohne etwas zu ändern';
+
+  // Menu top left, end button, speedometer, air pressure (Diana, specs/diana-umbau.md)
+  static const menuOpen = 'Menü';
+  static const menuOpenSemantics =
+      'Menü öffnen. Ton, Route, Ansicht und Kartenansicht. Schließt nach 5 Minuten von selbst.';
+  static const menuCloseSemantics = 'Menü schließen';
+  static const menuOpenedAnnouncement = 'Menü geöffnet';
+  static const menuClosedAnnouncement = 'Menü geschlossen';
+  static const endButton = 'Beenden';
+  static const endButtonSemantics = 'Navigation beenden. Fragt vorher nach.';
+  static const endConfirmTitle = 'Navigation beenden?';
+  static const endConfirmBody = 'Die Route wird nicht mehr angezeigt.';
+  static const endConfirmYes = 'Ja, beenden';
+  static const endConfirmNo = 'Nein, weiterfahren';
+  static const endDone = 'Navigation beendet';
+  static const speedometerUnit = 'km/h';
+  static String speedometerSemantics(int speed) => 'Dein Tempo: $speed Kilometer pro Stunde';
+  static String speedometerWithLimitSemantics(int speed, int limit) =>
+      'Dein Tempo: $speed Kilometer pro Stunde. Erlaubt: $limit.';
+  static const speedometerNoSpeed = 'Tempo unbekannt';
+  static const tooFastLabel = 'Zu schnell';
+  static String tooFastSemantics(int limit) => 'Zu schnell. Erlaubt sind $limit.';
+  static const lateralLabel = 'Kurve';
+  static const brakeLabel = 'Bremsung';
+  static const pressureLabel = 'Luftdruck';
+  static String pressureValue(int hPa) => '$hPa hPa';
+  static String pressureSemantics(int hPa) => 'Luftdruck $hPa Hektopascal';
+  static const pressureDropLabel = 'Luftdruck fällt';
+  static const pressureDropMessage =
+      'Der Luftdruck fällt schnell. Das kann Regen oder Sturm bedeuten. Fahr aufmerksam.';
+  static const pressureDropAnnouncement = 'Luftdruck fällt schnell. Fahr aufmerksam.';
+  static const pressureNote = 'Gemessen mit dem Barometer im Handy. Das ist nicht der Reifendruck.';
+  static const legendMenu =
+      'Knopf oben links: Öffnet Ton, Route, Ansicht und Kartenansicht. Er schließt nach 5 Minuten von selbst.';
+  static const legendEnd = 'Beenden unten rechts: Fragt vorher, ob du wirklich beenden willst.';
+  static const legendSpeedometer =
+      'Tacho: Zeigt dein Tempo. Zu schnell, Kurve und Luftdruck erscheinen daneben.';
+  static const legendPressure =
+      'Luftdruck: Das Handy misst ihn mit dem Barometer. Fällt er schnell, kommt ein Hinweis.';
+
+  // Action bar, speed picker, reports on the map (Diana, specs/diana-umbau.md; Bau B)
+  static const actionSpeedLimit = 'Tempolimit';
+  static const actionRoadworks = 'Baustelle';
+  static const actionClosure = 'Sperre';
+  static const actionJam = 'Stau';
+  static const actionBarSemantics = 'Meldungen: Tempolimit, Baustelle, Sperre und Stau';
+  static const actionSpeedLimitSemantics = 'Tempolimit melden. Öffnet die Auswahl der Werte.';
+  static const actionRoadworksSemantics = 'Baustelle melden. Öffnet die Auswahl der Werte.';
+  static const actionClosureSemantics = 'Straßensperre vor dir melden und eine andere Route suchen.';
+  static const actionJamSemantics = 'Stau vor dir melden und eine andere Route suchen.';
+  static const actionActiveSuffix = 'Eingeschaltet.';
+  static const speedPickerTitle = 'Welches Tempo gilt hier?';
+  static const speedPickerTitleRoadworks = 'Welches Tempo gilt an der Baustelle?';
+  static const speedGroupUrban = 'Ortschaft';
+  static const speedGroupRural = 'Landstraße';
+  static const speedGroupMotorway = 'Autobahn';
+  static const speedLift = 'Aufheben';
+  static const speedLiftRoadworks = 'Ohne Tempolimit';
+  static const speedPickerClose = 'Schließen';
+  static const speedPickerCloseSemantics = 'Auswahl schließen, ohne etwas zu ändern';
+  static String speedGroupSemantics(String group) => 'Tempolimits für $group';
+  static String speedValueSemantics(int speed) => 'Tempolimit $speed setzen';
+  static String speedValueActiveSemantics(int speed) =>
+      'Tempolimit $speed, von dir gesetzt. Tippen zum Ausschalten.';
+  static const speedLiftSemantics = 'Tempolimit aufheben. Alle Streckenverbote enden.';
+  static const speedLiftActiveSemantics = 'Aufhebung, von dir gesetzt. Tippen zum Ausschalten.';
+  static const roadworksOnMap = 'Baustelle von dir';
+  static String roadworksOnMapSemantics(String speed) =>
+      'Baustelle von dir gemeldet, Tempolimit $speed. Tippen zum Aufheben.';
+  static const roadworksOnMapNoLimit = 'Baustelle von dir gemeldet. Tippen zum Aufheben.';
+  static const roadworksLiftAsk = 'Baustelle aufheben?';
+  static const roadworksLiftYes = 'Aufheben';
+  static const roadworksLiftNo = 'Behalten';
+  static const closureSet = 'Sperre gemeldet. Neue Route wird gesucht.';
+  static const jamSet = 'Stau gemeldet. Neue Route wird gesucht.';
+  static const detourFound = 'Neue Route gefunden';
+  static const detourFoundAnnouncement = 'Neue Route gefunden. Du fährst jetzt außen herum.';
+  static const detourNone = 'Keine andere Route gefunden';
+  static const detourNoneBody = 'Es gibt keine Route, die die Stelle meidet. Die alte Route bleibt.';
+  static const detourNoneAnnouncement = 'Keine andere Route gefunden. Die alte Route bleibt.';
+  static const detourOffline = 'Neue Route nicht möglich. Prüfe die Internetverbindung.';
+  static const detourTooClose = 'Das Ziel ist gleich da. Keine andere Route nötig.'; // Bau B, Diana bitte prüfen
+  static const detourUndo = 'Rückgängig';
+  static const detourRemove = 'Meldung aufheben';
+  static const closureOnMap = 'Sperre von dir';
+  static const jamOnMap = 'Stau von dir';
+  static const closureOnMapSemantics = 'Sperre von dir gemeldet. Tippen zum Aufheben.';
+  static const jamOnMapSemantics = 'Stau von dir gemeldet. Tippen zum Aufheben.';
+  static const legendActionBar =
+      'Knöpfe unten links: Tempolimit und Baustelle setzen ein Tempo selbst. Sperre und Stau suchen eine andere Route.';
+  static const legendRoadworks = 'Baustelle von dir: Sie bleibt auf der Karte, bis du sie aufhebst.';
 }

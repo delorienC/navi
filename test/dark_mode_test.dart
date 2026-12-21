@@ -35,7 +35,8 @@ void main() {
     await runNavi(tester, const Size(412, 915), FakeServers(), (gps, settle) async {
       await _startDriving(tester, gps, settle);
       expect(_barColor(tester), Colors.white);
-      await tester.tap(find.byTooltip(Texts.mapViewTooltip));
+      await openMenu(tester, settle);
+      await tester.tap(find.text(Texts.mapViewTooltip));
       await settle();
       await tester.ensureVisible(find.text(Texts.appearanceDark));
       await tester.tap(find.text(Texts.appearanceDark));

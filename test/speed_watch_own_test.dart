@@ -77,6 +77,23 @@ void main() {
     expect(watch.over, isTrue);
   });
 
+  test('release switches the own limit off, also while it blinks, and forgets the saved value', () async {
+    watch.start(route);
+    await _settle();
+    _drive(watch, _south);
+    watch.tapSign(80);
+    _drive(watch, _north);
+    expect(watch.own.blinking, isTrue);
+    watch.release();
+    expect(watch.own.active, isFalse);
+    expect(watch.shownLimit, 70);
+    await _settle();
+    expect(await storage.ownLimit(), isNull);
+    final before = changes;
+    watch.release(); // nothing set: nothing changes
+    expect(changes, before);
+  });
+
   test('the signs work without OpenStreetMap data', () async {
     watch.start(route);
     watch.tapSign(70);

@@ -1,0 +1,105 @@
+import 'package:latlong2/latlong.dart';
+
+import '../models.dart';
+import '../services/geo_math.dart';
+import '../services/navigation_engine.dart';
+import '../services/routing_service.dart';
+import '../services/storage_service.dart';
+import 'block_report.dart';
+import 'detour.dart';
+import 'road_report.dart';
+
+/// What the reporter needs to know of the navigation, and how it hands over a
+/// new route.
+abstract class ReporterHost {
+  NavigationEngine? get engine;
+  LatLng? get me;
+  LatLng? get destination;
+  double? get heading;
+  double get along;
+  bool get disposed;
+
+  /// The navigation goes on along [route].
+  void adopt(RouteResult route);
+}
+
+/// The driver's reports during a navigation (roadworks, closure, jam), the
+/// detours they cause and the notice the strip under the banner shows.
+class RoadReporter {
+  final RoutingService _router;
+  final ReporterHost _host;
+  final void Function() _onChange;
+  late final RoadReports reports;
+
+  /// Shown after a closure or a jam; null when there is nothing to tell.
+  BlockNotice? notice;
+
+  RoadReporter({
+    required RoutingService routing,
+    required StorageService storage,
+    required DateTime Function() now,
+    required void Function() onChange,
+    required ReporterHost navigation,
+  })  : _router = routing,
+        _host = navigation,
+        _onChange = onChange {
+    reports = RoadReports(storage: storage, now: now, onChange: onChange);
+  }
+
+  void dismissNotice() {
+    if (notice == null) return;
+    notice = null;
+    _onChange();
+  }
+
+  /// The driver reports a closure or a jam ahead; a new route avoids it.
+  Future<BlockOutcome> reportBlock(ReportKind kind) async {
+    final engine = _host.engine;
+    final outcome = await reportBlockedRoad(
+      kind: kind,
+      reports: reports,
+      router: _router,
+      route: engine?.route,
+      destination: _host.destination,
+      me: _host.me,
+      along: _host.along,
+      heading: _host.heading,
+      stillValid: () => !_host.disposed && _host.engine == engine,
+      apply: _host.adopt,
+    );
+    final shown = outcome == BlockOutcome.tooClose || outcome == BlockOutcome.notNavigating
+        ? null
+        : reports.ofKind(kind)?.id;
+    notice = BlockNotice(outcome, kind, reportId: shown);
+    _onChange();
+    return outcome;
+  }
+
+  /// "Rückgängig": the report goes and the route is asked for again with the
+  /// reports that are left.
+  Future<void> undo(String id) async {
+    notice = null;
+    reports.remove(id);
+    final engine = _host.engine, dest = _host.destination, me = _host.me;
+    if (engine != null && dest != null && me != null) {
+      final result = await findDetour(_router,
+          from: me,
+          to: dest,
+          mode: engine.route.mode,
+          avoid: reports.blockedPoints,
+          heading: _host.heading);
+      final route = result.route;
+      if (route != null && !_host.disposed && _host.engine == engine) _host.adopt(route);
+    }
+    _onChange();
+  }
+
+  /// Closures and jams on the route that lie behind the car are forgotten.
+  void dropPassed(RouteResult route, double along) {
+    if (reports.blockedPoints.isEmpty) return;
+    reports.dropPassed((p) {
+      final at = projectOnLine(p, route.points, route.cumulative);
+      return at.offset < detourClearance && at.along < along - 100;
+    });
+  }
+}

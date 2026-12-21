@@ -3,10 +3,14 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/map_view.dart';
+import '../logic/detour.dart';
 import '../logic/navi_controller.dart';
+import '../logic/road_report.dart';
+import '../services/geo_math.dart';
 import '../services/api_config.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
+import 'report_marker.dart';
 import 'traffic_symbols.dart';
 import 'user_marker.dart';
 
@@ -76,6 +80,20 @@ class NaviMap extends StatelessWidget {
       ));
     }
 
+    // Roadworks of the driver: a dashed amber line on the route up to the mark.
+    if (r != null) {
+      for (final w in c.reports.all.where((x) => x.kind == ReportKind.roadworks)) {
+        final at = projectOnLine(w.position, r.points, r.cumulative);
+        if (at.offset > detourClearance) continue;
+        polylines.add(Polyline(
+          points: routeSlice(r, at.along - 150, at.along),
+          strokeWidth: 6,
+          color: warnAmber,
+          pattern: StrokePattern.dashed(segments: const [14, 10]),
+        ));
+      }
+    }
+
     final nav = c.nav;
     final me = c.navigating && nav != null && !nav.offRoute ? nav.snappedPosition : c.me;
     final dest = c.dest;
@@ -105,6 +123,17 @@ class NaviMap extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onTrafficTap(r),
                 child: Center(child: TrafficSymbol(kind: r.event.kind, size: 44)),
+              ),
+            ),
+          for (final w in c.reports.all)
+            Marker(
+              point: w.position,
+              width: reportMarkerSize + 8,
+              height: reportMarkerSize + 8,
+              child: ReportMarker(
+                report: w,
+                blinking: w.kind == ReportKind.roadworks && c.limits.own.blinking,
+                onTap: () => askLiftReport(context, c, w),
               ),
             ),
           if (dest != null && !(nav?.arrived ?? false))

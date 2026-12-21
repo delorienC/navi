@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:navi/widgets/end_slider.dart';
-import 'package:navi/widgets/speed_sign_row.dart';
+import 'package:navi/widgets/drive_action_bar.dart';
+import 'package:navi/widgets/end_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/harness.dart';
@@ -26,8 +26,10 @@ void main() {
       expectAttributionAbove(find.text('Testort').last);
       await tester.tap(find.text('Starten'));
       await settle();
-      expectAttributionAbove(find.byType(EndSlider));
-      expect(find.byType(SpeedSignRow), findsOneWidget);
+      // The action bar stands above the notice and does not cover it.
+      expect(tester.getRect(find.textContaining('© OpenStreetMap')).top,
+          greaterThanOrEqualTo(tester.getRect(find.byType(DriveActionBar)).bottom));
+      expect(find.byType(DriveActionBar), findsOneWidget);
       expect(find.text('Der Route folgen'), findsOneWidget);
       expect(find.text('Ziel erreicht'), findsNothing);
       expect(find.text('Kein GPS'), findsNothing);
@@ -42,20 +44,21 @@ void main() {
       await settle();
       expect(find.text('Kein GPS'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Head-up-Anzeige'));
+      await openMenu(tester, settle);
+      await tester.tap(find.text('Head-up-Anzeige'));
       await settle();
       expect(find.textContaining('Bedienen nur bei stehendem'), findsOneWidget);
-      expect(find.byType(SpeedSignRow), findsNothing);
-      expect(find.byType(EndSlider), findsNothing);
+      expect(find.byType(DriveActionBar), findsNothing);
+      expect(find.byType(EndButton), findsNothing);
       await tester.tap(find.text('Verstanden'));
       await settle();
       expect(find.textContaining('Bedienen nur bei stehendem'), findsNothing);
       await tester.tap(find.byTooltip('Schließen'));
       await settle();
-      expect(find.byTooltip('Head-up-Anzeige'), findsOneWidget);
+      expect(find.byKey(const ValueKey('map-menu-toggle')), findsOneWidget);
       expect((await SharedPreferences.getInstance()).getBool('head_up_hint_seen'), isTrue);
 
-      await slideToEnd(tester, settle);
+      await endNavigation(tester, settle);
     });
   });
 }

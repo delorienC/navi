@@ -1,17 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../logic/speed_watch.dart';
 import '../models.dart';
 import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../texts.dart';
 import 'app_theme.dart';
-import 'end_slider.dart';
 import 'landscape_banner.dart';
 import 'maneuver_icon.dart';
 import 'palette.dart';
-import 'speed_sign_row.dart';
 
 /// Green banner with the next manoeuvre, or the reason why there is none.
 class ManeuverBanner extends StatelessWidget {
@@ -136,17 +133,12 @@ class ManeuverBanner extends StatelessWidget {
   }
 }
 
-/// Remaining time and distance, arrival, the speed limit signs and the
-/// slider that ends the navigation.
+/// Remaining time and distance, arrival. The action bar and the end button
+/// are elsewhere (see [NavigationOverlay]).
 class NavigationBottomBar extends StatelessWidget {
   final NavState? nav;
   final RouteResult route;
   final bool simulating;
-  final VoidCallback onStop;
-
-  /// Null when no signs are offered (on foot or by bike).
-  final SpeedWatch? speed;
-
   /// In the narrow column beside the map (landscape): stacked, no rounded top.
   final bool column;
 
@@ -155,8 +147,6 @@ class NavigationBottomBar extends StatelessWidget {
     required this.nav,
     required this.route,
     required this.simulating,
-    required this.onStop,
-    this.speed,
     this.column = false,
   });
 
@@ -166,23 +156,8 @@ class NavigationBottomBar extends StatelessWidget {
     final remaining = nav?.remainingDistance ?? route.distance;
     final seconds = nav?.remainingDuration ?? route.duration;
     final eta = DateTime.now().add(Duration(seconds: seconds.round()));
-    final signs = speed != null && speed!.signsAvailable;
     final info = _info(context, seconds, remaining, eta);
-    if (column) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          info,
-          if (signs) ...[
-            const SizedBox(height: 4),
-            SpeedSignRow(watch: speed!, landscape: true),
-          ],
-          const SizedBox(height: 6),
-          EndSlider(onEnd: onStop, landscape: true),
-        ],
-      );
-    }
+    if (column) return info;
     return Material(
       elevation: 12,
       color: context.panelColor,
@@ -195,15 +170,7 @@ class NavigationBottomBar extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            info,
-            const SizedBox(height: 8),
-            if (signs) ...[
-              SpeedSignRow(watch: speed!),
-              const SizedBox(height: 10),
-            ],
-            EndSlider(onEnd: onStop),
-          ],
+          children: [info],
         ),
       ),
     );

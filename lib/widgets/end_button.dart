@@ -1,0 +1,78 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../texts.dart';
+import 'app_theme.dart';
+import 'palette.dart';
+
+/// Ends the navigation: a round button at the bottom right of the map (layout
+/// by Susi). A tap does not end anything, it asks first. The safe answer
+/// ("Nein, weiterfahren") is first and has the focus, so a tap in a hurry does
+/// not end the drive. Tapping next to the dialog or going back also keeps
+/// navigating.
+class EndButton extends StatelessWidget {
+  final VoidCallback onEnd;
+
+  const EndButton({super.key, required this.onEnd});
+
+  static const size = 64.0;
+
+  Future<void> _ask(BuildContext context) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(Texts.endConfirmTitle),
+        content: const Text(Texts.endConfirmBody, style: TextStyle(fontSize: 16)),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+        actionsOverflowDirection: VerticalDirection.down,
+        actions: [
+          FilledButton(
+            autofocus: true,
+            style: FilledButton.styleFrom(minimumSize: const Size(120, 56)),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(Texts.endConfirmNo),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                minimumSize: const Size(120, 56),
+                backgroundColor: hazardRed,
+                foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(Texts.endConfirmYes),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) {
+      HapticFeedback.mediumImpact();
+      onEnd();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: Texts.endButtonSemantics,
+      onTap: () => _ask(context),
+      excludeSemantics: true,
+      child: Material(
+        elevation: 4,
+        color: stopButton,
+        shape: CircleBorder(
+            side: context.isDark
+                ? const BorderSide(color: darkOutline, width: 2)
+                : BorderSide.none),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => _ask(context),
+          child: const SizedBox(
+            width: size,
+            height: size,
+            child: Icon(Icons.stop_rounded, size: 32, color: Colors.white),
+          ),
+        ),
+      ),
+    );
+  }
+}

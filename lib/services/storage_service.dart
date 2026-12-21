@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../logic/map_view.dart';
+import '../logic/road_report.dart';
 import '../models.dart';
 import 'own_trail.dart';
 
@@ -17,6 +18,7 @@ class StorageService {
   static const _ownLimitKey = 'own_limit';
   static const _ownTrailsKey = 'own_trails';
   static const _mapViewKey = 'map_view';
+  static const _roadReportsKey = 'road_reports';
   static const maxOwnTrails = 500;
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
@@ -103,4 +105,13 @@ class StorageService {
         final kept = [for (final t in await ownTrails()) if (!sameStretch(t, trail)) t.encode()];
         await (await _p).setStringList(_ownTrailsKey, kept);
       });
+
+  /// The reports of the driver (roadworks, closure, jam) that are still drawn.
+  Future<List<RoadReport>> roadReports() async {
+    final raw = (await _p).getStringList(_roadReportsKey) ?? const [];
+    return [for (final r in raw) ?RoadReport.decode(r)];
+  }
+
+  Future<void> setRoadReports(List<String> encoded) async =>
+      (await _p).setStringList(_roadReportsKey, encoded);
 }

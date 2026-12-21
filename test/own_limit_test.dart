@@ -17,20 +17,6 @@ void main() {
   });
 
   group('signs', () {
-    test('each road class offers its own signs', () {
-      expect(tempoSigns(RoadClass.urban), [30, 50, 60, 70]);
-      expect(tempoSigns(RoadClass.rural), [60, 70, 80, 100, liftSign]);
-      expect(tempoSigns(RoadClass.motorway), [100, 120, 130, liftSign]);
-    });
-
-    test('a guessed road class gets a fixed row with 30 and 50 and more', () {
-      for (final c in RoadClass.values) {
-        expect(signRow(c, guessed: true), [30, 50, 70, 100, moreSign]);
-      }
-      expect(signRow(RoadClass.rural, guessed: false), tempoSigns(RoadClass.rural));
-      expect(moreSigns, [60, 80, 120, 130, liftSign]);
-    });
-
     test('lifting means 100 on a rural road and no limit on a motorway', () {
       own.tap(liftSign, RoadClass.rural, SpeedLimit.unknown);
       expect(own.limit, k100);

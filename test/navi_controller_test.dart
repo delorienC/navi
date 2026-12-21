@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/camera_request.dart';
 import 'package:navi/logic/drive_hints.dart';
 import 'package:navi/logic/drive_hints_feed.dart';
+import 'package:navi/logic/pressure_watch.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
@@ -397,6 +398,19 @@ void main() {
     c.stopNavigation();
     feedDriveHints(c, hints);
     expect(hints.running, isFalse);
+  });
+
+  test('the barometer runs only while a route is navigated', () async {
+    final pressure = PressureWatch(barometer: () => const Stream.empty());
+    addTearDown(pressure.dispose);
+    feedPressure(c, pressure);
+    expect(pressure.running, isFalse);
+    await startDriving();
+    feedPressure(c, pressure);
+    expect(pressure.running, isTrue);
+    c.stopNavigation();
+    feedPressure(c, pressure);
+    expect(pressure.running, isFalse);
   });
 }
 

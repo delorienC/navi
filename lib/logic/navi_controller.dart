@@ -19,6 +19,8 @@ import '../texts.dart';
 import 'camera_request.dart';
 import 'place_search.dart';
 import 'rerouter.dart';
+import 'road_report.dart';
+import 'road_reporter.dart';
 import 'gps_tracker.dart';
 import 'simulation.dart';
 import 'speed_watch.dart';
@@ -69,6 +71,13 @@ class NaviController extends ChangeNotifier {
     _rerouter = Rerouter(_router, _now);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);
+    reporter = RoadReporter(
+      routing: _router,
+      storage: _storage,
+      now: _now,
+      onChange: _changed,
+      navigation: _ReporterHost(this),
+    );
     limits = SpeedWatch(overpass ?? OverpassService(), storage: _storage, now: _now, onChange: _changed);
     this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged);
   }
@@ -93,6 +102,10 @@ class NaviController extends ChangeNotifier {
   /// Speed limit and the reports of the Autobahn API for the current route.
   late final SpeedWatch limits;
   late final TrafficWatch traffic;
+
+  /// Roadworks, closures and jams the driver reported.
+  late final RoadReporter reporter;
+  RoadReports get reports => reporter.reports;
 
   // Destination and route
   Place? _dest;
@@ -154,7 +167,9 @@ class NaviController extends ChangeNotifier {
   bool get simulating => _simulation != null;
 
   void _changed() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    reports.syncLimit(ownActive: limits.own.active);
+    notifyListeners();
   }
 
   /// New reports: a closure on the route is said once.
@@ -229,6 +244,7 @@ class NaviController extends ChangeNotifier {
       if (!st.offRoute) _heading = st.routeBearing;
       if (!st.offRoute) _rerouter.reset();
       limits.update(pos, heading, speed, along: along);
+      reporter.dropPassed(engine.route, along);
       if (engine.needsReroute) _reroute();
       if (st.arrived) _handleArrival();
     } else if (first && _dest != null && _routes.isEmpty && !_routing) {
@@ -380,6 +396,7 @@ class NaviController extends ChangeNotifier {
     _showSteps = false;
     _awake.set(true);
     limits.start(r);
+    unawaited(reports.load());
     unawaited(traffic.load(r, keepRefreshing: true));
     if (_me != null) {
       applyPosition(_me!, heading: _heading, speed: _speed, accuracy: _accuracy);
@@ -409,6 +426,7 @@ class NaviController extends ChangeNotifier {
     _voice.stop();
     _awake.set(false);
     limits.stop();
+    reports.clear();
     traffic.clear();
     gps.subscribe();
     _camera(CameraAction.north);
@@ -447,6 +465,7 @@ class NaviController extends ChangeNotifier {
         _changed();
       },
       announce: () => _voice.say(Texts.rerouteAnnouncement),
+      avoid: reports.blockedPoints,
     );
     if (!attempt.started) return;
     _rerouting = false;
@@ -454,12 +473,17 @@ class NaviController extends ChangeNotifier {
     if (!_disposed && routes != null && _engine == engine) {
       _routes = routes;
       _selected = 0;
-      engine.replaceRoute(routes.first);
-      _nav = engine.update(me, accuracy: _accuracy, speed: _speed);
-      limits.start(routes.first);
-      unawaited(traffic.load(routes.first, keepRefreshing: true));
+      _adopt(engine, routes.first, me);
     }
     _changed();
+  }
+
+  /// The navigation goes on along [route].
+  void _adopt(NavigationEngine engine, RouteResult route, LatLng me) {
+    engine.replaceRoute(route);
+    _nav = engine.update(me, accuracy: _accuracy, speed: _speed);
+    limits.start(route);
+    unawaited(traffic.load(route, keepRefreshing: true));
   }
 
   void toggleVoice() {
@@ -498,4 +522,29 @@ class NaviController extends ChangeNotifier {
   Future<void> openLocationSettings() => gps.openSettings();
 
   Future<void> openAppSettings() => gps.openAppSettings();
+}
+
+/// What the reporter may ask of the controller.
+class _ReporterHost implements ReporterHost {
+  final NaviController _c;
+  _ReporterHost(this._c);
+
+  @override
+  NavigationEngine? get engine => _c._engine;
+  @override
+  LatLng? get me => _c._me;
+  @override
+  LatLng? get destination => _c._dest?.location;
+  @override
+  double? get heading => _c._heading;
+  @override
+  double get along => _c.along;
+  @override
+  bool get disposed => _c._disposed;
+  @override
+  void adopt(RouteResult route) {
+    _c._routes = [route];
+    _c._selected = 0;
+    _c._adopt(_c._engine!, route, _c._me!);
+  }
 }

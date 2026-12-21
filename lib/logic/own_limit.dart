@@ -4,26 +4,6 @@ import '../services/speed_limit.dart';
 /// Sign value for "Aufhebung": all limits on the stretch are lifted.
 const int liftSign = 0;
 
-/// The signs offered for a road class, in the order shown; [liftSign] is the
-/// lifting sign.
-List<int> tempoSigns(RoadClass roadClass) => switch (roadClass) {
-      RoadClass.urban => const [30, 50, 60, 70],
-      RoadClass.rural => const [60, 70, 80, 100, liftSign],
-      RoadClass.motorway => const [100, 120, 130, liftSign],
-    };
-
-/// The sign that opens all other values ("Mehr").
-const int moreSign = -1;
-
-/// The values behind [moreSign] (layout by Susi).
-const List<int> moreSigns = [60, 80, 120, 130, liftSign];
-
-/// The row to show: the signs of the road class when it is known; when it is
-/// only guessed from the speed (a driver too fast in town would lose 30 and
-/// 50), a fixed row with the common values and [moreSign] for the rest.
-List<int> signRow(RoadClass roadClass, {required bool guessed}) =>
-    guessed ? const [30, 50, 70, 100, moreSign] : tempoSigns(roadClass);
-
 /// What lifting means: 100 on a rural road, no limit on a motorway. In a town
 /// it is the town limit of 50.
 SpeedLimit liftedLimit(RoadClass roadClass) => switch (roadClass) {

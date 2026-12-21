@@ -5,10 +5,11 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/navigation_engine.dart';
-import 'package:navi/widgets/end_slider.dart';
+import 'package:navi/widgets/drive_action_bar.dart';
+import 'package:navi/widgets/end_button.dart';
 import 'package:navi/widgets/landscape_banner.dart';
 import 'package:navi/widgets/navigation_overlay.dart';
-import 'package:navi/widgets/speed_widgets.dart';
+import 'package:navi/widgets/speedometer.dart';
 
 import 'support/harness.dart';
 
@@ -143,33 +144,41 @@ void main() {
         final column = bannerColumnWidth(width, padding.left);
         expect(column, lessThanOrEqualTo(width * 0.55));
 
-        final slider = _rect(tester, find.byType(EndSlider));
-        expect(slider.height, 48);
-        expect(screen.contains(slider.bottomRight), isTrue);
-        expect(slider.bottom, lessThanOrEqualTo(height - padding.bottom));
-        expect(slider.right, lessThanOrEqualTo(column));
+        final end = _rect(tester, find.byType(EndButton));
+        expect(end.size, const Size(64, 64));
+        expect(screen.contains(end.bottomRight), isTrue);
+        expect(end.bottom, lessThanOrEqualTo(height - padding.bottom));
+        expect(end.left, greaterThanOrEqualTo(column));
+        expect(end.right, lessThanOrEqualTo(width - padding.right));
 
-        final signs = [
-          for (final k in [60, 70, 80, 100, 0]) _rect(tester, find.byKey(ValueKey('tempo-sign-$k')))
-        ];
-        for (var i = 0; i < signs.length; i++) {
-          expect(signs[i].width, greaterThanOrEqualTo(56 - 0.01));
-          expect(signs[i].height, greaterThanOrEqualTo(56));
-          expect(signs[i].bottom, lessThanOrEqualTo(slider.top));
-          expect(signs[i].right, lessThanOrEqualTo(column));
-          if (i > 0) expect(signs[i].left, greaterThanOrEqualTo(signs[i - 1].right - 0.01));
-        }
-
+        // Column from top to bottom: banner, speedometer, action bar.
         final banner = _rect(tester, find.byType(LandscapeBanner));
-        expect(banner.bottom, lessThanOrEqualTo(signs.first.top));
+        final tacho = _rect(tester, find.byType(Speedometer));
+        final bar = _rect(tester, find.byType(DriveActionBar));
+        expect(bar.height, 64);
+        expect(bar.bottom, lessThanOrEqualTo(height - padding.bottom + 0.01));
+        expect(bar.right, lessThanOrEqualTo(column));
+        expect(tacho.top, greaterThanOrEqualTo(banner.bottom));
+        expect(tacho.bottom, lessThanOrEqualTo(bar.top));
+        expect(tacho.right, lessThanOrEqualTo(column));
         expect(find.byType(SingleChildScrollView), findsNothing);
+
+        final notice = _rect(tester, find.textContaining('© OpenStreetMap'));
+        expect(notice.overlaps(end), isFalse, reason: 'notice under the end button');
+        expect(notice.left, greaterThanOrEqualTo(column));
+        expect(notice.bottom, lessThanOrEqualTo(height));
+
+        final menu = _rect(tester, find.byKey(const ValueKey('map-menu-toggle')));
+        expect(menu.size, const Size(56, 56));
+        expect(menu.left, greaterThanOrEqualTo(column));
 
         final capsule = _rect(tester, find.text('Sperrung auf deiner Route'));
         expect(capsule.left, greaterThanOrEqualTo(column));
         expect(capsule.overlaps(banner), isFalse);
-        expect(capsule.overlaps(_rect(tester, find.byTooltip('Ton aus'))), isFalse);
-        expect(capsule.overlaps(_rect(tester, find.byType(SpeedBox))), isFalse);
-        await slideToEnd(tester, settle);
+        expect(capsule.overlaps(menu), isFalse);
+        expect(capsule.overlaps(tacho), isFalse);
+        expect(capsule.overlaps(end), isFalse);
+        await endNavigation(tester, settle);
       });
     });
   }

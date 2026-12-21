@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
-import 'app_theme.dart';
 import 'breathe.dart';
 import 'palette.dart';
 
@@ -42,104 +41,36 @@ class SpeedLimitSign extends StatelessWidget {
   }
 }
 
-/// The own speed: a dark rectangle, never round, so it is not mistaken for a
-/// sign. It turns amber and blinks while the speed is above the limit, because
-/// the limit from the map is not always up to date and the driver should look
-/// at the real signs.
-class SpeedBox extends StatelessWidget {
-  final double speed;
-  final bool over;
-
-  const SpeedBox({super.key, required this.speed, this.over = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final kmh = (speed * 3.6).round();
-    final text = over ? ink : Colors.white;
-    return Semantics(
-      label: '${Texts.speedOwnLabel}: $kmh',
-      excludeSemantics: true,
-      child: Breathe(active: over, low: 0.5, child: Material(
-        elevation: 4,
-        borderRadius: BorderRadius.circular(10),
-        color: over ? warnAmber : ink,
-        child: Container(
-          width: 76,
-          height: 56,
-          // On the dark bar the dark box would vanish.
-          foregroundDecoration: context.isDark && !over
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: darkOutline, width: 1.5))
-              : null,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('$kmh',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: text)),
-                Text('km/h',
-                    style: TextStyle(fontSize: 12, color: over ? ink : const Color(0xFFBDC1C6))),
-              ],
-            ),
-          ),
-        ),
-      )),
-    );
-  }
-}
-
-/// Limit sign above the own speed; the sign fades in and out, the box stays.
-/// While the own limit blinks, a tap on the sign keeps it ([onKeep]), like a
-/// tap on the blinking sign in the row; on the motorway the row shows other
-/// signs, so the map sign is the place to keep it.
-class SpeedColumn extends StatelessWidget {
-  final double speed;
+/// The limit sign from the map at the right of the map, 64 dp (Susi). While
+/// the own limit blinks, a tap on it keeps the own limit ([onKeep]), like a
+/// tap on the blinking sign in the action bar. Without a limit nothing shows.
+class MapLimitSign extends StatelessWidget {
   final int? limit;
-  final bool over;
   final bool blinking;
   final String? keepLabel;
   final VoidCallback? onKeep;
 
-  const SpeedColumn({
-    super.key,
-    required this.speed,
-    required this.limit,
-    required this.over,
-    this.blinking = false,
-    this.keepLabel,
-    this.onKeep,
-  });
+  const MapLimitSign({super.key, required this.limit, this.blinking = false, this.keepLabel, this.onKeep});
+
+  @override
+  Widget build(BuildContext context) {
+    final lim = limit;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: lim == null
+          ? const SizedBox.shrink(key: ValueKey('none'))
+          : KeyedSubtree(key: ValueKey(lim), child: _sign(lim)),
+    );
+  }
 
   Widget _sign(int kmh) {
-    final sign = SpeedLimitSign(kmh: kmh, blinking: blinking);
+    final sign = SpeedLimitSign(kmh: kmh, size: 64, blinking: blinking);
     if (!blinking || onKeep == null) return sign;
     return Semantics(
       button: true,
       label: keepLabel,
       excludeSemantics: true,
       child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onKeep, child: sign),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: limit == null
-              ? const SizedBox.shrink(key: ValueKey('none'))
-              : Padding(
-                  key: ValueKey(limit),
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _sign(limit!),
-                ),
-        ),
-        SpeedBox(speed: speed, over: over),
-      ],
     );
   }
 }

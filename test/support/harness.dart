@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/main.dart';
+import 'package:navi/widgets/end_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
@@ -150,9 +151,18 @@ Future<void> runNavi(
   expect(rest, isEmpty);
 }
 
-/// Ends the navigation the way a user does: drag the handle to the right end.
-Future<void> slideToEnd(WidgetTester tester, Future<void> Function() settle) async {
-  await tester.drag(find.byKey(const ValueKey('end-slider-handle')), const Offset(2000, 0));
+/// Ends the navigation the way a user does: tap the end button, then answer
+/// the question with "Ja, beenden".
+Future<void> endNavigation(WidgetTester tester, Future<void> Function() settle) async {
+  await tester.tap(find.byType(EndButton).first, warnIfMissed: true);
+  await settle();
+  await tester.tap(find.text('Ja, beenden'));
+  await settle();
+}
+
+/// Opens the menu at the top left of the map, so its entries can be tapped.
+Future<void> openMenu(WidgetTester tester, Future<void> Function() settle) async {
+  await tester.tap(find.byKey(const ValueKey('map-menu-toggle')));
   await settle();
 }
 

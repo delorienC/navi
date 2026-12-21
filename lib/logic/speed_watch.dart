@@ -168,6 +168,18 @@ class SpeedWatch {
     _onChange();
   }
 
+  /// Switches the own limit off, whatever it shows (also while it blinks).
+  void release() {
+    if (!own.active) return;
+    final memory = _fromMemory;
+    _fromMemory = null;
+    if (memory != null) unawaited(_storage.removeOwnTrail(memory.trail));
+    own.clear();
+    _ended(_pos);
+    _refresh();
+    _onChange();
+  }
+
   Future<void> _save() async {
     final limit = own.limit, sign = own.sign;
     if (limit == null || sign == null) return;

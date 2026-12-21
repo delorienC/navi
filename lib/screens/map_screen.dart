@@ -4,11 +4,13 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/auto_close.dart';
 import '../logic/camera_request.dart';
 import '../logic/drive_hints.dart';
 import '../logic/drive_hints_feed.dart';
 import '../logic/map_view.dart';
 import '../logic/navi_controller.dart';
+import '../logic/pressure_watch.dart';
 import '../services/location_service.dart';
 import '../services/storage_service.dart';
 import '../texts.dart';
@@ -19,7 +21,7 @@ import '../widgets/drive_hint_badge.dart';
 import '../widgets/legend_sheet.dart';
 import '../widgets/map_view_sheet.dart';
 import '../widgets/measure_height.dart';
-import '../widgets/osm_attribution.dart';
+import '../widgets/placed_notice.dart';
 import '../widgets/traffic_sheet.dart';
 import '../widgets/head_up_view.dart';
 import '../widgets/navi_map.dart';
@@ -35,10 +37,15 @@ class MapScreen extends StatefulWidget {
   /// Replaceable so tests do not need the phone's motion sensors.
   final DriveHints? driveHints;
 
+  /// Replaceable: tests need neither the barometer nor the five minutes.
+  final PressureWatch? pressureWatch;
+  final AutoClose? menu;
+
   /// Told the appearance the driver chose, so the app can switch its theme.
   final ValueNotifier<Appearance>? appearance;
 
-  const MapScreen({super.key, this.controller, this.driveHints, this.appearance});
+  const MapScreen(
+      {super.key, this.controller, this.driveHints, this.pressureWatch, this.menu, this.appearance});
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -54,6 +61,8 @@ class _MapScreenState extends State<MapScreen> {
   double _mapRotation = 0;
   double _panelHeight = 0;
   late final DriveHints _hints;
+  late final PressureWatch _pressure;
+  late final AutoClose _menu;
   final _storage = StorageService();
   MapViewSettings _view = const MapViewSettings();
   double? _zoom; // the zoom while navigating, glides towards the target
@@ -70,6 +79,10 @@ class _MapScreenState extends State<MapScreen> {
     _hints.onBrake = () => _c.say(Texts.brakeAnnouncement);
     _hints.addListener(_onHints);
     _c.addListener(_feedHints);
+    _pressure = widget.pressureWatch ?? PressureWatch();
+    _pressure.onDrop = () => _c.say(Texts.pressureDropAnnouncement);
+    _pressure.addListener(_onHints);
+    _menu = widget.menu ?? AutoClose();
     _searchFocus.addListener(() => setState(() {}));
     _c.loadStored();
     _storage.mapView().then((v) {
@@ -86,6 +99,9 @@ class _MapScreenState extends State<MapScreen> {
     _c.removeListener(_feedHints);
     _hints.removeListener(_onHints);
     if (widget.driveHints == null) _hints.dispose();
+    _pressure.removeListener(_onHints);
+    if (widget.pressureWatch == null) _pressure.dispose();
+    if (widget.menu == null) _menu.dispose();
     _c.onCamera = null;
     if (_ownsController) _c.dispose();
     _searchText.dispose();
@@ -93,7 +109,11 @@ class _MapScreenState extends State<MapScreen> {
     super.dispose();
   }
 
-  void _feedHints() => feedDriveHints(_c, _hints);
+  void _feedHints() {
+    feedDriveHints(_c, _hints);
+    feedPressure(_c, _pressure);
+    if (!_c.navigating) _menu.close(); // a new drive starts with a closed menu
+  }
 
   void _onHints() {
     if (mounted) setState(() {});
@@ -234,6 +254,10 @@ class _MapScreenState extends State<MapScreen> {
                     },
                     onTraffic: _openTraffic,
                     driveHint: driveHintOf(curve: _hints.curveHint, brake: _hints.brakeHint),
+                    pressure: _pressure.hPa,
+                    pressureDropping: _pressure.dropping,
+                    pressureAlert: _pressure.alert,
+                    menu: _menu,
                     onMapView: _openMapView,
                   ),
                 )
@@ -252,17 +276,14 @@ class _MapScreenState extends State<MapScreen> {
     if (h != _panelHeight && mounted) setState(() => _panelHeight = h);
   }
 
-  /// Last child of the stack: nothing can cover it. It sits just above the
-  /// lowest panel; what floats above the panel keeps clear of it.
-  Widget _attribution(BuildContext context, double column, bool landscape) {
-    final inset = MediaQuery.paddingOf(context).bottom;
-    final hasPanel = !landscape && (_c.navigating || _c.dest != null);
-    return Positioned(
-      left: column + 12,
-      bottom: (hasPanel ? _panelHeight : inset) + 6,
-      child: OsmAttribution(withTraffic: _c.traffic.report.events.isNotEmpty),
-    );
-  }
+  /// Last child of the stack: nothing can cover it.
+  Widget _attribution(BuildContext context, double column, bool landscape) => PlacedNotice(
+        column: column,
+        landscape: landscape,
+        navigating: _c.navigating,
+        panelHeight: !landscape && (_c.navigating || _c.dest != null) ? _panelHeight : null,
+        withTraffic: _c.traffic.report.events.isNotEmpty,
+      );
 
   Widget _headUpView() {
     return HeadUpView(

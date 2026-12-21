@@ -4,11 +4,12 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/services/navigation_engine.dart';
 import 'package:navi/models.dart';
-import 'package:navi/widgets/end_slider.dart';
+import 'package:navi/widgets/drive_hint_badge.dart';
+import 'package:navi/widgets/end_button.dart';
 import 'package:navi/widgets/navigation_panels.dart';
-import 'package:navi/widgets/palette.dart';
 import 'package:navi/widgets/breathe.dart';
 import 'package:navi/widgets/speed_widgets.dart';
+import 'package:navi/widgets/speedometer.dart';
 
 import 'support/harness.dart';
 
@@ -48,8 +49,8 @@ void main() {
         expectFree([find.text('Starten'), find.byTooltip('Mein Standort'), find.text('Auto')]);
         await tester.tap(find.text('Starten'));
         await settle();
-        expectFree([find.byType(EndSlider), find.byType(SpeedBox), find.byTooltip('Ton aus')]);
-        await slideToEnd(tester, settle);
+        expectFree([find.byType(EndButton), find.byType(Speedometer), find.byType(MapLimitSign)]);
+        await endNavigation(tester, settle);
       });
     });
   }
@@ -62,14 +63,14 @@ void main() {
       final banner = _rect(tester, find.byType(ManeuverBanner));
       expect(banner.width, lessThanOrEqualTo(_landscape.width * 0.36));
       expect(banner.height, lessThan(_landscape.height * 0.4));
-      final buttons = _rect(tester, find.byTooltip('Ton aus'));
-      expect(banner.overlaps(buttons), isFalse);
-      expect(_rect(tester, find.byType(SpeedBox)).left, greaterThan(banner.right));
-      await slideToEnd(tester, settle);
+      final menu = _rect(tester, find.byKey(const ValueKey('map-menu-toggle')));
+      expect(banner.overlaps(menu), isFalse);
+      expect(_rect(tester, find.byType(Speedometer)).right, lessThanOrEqualTo(banner.right + 1));
+      await endNavigation(tester, settle);
     });
   });
 
-  testWidgets('in landscape with a warning the end slider stays fully on screen', (tester) async {
+  testWidgets('in landscape with a warning the end button stays fully on screen', (tester) async {
     final servers = FakeServers()..autobahn['A8/closure'] = closureAnswer();
     await runNavi(tester, _landscape, servers, (gps, settle) async {
       await _chooseDestination(tester, settle, gps);
@@ -77,10 +78,10 @@ void main() {
       await tester.tap(find.text('Starten'));
       await settle();
       expect(find.text('Sperrung auf deiner Route'), findsOneWidget);
-      final slider = _rect(tester, find.byType(EndSlider));
-      expect(slider.bottom, lessThanOrEqualTo(_landscape.height));
-      expect(slider.height, greaterThanOrEqualTo(48));
-      await slideToEnd(tester, settle);
+      final end = _rect(tester, find.byType(EndButton));
+      expect(end.bottom, lessThanOrEqualTo(_landscape.height));
+      expect(end.height, greaterThanOrEqualTo(48));
+      await endNavigation(tester, settle);
     });
   });
 
@@ -106,7 +107,7 @@ void main() {
       await tester.tap(find.text('Starten'));
       await settle();
       expect(find.byTooltip('Legende'), findsNothing);
-      await slideToEnd(tester, settle);
+      await endNavigation(tester, settle);
     });
   });
 
@@ -155,7 +156,7 @@ void main() {
       await tester.tap(find.byTooltip('Schließen'));
       await settle();
       expect(find.text('Sperrung auf deiner Route'), findsNothing);
-      await slideToEnd(tester, settle);
+      await endNavigation(tester, settle);
     });
   });
 
@@ -190,31 +191,68 @@ void main() {
   });
 
   group('own speed and the limit', () {
-    testWidgets('the own speed is a dark box, over the limit it is amber', (tester) async {
-      Future<Material> pump(bool over) async {
-        await tester.pumpWidget(MaterialApp(home: Center(child: SpeedBox(speed: 20, over: over))));
-        return tester.widget<Material>(find.descendant(
-            of: find.byType(SpeedBox), matching: find.byType(Material)).first);
-      }
+    Widget app(Widget child) => MaterialApp(home: Center(child: child));
 
-      final calm = await pump(false);
-      expect(calm.color, ink);
-      expect(calm.shape, isNull);
-      expect(calm.borderRadius, isNotNull);
-      final fast = await pump(true);
-      expect(fast.color, warnAmber);
+    testWidgets('the speedometer is an arc with the number, never a sign', (tester) async {
+      await tester.pumpWidget(app(const Speedometer(speed: 20, limit: 80, over: false)));
       expect(find.text('72'), findsOneWidget);
+      expect(find.text('km/h'), findsOneWidget);
+      expect(find.byType(SpeedLimitSign), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Dein Tempo: 72')), findsOneWidget);
     });
 
-    testWidgets('over the limit the own speed blinks, below it stays still', (tester) async {
+    testWidgets('over the limit the dial blinks and says so, below it stays still', (tester) async {
       Future<bool> blinks(bool over) async {
-        await tester.pumpWidget(MaterialApp(home: Center(child: SpeedBox(speed: 20, over: over))));
-        final breathe = find.descendant(of: find.byType(SpeedBox), matching: find.byType(Breathe));
-        return breathe.evaluate().isNotEmpty && tester.widget<Breathe>(breathe).active;
+        await tester.pumpWidget(app(Speedometer(speed: 20, limit: 50, over: over)));
+        return find
+            .descendant(of: find.byType(Speedometer), matching: find.byType(Breathe))
+            .evaluate()
+            .map((e) => (e.widget as Breathe).active)
+            .contains(true);
       }
 
       expect(await blinks(false), isFalse);
+      expect(find.text('Zu schnell'), findsNothing);
       expect(await blinks(true), isTrue);
+      expect(find.byIcon(Icons.speed), findsOneWidget);
+    });
+
+    test('the arc fills with the speed against the limit, 160 without one', () {
+      expect(Speedometer.share(0, 50), 0);
+      expect(Speedometer.share(65, 50), 1);
+      expect(Speedometer.share(120, 50), 1);
+      expect(Speedometer.share(80, null), 0.5);
+      expect(Speedometer.share(32.5, 50), closeTo(0.5, 1e-9));
+    });
+
+    testWidgets('no air pressure pill without a barometer, with one it shows', (tester) async {
+      await tester.pumpWidget(app(const Speedometer(speed: 10, limit: null, over: false)));
+      expect(find.textContaining('hPa'), findsNothing);
+      await tester.pumpWidget(
+          app(const Speedometer(speed: 10, limit: null, over: false, pressure: 1013.4)));
+      expect(find.text('1013 hPa'), findsOneWidget);
+      await tester.pumpWidget(app(const Speedometer(
+          speed: 10, limit: null, over: false, pressure: 1005, pressureDropping: true, pressureAlert: true)));
+      expect(find.text('Luftdruck fällt'), findsOneWidget);
+      await tester.pumpWidget(app(const Speedometer(
+          speed: 10, limit: null, over: false, pressure: 1005, pressureDropping: true)));
+      expect(find.text('1005 hPa'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
+    });
+
+    testWidgets('the drive hint sits at the dial and does not take taps', (tester) async {
+      await tester.pumpWidget(app(const Speedometer(
+          speed: 10, limit: null, over: false, hint: DriveHint.curve)));
+      expect(find.byType(DriveHintBadge), findsOneWidget);
+      expect(tester.getSize(find.byType(DriveHintBadge)), const Size(56, 56));
+      final ignore = find.ancestor(of: find.byType(Speedometer), matching: find.byType(IgnorePointer));
+      expect(ignore, findsWidgets);
+    });
+
+    testWidgets('the compact form shows only the number in a pill', (tester) async {
+      await tester.pumpWidget(app(const Speedometer(speed: 10, limit: null, over: false, compact: true)));
+      expect(find.text('36'), findsOneWidget);
+      expect(tester.getSize(find.byType(Material).first).height, greaterThanOrEqualTo(56));
     });
 
     testWidgets('the sign is round with the limit as the only text', (tester) async {
@@ -226,21 +264,17 @@ void main() {
       expect(material.shape, isA<CircleBorder>());
     });
 
-    testWidgets('no sign without a limit, the box stays', (tester) async {
-      await tester.pumpWidget(const MaterialApp(
-          home: Center(child: SpeedColumn(speed: 10, limit: null, over: false))));
+    testWidgets('no sign on the map without a limit', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: Center(child: MapLimitSign(limit: null))));
       expect(find.byType(SpeedLimitSign), findsNothing);
-      expect(find.byType(SpeedBox), findsOneWidget);
     });
 
     testWidgets('a blinking own limit on the map can be tapped to keep it', (tester) async {
       var kept = 0;
       await tester.pumpWidget(MaterialApp(
           home: Center(
-              child: SpeedColumn(
-                  speed: 14,
+              child: MapLimitSign(
                   limit: 30,
-                  over: false,
                   blinking: true,
                   keepLabel: 'Tempolimit 30, prüfen.',
                   onKeep: () => kept++))));
@@ -248,14 +282,14 @@ void main() {
       expect(find.bySemanticsLabel('Tempolimit 30, prüfen.'), findsOneWidget);
       await tester.tap(find.byType(SpeedLimitSign));
       expect(kept, 1);
-      expect(tester.getSize(find.byType(SpeedLimitSign)).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(find.byType(SpeedLimitSign)).width, 64);
     });
 
     testWidgets('a sign that does not blink does nothing on a tap', (tester) async {
       var kept = 0;
       await tester.pumpWidget(MaterialApp(
           home: Center(
-              child: SpeedColumn(speed: 14, limit: 30, over: false, onKeep: () => kept++))));
+              child: MapLimitSign(limit: 30, onKeep: () => kept++))));
       await tester.tap(find.byType(SpeedLimitSign));
       expect(kept, 0);
     });

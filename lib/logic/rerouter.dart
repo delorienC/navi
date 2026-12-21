@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/routing_service.dart';
+import 'detour.dart';
 import 'reroute_gate.dart';
 
 /// Asks for a new route after leaving the old one. Without a connection it
@@ -31,6 +32,7 @@ class Rerouter {
     required double? heading,
     required void Function() onStart,
     required void Function() announce,
+    List<LatLng> avoid = const [],
   }) async {
     if (_busy || !_gate.allowed(_now())) return (started: false, routes: null);
     _busy = true;
@@ -38,7 +40,7 @@ class Rerouter {
     onStart();
     if (_gate.takeAnnouncement()) announce();
     try {
-      final routes = await _fetch(from, to, mode, heading);
+      final routes = await _fetch(from, to, mode, heading, avoid);
       _gate.reset();
       return (started: true, routes: routes);
     } catch (_) {
@@ -50,12 +52,20 @@ class Rerouter {
   }
 
   /// With the driving direction first; if a server refuses that, once more without.
-  Future<List<RouteResult>> _fetch(LatLng from, LatLng to, TravelMode mode, double? heading) async {
+  /// With points to [avoid] (closure, jam) alternatives are asked for and the
+  /// first that keeps clear of them comes first.
+  Future<List<RouteResult>> _fetch(
+      LatLng from, LatLng to, TravelMode mode, double? heading, List<LatLng> avoid) async {
+    final alternatives = avoid.isNotEmpty;
+    List<RouteResult> routes;
     try {
-      return await _router.route(from, to, mode: mode, alternatives: false, startBearing: heading);
+      routes = await _router.route(from, to,
+          mode: mode, alternatives: alternatives, startBearing: heading);
     } on RoutingException catch (e) {
       if (heading == null || e.unreachable) rethrow;
-      return _router.route(from, to, mode: mode, alternatives: false);
+      routes = await _router.route(from, to, mode: mode, alternatives: alternatives);
     }
+    final clear = alternatives ? firstAvoiding(routes, avoid) : null;
+    return clear == null ? routes : [clear, ...routes.where((r) => r != clear)];
   }
 }
