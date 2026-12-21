@@ -22,13 +22,22 @@ RoadClass roadClassFromTags(Map<String, String> tags) {
   return RoadClass.rural;
 }
 
-/// Fallback without OSM data: the road number of the route step being driven
-/// ("A 8" is a motorway); anything else counts as a rural road.
-RoadClass roadClassFromSteps(List<RouteStep> steps, double along) {
+/// Fallback without OSM data: a road number "A 8" of the route step being
+/// driven is a motorway. Null if the step tells nothing.
+RoadClass? roadClassFromSteps(List<RouteStep> steps, double along) {
   RouteStep? current;
   for (final s in steps) {
     if (s.alongRoute <= along + 5) current = s;
   }
   final ref = current?.ref?.trim();
-  return ref != null && _motorwayRef.hasMatch(ref) ? RoadClass.motorway : RoadClass.rural;
+  return ref != null && _motorwayRef.hasMatch(ref) ? RoadClass.motorway : null;
+}
+
+/// Last resort: guess from the own speed. Below 60 km/h it is a town, else a
+/// rural road. Once guessed, it only changes below 55 or from 65 km/h on, so
+/// the row of signs does not flicker.
+RoadClass guessRoadClass(double kmh, RoadClass? previous) {
+  if (previous == RoadClass.urban) return kmh >= 65 ? RoadClass.rural : RoadClass.urban;
+  if (previous == RoadClass.rural) return kmh < 55 ? RoadClass.urban : RoadClass.rural;
+  return kmh < 60 ? RoadClass.urban : RoadClass.rural;
 }

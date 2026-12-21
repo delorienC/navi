@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
+import 'own_trail.dart';
 
 /// Speichert zuletzt gesuchte Ziele und Favoriten (Zuhause, Arbeit) auf dem Gerät.
 class StorageService {
@@ -13,6 +14,8 @@ class StorageService {
   static const _voiceKey = 'voice_on';
   static const _headUpHintKey = 'head_up_hint_seen';
   static const _ownLimitKey = 'own_limit';
+  static const _ownTrailsKey = 'own_trails';
+  static const maxOwnTrails = 500;
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
 
@@ -68,4 +71,19 @@ class StorageService {
       .setStringList(_ownLimitKey, ['$sign', '$kmh', '${at.millisecondsSinceEpoch}']);
 
   Future<void> clearOwnLimit() async => (await _p).remove(_ownLimitKey);
+
+  /// The stretches with an own limit, oldest first. Only collected on the
+  /// device; nothing uses them yet.
+  Future<List<OwnTrail>> ownTrails() async {
+    final raw = (await _p).getStringList(_ownTrailsKey) ?? const [];
+    return [for (final r in raw) ?OwnTrail.decode(r)];
+  }
+
+  /// Adds a stretch and keeps only the last [maxOwnTrails].
+  Future<void> addOwnTrail(OwnTrail trail) async {
+    final prefs = await _p;
+    final raw = [...(prefs.getStringList(_ownTrailsKey) ?? const <String>[]), trail.encode()];
+    await prefs.setStringList(_ownTrailsKey,
+        raw.length > maxOwnTrails ? raw.sublist(raw.length - maxOwnTrails) : raw);
+  }
 }

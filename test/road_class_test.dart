@@ -50,15 +50,29 @@ void main() {
       expect(roadClassFromSteps(steps, 500), RoadClass.motorway);
     });
 
-    test('other numbers, no number and no steps are rural', () {
-      expect(roadClassFromSteps(steps, 1500), RoadClass.rural);
-      expect(roadClassFromSteps(steps, 2500), RoadClass.rural);
-      expect(roadClassFromSteps(const [], 0), RoadClass.rural);
+    test('other numbers, no number and no steps tell nothing', () {
+      expect(roadClassFromSteps(steps, 1500), isNull);
+      expect(roadClassFromSteps(steps, 2500), isNull);
+      expect(roadClassFromSteps(const [], 0), isNull);
     });
 
     test('a step counts from its start along the route', () {
       expect(roadClassFromSteps(steps, 990), RoadClass.motorway);
-      expect(roadClassFromSteps(steps, 1010), RoadClass.rural);
+      expect(roadClassFromSteps(steps, 1010), isNull);
+    });
+  });
+
+  group('guess from the own speed', () {
+    test('below 60 km/h is a town, from 60 on a rural road, without a past', () {
+      expect(guessRoadClass(59, null), RoadClass.urban);
+      expect(guessRoadClass(60, null), RoadClass.rural);
+    });
+
+    test('once guessed it changes only below 55 or from 65 km/h', () {
+      expect(guessRoadClass(62, RoadClass.urban), RoadClass.urban);
+      expect(guessRoadClass(65, RoadClass.urban), RoadClass.rural);
+      expect(guessRoadClass(57, RoadClass.rural), RoadClass.rural);
+      expect(guessRoadClass(54, RoadClass.rural), RoadClass.urban);
     });
   });
 }

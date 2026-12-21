@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/overpass_service.dart';
+import '../services/own_trail.dart';
 import '../services/road_class.dart';
 import '../services/route_speed_limits.dart';
 import '../services/speed_limit.dart';
@@ -19,7 +20,7 @@ bool isOverLimit({required double kmh, required int limit, required bool wasOver
 /// from OpenStreetMap, or the one the driver set with a sign ([own]).
 class SpeedWatch {
   /// A saved own limit older than this is not taken up again.
-  static const restoreWindow = Duration(hours: 12);
+  static const restoreWindow = Duration(hours: 1);
 
   final OverpassService _service;
   final StorageService _storage;
@@ -34,6 +35,10 @@ class SpeedWatch {
   double _speedMs = 0;
   bool _over = false;
   Timer? _blinkTimer;
+  LatLng? _pos;
+  LatLng? _blinkPos; // where the blinking began
+  RoadClass? _guess;
+  _OpenTrail? _trail;
 
   SpeedWatch(
     this._service, {
@@ -83,17 +88,30 @@ class SpeedWatch {
     if (limits == null) return;
     _speedMs = speedMs;
     _osm = limits.update(position, heading);
-    _roadClass = limits.roadClass ?? roadClassFromSteps(_route!.steps, along);
-    final had = own.active;
+    _pos = position;
+    _roadClass = limits.roadClass ?? roadClassFromSteps(_route!.steps, along) ?? _guessed();
+    final had = own.active, wasBlinking = own.blinking;
     own.observe(_osm);
-    if (had && !own.active) unawaited(_storage.clearOwnLimit());
+    if (!wasBlinking && own.blinking) _blinkPos = position;
+    if (had && !own.active) _ended(_blinkPos ?? position);
     _refresh();
   }
 
   /// The driver taps a sign ([liftSign] for lifting).
   void tapSign(int sign) {
-    if (_limits == null || !own.tap(sign, _roadClass, _osm)) return;
-    unawaited(_save());
+    if (_limits == null) return;
+    final before = own.sign;
+    if (!own.tap(sign, _roadClass, _osm)) return;
+    _blinkPos = null;
+    if (own.sign != before) {
+      if (before != null) _closeTrail(_pos);
+      if (own.active) _openTrail();
+    }
+    if (own.active) {
+      unawaited(_save());
+    } else {
+      _ended(_pos);
+    }
     _refresh();
     _onChange();
   }
@@ -109,6 +127,7 @@ class SpeedWatch {
     if (saved == null || _limits == null || own.active) return;
     if (_now().difference(saved.savedAt) > restoreWindow) return;
     own.restore(saved.sign, saved.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(saved.kmh));
+    _openTrail(from: null);
     _refresh();
     _onChange();
   }
@@ -122,12 +141,42 @@ class SpeedWatch {
     if (own.blinking) {
       _blinkTimer = Timer(own.blinkLeft + const Duration(milliseconds: 50), () {
         if (own.tick()) {
-          unawaited(_storage.clearOwnLimit());
+          _ended(_blinkPos ?? _pos);
           _refresh();
           _onChange();
         }
       });
     }
+  }
+
+  RoadClass _guessed() => _guess = guessRoadClass(_speedMs * 3.6, _guess);
+
+  void _openTrail({LatLng? from}) {
+    final sign = own.sign, limit = own.limit;
+    if (sign == null || limit == null) return;
+    _trail = _OpenTrail(sign, limit.kmh ?? -1, _roadClass, from ?? _pos, _now());
+  }
+
+  /// Saves the stretch that ends at [at] on the device.
+  void _closeTrail(LatLng? at) {
+    final t = _trail;
+    _trail = null;
+    if (t == null) return;
+    unawaited(_storage.addOwnTrail(OwnTrail(
+        sign: t.sign,
+        kmh: t.kmh,
+        roadClass: t.roadClass,
+        from: t.from,
+        to: at,
+        startedAt: t.startedAt,
+        endedAt: _now())));
+  }
+
+  /// The own limit is off: close its stretch and forget the saved value.
+  void _ended(LatLng? at) {
+    _closeTrail(at);
+    _blinkPos = null;
+    unawaited(_storage.clearOwnLimit());
   }
 
   void _cancel() {
@@ -145,8 +194,23 @@ class SpeedWatch {
 
   /// The navigation ends: the own limit is forgotten too.
   void stop() {
+    final had = own.active;
+    final at = _pos;
     _cancel();
     own.clear();
-    unawaited(_storage.clearOwnLimit());
+    if (had) _ended(at);
+    _pos = null;
+    _guess = null;
   }
+}
+
+/// A stretch that has begun and not ended yet.
+class _OpenTrail {
+  final int sign;
+  final int kmh;
+  final RoadClass roadClass;
+  final LatLng? from;
+  final DateTime startedAt;
+
+  const _OpenTrail(this.sign, this.kmh, this.roadClass, this.from, this.startedAt);
 }

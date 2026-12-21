@@ -166,8 +166,21 @@ void main() {
       await tester.pump();
       expect(watch.own.sign, 70);
       expect(watch.shownLimit, 70);
-      expect(find.bySemanticsLabel('Tempolimit 70, von dir gesetzt'), findsOneWidget);
+      expect(find.bySemanticsLabel('Tempolimit 70, von dir gesetzt. Tippen zum Ausschalten.'), findsOneWidget);
       expect(find.bySemanticsLabel('Tempolimit 80 setzen'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('tapping the active sign again switches it off and the sign turns grey',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester);
+      await tester.tap(find.byKey(const ValueKey('tempo-sign-70')));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const ValueKey('tempo-sign-70')));
+      await tester.pump();
+      expect(watch.own.active, isFalse);
+      expect(find.bySemanticsLabel('Tempolimit 70 setzen'), findsOneWidget);
       semantics.dispose();
     });
 
@@ -188,7 +201,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tempo-sign-$liftSign')));
       await tester.pump();
       expect(watch.shownLimit, 100);
-      expect(find.bySemanticsLabel('Aufhebung, von dir gesetzt'), findsOneWidget);
+      expect(find.bySemanticsLabel('Aufhebung, von dir gesetzt. Tippen zum Ausschalten.'), findsOneWidget);
       semantics.dispose();
     });
 

@@ -5,6 +5,7 @@ import 'package:navi/logic/own_limit.dart';
 import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/overpass_service.dart';
+import 'package:navi/services/own_trail.dart';
 import 'package:navi/services/road_class.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
@@ -147,10 +148,120 @@ void main() {
   });
 
   test('an old saved limit is not taken up', () async {
-    await storage.setOwnLimit(70, 70, now.subtract(const Duration(hours: 13)));
+    await storage.setOwnLimit(70, 70, now.subtract(const Duration(hours: 2)));
     watch.start(route);
     await _settle();
     expect(watch.own.active, isFalse);
+  });
+
+  test('a limit saved half an hour ago is taken up, one of two hours is not', () async {
+    await storage.setOwnLimit(70, 70, now.subtract(const Duration(minutes: 30)));
+    watch.start(route);
+    await _settle();
+    expect(watch.own.sign, 70);
+  });
+
+  group('stretches', () {
+    Future<OwnTrail> only() async {
+      await _settle();
+      final trails = await storage.ownTrails();
+      expect(trails, hasLength(1));
+      return trails.single;
+    }
+
+    test('switching off by a tap saves value, class, start, end and time', () async {
+      watch.start(route);
+      await _settle();
+      _drive(watch, _south);
+      watch.tapSign(80);
+      watch.update(const LatLng(50.006, 10.0), 0, 20);
+      watch.tapSign(80);
+      expect(watch.own.active, isFalse);
+      final t = await only();
+      expect(t.sign, 80);
+      expect(t.kmh, 80);
+      expect(t.roadClass, RoadClass.rural);
+      expect(t.from, _south);
+      expect(t.to, const LatLng(50.006, 10.0));
+      expect(await storage.ownLimit(), isNull);
+    });
+
+    test('a fall back after the blinking ends where the blinking began', () async {
+      watch.start(route);
+      await _settle();
+      _drive(watch, _south);
+      watch.tapSign(80);
+      _drive(watch, _north); // the map value changes here: blinking begins
+      watch.update(const LatLng(50.016, 10.0), 0, 20);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(watch.own.active, isFalse);
+      final t = await only();
+      expect(t.from, _south);
+      expect(t.to, _north);
+    });
+
+    test('the end of the navigation ends it at the last position', () async {
+      watch.start(route);
+      await _settle();
+      _drive(watch, _south);
+      watch.tapSign(60);
+      watch.update(const LatLng(50.005, 10.0), 0, 20);
+      watch.stop();
+      final t = await only();
+      expect(t.to, const LatLng(50.005, 10.0));
+    });
+
+    test('another sign closes the first stretch and opens a new one', () async {
+      watch.start(route);
+      await _settle();
+      _drive(watch, _south);
+      watch.tapSign(60);
+      watch.update(const LatLng(50.005, 10.0), 0, 20);
+      watch.tapSign(80);
+      await _settle();
+      expect((await storage.ownTrails()).single.sign, 60);
+      watch.stop();
+      expect((await storage.ownTrails()).map((t) => t.sign), [60, 80]);
+    });
+
+    test('only the last 500 stretches are kept', () async {
+      final trail = OwnTrail(
+          sign: 70,
+          kmh: 70,
+          roadClass: RoadClass.rural,
+          from: null,
+          to: null,
+          startedAt: now,
+          endedAt: now);
+      for (var i = 0; i < StorageService.maxOwnTrails + 3; i++) {
+        await storage.addOwnTrail(OwnTrail(
+            sign: i,
+            kmh: trail.kmh,
+            roadClass: trail.roadClass,
+            from: null,
+            to: null,
+            startedAt: now,
+            endedAt: now));
+      }
+      final trails = await storage.ownTrails();
+      expect(trails, hasLength(StorageService.maxOwnTrails));
+      expect(trails.first.sign, 3);
+      expect(trails.last.sign, StorageService.maxOwnTrails + 2);
+    });
+  });
+
+  test('without data and road number the class is guessed from the speed', () async {
+    final plain = RoutingService.parseOsrm(osrmNorth(), TravelMode.car).first;
+    watch.start(plain);
+    const off = LatLng(50.001, 10.01);
+    watch.update(off, 0, 10); // 36 km/h
+    expect(watch.roadClass, RoadClass.urban);
+    watch.update(off, 0, 17); // 61 km/h: stays urban (hysteresis)
+    expect(watch.roadClass, RoadClass.urban);
+    watch.update(off, 0, 19); // 68 km/h
+    expect(watch.roadClass, RoadClass.rural);
+    watch.update(off, 0, 16); // 58 km/h: stays rural
+    expect(watch.roadClass, RoadClass.rural);
   });
 
   test('no signs on foot', () async {

@@ -54,9 +54,13 @@ class OwnLimit {
   }
 
   /// A tap on a sign. [osm] is the limit read from OpenStreetMap right now.
-  /// Returns true if something changed.
+  /// Tapping the active sign switches the own limit off, unless it blinks:
+  /// then the own value stays. Returns true if something changed.
   bool tap(int sign, RoadClass roadClass, SpeedLimit osm) {
-    if (sign == _sign && !blinking) return false;
+    if (sign == _sign && !blinking) {
+      clear();
+      return true;
+    }
     if (sign != _sign) {
       _sign = sign;
       _limit = sign == liftSign ? liftedLimit(roadClass) : SpeedLimit.kmh(sign);

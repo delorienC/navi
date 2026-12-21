@@ -56,11 +56,11 @@ class Texts {
       'Schilder unten: Antippen setzt das Tempolimit selbst. Blinkt ein Schild, hat die Karte ein anderes Limit. Tippe erneut, um deins zu behalten.';
   static String signRow(String road) => 'Tempolimit setzen, $road';
   static String signGrey(int speed) => 'Tempolimit $speed setzen';
-  static String signActive(int speed) => 'Tempolimit $speed, von dir gesetzt';
+  static String signActive(int speed) => 'Tempolimit $speed, von dir gesetzt. Tippen zum Ausschalten.';
   static String signBlinking(int speed, String osm) =>
       'Tempolimit $speed, prüfen. Die Karte meldet jetzt $osm. Tippen, um $speed zu behalten.';
   static const signLiftGrey = 'Aufhebung setzen. Alle Streckenverbote enden.';
-  static const signLiftActive = 'Aufhebung, von dir gesetzt';
+  static const signLiftActive = 'Aufhebung, von dir gesetzt. Tippen zum Ausschalten.';
   static String signLiftBlinking(String osm) =>
       'Aufhebung, prüfen. Die Karte meldet jetzt $osm. Tippen, um die Aufhebung zu behalten.';
 }

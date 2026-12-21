@@ -45,10 +45,11 @@ void main() {
       expect(own.blinking, isFalse);
     });
 
-    test('tapping the active sign again does nothing while it does not blink', () {
+    test('tapping the active sign again switches the own limit off', () {
       own.tap(70, rural, k100);
-      expect(own.tap(70, rural, k100), isFalse);
-      expect(own.limit, k70);
+      expect(own.tap(70, rural, k100), isTrue);
+      expect(own.active, isFalse);
+      expect(own.limit, isNull);
     });
 
     test('a tap on another sign replaces the value', () {
