@@ -117,6 +117,19 @@ void main() {
       expect(any('P'), findsNothing);
     });
 
+    testWidgets('landscape like portrait: shaded places, points on top, amount below, km/h in front', (tester) async {
+      await tester.pumpWidget(app(meter(70, limit: 80, width: 263, gap: 160)));
+      expect(any('P'), findsOneWidget);
+      expect(any('€'), findsOneWidget);
+      final p = tester.getCenter(any('P')).dy, euro = tester.getCenter(any('€')).dy;
+      final lamps = tester.getCenter(find.byType(LedLamps)).dy;
+      expect(p, lessThan(lamps));
+      expect(lamps, lessThan(euro));
+      final unit = find.text(Texts.ledUnit);
+      expect(tester.getRect(unit).right, lessThanOrEqualTo(tester.getRect(find.byType(LedNumber).first).left));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('portrait: points and months on top, lamps between, the amount below; km/h in front of the digits', (tester) async {
       await tester.pumpWidget(app(meter(90, portrait: true, width: 360)));
       final p = tester.getCenter(lit('P')).dy, euro = tester.getCenter(lit('€')).dy;

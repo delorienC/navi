@@ -152,13 +152,13 @@ class _SpeedometerState extends State<Speedometer> {
           Expanded(
             child: Center(
               child: SizedBox(
-                width: portrait ? null : 2.0 * digit,
+                width: compact ? 2.0 * digit : null,
                 child: _speed(
                   level,
                   kmh,
                   digit,
                   glow: !compact && (portrait || digit >= 80),
-                  unit: portrait,
+                  unit: !compact,
                 ),
               ),
             ),
@@ -167,17 +167,13 @@ class _SpeedometerState extends State<Speedometer> {
             width: zone,
             child: _zone(
               compact,
-              level,
               lamps(lampSize, Axis.horizontal),
-              portrait: portrait,
               fine: fine,
               fineSize: fineSize,
               fineFont: fineFont,
               fineColor: fineColor,
-              // Too little height: the lines go before the lamps shrink.
-              fineRoom: compact
-                  ? fineSize >= 12
-                  : (boxHeight - 22) / (lampSize + 21 + 2 * (fineSize * 1.12 + 3)) >= 0.85,
+              // Compact, too little height: the lines go before the lamps shrink.
+              fineRoom: fineSize >= 12,
             ),
           ),
         ],
@@ -236,14 +232,12 @@ class _SpeedometerState extends State<Speedometer> {
 
   Widget _zone(
     bool compact,
-    OverLevel level,
     Widget lamps, {
     required Fine? fine,
     required double fineSize,
     required double fineFont,
     required Color fineColor,
     required bool fineRoom,
-    bool portrait = false,
   }) {
     final fontSize = fineFont;
     // Points (and months) above the lamps, the amount under them; the places
@@ -264,10 +258,10 @@ class _SpeedometerState extends State<Speedometer> {
       if (f != null && f.banMonths > 0) FinePart(f.banMonths, 1, Texts.fineUnitMonths),
     ]);
     final bottom = line(euroSlots, [if (f != null) FinePart(f.euro, 4, Texts.fineUnitEuro)]);
-    const gap = SizedBox(height: 3);
-    if (portrait) {
-      // Never dropped: points and months, the lamps, the amount in three rows
-      // (Dimitrios, 2026-12-21: as in landscape); only the width may shrink.
+    if (!compact) {
+      // Never dropped: points and months, the lamps, the amount in three rows,
+      // in portrait and landscape alike (Dimitrios, 2026-12-21); it only
+      // shrinks when the place gets small.
       return FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerRight,
@@ -278,37 +272,13 @@ class _SpeedometerState extends State<Speedometer> {
         ),
       );
     }
-    if (compact) {
-      return Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: fineRoom ? [top, lamps, bottom] : [lamps],
-          ),
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: fineRoom ? [top, lamps, bottom] : [lamps],
         ),
-      );
-    }
-    final unit = Text(
-      Texts.ledUnit,
-      style: TextStyle(
-        fontSize: 10,
-        height: 1,
-        color: LedMath.color(level).withValues(alpha: 0.6),
-      ),
-    );
-    // Never taller than the housing: it shrinks a little instead of overflowing.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (fineRoom) ...[top, gap],
-          lamps,
-          const SizedBox(height: 8),
-          unit,
-          if (fineRoom) ...[gap, bottom],
-        ],
       ),
     );
   }
