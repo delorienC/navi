@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../models.dart';
 import 'format.dart';
 import 'geo_math.dart';
+import '../texts.dart';
 import 'instructions.dart';
 
 /// Momentaufnahme der laufenden Navigation.
@@ -61,6 +62,7 @@ class NavigationEngine {
     _offRouteCount = 0;
     _jumpCount = 0;
     _announced.clear();
+    _stillSince = null;
     _departAnnounced = true; // nach Neuberechnung kein "Fahren Sie los"
   }
 
@@ -121,9 +123,9 @@ class NavigationEngine {
     final here = pointAlong(pts, cum, _along);
     final bearing = bearingDegrees(here, ahead);
 
-    if (!_arrived && remaining < 20 && proj.offset < 60) {
+    if (!_arrived && (_reachedEnd(remaining, proj.offset) || _stoppedNearGoal(position, remaining, speed, time))) {
       _arrived = true;
-      onAnnounce?.call('Sie haben Ihr Ziel erreicht');
+      onAnnounce?.call(Texts.arrivedAnnouncement);
     }
 
     if (!_arrived && !offRoute) _announce(nextIdx, next, after, distToNext, speed);
@@ -139,6 +141,33 @@ class NavigationEngine {
       offRoute: offRoute,
       arrived: _arrived,
     );
+  }
+
+  /// Within this distance of the goal, standing still counts as arrived.
+  static const stopRadius = 100.0;
+
+  /// Slower than this (m/s) is standing still.
+  static const stillSpeed = 1.5;
+
+  /// How long the vehicle has to stand still near the goal.
+  static const stillFor = Duration(seconds: 10);
+
+  DateTime? _stillSince;
+
+  bool _reachedEnd(double remaining, double offset) => remaining < 20 && offset < 60;
+
+  /// Parked beside the goal instead of on its point: standing still within
+  /// [stopRadius] of it for [stillFor] without a break counts as arrived. Only
+  /// on the last stretch, so a start next to the goal does not end the drive.
+  bool _stoppedNearGoal(LatLng position, double remaining, double speed, DateTime? time) {
+    final now = time ?? DateTime.now();
+    final near = remaining < 250 && distanceMeters(position, route.points.last) <= stopRadius;
+    if (!near || speed >= stillSpeed) {
+      _stillSince = null;
+      return false;
+    }
+    final since = _stillSince ??= now;
+    return now.difference(since) >= stillFor;
   }
 
   /// How far ahead on the route the next fix can plausibly be, in metres.

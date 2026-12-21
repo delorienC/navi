@@ -3,6 +3,7 @@ class Texts {
   static const offlineBanner = 'Keine Verbindung, alte Route bleibt';
   static const offlineAnnouncement = 'Keine Verbindung. Die alte Route bleibt.';
   static const rerouteAnnouncement = 'Route wird neu berechnet';
+  static const arrivedAnnouncement = 'Du hast dein Ziel erreicht';
   static const arrivedAutoEndHint = 'Die Navigation endet gleich von selbst.';
   static const searchErrorSuggestions =
       'Vorschläge gerade nicht verfügbar. Mit „Suchen“ auf der Tastatur kannst du trotzdem suchen.';

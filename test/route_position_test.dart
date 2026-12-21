@@ -70,7 +70,48 @@ void main() {
       engine.update(_at(9, n), accuracy: 10, speed: 14, heading: 0);
     }
     expect(engine.arrived, isFalse);
-    expect(said, isNot(contains('Sie haben Ihr Ziel erreicht')));
+    expect(said, isNot(contains('Du hast dein Ziel erreicht')));
+  });
+
+  group('arriving beside the goal', () {
+    final t0 = DateTime(2026, 12, 21, 9);
+    NavigationEngine at(List<String> said) => NavigationEngine(_oneWay(), onAnnounce: said.add);
+
+    NavState fix(NavigationEngine e, double north, double speed, int second) =>
+        e.update(_at(8, north), accuracy: 5, speed: speed, time: t0.add(Duration(seconds: second)));
+
+    test('standing still 60 m before the goal for 10 s counts as arrived', () {
+      final said = <String>[];
+      final e = at(said);
+      for (var n = 0.0; n <= 2940; n += 60) {
+        fix(e, n, 15, (n / 15).round());
+      }
+      expect(e.arrived, isFalse); // moving: not yet
+      expect(fix(e, 2940, 0, 200).arrived, isFalse);
+      expect(fix(e, 2940, 0, 205).arrived, isFalse);
+      expect(fix(e, 2940, 0, 210).arrived, isTrue);
+      expect(said, contains('Du hast dein Ziel erreicht'));
+    });
+
+    test('moving again restarts the 10 seconds', () {
+      final e = at([]);
+      for (var n = 0.0; n <= 2940; n += 60) {
+        fix(e, n, 15, (n / 15).round());
+      }
+      fix(e, 2940, 0, 200);
+      fix(e, 2945, 4, 206); // rolls on
+      expect(fix(e, 2945, 0, 212).arrived, isFalse);
+      expect(fix(e, 2945, 0, 222).arrived, isTrue);
+    });
+
+    test('standing still 150 m away is not arrived', () {
+      final e = at([]);
+      for (var n = 0.0; n <= 2850; n += 60) {
+        fix(e, n, 15, (n / 15).round());
+      }
+      fix(e, 2850, 0, 200);
+      expect(fix(e, 2850, 0, 260).arrived, isFalse);
+    });
   });
 
   test('the whole route including the U-turn still ends at the destination', () {

@@ -185,7 +185,7 @@ void main() {
       expect(said.first, startsWith('Fahren Sie los auf Hauptstraße. Dann nach'));
       expect(said, contains(matches(RegExp(r'^In \d+ Metern rechts abbiegen auf Bahnhofstraße$'))));
       expect(said, contains('Rechts abbiegen auf Bahnhofstraße'));
-      expect(said.last, 'Sie haben Ihr Ziel erreicht');
+      expect(said.last, 'Du hast dein Ziel erreicht');
       expect(said, contains('In 400 Metern erreichen Sie Ihr Ziel'));
       // Jede Ansage nur einmal.
       expect(said.toSet().length, said.length);

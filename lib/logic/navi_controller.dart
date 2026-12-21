@@ -64,7 +64,7 @@ class NaviController extends ChangeNotifier {
     TrafficService? traffic,
     OsmNotesService? osmNotes,
     DateTime Function()? now,
-    this.arrivalTimeout = const Duration(minutes: 3),
+    this.arrivalTimeout = const Duration(seconds: 20),
   }) : _geocoder = geocoder ?? GeocodingService(),
        _router = router ?? RoutingService(),
        _storage = storage ?? StorageService(),
