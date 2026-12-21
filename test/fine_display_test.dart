@@ -161,4 +161,29 @@ void main() {
       expect(find.text(Texts.fineSwitchNote), findsOneWidget);
     });
   });
+
+  group('portrait: the fine never drops out of the flat display (Susi)', () {
+    for (final size in [const Size(360, 640), const Size(360, 760), const Size(411, 891)]) {
+      testWidgets('$size, 109 km/h at limit 70: amount and points show, digits at least 20 dp', (tester) async {
+        final maxHeight = tachoMaxHeight(size.height, size.height < 700 ? 56 : (size.height <= 840 ? 60 : 64));
+        final width = size.width - 12 - 12;
+        await tester.pumpWidget(app(Speedometer(
+            speed: ms(109), limit: 70, over: true, portrait: true, width: width, maxHeight: maxHeight)));
+        expect(find.text('€'), findsOneWidget);
+        expect(find.text('P'), findsOneWidget);
+        expect(tester.getSize(find.byType(Speedometer)).height, maxHeight);
+        final numbers = tester.widgetList<LedNumber>(find.byType(LedNumber)).toList();
+        expect(numbers.length, greaterThanOrEqualTo(3));
+        for (final n in numbers.skip(1)) {
+          expect(tester.getSize(find.byWidget(n)).height, greaterThanOrEqualTo(20 - 0.5));
+        }
+        final euro = tester.getRect(find.text('€'));
+        final points = tester.getRect(find.text('P'));
+        final speed = tester.getRect(find.byWidget(numbers.first));
+        expect(euro.overlaps(points), isFalse);
+        expect(euro.left, greaterThanOrEqualTo(speed.right));
+        expect(points.left, greaterThanOrEqualTo(speed.right));
+      });
+    }
+  });
 }

@@ -305,7 +305,7 @@ void main() {
       expect(lamp(landscape), greaterThanOrEqualTo(26));
       const portrait = Speedometer(speed: 20, limit: 80, over: false, width: 360, portrait: true);
       await tester.pumpWidget(app(portrait));
-      expect(lamp(portrait), greaterThanOrEqualTo(32));
+      expect(lamp(portrait), greaterThanOrEqualTo(20));
     });
 
     testWidgets('the compact form (gap under 76 dp) is a small housing with dots and no unit line', (tester) async {
