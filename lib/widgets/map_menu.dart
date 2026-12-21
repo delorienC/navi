@@ -19,12 +19,20 @@ class MapMenuEntry {
   /// entries open windows of their own and close the menu.
   final bool keepOpen;
 
+  /// Non-null: the entry is a switch and shows this state beside its text.
+  final bool? on;
+
+  /// A second, smaller line under the tooltip (what the switch does).
+  final String? note;
+
   const MapMenuEntry({
     required this.icon,
     required this.tooltip,
     required this.onTap,
     this.semantics,
     this.keepOpen = false,
+    this.on,
+    this.note,
   });
 }
 
@@ -149,10 +157,22 @@ class _MapMenuState extends State<MapMenu> {
                     constraints: const BoxConstraints(minHeight: 40),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    child: Text(e.tooltip,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 16, color: context.textColor)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(e.tooltip,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 16, color: context.textColor)),
+                          if (e.note != null)
+                            Text(e.note!,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, color: context.textColor)),
+                        ]),
+                      ),
+                      if (e.on != null) IgnorePointer(child: Switch(value: e.on!, onChanged: (_) {})),
+                    ]),
                   ),
                   ),
                 ),
