@@ -35,12 +35,18 @@ class NavState {
 /// Reine Navigationslogik ohne UI: verfolgt die Position auf der Route,
 /// erkennt Abweichungen und entscheidet, wann angesagt wird.
 class NavigationEngine {
+  /// Fixes in a row needed before a deviation or a jump is believed.
+  static const _confirmations = 3;
+
   RouteResult route;
   final void Function(String text)? onAnnounce;
 
   double _along = 0;
   int _segment = 0;
   int _offRouteCount = 0;
+  int _jumpCount = 0;
+  DateTime? _lastTime;
+  double _lastSpeed = 0;
   bool _arrived = false;
   final Map<int, Set<int>> _announced = {};
   bool _departAnnounced = false;
@@ -53,6 +59,7 @@ class NavigationEngine {
     _along = 0;
     _segment = 0;
     _offRouteCount = 0;
+    _jumpCount = 0;
     _announced.clear();
     _departAnnounced = true; // nach Neuberechnung kein "Fahren Sie los"
   }
@@ -73,31 +80,26 @@ class NavigationEngine {
       };
 
   /// Verarbeitet eine neue GPS-Position.
-  NavState update(LatLng position, {double accuracy = 10, double speed = 0}) {
+  ///
+  /// [heading] is the driving direction if known, [time] the time of the fix.
+  NavState update(LatLng position,
+      {double accuracy = 10, double speed = 0, double? heading, DateTime? time}) {
     final pts = route.points;
     final cum = route.cumulative;
+    final limit = _offRouteLimit + math.min(accuracy, 50);
 
-    // Zuerst in der Nähe des letzten Segments suchen (stabil bei Schleifen).
-    var proj = projectOnLine(position, pts, cum,
-        fromSegment: math.max(0, _segment - 5), toSegment: _segment + 400);
-    if (proj.offset > 80) {
-      final global = projectOnLine(position, pts, cum);
-      if (global.offset + 20 < proj.offset) proj = global;
-    }
+    final proj = _locate(position, limit, _reach(accuracy, speed, time), heading);
 
-    // Nicht zurückspringen (GPS-Rauschen), außer wirklich weit.
-    if (proj.along >= _along - 30 || proj.offset < 15) {
+    // Nicht zurückspringen (GPS-Rauschen), sondern langsam korrigieren.
+    // Far behind the last position means driving back the way we came.
+    final onRoute = proj.offset <= limit && proj.along >= _along - 50;
+    if (onRoute) {
       _along = math.max(proj.along, _along - 5);
       _segment = proj.segment;
     }
 
-    final limit = _offRouteLimit + math.min(accuracy, 50);
-    if (proj.offset > limit) {
-      _offRouteCount++;
-    } else {
-      _offRouteCount = 0;
-    }
-    final offRoute = _offRouteCount >= 3;
+    _offRouteCount = onRoute ? 0 : _offRouteCount + 1;
+    final offRoute = _offRouteCount >= _confirmations;
 
     final total = route.lineLength;
     final remaining = math.max(0.0, total - _along);
@@ -132,17 +134,55 @@ class NavigationEngine {
       distanceToNext: distToNext,
       remainingDistance: remaining,
       remainingDuration: remainingDuration,
-      snappedPosition: proj.offset <= limit ? proj.point : position,
+      snappedPosition: onRoute ? proj.point : position,
       routeBearing: bearing,
       offRoute: offRoute,
       arrived: _arrived,
     );
   }
 
-  /// Muss neu berechnet werden?
-  bool get needsReroute => _offRouteCount >= 3 && !_arrived;
+  /// How far ahead on the route the next fix can plausibly be, in metres.
+  double _reach(double accuracy, double speed, DateTime? time) {
+    final last = _lastTime;
+    final seconds =
+        time == null || last == null ? 1.0 : math.max(1.0, time.difference(last).inMilliseconds / 1000);
+    final fastest = math.max(speed, _lastSpeed);
+    _lastTime = time;
+    _lastSpeed = speed;
+    return 60 + math.min(accuracy, 50) + fastest * seconds * 1.5;
+  }
 
-  void resetOffRoute() => _offRouteCount = 0;
+  /// Finds the position on the route. Only the stretch within [reach] counts
+  /// at once. A match further away (e.g. the opposite lane of the way back) is
+  /// accepted only after [_confirmations] fixes in a row that fit nowhere near.
+  LineProjection _locate(LatLng position, double limit, double reach, double? heading) {
+    final pts = route.points;
+    final cum = route.cumulative;
+    var from = _segment, to = _segment;
+    while (from > 0 && cum[from] > _along - 50) {
+      from--;
+    }
+    while (to < pts.length - 2 && cum[to + 1] < _along + reach) {
+      to++;
+    }
+    final near = projectOnLine(position, pts, cum,
+        fromSegment: from, toSegment: to, heading: heading);
+    if (near.offset <= limit) {
+      _jumpCount = 0;
+      return near;
+    }
+    final far = projectOnLine(position, pts, cum, heading: heading);
+    _jumpCount = far.offset <= limit ? _jumpCount + 1 : 0;
+    if (_jumpCount >= _confirmations) {
+      _jumpCount = 0;
+      _along = far.along;
+      return far;
+    }
+    return projectOnLine(position, pts, cum, fromSegment: from, toSegment: to);
+  }
+
+  /// Muss neu berechnet werden?
+  bool get needsReroute => _offRouteCount >= _confirmations && !_arrived;
 
   void _announce(int idx, RouteStep? next, RouteStep? after, double dist, double speed) {
     if (next == null) return;

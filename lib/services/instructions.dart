@@ -98,6 +98,13 @@ String instructionFor(RouteStep step, {TravelMode mode = TravelMode.car}) {
   }
 }
 
+/// Text for the next manoeuvre on screen. Before the destination is reached it
+/// must not say "Ziel erreicht" yet, so the last stretch only says to carry on.
+String nextInstruction(RouteStep? step, {TravelMode mode = TravelMode.car}) =>
+    step == null || step.maneuver.type == 'arrive'
+        ? 'Der Route folgen'
+        : instructionFor(step, mode: mode);
+
 /// Name des passenden Material-Icons für das Manöver.
 String iconNameFor(Maneuver m) {
   switch (m.type) {

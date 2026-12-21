@@ -3,7 +3,7 @@
 /// Alle Dienste basieren auf OpenStreetMap und sind für privaten Gebrauch mit
 /// wenigen Anfragen kostenlos. Für mehr Last eigene Server eintragen.
 class ApiConfig {
-  static const userAgent = 'NaviPrivatApp/1.0 (private, non-commercial)';
+  static const userAgent = 'Navi/1.0 (+https://github.com/delorienC/navi)';
   static const packageName = 'io.github.delorienc.navi';
 
   /// Kartenkacheln (OpenStreetMap Standard).
@@ -20,4 +20,15 @@ class ApiConfig {
 
   /// Ersatz-Suche.
   static const nominatimBase = 'https://nominatim.openstreetmap.org';
+
+  /// Overpass instances for speed limits, tried in this order. The main
+  /// instance is meant for the OSM community only, so it is the last resort.
+  static const overpassEndpoints = [
+    'https://overpass.private.coffee/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+  ];
+
+  /// Note to show wherever a speed limit from OpenStreetMap is displayed.
+  static const speedLimitNotice =
+      'laut OpenStreetMap, ohne Gewähr, Schilder gehen vor';
 }

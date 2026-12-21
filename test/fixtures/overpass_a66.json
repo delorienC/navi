@@ -1,0 +1,2552 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.3.6",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-21T08:15:47Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 8055809,
+  "bounds": {
+    "minlat": 50.1197912,
+    "minlon": 8.5848811,
+    "maxlat": 50.1203258,
+    "maxlon": 8.5948002
+  },
+  "geometry": [
+    { "lat": 50.1203258, "lon": 8.5948002 },
+    { "lat": 50.1202628, "lon": 8.5939758 },
+    { "lat": 50.1202544, "lon": 8.5931265 },
+    { "lat": 50.1202169, "lon": 8.5929115 },
+    { "lat": 50.1201294, "lon": 8.5922842 },
+    { "lat": 50.1200629, "lon": 8.5919690 },
+    { "lat": 50.1201490, "lon": 8.5916737 },
+    { "lat": 50.1201182, "lon": 8.5909256 },
+    { "lat": 50.1201399, "lon": 8.5906454 },
+    { "lat": 50.1200881, "lon": 8.5903971 },
+    { "lat": 50.1200748, "lon": 8.5899946 },
+    { "lat": 50.1200175, "lon": 8.5878968 },
+    { "lat": 50.1199555, "lon": 8.5871673 },
+    { "lat": 50.1199579, "lon": 8.5865633 },
+    { "lat": 50.1199444, "lon": 8.5859572 },
+    { "lat": 50.1199033, "lon": 8.5854721 },
+    { "lat": 50.1198696, "lon": 8.5852306 },
+    { "lat": 50.1197912, "lon": 8.5850195 },
+    { "lat": 50.1199127, "lon": 8.5848811 }
+  ],
+  "tags": {
+    "highway": "track",
+    "tracktype": "grade4"
+  }
+},
+{
+  "type": "way",
+  "id": 8055813,
+  "bounds": {
+    "minlat": 50.1162103,
+    "minlon": 8.5793610,
+    "maxlat": 50.1228320,
+    "maxlon": 8.5900195
+  },
+  "geometry": [
+    { "lat": 50.1228320, "lon": 8.5793610 },
+    { "lat": 50.1227421, "lon": 8.5794366 },
+    { "lat": 50.1226039, "lon": 8.5795161 },
+    { "lat": 50.1223656, "lon": 8.5796387 },
+    { "lat": 50.1223075, "lon": 8.5796914 },
+    { "lat": 50.1222750, "lon": 8.5797339 },
+    { "lat": 50.1222408, "lon": 8.5797696 },
+    { "lat": 50.1222107, "lon": 8.5798039 },
+    { "lat": 50.1221749, "lon": 8.5798274 },
+    { "lat": 50.1221291, "lon": 8.5798439 },
+    { "lat": 50.1220942, "lon": 8.5798623 },
+    { "lat": 50.1220604, "lon": 8.5798984 },
+    { "lat": 50.1220116, "lon": 8.5799614 },
+    { "lat": 50.1219375, "lon": 8.5800604 },
+    { "lat": 50.1218724, "lon": 8.5801704 },
+    { "lat": 50.1217684, "lon": 8.5803860 },
+    { "lat": 50.1217259, "lon": 8.5805044 },
+    { "lat": 50.1216983, "lon": 8.5806250 },
+    { "lat": 50.1216750, "lon": 8.5807716 },
+    { "lat": 50.1216670, "lon": 8.5809664 },
+    { "lat": 50.1216636, "lon": 8.5815631 },
+    { "lat": 50.1216449, "lon": 8.5817395 },
+    { "lat": 50.1216171, "lon": 8.5819149 },
+    { "lat": 50.1215636, "lon": 8.5821196 },
+    { "lat": 50.1214988, "lon": 8.5822535 },
+    { "lat": 50.1214193, "lon": 8.5823861 },
+    { "lat": 50.1213311, "lon": 8.5824961 },
+    { "lat": 50.1212503, "lon": 8.5825876 },
+    { "lat": 50.1207980, "lon": 8.5830745 },
+    { "lat": 50.1205871, "lon": 8.5833175 },
+    { "lat": 50.1198645, "lon": 8.5841089 },
+    { "lat": 50.1195880, "lon": 8.5844132 },
+    { "lat": 50.1191016, "lon": 8.5849385 },
+    { "lat": 50.1187071, "lon": 8.5853972 },
+    { "lat": 50.1184664, "lon": 8.5856964 },
+    { "lat": 50.1181588, "lon": 8.5861338 },
+    { "lat": 50.1179616, "lon": 8.5864309 },
+    { "lat": 50.1176126, "lon": 8.5869992 },
+    { "lat": 50.1173752, "lon": 8.5874257 },
+    { "lat": 50.1171301, "lon": 8.5879114 },
+    { "lat": 50.1168951, "lon": 8.5884218 },
+    { "lat": 50.1167591, "lon": 8.5887404 },
+    { "lat": 50.1165954, "lon": 8.5891455 },
+    { "lat": 50.1165214, "lon": 8.5893364 },
+    { "lat": 50.1162944, "lon": 8.5899682 },
+    { "lat": 50.1162462, "lon": 8.5900104 },
+    { "lat": 50.1162103, "lon": 8.5900195 }
+  ],
+  "tags": {
+    "highway": "track",
+    "smoothness": "excellent",
+    "surface": "asphalt",
+    "tracktype": "grade1"
+  }
+},
+{
+  "type": "way",
+  "id": 24582730,
+  "bounds": {
+    "minlat": 50.1156797,
+    "minlon": 8.5836386,
+    "maxlat": 50.1198427,
+    "maxlon": 8.5845629
+  },
+  "geometry": [
+    { "lat": 50.1198427, "lon": 8.5840212 },
+    { "lat": 50.1194462, "lon": 8.5843890 },
+    { "lat": 50.1192770, "lon": 8.5845459 },
+    { "lat": 50.1190344, "lon": 8.5845629 },
+    { "lat": 50.1188395, "lon": 8.5844875 },
+    { "lat": 50.1185823, "lon": 8.5843880 },
+    { "lat": 50.1185673, "lon": 8.5843822 },
+    { "lat": 50.1178685, "lon": 8.5839925 },
+    { "lat": 50.1174141, "lon": 8.5836794 },
+    { "lat": 50.1165089, "lon": 8.5836386 },
+    { "lat": 50.1162148, "lon": 8.5836740 },
+    { "lat": 50.1156797, "lon": 8.5838236 }
+  ],
+  "tags": {
+    "highway": "track",
+    "smoothness": "bad",
+    "surface": "grass",
+    "tracktype": "grade5"
+  }
+},
+{
+  "type": "way",
+  "id": 37249217,
+  "bounds": {
+    "minlat": 50.1185979,
+    "minlon": 8.5828922,
+    "maxlat": 50.1211126,
+    "maxlon": 8.5856933
+  },
+  "geometry": [
+    { "lat": 50.1211126, "lon": 8.5828922 },
+    { "lat": 50.1209495, "lon": 8.5830803 },
+    { "lat": 50.1203630, "lon": 8.5837137 },
+    { "lat": 50.1200199, "lon": 8.5840856 },
+    { "lat": 50.1196662, "lon": 8.5844761 },
+    { "lat": 50.1190473, "lon": 8.5851469 },
+    { "lat": 50.1185979, "lon": 8.5856933 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "3",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 66325467,
+  "bounds": {
+    "minlat": 50.1168128,
+    "minlon": 8.5830955,
+    "maxlat": 50.1211518,
+    "maxlon": 8.5891637
+  },
+  "geometry": [
+    { "lat": 50.1168128, "lon": 8.5891637 },
+    { "lat": 50.1170458, "lon": 8.5886017 },
+    { "lat": 50.1173158, "lon": 8.5880237 },
+    { "lat": 50.1175721, "lon": 8.5875369 },
+    { "lat": 50.1178030, "lon": 8.5871158 },
+    { "lat": 50.1181117, "lon": 8.5866209 },
+    { "lat": 50.1187504, "lon": 8.5857602 },
+    { "lat": 50.1191142, "lon": 8.5853318 },
+    { "lat": 50.1195340, "lon": 8.5848689 },
+    { "lat": 50.1198643, "lon": 8.5845132 },
+    { "lat": 50.1200446, "lon": 8.5843123 },
+    { "lat": 50.1204030, "lon": 8.5839242 },
+    { "lat": 50.1208317, "lon": 8.5834607 },
+    { "lat": 50.1211518, "lon": 8.5830955 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "||F-Rödelheim;F-Sossenheim",
+    "direction": "W",
+    "highway": "motorway",
+    "lanes": "3",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "placement": "right_of:1",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt",
+    "turn:lanes": "none|none|slight_right"
+  }
+},
+{
+  "type": "way",
+  "id": 310556395,
+  "bounds": {
+    "minlat": 50.1199127,
+    "minlon": 8.5848811,
+    "maxlat": 50.1235786,
+    "maxlon": 8.5859278
+  },
+  "geometry": [
+    { "lat": 50.1199127, "lon": 8.5848811 },
+    { "lat": 50.1225612, "lon": 8.5857050 },
+    { "lat": 50.1234855, "lon": 8.5859101 },
+    { "lat": 50.1235786, "lon": 8.5859278 }
+  ],
+  "tags": {
+    "highway": "track",
+    "tracktype": "grade4"
+  }
+},
+{
+  "type": "way",
+  "id": 4000540,
+  "bounds": {
+    "minlat": 50.1211126,
+    "minlon": 8.5793240,
+    "maxlat": 50.1232830,
+    "maxlon": 8.5828922
+  },
+  "geometry": [
+    { "lat": 50.1232830, "lon": 8.5793240 },
+    { "lat": 50.1227479, "lon": 8.5796791 },
+    { "lat": 50.1224015, "lon": 8.5799191 },
+    { "lat": 50.1221845, "lon": 8.5800706 },
+    { "lat": 50.1221473, "lon": 8.5801011 },
+    { "lat": 50.1220980, "lon": 8.5801450 },
+    { "lat": 50.1220319, "lon": 8.5802126 },
+    { "lat": 50.1219704, "lon": 8.5802868 },
+    { "lat": 50.1219231, "lon": 8.5803552 },
+    { "lat": 50.1218842, "lon": 8.5804362 },
+    { "lat": 50.1218407, "lon": 8.5805374 },
+    { "lat": 50.1218038, "lon": 8.5806802 },
+    { "lat": 50.1217811, "lon": 8.5808170 },
+    { "lat": 50.1217639, "lon": 8.5810434 },
+    { "lat": 50.1217542, "lon": 8.5814389 },
+    { "lat": 50.1217371, "lon": 8.5816422 },
+    { "lat": 50.1217165, "lon": 8.5817989 },
+    { "lat": 50.1216829, "lon": 8.5819466 },
+    { "lat": 50.1216357, "lon": 8.5820935 },
+    { "lat": 50.1215588, "lon": 8.5822712 },
+    { "lat": 50.1214608, "lon": 8.5824304 },
+    { "lat": 50.1212643, "lon": 8.5826685 },
+    { "lat": 50.1211126, "lon": 8.5828922 }
+  ],
+  "tags": {
+    "destination:ref": "A 648",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "none",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 4000542,
+  "bounds": {
+    "minlat": 50.1218234,
+    "minlon": 8.5794060,
+    "maxlat": 50.1232919,
+    "maxlon": 8.5814362
+  },
+  "geometry": [
+    { "lat": 50.1227679, "lon": 8.5811233 },
+    { "lat": 50.1225766, "lon": 8.5812437 },
+    { "lat": 50.1224821, "lon": 8.5813293 },
+    { "lat": 50.1223798, "lon": 8.5813956 },
+    { "lat": 50.1222860, "lon": 8.5814267 },
+    { "lat": 50.1221980, "lon": 8.5814362 },
+    { "lat": 50.1220918, "lon": 8.5814188 },
+    { "lat": 50.1220064, "lon": 8.5813674 },
+    { "lat": 50.1219411, "lon": 8.5812908 },
+    { "lat": 50.1218850, "lon": 8.5811941 },
+    { "lat": 50.1218487, "lon": 8.5810894 },
+    { "lat": 50.1218234, "lon": 8.5809511 },
+    { "lat": 50.1218254, "lon": 8.5807820 },
+    { "lat": 50.1218539, "lon": 8.5806141 },
+    { "lat": 50.1219024, "lon": 8.5804844 },
+    { "lat": 50.1219709, "lon": 8.5803599 },
+    { "lat": 50.1220285, "lon": 8.5802900 },
+    { "lat": 50.1220876, "lon": 8.5802187 },
+    { "lat": 50.1221662, "lon": 8.5801470 },
+    { "lat": 50.1227251, "lon": 8.5797494 },
+    { "lat": 50.1231943, "lon": 8.5794401 },
+    { "lat": 50.1232919, "lon": 8.5794060 }
+  ],
+  "tags": {
+    "destination": "F-Rödelheim;F-Sossenheim",
+    "destination:colour": "none;white",
+    "destination:ref": "L 3440",
+    "destination:symbol": "none;industrial",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "none",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 24582726,
+  "bounds": {
+    "minlat": 50.1196241,
+    "minlon": 8.5786828,
+    "maxlat": 50.1198645,
+    "maxlon": 8.5841089
+  },
+  "geometry": [
+    { "lat": 50.1198645, "lon": 8.5841089 },
+    { "lat": 50.1198586, "lon": 8.5840853 },
+    { "lat": 50.1198427, "lon": 8.5840212 },
+    { "lat": 50.1197775, "lon": 8.5819852 },
+    { "lat": 50.1197414, "lon": 8.5815427 },
+    { "lat": 50.1197332, "lon": 8.5813650 },
+    { "lat": 50.1197311, "lon": 8.5812302 },
+    { "lat": 50.1197199, "lon": 8.5810548 },
+    { "lat": 50.1196241, "lon": 8.5786828 }
+  ],
+  "tags": {
+    "highway": "track",
+    "smoothness": "bad",
+    "surface": "grass",
+    "tracktype": "grade5"
+  }
+},
+{
+  "type": "way",
+  "id": 34249954,
+  "bounds": {
+    "minlat": 50.1211518,
+    "minlon": 8.5818427,
+    "maxlat": 50.1223001,
+    "maxlon": 8.5830955
+  },
+  "geometry": [
+    { "lat": 50.1211518, "lon": 8.5830955 },
+    { "lat": 50.1211871, "lon": 8.5830481 },
+    { "lat": 50.1214378, "lon": 8.5827651 },
+    { "lat": 50.1218634, "lon": 8.5823105 },
+    { "lat": 50.1223001, "lon": 8.5818427 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "direction": "W",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 320583081,
+  "bounds": {
+    "minlat": 50.1227679,
+    "minlon": 8.5802185,
+    "maxlat": 50.1235957,
+    "maxlon": 8.5811233
+  },
+  "geometry": [
+    { "lat": 50.1235957, "lon": 8.5802185 },
+    { "lat": 50.1234911, "lon": 8.5803166 },
+    { "lat": 50.1227679, "lon": 8.5811233 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "||F-Rödelheim;F-Sossenheim",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "3",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "placement": "right_of:1",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "surface": "asphalt",
+    "turn:lanes": "none|none|slight_right"
+  }
+},
+{
+  "type": "way",
+  "id": 320583082,
+  "bounds": {
+    "minlat": 50.1211126,
+    "minlon": 8.5811233,
+    "maxlat": 50.1227679,
+    "maxlon": 8.5828922
+  },
+  "geometry": [
+    { "lat": 50.1227679, "lon": 8.5811233 },
+    { "lat": 50.1216606, "lon": 8.5823307 },
+    { "lat": 50.1214906, "lon": 8.5825174 },
+    { "lat": 50.1212912, "lon": 8.5827335 },
+    { "lat": 50.1211126, "lon": 8.5828922 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination": "Westkreuz Frankfurt",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 320590511,
+  "bounds": {
+    "minlat": 50.1223001,
+    "minlon": 8.5806450,
+    "maxlat": 50.1234282,
+    "maxlon": 8.5818427
+  },
+  "geometry": [
+    { "lat": 50.1223001, "lon": 8.5818427 },
+    { "lat": 50.1228505, "lon": 8.5812717 },
+    { "lat": 50.1229696, "lon": 8.5811481 },
+    { "lat": 50.1234282, "lon": 8.5806450 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "Wiesbaden;Mainz;Köln;Frankfurt-Höchst|Wiesbaden;Mainz;Köln;Frankfurt-Höchst|F-Miquelallee;Hannover;Kassel;Dortmund",
+    "destination:ref:lanes": "A 66|A 66|A 66;A 5",
+    "direction": "W",
+    "highway": "motorway",
+    "lanes": "3",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "placement": "right_of:1",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt",
+    "turn:lanes": "none|none|slight_right"
+  }
+},
+{
+  "type": "way",
+  "id": 606798461,
+  "bounds": {
+    "minlat": 50.1220840,
+    "minlon": 8.5818427,
+    "maxlat": 50.1223001,
+    "maxlon": 8.5829574
+  },
+  "geometry": [
+    { "lat": 50.1222497, "lon": 8.5829574 },
+    { "lat": 50.1221586, "lon": 8.5828191 },
+    { "lat": 50.1221177, "lon": 8.5827316 },
+    { "lat": 50.1220840, "lon": 8.5825639 },
+    { "lat": 50.1220840, "lon": 8.5824224 },
+    { "lat": 50.1221109, "lon": 8.5822736 },
+    { "lat": 50.1221527, "lon": 8.5821443 },
+    { "lat": 50.1223001, "lon": 8.5818427 }
+  ],
+  "tags": {
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "50",
+    "oneway": "yes",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 606798465,
+  "bounds": {
+    "minlat": 50.1211518,
+    "minlon": 8.5827741,
+    "maxlat": 50.1222497,
+    "maxlon": 8.5830955
+  },
+  "geometry": [
+    { "lat": 50.1211518, "lon": 8.5830955 },
+    { "lat": 50.1214306, "lon": 8.5829067 },
+    { "lat": 50.1215304, "lon": 8.5828455 },
+    { "lat": 50.1216652, "lon": 8.5827952 },
+    { "lat": 50.1217670, "lon": 8.5827741 },
+    { "lat": 50.1218652, "lon": 8.5827771 },
+    { "lat": 50.1219584, "lon": 8.5828057 },
+    { "lat": 50.1220379, "lon": 8.5828510 },
+    { "lat": 50.1221358, "lon": 8.5829121 },
+    { "lat": 50.1222497, "lon": 8.5829574 }
+  ],
+  "tags": {
+    "destination": "F-Rödelheim;F-Sossenheim",
+    "destination:colour": "none;white",
+    "destination:ref": "L 3440",
+    "destination:symbol": "none;industrial",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "none",
+    "oneway": "yes",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 66325465,
+  "bounds": {
+    "minlat": 50.1161730,
+    "minlon": 8.5891637,
+    "maxlat": 50.1168128,
+    "maxlon": 8.5914562
+  },
+  "geometry": [
+    { "lat": 50.1161730, "lon": 8.5914562 },
+    { "lat": 50.1163576, "lon": 8.5907815 },
+    { "lat": 50.1164888, "lon": 8.5903262 },
+    { "lat": 50.1166480, "lon": 8.5897950 },
+    { "lat": 50.1167196, "lon": 8.5895336 },
+    { "lat": 50.1168128, "lon": 8.5891637 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:ref": "A 648",
+    "highway": "motorway_link",
+    "lanes": "2",
+    "lit": "no",
+    "oneway": "yes",
+    "ref": "A 648",
+    "smoothness": "excellent",
+    "surface": "asphalt",
+    "turn:lanes": "none|merge_to_left"
+  }
+},
+{
+  "type": "way",
+  "id": 1095673993,
+  "bounds": {
+    "minlat": 50.1162372,
+    "minlon": 8.5869976,
+    "maxlat": 50.1175293,
+    "maxlon": 8.5898582
+  },
+  "geometry": [
+    { "lat": 50.1162372, "lon": 8.5898582 },
+    { "lat": 50.1163120, "lon": 8.5897462 },
+    { "lat": 50.1166500, "lon": 8.5888497 },
+    { "lat": 50.1170838, "lon": 8.5878734 },
+    { "lat": 50.1175228, "lon": 8.5870164 },
+    { "lat": 50.1175293, "lon": 8.5869976 }
+  ],
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 1135966216,
+  "bounds": {
+    "minlat": 50.1164712,
+    "minlon": 8.5877714,
+    "maxlat": 50.1177393,
+    "maxlon": 8.5908887
+  },
+  "geometry": [
+    { "lat": 50.1177393, "lon": 8.5877714 },
+    { "lat": 50.1176337, "lon": 8.5878250 },
+    { "lat": 50.1176052, "lon": 8.5878426 },
+    { "lat": 50.1175231, "lon": 8.5879671 },
+    { "lat": 50.1172361, "lon": 8.5886005 },
+    { "lat": 50.1171574, "lon": 8.5887935 },
+    { "lat": 50.1170140, "lon": 8.5891183 },
+    { "lat": 50.1168393, "lon": 8.5896308 },
+    { "lat": 50.1167120, "lon": 8.5900241 },
+    { "lat": 50.1165674, "lon": 8.5905492 },
+    { "lat": 50.1164712, "lon": 8.5908887 }
+  ],
+  "tags": {
+    "highway": "track",
+    "tracktype": "grade4"
+  }
+},
+{
+  "type": "way",
+  "id": 4000561,
+  "bounds": {
+    "minlat": 50.1154651,
+    "minlon": 8.5944526,
+    "maxlat": 50.1168107,
+    "maxlon": 8.5952209
+  },
+  "geometry": [
+    { "lat": 50.1168107, "lon": 8.5952209 },
+    { "lat": 50.1167037, "lon": 8.5951365 },
+    { "lat": 50.1164326, "lon": 8.5949330 },
+    { "lat": 50.1162612, "lon": 8.5947937 },
+    { "lat": 50.1160371, "lon": 8.5946261 },
+    { "lat": 50.1159071, "lon": 8.5945528 },
+    { "lat": 50.1157701, "lon": 8.5944932 },
+    { "lat": 50.1156219, "lon": 8.5944601 },
+    { "lat": 50.1154651, "lon": 8.5944526 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination": "F-Stadtmitte;Messe",
+    "destination:ref": "A 648",
+    "highway": "motorway_link",
+    "lanes": "2",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 4000562,
+  "bounds": {
+    "minlat": 50.1151082,
+    "minlon": 8.5923375,
+    "maxlat": 50.1156646,
+    "maxlon": 8.5933720
+  },
+  "geometry": [
+    { "lat": 50.1156646, "lon": 8.5923375 },
+    { "lat": 50.1154267, "lon": 8.5928130 },
+    { "lat": 50.1152778, "lon": 8.5931033 },
+    { "lat": 50.1151082, "lon": 8.5933720 }
+  ],
+  "tags": {
+    "change:lanes": "no|no",
+    "destination:lanes": "Hannover;Kassel;Dortmund|Basel;Frankfurter Kreuz",
+    "destination:ref": "A 5",
+    "highway": "motorway_link",
+    "lanes": "2",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "ref": "A 5",
+    "smoothness": "excellent",
+    "surface": "asphalt",
+    "turn:lanes": "slight_left|slight_right"
+  }
+},
+{
+  "type": "way",
+  "id": 4000567,
+  "bounds": {
+    "minlat": 50.1149706,
+    "minlon": 8.5949923,
+    "maxlat": 50.1164850,
+    "maxlon": 8.5981411
+  },
+  "geometry": [
+    { "lat": 50.1149706, "lon": 8.5955464 },
+    { "lat": 50.1150720, "lon": 8.5954049 },
+    { "lat": 50.1151444, "lon": 8.5952864 },
+    { "lat": 50.1152246, "lon": 8.5951885 },
+    { "lat": 50.1153209, "lon": 8.5951050 },
+    { "lat": 50.1154147, "lon": 8.5950444 },
+    { "lat": 50.1155250, "lon": 8.5950042 },
+    { "lat": 50.1156297, "lon": 8.5949923 },
+    { "lat": 50.1157589, "lon": 8.5950032 },
+    { "lat": 50.1158837, "lon": 8.5950533 },
+    { "lat": 50.1159862, "lon": 8.5951194 },
+    { "lat": 50.1160929, "lon": 8.5952235 },
+    { "lat": 50.1161887, "lon": 8.5953574 },
+    { "lat": 50.1162762, "lon": 8.5955117 },
+    { "lat": 50.1163411, "lon": 8.5956725 },
+    { "lat": 50.1163926, "lon": 8.5958286 },
+    { "lat": 50.1164338, "lon": 8.5959750 },
+    { "lat": 50.1164654, "lon": 8.5961616 },
+    { "lat": 50.1164827, "lon": 8.5963443 },
+    { "lat": 50.1164850, "lon": 8.5965246 },
+    { "lat": 50.1164796, "lon": 8.5967417 },
+    { "lat": 50.1164551, "lon": 8.5969287 },
+    { "lat": 50.1164069, "lon": 8.5971341 },
+    { "lat": 50.1163572, "lon": 8.5973053 },
+    { "lat": 50.1162784, "lon": 8.5974818 },
+    { "lat": 50.1162004, "lon": 8.5976172 },
+    { "lat": 50.1161110, "lon": 8.5977389 },
+    { "lat": 50.1158762, "lon": 8.5979869 },
+    { "lat": 50.1157180, "lon": 8.5981411 }
+  ],
+  "tags": {
+    "destination:ref": "A 5",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "ref": "A 5",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 24675213,
+  "bounds": {
+    "minlat": 50.1143311,
+    "minlon": 8.5944526,
+    "maxlat": 50.1154651,
+    "maxlon": 8.5955741
+  },
+  "geometry": [
+    { "lat": 50.1154651, "lon": 8.5944526 },
+    { "lat": 50.1153866, "lon": 8.5944634 },
+    { "lat": 50.1152789, "lon": 8.5944835 },
+    { "lat": 50.1151557, "lon": 8.5945311 },
+    { "lat": 50.1150307, "lon": 8.5945921 },
+    { "lat": 50.1148335, "lon": 8.5947562 },
+    { "lat": 50.1146955, "lon": 8.5948981 },
+    { "lat": 50.1145985, "lon": 8.5950363 },
+    { "lat": 50.1144795, "lon": 8.5952211 },
+    { "lat": 50.1143839, "lon": 8.5954269 },
+    { "lat": 50.1143311, "lon": 8.5955741 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "bridge": "yes",
+    "highway": "motorway_link",
+    "lanes": "2",
+    "layer": "1",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 24675224,
+  "bounds": {
+    "minlat": 50.1146342,
+    "minlon": 8.5952603,
+    "maxlat": 50.1149075,
+    "maxlon": 8.5961783
+  },
+  "geometry": [
+    { "lat": 50.1146342, "lon": 8.5961783 },
+    { "lat": 50.1147533, "lon": 8.5957620 },
+    { "lat": 50.1149075, "lon": 8.5952603 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "bridge": "yes",
+    "check_date:surface": "2024-12-15",
+    "direction": "W",
+    "highway": "motorway",
+    "lanes": "2",
+    "layer": "1",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 24675226,
+  "bounds": {
+    "minlat": 50.1145631,
+    "minlon": 8.5950310,
+    "maxlat": 50.1148623,
+    "maxlon": 8.5960189
+  },
+  "geometry": [
+    { "lat": 50.1148623, "lon": 8.5950310 },
+    { "lat": 50.1147306, "lon": 8.5954633 },
+    { "lat": 50.1145631, "lon": 8.5960189 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "bridge": "yes",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "2",
+    "layer": "1",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "good",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 26489553,
+  "bounds": {
+    "minlat": 50.1146993,
+    "minlon": 8.5955464,
+    "maxlat": 50.1149706,
+    "maxlon": 8.5964492
+  },
+  "geometry": [
+    { "lat": 50.1146993, "lon": 8.5964492 },
+    { "lat": 50.1148149, "lon": 8.5960242 },
+    { "lat": 50.1149706, "lon": 8.5955464 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "bridge": "yes",
+    "destination:lanes": "Wiesbaden;Köln|Basel;F. Kreuz",
+    "destination:ref:lanes": "A 648|A 5",
+    "highway": "motorway_link",
+    "lanes": "2",
+    "layer": "1",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "ref": "A 648",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes": "through|right"
+  }
+},
+{
+  "type": "way",
+  "id": 194273811,
+  "bounds": {
+    "minlat": 50.1148623,
+    "minlon": 8.5923375,
+    "maxlat": 50.1156646,
+    "maxlon": 8.5950310
+  },
+  "geometry": [
+    { "lat": 50.1156646, "lon": 8.5923375 },
+    { "lat": 50.1153402, "lon": 8.5934448 },
+    { "lat": 50.1148623, "lon": 8.5950310 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination": "Frankfurt-Stadtmitte;Messe",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 904506680,
+  "bounds": {
+    "minlat": 50.1149830,
+    "minlon": 8.5958914,
+    "maxlat": 50.1155102,
+    "maxlon": 8.5979396
+  },
+  "geometry": [
+    { "lat": 50.1155102, "lon": 8.5979396 },
+    { "lat": 50.1153880, "lon": 8.5974992 },
+    { "lat": 50.1149830, "lon": 8.5958914 }
+  ],
+  "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "track",
+    "horse": "no",
+    "lit": "no",
+    "motor_vehicle": "no",
+    "note": "Teil der ausgeschilderten Nordumgehung der Baustelle",
+    "smoothness": "intermediate",
+    "surface": "compacted",
+    "tracktype": "grade2"
+  }
+},
+{
+  "type": "way",
+  "id": 1046399947,
+  "bounds": {
+    "minlat": 50.1147007,
+    "minlon": 8.5947635,
+    "maxlat": 50.1149830,
+    "maxlon": 8.5958914
+  },
+  "geometry": [
+    { "lat": 50.1149830, "lon": 8.5958914 },
+    { "lat": 50.1147176, "lon": 8.5948284 },
+    { "lat": 50.1147007, "lon": 8.5947635 }
+  ],
+  "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "track",
+    "horse": "no",
+    "lit": "no",
+    "maxheight:signed": "2",
+    "motor_vehicle": "no",
+    "note": "Teil der ausgeschilderten Nordumgehung der Baustelle",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "tracktype": "grade1"
+  }
+},
+{
+  "type": "way",
+  "id": 1095673980,
+  "bounds": {
+    "minlat": 50.1152155,
+    "minlon": 8.5948616,
+    "maxlat": 50.1157589,
+    "maxlon": 8.5950032
+  },
+  "geometry": [
+    { "lat": 50.1152155, "lon": 8.5949091 },
+    { "lat": 50.1153300, "lon": 8.5948735 },
+    { "lat": 50.1154273, "lon": 8.5948616 },
+    { "lat": 50.1155403, "lon": 8.5948632 },
+    { "lat": 50.1156501, "lon": 8.5948933 },
+    { "lat": 50.1157163, "lon": 8.5949262 },
+    { "lat": 50.1157589, "lon": 8.5950032 }
+  ],
+  "tags": {
+    "access": "no",
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 8055810,
+  "bounds": {
+    "minlat": 50.1160006,
+    "minlon": 8.5908887,
+    "maxlat": 50.1228283,
+    "maxlon": 8.5958502
+  },
+  "geometry": [
+    { "lat": 50.1228283, "lon": 8.5930919 },
+    { "lat": 50.1227455, "lon": 8.5931647 },
+    { "lat": 50.1218836, "lon": 8.5938918 },
+    { "lat": 50.1218073, "lon": 8.5939038 },
+    { "lat": 50.1217002, "lon": 8.5939140 },
+    { "lat": 50.1215121, "lon": 8.5940312 },
+    { "lat": 50.1210756, "lon": 8.5943182 },
+    { "lat": 50.1203258, "lon": 8.5948002 },
+    { "lat": 50.1197661, "lon": 8.5951549 },
+    { "lat": 50.1190891, "lon": 8.5955766 },
+    { "lat": 50.1187528, "lon": 8.5957516 },
+    { "lat": 50.1185276, "lon": 8.5958134 },
+    { "lat": 50.1182690, "lon": 8.5958502 },
+    { "lat": 50.1180398, "lon": 8.5957989 },
+    { "lat": 50.1178448, "lon": 8.5957252 },
+    { "lat": 50.1175473, "lon": 8.5955437 },
+    { "lat": 50.1174414, "lon": 8.5954366 },
+    { "lat": 50.1170671, "lon": 8.5950581 },
+    { "lat": 50.1166357, "lon": 8.5946149 },
+    { "lat": 50.1164874, "lon": 8.5944446 },
+    { "lat": 50.1163398, "lon": 8.5942217 },
+    { "lat": 50.1161937, "lon": 8.5939352 },
+    { "lat": 50.1160816, "lon": 8.5936193 },
+    { "lat": 50.1160313, "lon": 8.5933580 },
+    { "lat": 50.1160021, "lon": 8.5930426 },
+    { "lat": 50.1160006, "lon": 8.5928261 },
+    { "lat": 50.1160332, "lon": 8.5925611 },
+    { "lat": 50.1160941, "lon": 8.5922670 },
+    { "lat": 50.1164712, "lon": 8.5908887 }
+  ],
+  "tags": {
+    "highway": "track",
+    "lit": "no",
+    "smoothness": "excellent",
+    "surface": "asphalt",
+    "tracktype": "grade1"
+  }
+},
+{
+  "type": "way",
+  "id": 8055811,
+  "bounds": {
+    "minlat": 50.1164712,
+    "minlon": 8.5908887,
+    "maxlat": 50.1202169,
+    "maxlon": 8.5929115
+  },
+  "geometry": [
+    { "lat": 50.1164712, "lon": 8.5908887 },
+    { "lat": 50.1176611, "lon": 8.5916383 },
+    { "lat": 50.1185732, "lon": 8.5920822 },
+    { "lat": 50.1202169, "lon": 8.5929115 }
+  ],
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 24675222,
+  "bounds": {
+    "minlat": 50.1149075,
+    "minlon": 8.5891637,
+    "maxlat": 50.1168128,
+    "maxlon": 8.5952603
+  },
+  "geometry": [
+    { "lat": 50.1149075, "lon": 8.5952603 },
+    { "lat": 50.1160026, "lon": 8.5916319 },
+    { "lat": 50.1163232, "lon": 8.5905882 },
+    { "lat": 50.1168128, "lon": 8.5891637 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "check_date:smoothness": "2024-12-15",
+    "direction": "W",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 24675225,
+  "bounds": {
+    "minlat": 50.1140681,
+    "minlon": 8.5960189,
+    "maxlat": 50.1145631,
+    "maxlon": 8.5986007
+  },
+  "geometry": [
+    { "lat": 50.1145631, "lon": 8.5960189 },
+    { "lat": 50.1144281, "lon": 8.5965286 },
+    { "lat": 50.1143082, "lon": 8.5970579 },
+    { "lat": 50.1142084, "lon": 8.5975768 },
+    { "lat": 50.1141305, "lon": 8.5980611 },
+    { "lat": 50.1140681, "lon": 8.5986007 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "good",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 26489552,
+  "bounds": {
+    "minlat": 50.1149706,
+    "minlon": 8.5914562,
+    "maxlat": 50.1161730,
+    "maxlon": 8.5955464
+  },
+  "geometry": [
+    { "lat": 50.1149706, "lon": 8.5955464 },
+    { "lat": 50.1150245, "lon": 8.5952885 },
+    { "lat": 50.1151311, "lon": 8.5949072 },
+    { "lat": 50.1155039, "lon": 8.5936779 },
+    { "lat": 50.1156888, "lon": 8.5930803 },
+    { "lat": 50.1158987, "lon": 8.5923747 },
+    { "lat": 50.1160916, "lon": 8.5917095 },
+    { "lat": 50.1161730, "lon": 8.5914562 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:ref": "A 648",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "ref": "A 648",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 47362578,
+  "bounds": {
+    "minlat": 50.1139017,
+    "minlon": 8.5969306,
+    "maxlat": 50.1140925,
+    "maxlon": 8.5989813
+  },
+  "geometry": [
+    { "lat": 50.1140925, "lon": 8.5969306 },
+    { "lat": 50.1140367, "lon": 8.5975980 },
+    { "lat": 50.1140103, "lon": 8.5978687 },
+    { "lat": 50.1139017, "lon": 8.5989813 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "F-Stadtmitte;Messe|F-Stadtmitte;Messe|Hannover;Kassel;Dortmund;Gießen",
+    "destination:ref:lanes": "A 648|A 648|A 5",
+    "highway": "motorway_link",
+    "lanes": "3",
+    "lit": "no",
+    "maxheight": "default",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "smoothness": "excellent",
+    "surface": "asphalt",
+    "turn:lanes": "slight_left|through|slight_right"
+  }
+},
+{
+  "type": "way",
+  "id": 66325468,
+  "bounds": {
+    "minlat": 50.1142302,
+    "minlon": 8.5964492,
+    "maxlat": 50.1146993,
+    "maxlon": 8.5995737
+  },
+  "geometry": [
+    { "lat": 50.1142302, "lon": 8.5995737 },
+    { "lat": 50.1142494, "lon": 8.5993344 },
+    { "lat": 50.1142729, "lon": 8.5989447 },
+    { "lat": 50.1142929, "lon": 8.5986872 },
+    { "lat": 50.1143569, "lon": 8.5981779 },
+    { "lat": 50.1144170, "lon": 8.5977635 },
+    { "lat": 50.1144901, "lon": 8.5973816 },
+    { "lat": 50.1145647, "lon": 8.5970216 },
+    { "lat": 50.1146993, "lon": 8.5964492 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "Wiesbaden;Köln|Basel;F. Kreuz",
+    "destination:ref:lanes": "A 648|A 5",
+    "highway": "motorway_link",
+    "lanes": "2",
+    "lit": "no",
+    "maxheight": "default",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "ref": "A 648",
+    "smoothness": "excellent",
+    "surface": "asphalt",
+    "turn:lanes": "through|right"
+  }
+},
+{
+  "type": "way",
+  "id": 194273810,
+  "bounds": {
+    "minlat": 50.1158627,
+    "minlon": 8.5914562,
+    "maxlat": 50.1168107,
+    "maxlon": 8.5952209
+  },
+  "geometry": [
+    { "lat": 50.1168107, "lon": 8.5952209 },
+    { "lat": 50.1167102, "lon": 8.5950834 },
+    { "lat": 50.1165877, "lon": 8.5949441 },
+    { "lat": 50.1164646, "lon": 8.5948214 },
+    { "lat": 50.1163704, "lon": 8.5947063 },
+    { "lat": 50.1162832, "lon": 8.5945695 },
+    { "lat": 50.1161132, "lon": 8.5942739 },
+    { "lat": 50.1159897, "lon": 8.5939631 },
+    { "lat": 50.1159166, "lon": 8.5936729 },
+    { "lat": 50.1158824, "lon": 8.5934733 },
+    { "lat": 50.1158627, "lon": 8.5932374 },
+    { "lat": 50.1158634, "lon": 8.5929755 },
+    { "lat": 50.1158856, "lon": 8.5926791 },
+    { "lat": 50.1159119, "lon": 8.5925133 },
+    { "lat": 50.1159679, "lon": 8.5922788 },
+    { "lat": 50.1161170, "lon": 8.5917317 },
+    { "lat": 50.1161730, "lon": 8.5914562 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination": "Wiesbaden",
+    "destination:ref": "A 648",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "ref": "A 648",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 194273814,
+  "bounds": {
+    "minlat": 50.1156646,
+    "minlon": 8.5856933,
+    "maxlat": 50.1185979,
+    "maxlon": 8.5923375
+  },
+  "geometry": [
+    { "lat": 50.1185979, "lon": 8.5856933 },
+    { "lat": 50.1181516, "lon": 8.5863157 },
+    { "lat": 50.1178572, "lon": 8.5867768 },
+    { "lat": 50.1176454, "lon": 8.5871253 },
+    { "lat": 50.1172905, "lon": 8.5877920 },
+    { "lat": 50.1169390, "lon": 8.5885336 },
+    { "lat": 50.1166263, "lon": 8.5892888 },
+    { "lat": 50.1163633, "lon": 8.5900393 },
+    { "lat": 50.1161804, "lon": 8.5906090 },
+    { "lat": 50.1159850, "lon": 8.5912602 },
+    { "lat": 50.1156646, "lon": 8.5923375 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "Frankfurt-Stadtmitte;Messe|Frankfurt-Stadtmitte;Messe|Hannover;Dortmund;Basel;Frankfurter Kreuz",
+    "destination:ref:lanes": "A 648|A 648|A 5",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "3",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt",
+    "turn:lanes": "through|through;slight_right|slight_right"
+  }
+},
+{
+  "type": "way",
+  "id": 320591205,
+  "bounds": {
+    "minlat": 50.1140923,
+    "minlon": 8.5961783,
+    "maxlat": 50.1146342,
+    "maxlon": 8.6000821
+  },
+  "geometry": [
+    { "lat": 50.1140923, "lon": 8.6000821 },
+    { "lat": 50.1141121, "lon": 8.5994407 },
+    { "lat": 50.1141475, "lon": 8.5988318 },
+    { "lat": 50.1141919, "lon": 8.5983938 },
+    { "lat": 50.1142470, "lon": 8.5980084 },
+    { "lat": 50.1143161, "lon": 8.5975664 },
+    { "lat": 50.1144071, "lon": 8.5971215 },
+    { "lat": 50.1144948, "lon": 8.5967177 },
+    { "lat": 50.1146342, "lon": 8.5961783 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxheight": "default",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 3996850,
+  "bounds": {
+    "minlat": 50.1139756,
+    "minlon": 8.6001022,
+    "maxlat": 50.1140396,
+    "maxlon": 8.6016308
+  },
+  "geometry": [
+    { "lat": 50.1139815, "lon": 8.6001022 },
+    { "lat": 50.1139756, "lon": 8.6005751 },
+    { "lat": 50.1140396, "lon": 8.6016308 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "120",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 4000532,
+  "bounds": {
+    "minlat": 50.1140835,
+    "minlon": 8.6000821,
+    "maxlat": 50.1142350,
+    "maxlon": 8.6025188
+  },
+  "geometry": [
+    { "lat": 50.1142350, "lon": 8.6025188 },
+    { "lat": 50.1141572, "lon": 8.6018844 },
+    { "lat": 50.1141065, "lon": 8.6012189 },
+    { "lat": 50.1140835, "lon": 8.6006543 },
+    { "lat": 50.1140923, "lon": 8.6000821 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "direction": "W",
+    "highway": "motorway",
+    "lanes": "3",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxheight": "default",
+    "maxspeed": "none",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "osmarender:nameDirection": "-1",
+    "placement": "right_of:1",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "surface": "asphalt",
+    "turn:lanes": "none|none|merge_to_left"
+  }
+},
+{
+  "type": "way",
+  "id": 4000569,
+  "bounds": {
+    "minlat": 50.1146054,
+    "minlon": 8.5992735,
+    "maxlat": 50.1155434,
+    "maxlon": 8.6024558
+  },
+  "geometry": [
+    { "lat": 50.1146054, "lon": 8.6024558 },
+    { "lat": 50.1146684, "lon": 8.6021613 },
+    { "lat": 50.1147206, "lon": 8.6019553 },
+    { "lat": 50.1147825, "lon": 8.6017486 },
+    { "lat": 50.1148573, "lon": 8.6015698 },
+    { "lat": 50.1149400, "lon": 8.6014094 },
+    { "lat": 50.1151005, "lon": 8.6011478 },
+    { "lat": 50.1151792, "lon": 8.6009715 },
+    { "lat": 50.1152599, "lon": 8.6007466 },
+    { "lat": 50.1153052, "lon": 8.6005221 },
+    { "lat": 50.1153504, "lon": 8.6002052 },
+    { "lat": 50.1153968, "lon": 8.5998230 },
+    { "lat": 50.1154114, "lon": 8.5997456 },
+    { "lat": 50.1154373, "lon": 8.5996086 },
+    { "lat": 50.1155434, "lon": 8.5992735 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination": "Hannover;Kassel;Dortmund;Gießen",
+    "destination:ref": "A 5",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 20649065,
+  "bounds": {
+    "minlat": 50.1142120,
+    "minlon": 8.5995737,
+    "maxlat": 50.1145456,
+    "maxlon": 8.6019029
+  },
+  "geometry": [
+    { "lat": 50.1143782, "lon": 8.6019029 },
+    { "lat": 50.1144617, "lon": 8.6017322 },
+    { "lat": 50.1145028, "lon": 8.6015931 },
+    { "lat": 50.1145375, "lon": 8.6014168 },
+    { "lat": 50.1145456, "lon": 8.6012577 },
+    { "lat": 50.1145398, "lon": 8.6010874 },
+    { "lat": 50.1145197, "lon": 8.6009389 },
+    { "lat": 50.1144929, "lon": 8.6008462 },
+    { "lat": 50.1144241, "lon": 8.6006702 },
+    { "lat": 50.1143531, "lon": 8.6005284 },
+    { "lat": 50.1142856, "lon": 8.6003734 },
+    { "lat": 50.1142460, "lon": 8.6002384 },
+    { "lat": 50.1142212, "lon": 8.6000883 },
+    { "lat": 50.1142120, "lon": 8.5998885 },
+    { "lat": 50.1142302, "lon": 8.5995737 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxheight": "default",
+    "maxspeed": "none",
+    "oneway": "yes",
+    "ref": "A 648",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 20649083,
+  "bounds": {
+    "minlat": 50.1137884,
+    "minlon": 8.6019029,
+    "maxlat": 50.1143782,
+    "maxlon": 8.6021936
+  },
+  "geometry": [
+    { "lat": 50.1137884, "lon": 8.6021657 },
+    { "lat": 50.1138935, "lon": 8.6021868 },
+    { "lat": 50.1139755, "lon": 8.6021936 },
+    { "lat": 50.1140740, "lon": 8.6021815 },
+    { "lat": 50.1141761, "lon": 8.6021286 },
+    { "lat": 50.1142599, "lon": 8.6020610 },
+    { "lat": 50.1143782, "lon": 8.6019029 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "bridge": "yes",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "layer": "1",
+    "lit": "no",
+    "maxspeed": "none",
+    "oneway": "yes",
+    "ref": "A 648",
+    "smoothness": "good",
+    "source:maxspeed": "DE:motorway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 20650292,
+  "bounds": {
+    "minlat": 50.1143610,
+    "minlon": 8.5984458,
+    "maxlat": 50.1152422,
+    "maxlon": 8.5990098
+  },
+  "geometry": [
+    { "lat": 50.1152422, "lon": 8.5984458 },
+    { "lat": 50.1143610, "lon": 8.5990098 }
+  ],
+  "tags": {
+    "highway": "motorway",
+    "int_ref": "E 451",
+    "lanes": "4",
+    "lit": "no",
+    "maxspeed": "none",
+    "maxspeed:variable": "peak_traffic",
+    "oneway": "yes",
+    "placement": "middle_of:2",
+    "ref": "A 5",
+    "surface": "asphalt",
+    "turn:lanes": "none|none|none|merge_to_left"
+  }
+},
+{
+  "type": "way",
+  "id": 20650523,
+  "bounds": {
+    "minlat": 50.1137322,
+    "minlon": 8.5995072,
+    "maxlat": 50.1143840,
+    "maxlon": 8.5999196
+  },
+  "geometry": [
+    { "lat": 50.1137322, "lon": 8.5999196 },
+    { "lat": 50.1143840, "lon": 8.5995072 }
+  ],
+  "tags": {
+    "bridge": "yes",
+    "destination:ref": "A 5",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "layer": "1",
+    "lit": "no",
+    "oneway": "yes",
+    "ref": "A 5",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 20650536,
+  "bounds": {
+    "minlat": 50.1143840,
+    "minlon": 8.5986735,
+    "maxlat": 50.1153125,
+    "maxlon": 8.5995072
+  },
+  "geometry": [
+    { "lat": 50.1143840, "lon": 8.5995072 },
+    { "lat": 50.1144739, "lon": 8.5994430 },
+    { "lat": 50.1146544, "lon": 8.5992838 },
+    { "lat": 50.1148030, "lon": 8.5991387 },
+    { "lat": 50.1149827, "lon": 8.5989804 },
+    { "lat": 50.1153125, "lon": 8.5986735 }
+  ],
+  "tags": {
+    "destination:ref": "A 5",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "oneway": "yes",
+    "ref": "A 5",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 20650614,
+  "bounds": {
+    "minlat": 50.1137437,
+    "minlon": 8.5992858,
+    "maxlat": 50.1143430,
+    "maxlon": 8.5996709
+  },
+  "geometry": [
+    { "lat": 50.1137437, "lon": 8.5996709 },
+    { "lat": 50.1143430, "lon": 8.5992858 }
+  ],
+  "tags": {
+    "bridge": "yes",
+    "destination": "Hannover;Kassel;Dortmund;Nordwestkreuz Frankfurt",
+    "destination:ref": "A 5",
+    "highway": "motorway",
+    "int_ref": "E 451",
+    "lanes": "3",
+    "layer": "1",
+    "lit": "no",
+    "maxspeed": "none",
+    "maxspeed:note": "variable Geschwindigkeitsbegrenzung bei großem Verkehrsaufkommen, im Normalfall aus -> maxspeed=none",
+    "maxspeed:variable": "peak_traffic",
+    "oneway": "yes",
+    "ref": "A 5",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 20650641,
+  "bounds": {
+    "minlat": 50.1143430,
+    "minlon": 8.5986735,
+    "maxlat": 50.1153125,
+    "maxlon": 8.5992858
+  },
+  "geometry": [
+    { "lat": 50.1143430, "lon": 8.5992858 },
+    { "lat": 50.1146713, "lon": 8.5990609 },
+    { "lat": 50.1153125, "lon": 8.5986735 }
+  ],
+  "tags": {
+    "destination": "Hannover;Kassel;Dortmund;Nordwestkreuz Frankfurt",
+    "destination:ref": "A 5",
+    "highway": "motorway",
+    "int_ref": "E 451",
+    "lanes": "3",
+    "lit": "no",
+    "maxspeed": "none",
+    "maxspeed:note": "variable Geschwindigkeitsbegrenzung bei großem Verkehrsaufkommen, im Normalfall aus -> maxspeed=none",
+    "maxspeed:variable": "peak_traffic",
+    "oneway": "yes",
+    "ref": "A 5",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 20650737,
+  "bounds": {
+    "minlat": 50.1141102,
+    "minlon": 8.5990098,
+    "maxlat": 50.1143610,
+    "maxlon": 8.5991839
+  },
+  "geometry": [
+    { "lat": 50.1143610, "lon": 8.5990098 },
+    { "lat": 50.1141102, "lon": 8.5991839 }
+  ],
+  "tags": {
+    "bridge": "yes",
+    "highway": "motorway",
+    "int_ref": "E 451",
+    "lanes": "4",
+    "layer": "1",
+    "lit": "no",
+    "maxspeed": "none",
+    "maxspeed:variable": "peak_traffic",
+    "oneway": "yes",
+    "placement": "middle_of:2",
+    "ref": "A 5",
+    "surface": "asphalt",
+    "turn:lanes": "none|none|none|merge_to_left"
+  }
+},
+{
+  "type": "way",
+  "id": 34249956,
+  "bounds": {
+    "minlat": 50.1145732,
+    "minlon": 8.6024558,
+    "maxlat": 50.1147858,
+    "maxlon": 8.6046426
+  },
+  "geometry": [
+    { "lat": 50.1147858, "lon": 8.6046426 },
+    { "lat": 50.1147058, "lon": 8.6041816 },
+    { "lat": 50.1146402, "lon": 8.6037164 },
+    { "lat": 50.1145854, "lon": 8.6032031 },
+    { "lat": 50.1145732, "lon": 8.6029871 },
+    { "lat": 50.1145811, "lon": 8.6027106 },
+    { "lat": 50.1146054, "lon": 8.6024558 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "Basel;F. Kreuz|Hannover;Kassel;Dortmund;Gießen",
+    "destination:ref:lanes": "A 5|A 5",
+    "destination:symbol:lanes": "none;airport|none;none;none;none",
+    "highway": "motorway_link",
+    "lanes": "2",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes": "slight_left|slight_right"
+  }
+},
+{
+  "type": "way",
+  "id": 47362579,
+  "bounds": {
+    "minlat": 50.1142350,
+    "minlon": 8.6025188,
+    "maxlat": 50.1147858,
+    "maxlon": 8.6046426
+  },
+  "geometry": [
+    { "lat": 50.1147858, "lon": 8.6046426 },
+    { "lat": 50.1146490, "lon": 8.6041604 },
+    { "lat": 50.1145723, "lon": 8.6038711 },
+    { "lat": 50.1143977, "lon": 8.6031773 },
+    { "lat": 50.1142350, "lon": 8.6025188 }
+  ],
+  "tags": {
+    "destination": "Wiesbaden;Köln",
+    "destination:ref": "A 648",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "ref": "A 648",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 102345565,
+  "bounds": {
+    "minlat": 50.1140396,
+    "minlon": 8.6016308,
+    "maxlat": 50.1140782,
+    "maxlon": 8.6021476
+  },
+  "geometry": [
+    { "lat": 50.1140396, "lon": 8.6016308 },
+    { "lat": 50.1140782, "lon": 8.6021476 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "3",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "100",
+    "name": "Wiesbadener Straße",
+    "name:etymology:wikidata": "Q1721",
+    "note": "Bing Bilder stimmt nicht mehr, neue Fahrspuren.",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "placement": "right_of:1",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "source:maxspeed": "sign",
+    "surface": "asphalt",
+    "turn:lanes": "none|none|merge_to_left"
+  }
+},
+{
+  "type": "way",
+  "id": 102345567,
+  "bounds": {
+    "minlat": 50.1139815,
+    "minlon": 8.5986007,
+    "maxlat": 50.1140681,
+    "maxlon": 8.6001022
+  },
+  "geometry": [
+    { "lat": 50.1140681, "lon": 8.5986007 },
+    { "lat": 50.1140229, "lon": 8.5991833 },
+    { "lat": 50.1139815, "lon": 8.6001022 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "120",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 194273820,
+  "bounds": {
+    "minlat": 50.1142302,
+    "minlon": 8.5995737,
+    "maxlat": 50.1147216,
+    "maxlon": 8.6024558
+  },
+  "geometry": [
+    { "lat": 50.1146054, "lon": 8.6024558 },
+    { "lat": 50.1146369, "lon": 8.6020456 },
+    { "lat": 50.1146715, "lon": 8.6018223 },
+    { "lat": 50.1147041, "lon": 8.6015482 },
+    { "lat": 50.1147216, "lon": 8.6012557 },
+    { "lat": 50.1147028, "lon": 8.6010668 },
+    { "lat": 50.1146669, "lon": 8.6009041 },
+    { "lat": 50.1146144, "lon": 8.6007378 },
+    { "lat": 50.1145421, "lon": 8.6006008 },
+    { "lat": 50.1144572, "lon": 8.6004565 },
+    { "lat": 50.1143764, "lon": 8.6003273 },
+    { "lat": 50.1143233, "lon": 8.6001920 },
+    { "lat": 50.1142759, "lon": 8.6000355 },
+    { "lat": 50.1142430, "lon": 8.5998673 },
+    { "lat": 50.1142302, "lon": 8.5995737 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination": "Basel;F. Kreuz",
+    "destination:symbol": "none;airport",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 233234518,
+  "bounds": {
+    "minlat": 50.1138585,
+    "minlon": 8.5997977,
+    "maxlat": 50.1140396,
+    "maxlon": 8.6016308
+  },
+  "geometry": [
+    { "lat": 50.1138585, "lon": 8.5997977 },
+    { "lat": 50.1138780, "lon": 8.6002118 },
+    { "lat": 50.1139104, "lon": 8.6005819 },
+    { "lat": 50.1139545, "lon": 8.6010516 },
+    { "lat": 50.1140396, "lon": 8.6016308 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination": "F-Stadtmitte;Messe",
+    "destination:ref": "A 648",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "ref": "A 648"
+  }
+},
+{
+  "type": "way",
+  "id": 234065889,
+  "bounds": {
+    "minlat": 50.1138403,
+    "minlon": 8.5997977,
+    "maxlat": 50.1140048,
+    "maxlon": 8.6024477
+  },
+  "geometry": [
+    { "lat": 50.1138585, "lon": 8.5997977 },
+    { "lat": 50.1138433, "lon": 8.6000352 },
+    { "lat": 50.1138403, "lon": 8.6002210 },
+    { "lat": 50.1138878, "lon": 8.6010754 },
+    { "lat": 50.1139320, "lon": 8.6017716 },
+    { "lat": 50.1140048, "lon": 8.6024477 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination": "F-Stadtmitte;Messe",
+    "destination:ref": "A 648",
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "no",
+    "maxheight": "default",
+    "maxspeed": "80",
+    "note": "Bing Bilder stimmt nicht mehr, neue Fahrspuren.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 322123619,
+  "bounds": {
+    "minlat": 50.1137549,
+    "minlon": 8.5991839,
+    "maxlat": 50.1141102,
+    "maxlon": 8.5994118
+  },
+  "geometry": [
+    { "lat": 50.1141102, "lon": 8.5991839 },
+    { "lat": 50.1137549, "lon": 8.5994118 }
+  ],
+  "tags": {
+    "bridge": "yes",
+    "highway": "motorway",
+    "int_ref": "E 451",
+    "lanes": "3",
+    "layer": "1",
+    "lit": "no",
+    "maxspeed": "none",
+    "maxspeed:variable": "peak_traffic",
+    "oneway": "yes",
+    "ref": "A 5",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 4934157,
+  "bounds": {
+    "minlat": 50.1157371,
+    "minlon": 8.6101553,
+    "maxlat": 50.1160983,
+    "maxlon": 8.6114232
+  },
+  "geometry": [
+    { "lat": 50.1158312, "lon": 8.6101553 },
+    { "lat": 50.1158147, "lon": 8.6103032 },
+    { "lat": 50.1157882, "lon": 8.6105253 },
+    { "lat": 50.1157381, "lon": 8.6110684 },
+    { "lat": 50.1157371, "lon": 8.6111530 },
+    { "lat": 50.1157452, "lon": 8.6112189 },
+    { "lat": 50.1157639, "lon": 8.6112921 },
+    { "lat": 50.1157902, "lon": 8.6113519 },
+    { "lat": 50.1158436, "lon": 8.6114018 },
+    { "lat": 50.1158961, "lon": 8.6114232 },
+    { "lat": 50.1159454, "lon": 8.6114203 },
+    { "lat": 50.1159993, "lon": 8.6113956 },
+    { "lat": 50.1160498, "lon": 8.6113445 },
+    { "lat": 50.1160793, "lon": 8.6112838 },
+    { "lat": 50.1160983, "lon": 8.6111953 },
+    { "lat": 50.1160966, "lon": 8.6111108 },
+    { "lat": 50.1160833, "lon": 8.6110035 },
+    { "lat": 50.1160526, "lon": 8.6108615 },
+    { "lat": 50.1160177, "lon": 8.6107202 },
+    { "lat": 50.1160074, "lon": 8.6106505 },
+    { "lat": 50.1160106, "lon": 8.6105595 },
+    { "lat": 50.1160184, "lon": 8.6104905 },
+    { "lat": 50.1160713, "lon": 8.6101573 }
+  ],
+  "tags": {
+    "bicycle": "designated",
+    "cycleway": "no",
+    "foot": "yes",
+    "highway": "unclassified",
+    "lane_markings": "no",
+    "maxheight": "3.8",
+    "maxspeed": "50",
+    "name": "Schreberweg",
+    "name:etymology:wikidata": "Q153160",
+    "name:etymology:wikipedia": "de:Moritz Schreber",
+    "sidewalk:right": "separate",
+    "source:maxspeed": "DE:urban",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 24649132,
+  "bounds": {
+    "minlat": 50.1149968,
+    "minlon": 8.6096219,
+    "maxlat": 50.1156298,
+    "maxlon": 8.6100272
+  },
+  "geometry": [
+    { "lat": 50.1149968, "lon": 8.6096219 },
+    { "lat": 50.1156298, "lon": 8.6100272 }
+  ],
+  "tags": {
+    "bicycle": "yes",
+    "bridge": "yes",
+    "cycleway": "no",
+    "foot": "yes",
+    "highway": "secondary",
+    "lanes": "2",
+    "layer": "1",
+    "maxspeed": "50",
+    "name": "Am Römerhof",
+    "parking:both": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 49605471,
+  "bounds": {
+    "minlat": 50.1146187,
+    "minlon": 8.6052986,
+    "maxlat": 50.1151570,
+    "maxlon": 8.6087825
+  },
+  "geometry": [
+    { "lat": 50.1146187, "lon": 8.6052986 },
+    { "lat": 50.1148086, "lon": 8.6063183 },
+    { "lat": 50.1149320, "lon": 8.6070175 },
+    { "lat": 50.1150470, "lon": 8.6077236 },
+    { "lat": 50.1151279, "lon": 8.6084134 },
+    { "lat": 50.1151570, "lon": 8.6087825 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "F-Stadtmitte|F-Stadtmitte|Messe;F-Bockenheim||F-Rebstock",
+    "destination:symbol:lanes": "|||fuel;information|",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "5",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "100",
+    "name": "Wiesbadener Straße",
+    "name:etymology:wikidata": "Q1721",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "source:maxspeed": "sign",
+    "surface": "asphalt",
+    "turn:lanes": "through|through|through|through|through"
+  }
+},
+{
+  "type": "way",
+  "id": 238996801,
+  "bounds": {
+    "minlat": 50.1156298,
+    "minlon": 8.6100272,
+    "maxlat": 50.1158312,
+    "maxlon": 8.6101553
+  },
+  "geometry": [
+    { "lat": 50.1156298, "lon": 8.6100272 },
+    { "lat": 50.1158312, "lon": 8.6101553 }
+  ],
+  "tags": {
+    "cycleway": "no",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Am Römerhof",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 397799088,
+  "bounds": {
+    "minlat": 50.1145431,
+    "minlon": 8.6049238,
+    "maxlat": 50.1146187,
+    "maxlon": 8.6052986
+  },
+  "geometry": [
+    { "lat": 50.1145431, "lon": 8.6049238 },
+    { "lat": 50.1146187, "lon": 8.6052986 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "change:lanes": "yes|not_right|not_left|yes|yes",
+    "destination:lanes": "F-Stadtmitte|F-Stadtmitte|Messe;F-Bockenheim||F-Rebstock",
+    "destination:symbol:lanes": "|||fuel;information|",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "5",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "100",
+    "name": "Wiesbadener Straße",
+    "name:etymology:wikidata": "Q1721",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt",
+    "turn:lanes": "through|through|through|through|through"
+  }
+},
+{
+  "type": "way",
+  "id": 817108561,
+  "bounds": {
+    "minlat": 50.1156284,
+    "minlon": 8.6083983,
+    "maxlat": 50.1160106,
+    "maxlon": 8.6090330
+  },
+  "geometry": [
+    { "lat": 50.1160106, "lon": 8.6090330 },
+    { "lat": 50.1156284, "lon": 8.6083983 }
+  ],
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1019655660,
+  "bounds": {
+    "minlat": 50.1151570,
+    "minlon": 8.6087825,
+    "maxlat": 50.1152372,
+    "maxlon": 8.6101205
+  },
+  "geometry": [
+    { "lat": 50.1151570, "lon": 8.6087825 },
+    { "lat": 50.1152159, "lon": 8.6095292 },
+    { "lat": 50.1152372, "lon": 8.6101205 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "F-Stadtmitte|F-Stadtmitte|Messe;F-Bockenheim||F-Rebstock",
+    "destination:symbol:lanes": "|||fuel;information|",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "5",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "100",
+    "name": "Wiesbadener Straße",
+    "name:etymology:wikidata": "Q1721",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 24649133,
+  "bounds": {
+    "minlat": 50.1155201,
+    "minlon": 8.6103372,
+    "maxlat": 50.1162167,
+    "maxlon": 8.6116754
+  },
+  "geometry": [
+    { "lat": 50.1160835, "lon": 8.6103506 },
+    { "lat": 50.1161189, "lon": 8.6104211 },
+    { "lat": 50.1161389, "lon": 8.6104749 },
+    { "lat": 50.1161586, "lon": 8.6105301 },
+    { "lat": 50.1161764, "lon": 8.6105927 },
+    { "lat": 50.1161882, "lon": 8.6106471 },
+    { "lat": 50.1161964, "lon": 8.6107130 },
+    { "lat": 50.1162037, "lon": 8.6107929 },
+    { "lat": 50.1162067, "lon": 8.6108426 },
+    { "lat": 50.1162159, "lon": 8.6111108 },
+    { "lat": 50.1162167, "lon": 8.6111807 },
+    { "lat": 50.1162135, "lon": 8.6112350 },
+    { "lat": 50.1162050, "lon": 8.6113187 },
+    { "lat": 50.1161926, "lon": 8.6113769 },
+    { "lat": 50.1161718, "lon": 8.6114436 },
+    { "lat": 50.1161495, "lon": 8.6114907 },
+    { "lat": 50.1161230, "lon": 8.6115336 },
+    { "lat": 50.1160917, "lon": 8.6115735 },
+    { "lat": 50.1160583, "lon": 8.6116094 },
+    { "lat": 50.1160258, "lon": 8.6116389 },
+    { "lat": 50.1159873, "lon": 8.6116610 },
+    { "lat": 50.1159552, "lon": 8.6116715 },
+    { "lat": 50.1159170, "lon": 8.6116754 },
+    { "lat": 50.1158748, "lon": 8.6116713 },
+    { "lat": 50.1158325, "lon": 8.6116619 },
+    { "lat": 50.1157894, "lon": 8.6116464 },
+    { "lat": 50.1157531, "lon": 8.6116182 },
+    { "lat": 50.1157247, "lon": 8.6115921 },
+    { "lat": 50.1157048, "lon": 8.6115659 },
+    { "lat": 50.1156849, "lon": 8.6115363 },
+    { "lat": 50.1156656, "lon": 8.6114938 },
+    { "lat": 50.1156451, "lon": 8.6114477 },
+    { "lat": 50.1156267, "lon": 8.6113915 },
+    { "lat": 50.1156116, "lon": 8.6113309 },
+    { "lat": 50.1155969, "lon": 8.6112569 },
+    { "lat": 50.1155863, "lon": 8.6111765 },
+    { "lat": 50.1155780, "lon": 8.6110869 },
+    { "lat": 50.1155706, "lon": 8.6109999 },
+    { "lat": 50.1155201, "lon": 8.6103372 }
+  ],
+  "tags": {
+    "highway": "motorway_link",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 34249957,
+  "bounds": {
+    "minlat": 50.1147858,
+    "minlon": 8.6046426,
+    "maxlat": 50.1155201,
+    "maxlon": 8.6103372
+  },
+  "geometry": [
+    { "lat": 50.1155201, "lon": 8.6103372 },
+    { "lat": 50.1155041, "lon": 8.6095148 },
+    { "lat": 50.1154565, "lon": 8.6086542 },
+    { "lat": 50.1153466, "lon": 8.6077696 },
+    { "lat": 50.1152302, "lon": 8.6069898 },
+    { "lat": 50.1151181, "lon": 8.6063282 },
+    { "lat": 50.1150142, "lon": 8.6057819 },
+    { "lat": 50.1147858, "lon": 8.6046426 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:lanes": "Wiesbaden;Köln|Basel;F. Kreuz|Hannover;Kassel;Dortmund;Gießen",
+    "destination:ref:lanes": "A 648|A 5|A 5",
+    "destination:symbol:lanes": "none;none|none;airport|none;none;none;none",
+    "highway": "motorway_link",
+    "lanes": "3",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "smoothness": "excellent",
+    "surface": "asphalt",
+    "turn:lanes": "slight_left|slight_right|slight_right"
+  }
+},
+{
+  "type": "way",
+  "id": 49605473,
+  "bounds": {
+    "minlat": 50.1142603,
+    "minlon": 8.6038822,
+    "maxlat": 50.1145431,
+    "maxlon": 8.6049238
+  },
+  "geometry": [
+    { "lat": 50.1142603, "lon": 8.6038822 },
+    { "lat": 50.1143842, "lon": 8.6044272 },
+    { "lat": 50.1145431, "lon": 8.6049238 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "destination:ref": "A 648",
+    "highway": "motorway_link",
+    "lanes": "3",
+    "lit": "no",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "placement:end": "middle_of:1",
+    "ref": "A 648",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 194273817,
+  "bounds": {
+    "minlat": 50.1149409,
+    "minlon": 8.6061758,
+    "maxlat": 50.1153878,
+    "maxlon": 8.6126093
+  },
+  "geometry": [
+    { "lat": 50.1152851, "lon": 8.6126093 },
+    { "lat": 50.1153286, "lon": 8.6120035 },
+    { "lat": 50.1153627, "lon": 8.6115152 },
+    { "lat": 50.1153799, "lon": 8.6109492 },
+    { "lat": 50.1153878, "lon": 8.6102928 },
+    { "lat": 50.1153589, "lon": 8.6094419 },
+    { "lat": 50.1152791, "lon": 8.6084326 },
+    { "lat": 50.1151920, "lon": 8.6076841 },
+    { "lat": 50.1150745, "lon": 8.6069214 },
+    { "lat": 50.1149409, "lon": 8.6061758 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "direction": "W",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "yes",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "name": "Wiesbadener Straße",
+    "name:etymology:wikidata": "Q1721",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "osmarender:nameDirection": "-1",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 194273824,
+  "bounds": {
+    "minlat": 50.1150432,
+    "minlon": 8.6103372,
+    "maxlat": 50.1155201,
+    "maxlon": 8.6148291
+  },
+  "geometry": [
+    { "lat": 50.1150432, "lon": 8.6148291 },
+    { "lat": 50.1151525, "lon": 8.6143081 },
+    { "lat": 50.1152075, "lon": 8.6140162 },
+    { "lat": 50.1152566, "lon": 8.6137042 },
+    { "lat": 50.1152804, "lon": 8.6135318 },
+    { "lat": 50.1154072, "lon": 8.6125425 },
+    { "lat": 50.1154671, "lon": 8.6119219 },
+    { "lat": 50.1155035, "lon": 8.6112557 },
+    { "lat": 50.1155103, "lon": 8.6110466 },
+    { "lat": 50.1155201, "lon": 8.6103372 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "highway": "motorway_link",
+    "lanes": "2",
+    "maxspeed": "80",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 320583093,
+  "bounds": {
+    "minlat": 50.1140782,
+    "minlon": 8.6021476,
+    "maxlat": 50.1145431,
+    "maxlon": 8.6049238
+  },
+  "geometry": [
+    { "lat": 50.1140782, "lon": 8.6021476 },
+    { "lat": 50.1141874, "lon": 8.6029286 },
+    { "lat": 50.1143483, "lon": 8.6038146 },
+    { "lat": 50.1144299, "lon": 8.6042548 },
+    { "lat": 50.1145431, "lon": 8.6049238 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "direction": "E",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "100",
+    "name": "Wiesbadener Straße",
+    "name:etymology:wikidata": "Q1721",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "placement:end": "middle_of:3",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 472907535,
+  "bounds": {
+    "minlat": 50.1142350,
+    "minlon": 8.6025188,
+    "maxlat": 50.1149409,
+    "maxlon": 8.6061758
+  },
+  "geometry": [
+    { "lat": 50.1149409, "lon": 8.6061758 },
+    { "lat": 50.1147954, "lon": 8.6054711 },
+    { "lat": 50.1146659, "lon": 8.6048225 },
+    { "lat": 50.1144956, "lon": 8.6040089 },
+    { "lat": 50.1143456, "lon": 8.6032121 },
+    { "lat": 50.1142350, "lon": 8.6025188 }
+  ],
+  "tags": {
+    "bdouble": "yes",
+    "direction": "W",
+    "highway": "motorway",
+    "lanes": "2",
+    "lit": "no",
+    "loc_name": "Messeautobahn",
+    "maxspeed": "none",
+    "name": "Wiesbadener Straße",
+    "name:etymology:wikidata": "Q1721",
+    "note:name": "Der reg_name, sowie ggf. der loc_name sind dem zugehörigen Wikipediaartikel entnommen.",
+    "oneway": "yes",
+    "ref": "A 648",
+    "reg_name": "Wiesbadener Straße",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 817108566,
+  "bounds": {
+    "minlat": 50.1148402,
+    "minlon": 8.6036286,
+    "maxlat": 50.1162084,
+    "maxlon": 8.6060113
+  },
+  "geometry": [
+    { "lat": 50.1162084, "lon": 8.6060113 },
+    { "lat": 50.1158042, "lon": 8.6053332 },
+    { "lat": 50.1155416, "lon": 8.6048835 },
+    { "lat": 50.1148402, "lon": 8.6036890 },
+    { "lat": 50.1148905, "lon": 8.6036286 }
+  ],
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 817108567,
+  "bounds": {
+    "minlat": 50.1148905,
+    "minlon": 8.6034107,
+    "maxlat": 50.1162424,
+    "maxlon": 8.6074461
+  },
+  "geometry": [
+    { "lat": 50.1155639, "lon": 8.6074461 },
+    { "lat": 50.1156532, "lon": 8.6073197 },
+    { "lat": 50.1160163, "lon": 8.6068058 },
+    { "lat": 50.1162424, "lon": 8.6064859 },
+    { "lat": 50.1162084, "lon": 8.6060113 },
+    { "lat": 50.1162037, "lon": 8.6059454 },
+    { "lat": 50.1161581, "lon": 8.6056812 },
+    { "lat": 50.1160609, "lon": 8.6052266 },
+    { "lat": 50.1160016, "lon": 8.6050536 },
+    { "lat": 50.1157315, "lon": 8.6046129 },
+    { "lat": 50.1150487, "lon": 8.6034362 },
+    { "lat": 50.1150410, "lon": 8.6034107 },
+    { "lat": 50.1148905, "lon": 8.6036286 }
+  ],
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 712552559,
+  "bounds": {
+    "minlat": 50.1157023,
+    "minlon": 8.6116861,
+    "maxlat": 50.1157906,
+    "maxlon": 8.6121101
+  },
+  "geometry": [
+    { "lat": 50.1157721, "lon": 8.6121101 },
+    { "lat": 50.1157906, "lon": 8.6119216 },
+    { "lat": 50.1157887, "lon": 8.6118981 },
+    { "lat": 50.1157878, "lon": 8.6118874 },
+    { "lat": 50.1157747, "lon": 8.6118586 },
+    { "lat": 50.1157315, "lon": 8.6117740 },
+    { "lat": 50.1157023, "lon": 8.6116861 }
+  ],
+  "tags": {
+    "bicycle": "no",
+    "highway": "service",
+    "oneway": "yes",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 712552563,
+  "bounds": {
+    "minlat": 50.1155597,
+    "minlon": 8.6115363,
+    "maxlat": 50.1157023,
+    "maxlon": 8.6121538
+  },
+  "geometry": [
+    { "lat": 50.1155609, "lon": 8.6121538 },
+    { "lat": 50.1155597, "lon": 8.6121018 },
+    { "lat": 50.1155670, "lon": 8.6119737 },
+    { "lat": 50.1155788, "lon": 8.6118677 },
+    { "lat": 50.1155967, "lon": 8.6118230 },
+    { "lat": 50.1156285, "lon": 8.6117987 },
+    { "lat": 50.1156567, "lon": 8.6117826 },
+    { "lat": 50.1156876, "lon": 8.6117476 },
+    { "lat": 50.1156984, "lon": 8.6117222 },
+    { "lat": 50.1157023, "lon": 8.6116861 },
+    { "lat": 50.1156849, "lon": 8.6115363 }
+  ],
+  "tags": {
+    "bicycle": "no",
+    "highway": "service",
+    "oneway": "yes",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1340611303,
+  "bounds": {
+    "minlat": 50.1154078,
+    "minlon": 8.6117110,
+    "maxlat": 50.1158249,
+    "maxlon": 8.6136586
+  },
+  "geometry": [
+    { "lat": 50.1154078, "lon": 8.6136586 },
+    { "lat": 50.1155348, "lon": 8.6121195 },
+    { "lat": 50.1156013, "lon": 8.6117803 },
+    { "lat": 50.1156904, "lon": 8.6117110 },
+    { "lat": 50.1158157, "lon": 8.6118701 },
+    { "lat": 50.1158249, "lon": 8.6122229 },
+    { "lat": 50.1157489, "lon": 8.6126002 },
+    { "lat": 50.1156574, "lon": 8.6128584 },
+    { "lat": 50.1155524, "lon": 8.6128955 },
+    { "lat": 50.1154078, "lon": 8.6136586 }
+  ],
+  "tags": {
+    "highway": "services"
+  }
+}
+
+  ]
+}

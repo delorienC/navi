@@ -24,6 +24,16 @@ double bearingDegrees(LatLng a, LatLng b) {
   return (math.atan2(y, x) * 180 / math.pi + 360) % 360;
 }
 
+/// Largest difference between driving direction and road direction that still
+/// counts as driving along the road.
+const double _maxHeadingGap = 100;
+
+/// Smallest angle between two bearings, 0 to 180 degrees.
+double angleBetween(double a, double b) {
+  final d = (a - b).abs() % 360;
+  return d > 180 ? 360 - d : d;
+}
+
 /// Kumulierte Distanzen entlang einer Linie.
 List<double> cumulativeDistances(List<LatLng> pts) {
   final out = List<double>.filled(pts.length, 0);
@@ -52,12 +62,16 @@ class LineProjection {
 
 /// Projiziert [p] auf die Linie [pts]. Mit [fromSegment]/[toSegment] lässt sich
 /// die Suche auf einen Bereich beschränken (verhindert Sprünge bei Schleifen).
+/// With [heading], only segments pointing within [maxHeadingGap] degrees of
+/// that way are considered; the returned offset is infinite if there is none.
 LineProjection projectOnLine(
   LatLng p,
   List<LatLng> pts,
   List<double> cumulative, {
   int fromSegment = 0,
   int? toSegment,
+  double? heading,
+  double maxHeadingGap = _maxHeadingGap,
 }) {
   if (pts.length < 2) {
     final d = pts.isEmpty ? double.infinity : distanceMeters(p, pts.first);
@@ -75,6 +89,9 @@ LineProjection projectOnLine(
     final ax = mx(pts[i]), ay = my(pts[i]);
     final bx = mx(pts[i + 1]), by = my(pts[i + 1]);
     final dx = bx - ax, dy = by - ay;
+    if (heading != null && angleBetween(heading, math.atan2(dx, dy) * 180 / math.pi) > maxHeadingGap) {
+      continue;
+    }
     final len2 = dx * dx + dy * dy;
     var t = len2 == 0 ? 0.0 : -(ax * dx + ay * dy) / len2;
     t = t.clamp(0.0, 1.0);

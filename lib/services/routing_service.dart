@@ -9,7 +9,10 @@ import 'geo_math.dart';
 
 class RoutingException implements Exception {
   final String message;
-  RoutingException(this.message);
+
+  /// True when no server could be reached at all (as opposed to a refusal).
+  final bool unreachable;
+  RoutingException(this.message, {this.unreachable = false});
   @override
   String toString() => message;
 }
@@ -66,7 +69,7 @@ class RoutingService {
       } on RoutingException catch (e) {
         lastError = e;
       } catch (e) {
-        lastError = RoutingException('Keine Verbindung zum Routing-Server');
+        lastError = RoutingException('Keine Verbindung zum Routing-Server', unreachable: true);
       }
     }
     throw lastError ?? RoutingException('Route konnte nicht berechnet werden');

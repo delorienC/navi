@@ -1,10 +1,23 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import 'api_config.dart';
+
+/// Thrown when Photon cannot give suggestions while typing; the search can
+/// still be sent off with Enter (then Nominatim is asked).
+class SuggestionsUnavailableException implements Exception {
+  /// True when there was no connection at all (not a refusal by the server).
+  final bool offline;
+  SuggestionsUnavailableException({this.offline = false});
+
+  @override
+  String toString() => 'Suchvorschläge nicht verfügbar';
+}
 
 /// Ortssuche und Adressermittlung (Photon, Ersatz: Nominatim).
 class GeocodingService {
@@ -16,25 +29,34 @@ class GeocodingService {
         'Accept-Language': 'de',
       };
 
-  Future<List<Place>> search(String query, {LatLng? near}) async {
+  /// Searches for places. Set [submitted] only when the user has sent the search
+  /// off: Nominatim forbids suggestions while typing, so it is not asked then.
+  Future<List<Place>> search(String query, {LatLng? near, bool submitted = false}) async {
     final q = query.trim();
     if (q.length < 2) return [];
+    var offline = false;
     try {
       final params = {'q': q, 'limit': '10', 'lang': 'de'};
       if (near != null) {
-        params['lat'] = near.latitude.toStringAsFixed(5);
-        params['lon'] = near.longitude.toStringAsFixed(5);
+        // About 1 km is enough to prefer places nearby.
+        params['lat'] = near.latitude.toStringAsFixed(2);
+        params['lon'] = near.longitude.toStringAsFixed(2);
       }
       final uri = Uri.parse('${ApiConfig.photonBase}/api/').replace(queryParameters: params);
       final res = await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         return parsePhoton(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
       }
-    } catch (_) {
-      // weiter mit Nominatim
+    } catch (e) {
+      offline = isConnectionError(e);
     }
+    if (!submitted) throw SuggestionsUnavailableException(offline: offline);
     return _nominatimSearch(q, near);
   }
+
+  /// No connection (as opposed to a server that answered badly).
+  static bool isConnectionError(Object e) =>
+      e is SocketException || e is http.ClientException || e is TimeoutException;
 
   Future<List<Place>> _nominatimSearch(String q, LatLng? near) async {
     final params = {
@@ -45,8 +67,8 @@ class GeocodingService {
       'accept-language': 'de',
     };
     if (near != null) {
-      params['viewbox'] =
-          '${near.longitude - 1},${near.latitude + 1},${near.longitude + 1},${near.latitude - 1}';
+      final lon = near.longitude, lat = near.latitude;
+      params['viewbox'] = [lon - 1, lat + 1, lon + 1, lat - 1].map((v) => v.toStringAsFixed(2)).join(',');
     }
     final uri = Uri.parse('${ApiConfig.nominatimBase}/search').replace(queryParameters: params);
     final res = await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 10));

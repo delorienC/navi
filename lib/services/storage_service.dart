@@ -11,6 +11,7 @@ class StorageService {
   static const _workKey = 'fav_work';
   static const _modeKey = 'travel_mode';
   static const _voiceKey = 'voice_on';
+  static const _headUpHintKey = 'head_up_hint_seen';
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
 
@@ -48,4 +49,7 @@ class StorageService {
 
   Future<bool> voiceOn() async => (await _p).getBool(_voiceKey) ?? true;
   Future<void> setVoiceOn(bool v) async => (await _p).setBool(_voiceKey, v);
+
+  Future<bool> headUpHintSeen() async => (await _p).getBool(_headUpHintKey) ?? false;
+  Future<void> setHeadUpHintSeen() async => (await _p).setBool(_headUpHintKey, true);
 }

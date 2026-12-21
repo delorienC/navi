@@ -1,0 +1,2838 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.3.6",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-21T08:15:47Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 4515645,
+  "bounds": {
+    "minlat": 50.1080696,
+    "minlon": 8.6723945,
+    "maxlat": 50.1097903,
+    "maxlon": 8.6772229
+  },
+  "geometry": [
+    { "lat": 50.1080696, "lon": 8.6723945 },
+    { "lat": 50.1085402, "lon": 8.6731261 },
+    { "lat": 50.1086565, "lon": 8.6733996 },
+    { "lat": 50.1088219, "lon": 8.6738226 },
+    { "lat": 50.1090500, "lon": 8.6745857 },
+    { "lat": 50.1091963, "lon": 8.6750871 },
+    { "lat": 50.1094881, "lon": 8.6766144 },
+    { "lat": 50.1095290, "lon": 8.6767443 },
+    { "lat": 50.1095695, "lon": 8.6768797 },
+    { "lat": 50.1096615, "lon": 8.6770380 },
+    { "lat": 50.1097175, "lon": 8.6771339 },
+    { "lat": 50.1097903, "lon": 8.6772229 }
+  ],
+  "tags": {
+    "bicycle": "no",
+    "check_date:parking": "2024-03-04",
+    "foot": "no",
+    "highway": "secondary",
+    "lanes": "2",
+    "layer": "-2",
+    "lit": "no",
+    "maxheight": "4",
+    "maxspeed:type": "DE:urban",
+    "motorroad": "yes",
+    "name": "Theatertunnel",
+    "parking:both": "no",
+    "ref": "K 818",
+    "surface": "asphalt",
+    "tunnel": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 5070123,
+  "bounds": {
+    "minlat": 50.1087399,
+    "minlon": 8.6769347,
+    "maxlat": 50.1095250,
+    "maxlon": 8.6775151
+  },
+  "geometry": [
+    { "lat": 50.1095250, "lon": 8.6769347 },
+    { "lat": 50.1094543, "lon": 8.6769593 },
+    { "lat": 50.1094263, "lon": 8.6769707 },
+    { "lat": 50.1092686, "lon": 8.6770473 },
+    { "lat": 50.1091717, "lon": 8.6771158 },
+    { "lat": 50.1090628, "lon": 8.6772128 },
+    { "lat": 50.1087399, "lon": 8.6775151 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-13",
+    "highway": "residential",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Seckbächer Gasse",
+    "name:etymology:wikidata": "Q314890",
+    "parking:left": "lane",
+    "parking:left:fee": "yes",
+    "parking:left:fee:conditional": "no @ (Mo-Sa 00:00-09:00, 20:00-24:00, So 00:00-24:00)",
+    "parking:left:orientation": "parallel",
+    "parking:left:restriction": "none",
+    "parking:right": "no",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk:both": "separate",
+    "smoothness": "very_bad",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 247499954,
+  "bounds": {
+    "minlat": 50.1095250,
+    "minlon": 8.6769347,
+    "maxlat": 50.1097634,
+    "maxlon": 8.6770230
+  },
+  "geometry": [
+    { "lat": 50.1097634, "lon": 8.6770230 },
+    { "lat": 50.1096768, "lon": 8.6769740 },
+    { "lat": 50.1095943, "lon": 8.6769551 },
+    { "lat": 50.1095795, "lon": 8.6769532 },
+    { "lat": 50.1095592, "lon": 8.6769500 },
+    { "lat": 50.1095250, "lon": 8.6769347 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-07",
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lit": "yes",
+    "maxspeed:type": "DE:urban",
+    "name": "Berliner Straße",
+    "name:etymology:wikidata": "Q64",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "no",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 908195829,
+  "bounds": {
+    "minlat": 50.1094411,
+    "minlon": 8.6764275,
+    "maxlat": 50.1105021,
+    "maxlon": 8.6795353
+  },
+  "geometry": [
+    { "lat": 50.1104966, "lon": 8.6795353 },
+    { "lat": 50.1105011, "lon": 8.6794151 },
+    { "lat": 50.1105013, "lon": 8.6793761 },
+    { "lat": 50.1105021, "lon": 8.6791678 },
+    { "lat": 50.1104947, "lon": 8.6790670 },
+    { "lat": 50.1104823, "lon": 8.6789858 },
+    { "lat": 50.1104507, "lon": 8.6788553 },
+    { "lat": 50.1103912, "lon": 8.6786870 },
+    { "lat": 50.1103112, "lon": 8.6784889 },
+    { "lat": 50.1102848, "lon": 8.6784357 },
+    { "lat": 50.1100097, "lon": 8.6778811 },
+    { "lat": 50.1100029, "lon": 8.6778674 },
+    { "lat": 50.1099391, "lon": 8.6777554 },
+    { "lat": 50.1098578, "lon": 8.6776126 },
+    { "lat": 50.1098094, "lon": 8.6775229 },
+    { "lat": 50.1097637, "lon": 8.6774302 },
+    { "lat": 50.1096872, "lon": 8.6772668 },
+    { "lat": 50.1096328, "lon": 8.6771029 },
+    { "lat": 50.1096048, "lon": 8.6770302 },
+    { "lat": 50.1095795, "lon": 8.6769532 },
+    { "lat": 50.1095664, "lon": 8.6769096 },
+    { "lat": 50.1095525, "lon": 8.6768668 },
+    { "lat": 50.1095199, "lon": 8.6767449 },
+    { "lat": 50.1094411, "lon": 8.6764275 }
+  ],
+  "tags": {
+    "embedded_rails": "tram",
+    "foot": "use_sidepath",
+    "highway": "busway",
+    "lane_markings": "yes",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed:type": "DE:urban",
+    "name": "Bethmannstraße",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 908195830,
+  "bounds": {
+    "minlat": 50.1096166,
+    "minlon": 8.6767533,
+    "maxlat": 50.1097634,
+    "maxlon": 8.6770230
+  },
+  "geometry": [
+    { "lat": 50.1097634, "lon": 8.6770230 },
+    { "lat": 50.1096971, "lon": 8.6769086 },
+    { "lat": 50.1096849, "lon": 8.6768877 },
+    { "lat": 50.1096166, "lon": 8.6767533 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-07",
+    "cycleway:left": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1029849724,
+  "bounds": {
+    "minlat": 50.1095250,
+    "minlon": 8.6769347,
+    "maxlat": 50.1095953,
+    "maxlon": 8.6772776
+  },
+  "geometry": [
+    { "lat": 50.1095250, "lon": 8.6769347 },
+    { "lat": 50.1095953, "lon": 8.6772776 }
+  ],
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "yes",
+    "sidewalk:left:surface": "paving_stones",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1409122789,
+  "bounds": {
+    "minlat": 50.1088754,
+    "minlon": 8.6703462,
+    "maxlat": 50.1089021,
+    "maxlon": 8.6704512
+  },
+  "geometry": [
+    { "lat": 50.1088754, "lon": 8.6703462 },
+    { "lat": 50.1089021, "lon": 8.6704512 }
+  ],
+  "tags": {
+    "check_date:parking": "2023-05-27",
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Kaiserstraße",
+    "name:etymology:wikidata": "Q150652",
+    "name:etymology:wikipedia": "de:Wilhelm I. (Deutsches Reich)",
+    "name:ja": "カイザー通り",
+    "parking:both": "street_side",
+    "parking:both:orientation": "parallel",
+    "parking:left:disabled": "designated",
+    "parking:right:fee": "no",
+    "parking:right:restriction:conditional": "no_parking @ (Mo-Fr 07:00-17:00, Sa 07:00-14:00)",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:forward": "through;right",
+    "wikidata": "Q1721750",
+    "wikimedia_commons": "Category:Kaiserstraße, Frankfurt",
+    "wikipedia": "de:Kaiserstraße (Frankfurt am Main)"
+  }
+},
+{
+  "type": "way",
+  "id": 139189233,
+  "bounds": {
+    "minlat": 50.1083173,
+    "minlon": 8.6670778,
+    "maxlat": 50.1093188,
+    "maxlon": 8.6681706
+  },
+  "geometry": [
+    { "lat": 50.1093188, "lon": 8.6670778 },
+    { "lat": 50.1092433, "lon": 8.6671601 },
+    { "lat": 50.1083733, "lon": 8.6681095 },
+    { "lat": 50.1083173, "lon": 8.6681706 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Elbestraße",
+    "name:etymology:wikidata": "Q1644",
+    "name:ja": "エルベ通り",
+    "oneway": "yes",
+    "parking:both": "lane",
+    "parking:left:orientation": "parallel",
+    "parking:right:orientation": "diagonal",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1408878362,
+  "bounds": {
+    "minlat": 50.1084436,
+    "minlon": 8.6686636,
+    "maxlat": 50.1086706,
+    "maxlon": 8.6695502
+  },
+  "geometry": [
+    { "lat": 50.1084436, "lon": 8.6686636 },
+    { "lat": 50.1086409, "lon": 8.6694342 },
+    { "lat": 50.1086706, "lon": 8.6695502 }
+  ],
+  "tags": {
+    "check_date:parking": "2023-05-27",
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Kaiserstraße",
+    "name:etymology:wikidata": "Q150652",
+    "name:etymology:wikipedia": "de:Wilhelm I. (Deutsches Reich)",
+    "name:ja": "カイザー通り",
+    "parking:both": "street_side",
+    "parking:both:orientation": "parallel",
+    "parking:left:access": "yes @ (Mo-Fr 00:00-07:00, 17:00-24:00, Sa 00:00-07:00, 14:00-24:00, Su 00:00-24:00)",
+    "parking:left:fee": "no",
+    "parking:left:restriction:conditional": "no_parking @ (Mo-Fr 07:00-17:00, Sa 07:00-14:00)",
+    "parking:right:taxi": "designated",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:forward": "through;right",
+    "wikidata": "Q1721750",
+    "wikimedia_commons": "Category:Kaiserstraße, Frankfurt",
+    "wikipedia": "de:Kaiserstraße (Frankfurt am Main)"
+  }
+},
+{
+  "type": "way",
+  "id": 1409122771,
+  "bounds": {
+    "minlat": 50.1086706,
+    "minlon": 8.6695502,
+    "maxlat": 50.1088754,
+    "maxlon": 8.6703462
+  },
+  "geometry": [
+    { "lat": 50.1086706, "lon": 8.6695502 },
+    { "lat": 50.1086922, "lon": 8.6696291 },
+    { "lat": 50.1087130, "lon": 8.6697077 },
+    { "lat": 50.1088754, "lon": 8.6703462 }
+  ],
+  "tags": {
+    "check_date:parking": "2023-05-27",
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Kaiserstraße",
+    "name:etymology:wikidata": "Q150652",
+    "name:etymology:wikipedia": "de:Wilhelm I. (Deutsches Reich)",
+    "name:ja": "カイザー通り",
+    "parking:both": "street_side",
+    "parking:both:orientation": "parallel",
+    "parking:left:fee": "yes",
+    "parking:left:fee:conditional": "no @ (Mo-Fr 00:00-08:00, 17:00-24:00, Sa-Su 00:00-24:00)",
+    "parking:left:restriction": "none",
+    "parking:right:access": "yes @ (Mo-Fr 00:00-07:00, 17:00-24:00, Sa 00:00-07:00, 14:00-24:00, Su 00:00-24:00)",
+    "parking:right:fee": "no",
+    "parking:right:restriction:conditional": "no_parking @ (Mo-Fr 07:00-17:00, Sa 07:00-14:00)",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:forward": "through;right",
+    "wikidata": "Q1721750",
+    "wikimedia_commons": "Category:Kaiserstraße, Frankfurt",
+    "wikipedia": "de:Kaiserstraße (Frankfurt am Main)"
+  }
+},
+{
+  "type": "way",
+  "id": 1409415811,
+  "bounds": {
+    "minlat": 50.1084536,
+    "minlon": 8.6695502,
+    "maxlat": 50.1086706,
+    "maxlon": 8.6697678
+  },
+  "geometry": [
+    { "lat": 50.1086706, "lon": 8.6695502 },
+    { "lat": 50.1085942, "lon": 8.6696283 },
+    { "lat": 50.1084536, "lon": 8.6697678 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed:type": "DE:urban",
+    "name": "Weserstraße",
+    "name:etymology:wikidata": "Q1650",
+    "name:ja": "ヴェーザー通り",
+    "oneway": "yes",
+    "parking:left": "street_side",
+    "parking:left:orientation": "parallel",
+    "parking:left:restriction": "no_parking",
+    "parking:right": "no",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1409417171,
+  "bounds": {
+    "minlat": 50.1082599,
+    "minlon": 8.6697678,
+    "maxlat": 50.1084536,
+    "maxlon": 8.6699601
+  },
+  "geometry": [
+    { "lat": 50.1084536, "lon": 8.6697678 },
+    { "lat": 50.1082599, "lon": 8.6699601 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed:type": "DE:urban",
+    "name": "Weserstraße",
+    "name:etymology:wikidata": "Q1650",
+    "name:ja": "ヴェーザー通り",
+    "oneway": "yes",
+    "parking:left": "street_side",
+    "parking:left:orientation": "parallel",
+    "parking:left:restriction": "no_parking",
+    "parking:right": "lane",
+    "parking:right:fee": "no",
+    "parking:right:fee:conditional": "yes @ (Mo-Fr 08:00-17:00)",
+    "parking:right:orientation": "diagonal",
+    "parking:right:restriction": "none",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1409423169,
+  "bounds": {
+    "minlat": 50.1086706,
+    "minlon": 8.6693505,
+    "maxlat": 50.1088584,
+    "maxlon": 8.6695502
+  },
+  "geometry": [
+    { "lat": 50.1086706, "lon": 8.6695502 },
+    { "lat": 50.1087573, "lon": 8.6694556 },
+    { "lat": 50.1088584, "lon": 8.6693505 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Weserstraße",
+    "name:etymology:wikidata": "Q1650",
+    "name:ja": "ヴェーザー通り",
+    "oneway": "yes",
+    "parking:both": "lane",
+    "parking:left": "no",
+    "parking:left:orientation": "diagonal",
+    "parking:right:orientation": "parallel",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1409424401,
+  "bounds": {
+    "minlat": 50.1088584,
+    "minlon": 8.6691610,
+    "maxlat": 50.1090409,
+    "maxlon": 8.6693505
+  },
+  "geometry": [
+    { "lat": 50.1088584, "lon": 8.6693505 },
+    { "lat": 50.1090409, "lon": 8.6691610 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Weserstraße",
+    "name:etymology:wikidata": "Q1650",
+    "name:ja": "ヴェーザー通り",
+    "oneway": "yes",
+    "parking:both": "lane",
+    "parking:left:fee": "yes",
+    "parking:left:fee:conditional": "no @ (Mo-Fr 00:00-08:00, 17:00-24:00, Sa- Su 00:00-24:00)",
+    "parking:left:orientation": "diagonal",
+    "parking:left:restriction": "none",
+    "parking:right:orientation": "parallel",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 4850461,
+  "bounds": {
+    "minlat": 50.1074350,
+    "minlon": 8.6710750,
+    "maxlat": 50.1082365,
+    "maxlon": 8.6725024
+  },
+  "geometry": [
+    { "lat": 50.1082365, "lon": 8.6725024 },
+    { "lat": 50.1082145, "lon": 8.6724806 },
+    { "lat": 50.1081730, "lon": 8.6724172 },
+    { "lat": 50.1080506, "lon": 8.6721955 },
+    { "lat": 50.1074849, "lon": 8.6711592 },
+    { "lat": 50.1074350, "lon": 8.6710750 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-02",
+    "cycleway:left": "no",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Lindenhofstraße",
+    "name:etymology": "dem weit vor den Toren der Stadt gelegenen „Hospital der Guten Leut“, eine Euphemie für Aussätzige/Leprakranke, die dort gnadenlos eingesperrt wurden, um die übrige Bevölkerung vor Ansteckungen zu schützen.",
+    "oneway": "yes",
+    "parking:left": "no",
+    "parking:right": "street_side",
+    "parking:right:orientation": "parallel",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 4928479,
+  "bounds": {
+    "minlat": 50.1078946,
+    "minlon": 8.6724770,
+    "maxlat": 50.1085995,
+    "maxlon": 8.6729828
+  },
+  "geometry": [
+    { "lat": 50.1085995, "lon": 8.6724770 },
+    { "lat": 50.1085521, "lon": 8.6725245 },
+    { "lat": 50.1085361, "lon": 8.6725406 },
+    { "lat": 50.1085246, "lon": 8.6725521 },
+    { "lat": 50.1084455, "lon": 8.6726309 },
+    { "lat": 50.1084193, "lon": 8.6726565 },
+    { "lat": 50.1083648, "lon": 8.6727015 },
+    { "lat": 50.1081704, "lon": 8.6728623 },
+    { "lat": 50.1081059, "lon": 8.6729018 },
+    { "lat": 50.1078946, "lon": 8.6729828 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-13",
+    "cycleway:both": "no",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Untermainanlage",
+    "name:etymology:wikidata": "Q1670",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 4928480,
+  "bounds": {
+    "minlat": 50.1075529,
+    "minlon": 8.6741080,
+    "maxlat": 50.1077961,
+    "maxlon": 8.6748712
+  },
+  "geometry": [
+    { "lat": 50.1075529, "lon": 8.6741080 },
+    { "lat": 50.1076944, "lon": 8.6745426 },
+    { "lat": 50.1077213, "lon": 8.6746252 },
+    { "lat": 50.1077730, "lon": 8.6747963 },
+    { "lat": 50.1077961, "lon": 8.6748712 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:left": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "highway": "secondary",
+    "lanes": "3",
+    "maxspeed": "50",
+    "name": "Hofstraße",
+    "name:etymology": ": Früherer Hofraum für die dortigen Herrschaftshäuser am Untermainkai.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "parking:both:restriction": "no_stopping",
+    "sidewalk:both": "separate",
+    "surface": "asphalt",
+    "turn:lanes": "left|left|right"
+  }
+},
+{
+  "type": "way",
+  "id": 4943633,
+  "bounds": {
+    "minlat": 50.1094411,
+    "minlon": 8.6764275,
+    "maxlat": 50.1095250,
+    "maxlon": 8.6769347
+  },
+  "geometry": [
+    { "lat": 50.1094411, "lon": 8.6764275 },
+    { "lat": 50.1094603, "lon": 8.6765847 },
+    { "lat": 50.1094708, "lon": 8.6766890 },
+    { "lat": 50.1094900, "lon": 8.6767650 },
+    { "lat": 50.1095250, "lon": 8.6769347 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:left": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 5069738,
+  "bounds": {
+    "minlat": 50.1091100,
+    "minlon": 8.6748222,
+    "maxlat": 50.1092698,
+    "maxlon": 8.6749085
+  },
+  "geometry": [
+    { "lat": 50.1091100, "lon": 8.6748222 },
+    { "lat": 50.1091306, "lon": 8.6748389 },
+    { "lat": 50.1091757, "lon": 8.6748625 },
+    { "lat": 50.1092033, "lon": 8.6748743 },
+    { "lat": 50.1092149, "lon": 8.6748810 },
+    { "lat": 50.1092310, "lon": 8.6748912 },
+    { "lat": 50.1092497, "lon": 8.6749008 },
+    { "lat": 50.1092698, "lon": 8.6749085 }
+  ],
+  "tags": {
+    "bicycle:lanes": "|designated",
+    "check_date:parking": "2024-03-03",
+    "cycleway:left": "separate",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lanes": "2",
+    "lcn": "yes",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Friedensstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "surface": "asphalt",
+    "turn:lanes": "none|through"
+  }
+},
+{
+  "type": "way",
+  "id": 24527785,
+  "bounds": {
+    "minlat": 50.1080838,
+    "minlon": 8.6750255,
+    "maxlat": 50.1087484,
+    "maxlon": 8.6753929
+  },
+  "geometry": [
+    { "lat": 50.1080838, "lon": 8.6753929 },
+    { "lat": 50.1083897, "lon": 8.6752231 },
+    { "lat": 50.1087484, "lon": 8.6750255 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-03",
+    "cycleway:left": "separate",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "exclusive",
+    "foot": "use_sidepath",
+    "highway": "secondary",
+    "lanes": "3",
+    "lcn": "yes",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Neue Mainzer Straße",
+    "name:etymology": ": Die Neue Mainzer Straße entstand 1810 nach dem Abriss der ehemaligen Frankfurter Stadtmauer. Sie erhielt ihren Namen nach dem Mainzer Bollwerk, einer starken Bastion zur Verteidigung des Mainufers.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "parking:left:restriction": "no_stopping",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt",
+    "turn:lanes": "through|through|through"
+  }
+},
+{
+  "type": "way",
+  "id": 24527786,
+  "bounds": {
+    "minlat": 50.1066846,
+    "minlon": 8.6732017,
+    "maxlat": 50.1073287,
+    "maxlon": 8.6734800
+  },
+  "geometry": [
+    { "lat": 50.1073287, "lon": 8.6732017 },
+    { "lat": 50.1072637, "lon": 8.6732279 },
+    { "lat": 50.1070064, "lon": 8.6733315 },
+    { "lat": 50.1066846, "lon": 8.6734800 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lanes": "1",
+    "maxspeed:type": "DE:urban",
+    "name": "Untermainanlage",
+    "name:etymology:wikidata": "Q1670",
+    "name:etymology:wikipedia": "de:Main",
+    "oneway": "yes",
+    "parking:left": "no",
+    "sidewalk": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 26482503,
+  "bounds": {
+    "minlat": 50.1072339,
+    "minlon": 8.6710583,
+    "maxlat": 50.1081730,
+    "maxlon": 8.6725413
+  },
+  "geometry": [
+    { "lat": 50.1072339, "lon": 8.6710583 },
+    { "lat": 50.1072456, "lon": 8.6710625 },
+    { "lat": 50.1072657, "lon": 8.6710844 },
+    { "lat": 50.1073029, "lon": 8.6711410 },
+    { "lat": 50.1080471, "lon": 8.6725190 },
+    { "lat": 50.1080699, "lon": 8.6725367 },
+    { "lat": 50.1080905, "lon": 8.6725413 },
+    { "lat": 50.1081109, "lon": 8.6725355 },
+    { "lat": 50.1081246, "lon": 8.6725230 },
+    { "lat": 50.1081730, "lon": 8.6724172 }
+  ],
+  "tags": {
+    "check_date:parking": "2022-08-15",
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Lindenhofstraße",
+    "name:etymology": "dem weit vor den Toren der Stadt gelegenen „Hospital der Guten Leut“, eine Euphemie für Aussätzige/Leprakranke, die dort gnadenlos eingesperrt wurden, um die übrige Bevölkerung vor Ansteckungen zu schützen.",
+    "oneway": "yes",
+    "parking:left": "no",
+    "parking:right": "lane",
+    "parking:right:orientation": "parallel",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 148754586,
+  "bounds": {
+    "minlat": 50.1091310,
+    "minlon": 8.6747128,
+    "maxlat": 50.1092592,
+    "maxlon": 8.6748082
+  },
+  "geometry": [
+    { "lat": 50.1091310, "lon": 8.6748082 },
+    { "lat": 50.1092032, "lon": 8.6747554 },
+    { "lat": 50.1092161, "lon": 8.6747453 },
+    { "lat": 50.1092333, "lon": 8.6747321 },
+    { "lat": 50.1092592, "lon": 8.6747128 }
+  ],
+  "tags": {
+    "access:lanes": "|||no",
+    "bicycle:lanes": "no|no|no|designated",
+    "check_date:parking": "2024-03-03",
+    "cycleway:left": "separate",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "exclusive",
+    "foot": "use_sidepath",
+    "highway": "secondary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Neue Mainzer Straße",
+    "name:etymology": ": Die Neue Mainzer Straße entstand 1810 nach dem Abriss der ehemaligen Frankfurter Stadtmauer. Sie erhielt ihren Namen nach dem Mainzer Bollwerk, einer starken Bastion zur Verteidigung des Mainufers.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt",
+    "surface:colour:lanes": "|||red"
+  }
+},
+{
+  "type": "way",
+  "id": 151790497,
+  "bounds": {
+    "minlat": 50.1077961,
+    "minlon": 8.6748712,
+    "maxlat": 50.1078243,
+    "maxlon": 8.6751257
+  },
+  "geometry": [
+    { "lat": 50.1077961, "lon": 8.6748712 },
+    { "lat": 50.1078168, "lon": 8.6750308 },
+    { "lat": 50.1078243, "lon": 8.6751257 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-13",
+    "cycleway:left": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "highway": "secondary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Hofstraße",
+    "name:etymology": ": Früherer Hofraum für die dortigen Herrschaftshäuser am Untermainkai.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn": "right"
+  }
+},
+{
+  "type": "way",
+  "id": 151790498,
+  "bounds": {
+    "minlat": 50.1073838,
+    "minlon": 8.6730897,
+    "maxlat": 50.1076019,
+    "maxlon": 8.6736557
+  },
+  "geometry": [
+    { "lat": 50.1076019, "lon": 8.6730897 },
+    { "lat": 50.1074487, "lon": 8.6732327 },
+    { "lat": 50.1074088, "lon": 8.6733139 },
+    { "lat": 50.1073850, "lon": 8.6734088 },
+    { "lat": 50.1073838, "lon": 8.6734841 },
+    { "lat": 50.1073875, "lon": 8.6735576 },
+    { "lat": 50.1073984, "lon": 8.6736557 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-02-18",
+    "cycleway:both": "no",
+    "highway": "secondary_link",
+    "lanes": "2",
+    "maxspeed": "50",
+    "name": "Untermainanlage",
+    "name:etymology:wikidata": "Q1670",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 174600936,
+  "bounds": {
+    "minlat": 50.1092772,
+    "minlon": 8.6749324,
+    "maxlat": 50.1093364,
+    "maxlon": 8.6754154
+  },
+  "geometry": [
+    { "lat": 50.1092772, "lon": 8.6754154 },
+    { "lat": 50.1092857, "lon": 8.6753252 },
+    { "lat": 50.1093072, "lon": 8.6751665 },
+    { "lat": 50.1093187, "lon": 8.6750430 },
+    { "lat": 50.1093270, "lon": 8.6749932 },
+    { "lat": 50.1093364, "lon": 8.6749324 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-21",
+    "cycleway:both": "no",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lane_markings": "no",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "parking:left": "no",
+    "parking:right": "lane",
+    "parking:right:orientation": "parallel",
+    "placement": "transition",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes": "left|through;right"
+  }
+},
+{
+  "type": "way",
+  "id": 174600937,
+  "bounds": {
+    "minlat": 50.1091506,
+    "minlon": 8.6749550,
+    "maxlat": 50.1092772,
+    "maxlon": 8.6754154
+  },
+  "geometry": [
+    { "lat": 50.1091506, "lon": 8.6749550 },
+    { "lat": 50.1091760, "lon": 8.6749780 },
+    { "lat": 50.1092011, "lon": 8.6750492 },
+    { "lat": 50.1092250, "lon": 8.6751928 },
+    { "lat": 50.1092609, "lon": 8.6753229 },
+    { "lat": 50.1092772, "lon": 8.6754154 }
+  ],
+  "tags": {
+    "bicycle:lanes": "|designated",
+    "check_date:parking": "2024-03-17",
+    "cycleway:left": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 247500042,
+  "bounds": {
+    "minlat": 50.1082957,
+    "minlon": 8.6716495,
+    "maxlat": 50.1086741,
+    "maxlon": 8.6724217
+  },
+  "geometry": [
+    { "lat": 50.1086741, "lon": 8.6724217 },
+    { "lat": 50.1086317, "lon": 8.6724021 },
+    { "lat": 50.1085803, "lon": 8.6723784 },
+    { "lat": 50.1085021, "lon": 8.6722615 },
+    { "lat": 50.1083755, "lon": 8.6718862 },
+    { "lat": 50.1082957, "lon": 8.6716495 }
+  ],
+  "tags": {
+    "alt_name": "Münchner Straße",
+    "check_date:parking": "2024-02-18",
+    "cycleway:both": "no",
+    "foot": "use_sidepath",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed:type": "DE:urban",
+    "name": "Münchener Straße",
+    "name:etymology:wikidata": "Q1726",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 247500044,
+  "bounds": {
+    "minlat": 50.1082957,
+    "minlon": 8.6716495,
+    "maxlat": 50.1084496,
+    "maxlon": 8.6726565
+  },
+  "geometry": [
+    { "lat": 50.1082957, "lon": 8.6716495 },
+    { "lat": 50.1083343, "lon": 8.6718445 },
+    { "lat": 50.1084165, "lon": 8.6722602 },
+    { "lat": 50.1084259, "lon": 8.6723076 },
+    { "lat": 50.1084486, "lon": 8.6724245 },
+    { "lat": 50.1084496, "lon": 8.6725350 },
+    { "lat": 50.1084360, "lon": 8.6726048 },
+    { "lat": 50.1084193, "lon": 8.6726565 }
+  ],
+  "tags": {
+    "alt_name": "Münchner Straße",
+    "check_date:parking": "2022-12-10",
+    "cycleway:both": "no",
+    "foot": "use_sidepath",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed:type": "DE:urban",
+    "name": "Münchener Straße",
+    "name:etymology:wikidata": "Q1726",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 247500055,
+  "bounds": {
+    "minlat": 50.1093364,
+    "minlon": 8.6745407,
+    "maxlat": 50.1094648,
+    "maxlon": 8.6749324
+  },
+  "geometry": [
+    { "lat": 50.1093364, "lon": 8.6749324 },
+    { "lat": 50.1093401, "lon": 8.6748960 },
+    { "lat": 50.1093463, "lon": 8.6748688 },
+    { "lat": 50.1093591, "lon": 8.6748130 },
+    { "lat": 50.1093762, "lon": 8.6747592 },
+    { "lat": 50.1094023, "lon": 8.6746950 },
+    { "lat": 50.1094648, "lon": 8.6745407 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-21",
+    "cycleway:both": "no",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 247500095,
+  "bounds": {
+    "minlat": 50.1068148,
+    "minlon": 8.6733883,
+    "maxlat": 50.1071738,
+    "maxlon": 8.6735116
+  },
+  "geometry": [
+    { "lat": 50.1068148, "lon": 8.6735116 },
+    { "lat": 50.1071738, "lon": 8.6733883 }
+  ],
+  "tags": {
+    "highway": "service",
+    "lanes": "1",
+    "name": "Zufahrt Parkhaus am Theater",
+    "oneway": "yes",
+    "parking:both:restriction": "no_stopping",
+    "service": "driveway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 247500118,
+  "bounds": {
+    "minlat": 50.1074488,
+    "minlon": 8.6731752,
+    "maxlat": 50.1076976,
+    "maxlon": 8.6741080
+  },
+  "geometry": [
+    { "lat": 50.1076976, "lon": 8.6731752 },
+    { "lat": 50.1075433, "lon": 8.6732585 },
+    { "lat": 50.1074664, "lon": 8.6733899 },
+    { "lat": 50.1074515, "lon": 8.6734768 },
+    { "lat": 50.1074488, "lon": 8.6735486 },
+    { "lat": 50.1074578, "lon": 8.6736311 },
+    { "lat": 50.1075529, "lon": 8.6741080 }
+  ],
+  "tags": {
+    "highway": "service",
+    "lanes": "1",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 315645353,
+  "bounds": {
+    "minlat": 50.1085545,
+    "minlon": 8.6725966,
+    "maxlat": 50.1092092,
+    "maxlon": 8.6746374
+  },
+  "geometry": [
+    { "lat": 50.1092092, "lon": 8.6746374 },
+    { "lat": 50.1092070, "lon": 8.6746082 },
+    { "lat": 50.1092049, "lon": 8.6745815 },
+    { "lat": 50.1091913, "lon": 8.6745038 },
+    { "lat": 50.1091710, "lon": 8.6744138 },
+    { "lat": 50.1091450, "lon": 8.6743190 },
+    { "lat": 50.1090414, "lon": 8.6740292 },
+    { "lat": 50.1090364, "lon": 8.6740142 },
+    { "lat": 50.1089204, "lon": 8.6736720 },
+    { "lat": 50.1089107, "lon": 8.6736425 },
+    { "lat": 50.1088101, "lon": 8.6733377 },
+    { "lat": 50.1087397, "lon": 8.6731346 },
+    { "lat": 50.1086844, "lon": 8.6729748 },
+    { "lat": 50.1085545, "lon": 8.6725966 }
+  ],
+  "tags": {
+    "bicycle": "no",
+    "embedded_rails": "tram",
+    "highway": "busway",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed:type": "DE:urban",
+    "name": "Willy-Brandt-Platz",
+    "sidewalk": "separate",
+    "surface": "paving_stones"
+  }
+},
+{
+  "type": "way",
+  "id": 441319285,
+  "bounds": {
+    "minlat": 50.1086741,
+    "minlon": 8.6718704,
+    "maxlat": 50.1092796,
+    "maxlon": 8.6724217
+  },
+  "geometry": [
+    { "lat": 50.1092796, "lon": 8.6718704 },
+    { "lat": 50.1092037, "lon": 8.6719393 },
+    { "lat": 50.1088770, "lon": 8.6722359 },
+    { "lat": 50.1086889, "lon": 8.6724082 },
+    { "lat": 50.1086741, "lon": 8.6724217 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-13",
+    "cycleway:both": "no",
+    "highway": "secondary",
+    "lanes": "4",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Gallusanlage",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "surface": "asphalt",
+    "turn:lanes": "through|through|slight_right|right"
+  }
+},
+{
+  "type": "way",
+  "id": 441319287,
+  "bounds": {
+    "minlat": 50.1085995,
+    "minlon": 8.6724217,
+    "maxlat": 50.1086741,
+    "maxlon": 8.6724770
+  },
+  "geometry": [
+    { "lat": 50.1086741, "lon": 8.6724217 },
+    { "lat": 50.1086431, "lon": 8.6724447 },
+    { "lat": 50.1085995, "lon": 8.6724770 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-13",
+    "cycleway:both": "no",
+    "highway": "secondary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Gallusanlage",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 441319296,
+  "bounds": {
+    "minlat": 50.1076019,
+    "minlon": 8.6729828,
+    "maxlat": 50.1078946,
+    "maxlon": 8.6730897
+  },
+  "geometry": [
+    { "lat": 50.1078946, "lon": 8.6729828 },
+    { "lat": 50.1076160, "lon": 8.6730845 },
+    { "lat": 50.1076019, "lon": 8.6730897 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-13",
+    "cycleway:both": "no",
+    "highway": "secondary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Untermainanlage",
+    "name:etymology:wikidata": "Q1670",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "surface": "asphalt",
+    "turn:lanes": "left|left|through"
+  }
+},
+{
+  "type": "way",
+  "id": 441319298,
+  "bounds": {
+    "minlat": 50.1073287,
+    "minlon": 8.6730897,
+    "maxlat": 50.1076019,
+    "maxlon": 8.6732017
+  },
+  "geometry": [
+    { "lat": 50.1076019, "lon": 8.6730897 },
+    { "lat": 50.1074081, "lon": 8.6731691 },
+    { "lat": 50.1073287, "lon": 8.6732017 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-11-02",
+    "cycleway:both": "no",
+    "highway": "secondary",
+    "lanes": "1",
+    "maxspeed": "50",
+    "name": "Untermainanlage",
+    "name:etymology:wikidata": "Q1670",
+    "oneway": "yes",
+    "parking:left": "no",
+    "sidewalk": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 472503801,
+  "bounds": {
+    "minlat": 50.1090749,
+    "minlon": 8.6748082,
+    "maxlat": 50.1091310,
+    "maxlon": 8.6748456
+  },
+  "geometry": [
+    { "lat": 50.1090749, "lon": 8.6748456 },
+    { "lat": 50.1090934, "lon": 8.6748333 },
+    { "lat": 50.1091100, "lon": 8.6748222 },
+    { "lat": 50.1091310, "lon": 8.6748082 }
+  ],
+  "tags": {
+    "access:lanes": "|||no",
+    "bicycle:lanes": "no|no|no|designated",
+    "check_date:parking": "2024-03-03",
+    "cycleway:left": "separate",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "exclusive",
+    "foot": "use_sidepath",
+    "highway": "secondary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Neue Mainzer Straße",
+    "name:etymology": ": Die Neue Mainzer Straße entstand 1810 nach dem Abriss der ehemaligen Frankfurter Stadtmauer. Sie erhielt ihren Namen nach dem Mainzer Bollwerk, einer starken Bastion zur Verteidigung des Mainufers.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 908195831,
+  "bounds": {
+    "minlat": 50.1094411,
+    "minlon": 8.6764275,
+    "maxlat": 50.1095892,
+    "maxlon": 8.6766897
+  },
+  "geometry": [
+    { "lat": 50.1095892, "lon": 8.6766897 },
+    { "lat": 50.1094636, "lon": 8.6764696 },
+    { "lat": 50.1094411, "lon": 8.6764275 }
+  ],
+  "tags": {
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "placement": "transition",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "width": "3"
+  }
+},
+{
+  "type": "way",
+  "id": 914428625,
+  "bounds": {
+    "minlat": 50.1077961,
+    "minlon": 8.6748712,
+    "maxlat": 50.1080838,
+    "maxlon": 8.6753929
+  },
+  "geometry": [
+    { "lat": 50.1077961, "lon": 8.6748712 },
+    { "lat": 50.1078556, "lon": 8.6750395 },
+    { "lat": 50.1079075, "lon": 8.6751594 },
+    { "lat": 50.1079359, "lon": 8.6752098 },
+    { "lat": 50.1079837, "lon": 8.6752945 },
+    { "lat": 50.1080838, "lon": 8.6753929 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:left": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "exclusive",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Hofstraße",
+    "name:etymology": ": Früherer Hofraum für die dortigen Herrschaftshäuser am Untermainkai.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "surface": "asphalt",
+    "turn:lanes": "left|left"
+  }
+},
+{
+  "type": "way",
+  "id": 914428626,
+  "bounds": {
+    "minlat": 50.1073287,
+    "minlon": 8.6732017,
+    "maxlat": 50.1073984,
+    "maxlon": 8.6736557
+  },
+  "geometry": [
+    { "lat": 50.1073287, "lon": 8.6732017 },
+    { "lat": 50.1073534, "lon": 8.6733477 },
+    { "lat": 50.1073540, "lon": 8.6733510 },
+    { "lat": 50.1073639, "lon": 8.6734237 },
+    { "lat": 50.1073709, "lon": 8.6734749 },
+    { "lat": 50.1073838, "lon": 8.6735618 },
+    { "lat": 50.1073984, "lon": 8.6736557 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:left": "no",
+    "cycleway:right": "shared_lane",
+    "cycleway:right:lane": "exclusive",
+    "highway": "secondary",
+    "lanes": "1",
+    "maxspeed": "50",
+    "name": "Hofstraße",
+    "name:etymology": ": Früherer Hofraum für die dortigen Herrschaftshäuser am Untermainkai.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1017153773,
+  "bounds": {
+    "minlat": 50.1073984,
+    "minlon": 8.6736557,
+    "maxlat": 50.1075529,
+    "maxlon": 8.6741080
+  },
+  "geometry": [
+    { "lat": 50.1073984, "lon": 8.6736557 },
+    { "lat": 50.1074654, "lon": 8.6738730 },
+    { "lat": 50.1075529, "lon": 8.6741080 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:both": "no",
+    "highway": "secondary",
+    "lanes": "2",
+    "maxspeed": "50",
+    "name": "Hofstraße",
+    "name:etymology": ": Früherer Hofraum für die dortigen Herrschaftshäuser am Untermainkai.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1017153775,
+  "bounds": {
+    "minlat": 50.1089674,
+    "minlon": 8.6748456,
+    "maxlat": 50.1090749,
+    "maxlon": 8.6749048
+  },
+  "geometry": [
+    { "lat": 50.1089674, "lon": 8.6749048 },
+    { "lat": 50.1090749, "lon": 8.6748456 }
+  ],
+  "tags": {
+    "access:lanes": "|||no",
+    "bicycle:lanes": "no|no|no|designated",
+    "change:lanes": "no|no|no|no",
+    "check_date:parking": "2024-03-03",
+    "cycleway:left": "separate",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "exclusive",
+    "foot": "use_sidepath",
+    "highway": "secondary",
+    "lanes": "3",
+    "lcn": "yes",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Neue Mainzer Straße",
+    "name:etymology": ": Die Neue Mainzer Straße entstand 1810 nach dem Abriss der ehemaligen Frankfurter Stadtmauer. Sie erhielt ihren Namen nach dem Mainzer Bollwerk, einer starken Bastion zur Verteidigung des Mainufers.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt",
+    "surface:colour:lanes": "|||red",
+    "turn:lanes": "through|through|through;slight_right|none"
+  }
+},
+{
+  "type": "way",
+  "id": 1021708443,
+  "bounds": {
+    "minlat": 50.1092592,
+    "minlon": 8.6745407,
+    "maxlat": 50.1094648,
+    "maxlon": 8.6747128
+  },
+  "geometry": [
+    { "lat": 50.1092592, "lon": 8.6747128 },
+    { "lat": 50.1092930, "lon": 8.6746843 },
+    { "lat": 50.1093672, "lon": 8.6746223 },
+    { "lat": 50.1094648, "lon": 8.6745407 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-02-18",
+    "cycleway:both": "no",
+    "foot": "use_sidepath",
+    "highway": "secondary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Neue Mainzer Straße",
+    "name:etymology": ": Die Neue Mainzer Straße entstand 1810 nach dem Abriss der ehemaligen Frankfurter Stadtmauer. Sie erhielt ihren Namen nach dem Mainzer Bollwerk, einer starken Bastion zur Verteidigung des Mainufers.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1021708447,
+  "bounds": {
+    "minlat": 50.1089674,
+    "minlon": 8.6749048,
+    "maxlat": 50.1091506,
+    "maxlon": 8.6749550
+  },
+  "geometry": [
+    { "lat": 50.1089674, "lon": 8.6749048 },
+    { "lat": 50.1090730, "lon": 8.6749212 },
+    { "lat": 50.1091118, "lon": 8.6749344 },
+    { "lat": 50.1091506, "lon": 8.6749550 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-03",
+    "cycleway:both": "no",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1021708452,
+  "bounds": {
+    "minlat": 50.1093364,
+    "minlon": 8.6749324,
+    "maxlat": 50.1094005,
+    "maxlon": 8.6749516
+  },
+  "geometry": [
+    { "lat": 50.1093364, "lon": 8.6749324 },
+    { "lat": 50.1094005, "lon": 8.6749516 }
+  ],
+  "tags": {
+    "bicycle": "designated",
+    "check_date:parking": "2024-03-03",
+    "cycleway:right": "no",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lane_markings": "no",
+    "lcn": "yes",
+    "lit": "yes",
+    "maxspeed": "20",
+    "maxspeed:type": "DE:zone20",
+    "name": "Friedensstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1029849723,
+  "bounds": {
+    "minlat": 50.1087484,
+    "minlon": 8.6749048,
+    "maxlat": 50.1089674,
+    "maxlon": 8.6750255
+  },
+  "geometry": [
+    { "lat": 50.1087484, "lon": 8.6750255 },
+    { "lat": 50.1089674, "lon": 8.6749048 }
+  ],
+  "tags": {
+    "access:lanes": "|||no|",
+    "bicycle:lanes": "no|no|no|designated|yes",
+    "check_date:parking": "2024-03-03",
+    "cycleway:lanes": "no|no|no|lane|no",
+    "cycleway:left": "separate",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "exclusive",
+    "foot": "use_sidepath",
+    "highway": "secondary",
+    "lanes": "4",
+    "lcn": "yes",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Neue Mainzer Straße",
+    "name:etymology": ": Die Neue Mainzer Straße entstand 1810 nach dem Abriss der ehemaligen Frankfurter Stadtmauer. Sie erhielt ihren Namen nach dem Mainzer Bollwerk, einer starken Bastion zur Verteidigung des Mainufers.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "parking:both:restriction": "no_stopping",
+    "parking:left:access": "no",
+    "parking:left:restriction:taxi": "none",
+    "parking:left:taxi": "designated",
+    "placement": "right_of:2",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt",
+    "surface:colour:lanes": "|||red|",
+    "turn:lanes": "through|through|through|through|right"
+  }
+},
+{
+  "type": "way",
+  "id": 1053008664,
+  "bounds": {
+    "minlat": 50.1068148,
+    "minlon": 8.6732983,
+    "maxlat": 50.1073639,
+    "maxlon": 8.6735116
+  },
+  "geometry": [
+    { "lat": 50.1068148, "lon": 8.6735116 },
+    { "lat": 50.1068423, "lon": 8.6734727 },
+    { "lat": 50.1068945, "lon": 8.6734382 },
+    { "lat": 50.1071209, "lon": 8.6733362 },
+    { "lat": 50.1072253, "lon": 8.6732983 },
+    { "lat": 50.1072456, "lon": 8.6733061 },
+    { "lat": 50.1072750, "lon": 8.6733174 },
+    { "lat": 50.1072902, "lon": 8.6733233 },
+    { "lat": 50.1073639, "lon": 8.6734237 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lanes": "1",
+    "maxspeed:type": "DE:urban",
+    "name": "Untermainanlage",
+    "name:etymology:wikidata": "Q1670",
+    "name:etymology:wikipedia": "de:Main",
+    "oneway": "yes",
+    "parking:left": "no",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk:left": "separate",
+    "sidewalk:right": "no",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1053043149,
+  "bounds": {
+    "minlat": 50.1089721,
+    "minlon": 8.6707265,
+    "maxlat": 50.1092796,
+    "maxlon": 8.6718704
+  },
+  "geometry": [
+    { "lat": 50.1089721, "lon": 8.6707265 },
+    { "lat": 50.1091657, "lon": 8.6714879 },
+    { "lat": 50.1092076, "lon": 8.6716414 },
+    { "lat": 50.1092288, "lon": 8.6717045 },
+    { "lat": 50.1092796, "lon": 8.6718704 }
+  ],
+  "tags": {
+    "check_date:parking": "2023-05-27",
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Kaiserstraße",
+    "name:etymology:wikidata": "Q150652",
+    "name:etymology:wikipedia": "de:Wilhelm I. (Deutsches Reich)",
+    "name:ja": "カイザー通り",
+    "parking:both": "street_side",
+    "parking:both:orientation": "parallel",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:forward": "through;right",
+    "wikidata": "Q1721750",
+    "wikimedia_commons": "Category:Kaiserstraße, Frankfurt",
+    "wikipedia": "de:Kaiserstraße (Frankfurt am Main)"
+  }
+},
+{
+  "type": "way",
+  "id": 1073113987,
+  "bounds": {
+    "minlat": 50.1095250,
+    "minlon": 8.6767533,
+    "maxlat": 50.1096166,
+    "maxlon": 8.6769347
+  },
+  "geometry": [
+    { "lat": 50.1095250, "lon": 8.6769347 },
+    { "lat": 50.1095512, "lon": 8.6769209 },
+    { "lat": 50.1095664, "lon": 8.6769096 },
+    { "lat": 50.1095771, "lon": 8.6768927 },
+    { "lat": 50.1096166, "lon": 8.6767533 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-07",
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lit": "yes",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 1080510584,
+  "bounds": {
+    "minlat": 50.1095892,
+    "minlon": 8.6766897,
+    "maxlat": 50.1096166,
+    "maxlon": 8.6767533
+  },
+  "geometry": [
+    { "lat": 50.1096166, "lon": 8.6767533 },
+    { "lat": 50.1095892, "lon": 8.6766897 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-07",
+    "cycleway:left": "no",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1080510592,
+  "bounds": {
+    "minlat": 50.1084146,
+    "minlon": 8.6724770,
+    "maxlat": 50.1085995,
+    "maxlon": 8.6725459
+  },
+  "geometry": [
+    { "lat": 50.1085995, "lon": 8.6724770 },
+    { "lat": 50.1085457, "lon": 8.6725014 },
+    { "lat": 50.1085288, "lon": 8.6725091 },
+    { "lat": 50.1085144, "lon": 8.6725148 },
+    { "lat": 50.1084496, "lon": 8.6725350 },
+    { "lat": 50.1084146, "lon": 8.6725459 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-02",
+    "cycleway:both": "no",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Lindenhofstraße",
+    "name:etymology": "dem weit vor den Toren der Stadt gelegenen „Hospital der Guten Leut“, eine Euphemie für Aussätzige/Leprakranke, die dort gnadenlos eingesperrt wurden, um die übrige Bevölkerung vor Ansteckungen zu schützen.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1080510595,
+  "bounds": {
+    "minlat": 50.1082365,
+    "minlon": 8.6725024,
+    "maxlat": 50.1084146,
+    "maxlon": 8.6725569
+  },
+  "geometry": [
+    { "lat": 50.1084146, "lon": 8.6725459 },
+    { "lat": 50.1083700, "lon": 8.6725569 },
+    { "lat": 50.1083112, "lon": 8.6725559 },
+    { "lat": 50.1082770, "lon": 8.6725428 },
+    { "lat": 50.1082365, "lon": 8.6725024 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-02",
+    "cycleway:left": "no",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Lindenhofstraße",
+    "name:etymology": "dem weit vor den Toren der Stadt gelegenen „Hospital der Guten Leut“, eine Euphemie für Aussätzige/Leprakranke, die dort gnadenlos eingesperrt wurden, um die übrige Bevölkerung vor Ansteckungen zu schützen.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1085788241,
+  "bounds": {
+    "minlat": 50.1087653,
+    "minlon": 8.6756842,
+    "maxlat": 50.1093074,
+    "maxlon": 8.6759502
+  },
+  "geometry": [
+    { "lat": 50.1093074, "lon": 8.6756842 },
+    { "lat": 50.1092959, "lon": 8.6756898 },
+    { "lat": 50.1092546, "lon": 8.6757077 },
+    { "lat": 50.1090699, "lon": 8.6757986 },
+    { "lat": 50.1087653, "lon": 8.6759502 }
+  ],
+  "tags": {
+    "emergency": "designated",
+    "highway": "service",
+    "lit": "yes",
+    "name": "Schneidwallgasse",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1173393286,
+  "bounds": {
+    "minlat": 50.1092092,
+    "minlon": 8.6746374,
+    "maxlat": 50.1092772,
+    "maxlon": 8.6754154
+  },
+  "geometry": [
+    { "lat": 50.1092772, "lon": 8.6754154 },
+    { "lat": 50.1092497, "lon": 8.6750902 },
+    { "lat": 50.1092441, "lon": 8.6750482 },
+    { "lat": 50.1092376, "lon": 8.6749834 },
+    { "lat": 50.1092310, "lon": 8.6748912 },
+    { "lat": 50.1092161, "lon": 8.6747453 },
+    { "lat": 50.1092092, "lon": 8.6746374 }
+  ],
+  "tags": {
+    "bicycle": "no",
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "embedded_rails": "tram",
+    "highway": "busway",
+    "lit": "yes",
+    "sidewalk": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1173393287,
+  "bounds": {
+    "minlat": 50.1082957,
+    "minlon": 8.6716495,
+    "maxlat": 50.1085545,
+    "maxlon": 8.6725966
+  },
+  "geometry": [
+    { "lat": 50.1085545, "lon": 8.6725966 },
+    { "lat": 50.1085361, "lon": 8.6725406 },
+    { "lat": 50.1085288, "lon": 8.6725091 },
+    { "lat": 50.1084840, "lon": 8.6723430 },
+    { "lat": 50.1084675, "lon": 8.6722824 },
+    { "lat": 50.1084573, "lon": 8.6722447 },
+    { "lat": 50.1082957, "lon": 8.6716495 }
+  ],
+  "tags": {
+    "bicycle": "no",
+    "embedded_rails": "tram",
+    "highway": "busway",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Münchener Straße",
+    "sidewalk": "no",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1331972051,
+  "bounds": {
+    "minlat": 50.1071830,
+    "minlon": 8.6727947,
+    "maxlat": 50.1073287,
+    "maxlon": 8.6732017
+  },
+  "geometry": [
+    { "lat": 50.1071830, "lon": 8.6727947 },
+    { "lat": 50.1072092, "lon": 8.6728425 },
+    { "lat": 50.1072705, "lon": 8.6729791 },
+    { "lat": 50.1072862, "lon": 8.6730306 },
+    { "lat": 50.1073088, "lon": 8.6731051 },
+    { "lat": 50.1073287, "lon": 8.6732017 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:left": "no",
+    "cycleway:right": "track",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Wilhelm-Leuschner-Straße",
+    "name:etymology:wikidata": "Q213868",
+    "name:etymology:wikipedia": "de:Wilhelm Leuschner",
+    "oneway": "yes",
+    "parking:both": "street_side",
+    "parking:both:orientation": "parallel",
+    "parking:left:restriction": "no_parking",
+    "sidewalk": "separate",
+    "source:maxspeed": "DE:urban",
+    "surface": "asphalt",
+    "turn:bicycle:lanes": "through|through;right",
+    "turn:vehicle:lanes": "through|right"
+  }
+},
+{
+  "type": "way",
+  "id": 1333681393,
+  "bounds": {
+    "minlat": 50.1092772,
+    "minlon": 8.6754154,
+    "maxlat": 50.1094411,
+    "maxlon": 8.6764275
+  },
+  "geometry": [
+    { "lat": 50.1094411, "lon": 8.6764275 },
+    { "lat": 50.1093719, "lon": 8.6761042 },
+    { "lat": 50.1093265, "lon": 8.6758466 },
+    { "lat": 50.1093074, "lon": 8.6756842 },
+    { "lat": 50.1092878, "lon": 8.6755276 },
+    { "lat": 50.1092772, "lon": 8.6754154 }
+  ],
+  "tags": {
+    "access:lanes:forward": "no|",
+    "bicycle:lanes:backward": "|designated",
+    "bus:lanes:forward": "designated|",
+    "check_date:parking": "2024-03-21",
+    "cycleway:left": "lane",
+    "cycleway:left:lane": "advisory",
+    "embedded_rails:backward": "tram|",
+    "embedded_rails:forward": "tram|",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lane_markings": "yes",
+    "lanes": "4",
+    "lanes:backward": "1",
+    "lanes:forward": "2",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Weißfrauenstraße",
+    "parking:left": "no",
+    "parking:right": "lane",
+    "parking:right:access:conditional": "no @ (23:00-06:00)",
+    "parking:right:orientation": "parallel",
+    "parking:right:restriction": "no_stopping",
+    "parking:right:restriction:taxi": "none",
+    "parking:right:taxi": "designated @ (23:00-06:00)",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1334322147,
+  "bounds": {
+    "minlat": 50.1092698,
+    "minlon": 8.6749085,
+    "maxlat": 50.1093364,
+    "maxlon": 8.6749324
+  },
+  "geometry": [
+    { "lat": 50.1092698, "lon": 8.6749085 },
+    { "lat": 50.1093053, "lon": 8.6749192 },
+    { "lat": 50.1093364, "lon": 8.6749324 }
+  ],
+  "tags": {
+    "bicycle:lanes": "|designated",
+    "check_date:parking": "2024-03-03",
+    "cycleway:left": "separate",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lanes": "2",
+    "lcn": "yes",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Friedensstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "surface": "asphalt",
+    "turn:lanes": "none|through"
+  }
+},
+{
+  "type": "way",
+  "id": 1380853089,
+  "bounds": {
+    "minlat": 50.1090415,
+    "minlon": 8.6756473,
+    "maxlat": 50.1090699,
+    "maxlon": 8.6757986
+  },
+  "geometry": [
+    { "lat": 50.1090699, "lon": 8.6757986 },
+    { "lat": 50.1090415, "lon": 8.6756473 }
+  ],
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1409211165,
+  "bounds": {
+    "minlat": 50.1089021,
+    "minlon": 8.6704512,
+    "maxlat": 50.1089721,
+    "maxlon": 8.6707265
+  },
+  "geometry": [
+    { "lat": 50.1089021, "lon": 8.6704512 },
+    { "lat": 50.1089721, "lon": 8.6707265 }
+  ],
+  "tags": {
+    "check_date:parking": "2023-05-27",
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Kaiserstraße",
+    "name:etymology:wikidata": "Q150652",
+    "name:etymology:wikipedia": "de:Wilhelm I. (Deutsches Reich)",
+    "name:ja": "カイザー通り",
+    "parking:left": "no",
+    "parking:right": "street_side",
+    "parking:right:fee": "yes",
+    "parking:right:fee:conditional": "no @ (Mo-Fr 00:00-08:00, 17:00-24:00, Sa-Su 00:00-24:00)",
+    "parking:right:orientation": "parallel",
+    "parking:right:restriction": "none",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:forward": "through;right",
+    "wikidata": "Q1721750",
+    "wikimedia_commons": "Category:Kaiserstraße, Frankfurt",
+    "wikipedia": "de:Kaiserstraße (Frankfurt am Main)"
+  }
+},
+{
+  "type": "way",
+  "id": 1411529809,
+  "bounds": {
+    "minlat": 50.1077671,
+    "minlon": 8.6751257,
+    "maxlat": 50.1078243,
+    "maxlon": 8.6753331
+  },
+  "geometry": [
+    { "lat": 50.1078243, "lon": 8.6751257 },
+    { "lat": 50.1078198, "lon": 8.6751853 },
+    { "lat": 50.1078105, "lon": 8.6752510 },
+    { "lat": 50.1077671, "lon": 8.6753331 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-13",
+    "cycleway:left": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Neue Mainzer Straße",
+    "name:etymology": ": Die Neue Mainzer Straße entstand 1810 nach dem Abriss der ehemaligen Frankfurter Stadtmauer. Sie erhielt ihren Namen nach dem Mainzer Bollwerk, einer starken Bastion zur Verteidigung des Mainufers.",
+    "oneway": "yes",
+    "parking:both": "no",
+    "parking:both:restriction": "no_stopping",
+    "sidewalk:both": "separate",
+    "surface": "asphalt",
+    "turn:lanes": "through;right|right"
+  }
+},
+{
+  "type": "way",
+  "id": 4937455,
+  "bounds": {
+    "minlat": 50.1104966,
+    "minlon": 8.6795353,
+    "maxlat": 50.1106912,
+    "maxlon": 8.6807137
+  },
+  "geometry": [
+    { "lat": 50.1104966, "lon": 8.6795353 },
+    { "lat": 50.1105005, "lon": 8.6796807 },
+    { "lat": 50.1105015, "lon": 8.6797191 },
+    { "lat": 50.1105065, "lon": 8.6798576 },
+    { "lat": 50.1105141, "lon": 8.6799528 },
+    { "lat": 50.1105225, "lon": 8.6800269 },
+    { "lat": 50.1105373, "lon": 8.6801200 },
+    { "lat": 50.1105534, "lon": 8.6802123 },
+    { "lat": 50.1105727, "lon": 8.6803088 },
+    { "lat": 50.1105883, "lon": 8.6803707 },
+    { "lat": 50.1106107, "lon": 8.6804514 },
+    { "lat": 50.1106860, "lon": 8.6806969 },
+    { "lat": 50.1106912, "lon": 8.6807137 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-07",
+    "cycleway:both": "no",
+    "embedded_rails": "tram",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Bethmannstraße",
+    "name:etymology": "Bethmann (Familie)",
+    "name:etymology:wikidata": "Q321195",
+    "name:etymology:wikipedia": "de:Bethmann (Familie)",
+    "parking:left": "no",
+    "parking:right": "street_side",
+    "parking:right:orientation": "parallel",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "source:width": "ARCore",
+    "surface": "asphalt",
+    "width": "10.4"
+  }
+},
+{
+  "type": "way",
+  "id": 4937457,
+  "bounds": {
+    "minlat": 50.1095953,
+    "minlon": 8.6772776,
+    "maxlat": 50.1098089,
+    "maxlon": 8.6775864
+  },
+  "geometry": [
+    { "lat": 50.1095953, "lon": 8.6772776 },
+    { "lat": 50.1096295, "lon": 8.6773779 },
+    { "lat": 50.1096379, "lon": 8.6773982 },
+    { "lat": 50.1096478, "lon": 8.6774170 },
+    { "lat": 50.1096669, "lon": 8.6774495 },
+    { "lat": 50.1096840, "lon": 8.6774735 },
+    { "lat": 50.1097128, "lon": 8.6775101 },
+    { "lat": 50.1097602, "lon": 8.6775540 },
+    { "lat": 50.1098089, "lon": 8.6775864 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:left": "no",
+    "cycleway:right": "track",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Weißfrauenstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "right",
+    "sidewalk:right:surface": "asphalt",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 5069757,
+  "bounds": {
+    "minlat": 50.1096344,
+    "minlon": 8.6777851,
+    "maxlat": 50.1099119,
+    "maxlon": 8.6796317
+  },
+  "geometry": [
+    { "lat": 50.1096344, "lon": 8.6777851 },
+    { "lat": 50.1096398, "lon": 8.6778273 },
+    { "lat": 50.1096419, "lon": 8.6778664 },
+    { "lat": 50.1096427, "lon": 8.6779194 },
+    { "lat": 50.1096417, "lon": 8.6779993 },
+    { "lat": 50.1096460, "lon": 8.6780695 },
+    { "lat": 50.1096803, "lon": 8.6782788 },
+    { "lat": 50.1097074, "lon": 8.6784442 },
+    { "lat": 50.1097953, "lon": 8.6789304 },
+    { "lat": 50.1098956, "lon": 8.6795339 },
+    { "lat": 50.1099119, "lon": 8.6796317 }
+  ],
+  "tags": {
+    "check_date:parking": "2022-03-15",
+    "highway": "residential",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Münzgasse",
+    "name:etymology": ": Bis 1866 hatte Frankfurt das Münzregal, also das Recht, in Eigenregie Münzen zu prägen. In genannter Straße war die letzte Frankfurter Münzprägeanstalt, kurz Münze genannt, angesiedelt.",
+    "oneway": "yes",
+    "oneway:bicycle": "no",
+    "parking:both:fee": "no",
+    "parking:both:orientation": "parallel",
+    "parking:both:restriction": "none",
+    "parking:both:staggered": "yes",
+    "parking:left": "half_on_kerb",
+    "parking:right": "lane",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 5073085,
+  "bounds": {
+    "minlat": 50.1097953,
+    "minlon": 8.6786821,
+    "maxlat": 50.1103235,
+    "maxlon": 8.6789304
+  },
+  "geometry": [
+    { "lat": 50.1103235, "lon": 8.6786821 },
+    { "lat": 50.1102765, "lon": 8.6787043 },
+    { "lat": 50.1098297, "lon": 8.6789152 },
+    { "lat": 50.1097953, "lon": 8.6789304 }
+  ],
+  "tags": {
+    "check_date:parking": "2022-03-15",
+    "highway": "residential",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Blauhandgasse",
+    "name:etymology": "dem Haus „Zur blauen Hand“, dem Färberhaus der Frankfurter Wollweber.",
+    "oneway": "yes",
+    "oneway:bicycle": "no",
+    "parking:left": "street_side",
+    "parking:left:orientation": "diagonal",
+    "parking:right": "no",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 49499525,
+  "bounds": {
+    "minlat": 50.1097903,
+    "minlon": 8.6772229,
+    "maxlat": 50.1107347,
+    "maxlon": 8.6780431
+  },
+  "geometry": [
+    { "lat": 50.1107347, "lon": 8.6780431 },
+    { "lat": 50.1106531, "lon": 8.6779338 },
+    { "lat": 50.1105761, "lon": 8.6778486 },
+    { "lat": 50.1104982, "lon": 8.6777739 },
+    { "lat": 50.1103533, "lon": 8.6776526 },
+    { "lat": 50.1100831, "lon": 8.6774674 },
+    { "lat": 50.1099145, "lon": 8.6773433 },
+    { "lat": 50.1097903, "lon": 8.6772229 }
+  ],
+  "tags": {
+    "bicycle": "no",
+    "check_date:parking": "2024-03-04",
+    "cutting": "yes",
+    "foot": "no",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxheight": "4",
+    "maxspeed": "50",
+    "motorroad": "yes",
+    "name": "Theatertunnel",
+    "overtaking": "no",
+    "parking:both": "no",
+    "ref": "K 818",
+    "sidewalk": "both",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 167633348,
+  "bounds": {
+    "minlat": 50.1097634,
+    "minlon": 8.6770230,
+    "maxlat": 50.1107106,
+    "maxlon": 8.6778357
+  },
+  "geometry": [
+    { "lat": 50.1107106, "lon": 8.6778357 },
+    { "lat": 50.1106424, "lon": 8.6777586 },
+    { "lat": 50.1105316, "lon": 8.6776572 },
+    { "lat": 50.1103654, "lon": 8.6775137 },
+    { "lat": 50.1102765, "lon": 8.6774408 },
+    { "lat": 50.1101586, "lon": 8.6773490 },
+    { "lat": 50.1100800, "lon": 8.6772909 },
+    { "lat": 50.1099167, "lon": 8.6771641 },
+    { "lat": 50.1097634, "lon": 8.6770230 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-21",
+    "cycleway:both": "no",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Berliner Straße",
+    "name:etymology:wikidata": "Q64",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 174645642,
+  "bounds": {
+    "minlat": 50.1105446,
+    "minlon": 8.6807137,
+    "maxlat": 50.1106912,
+    "maxlon": 8.6807776
+  },
+  "geometry": [
+    { "lat": 50.1106912, "lon": 8.6807137 },
+    { "lat": 50.1106770, "lon": 8.6807227 },
+    { "lat": 50.1106492, "lon": 8.6807405 },
+    { "lat": 50.1105907, "lon": 8.6807776 },
+    { "lat": 50.1105446, "lon": 8.6807394 }
+  ],
+  "tags": {
+    "foot": "yes",
+    "highway": "service",
+    "name": "Rathaushof",
+    "service": "driveway",
+    "surface": "sett"
+  }
+},
+{
+  "type": "way",
+  "id": 191548220,
+  "bounds": {
+    "minlat": 50.1104966,
+    "minlon": 8.6794756,
+    "maxlat": 50.1109216,
+    "maxlon": 8.6795353
+  },
+  "geometry": [
+    { "lat": 50.1104966, "lon": 8.6795353 },
+    { "lat": 50.1105125, "lon": 8.6795329 },
+    { "lat": 50.1106020, "lon": 8.6795230 },
+    { "lat": 50.1106485, "lon": 8.6795164 },
+    { "lat": 50.1106920, "lon": 8.6795103 },
+    { "lat": 50.1109216, "lon": 8.6794756 }
+  ],
+  "tags": {
+    "bicycle:lanes:backward": "|designated",
+    "bicycle:lanes:forward": "|designated",
+    "check_date:parking": "2024-03-23",
+    "cycleway:both": "lane",
+    "cycleway:both:lane": "advisory",
+    "foot": "use_sidepath",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Kornmarkt",
+    "name:etymology": "Seit dem frühen 13. Jahrhundert verbindet die westliche der drei Nord-Süd-Straßen der Altstadt das Leonhardstor am Mainkai mit der Katharinenpforte.",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 247843212,
+  "bounds": {
+    "minlat": 50.1108787,
+    "minlon": 8.6819156,
+    "maxlat": 50.1111797,
+    "maxlon": 8.6828932
+  },
+  "geometry": [
+    { "lat": 50.1108787, "lon": 8.6819156 },
+    { "lat": 50.1108874, "lon": 8.6819865 },
+    { "lat": 50.1109163, "lon": 8.6821049 },
+    { "lat": 50.1109796, "lon": 8.6823229 },
+    { "lat": 50.1110134, "lon": 8.6824276 },
+    { "lat": 50.1110492, "lon": 8.6825332 },
+    { "lat": 50.1110988, "lon": 8.6826651 },
+    { "lat": 50.1111490, "lon": 8.6828018 },
+    { "lat": 50.1111797, "lon": 8.6828932 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-10-30",
+    "cycleway:both": "no",
+    "embedded_rails": "tram",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Braubachstraße",
+    "name:etymology": "Die Braubach, ursprünglich Bruchbach, die erst bei Rödelheim in die Nidda floss. Sie war mehr eine Kloake als ein Bach, denn in sie wurde alles entsorgt, so dass sie eine Brutstätte für Seuchen wurde. Längst ist sie verrohrt.",
+    "parking:left": "no",
+    "parking:right": "street_side",
+    "parking:right:orientation": "parallel",
+    "sidewalk:both": "separate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 247843232,
+  "bounds": {
+    "minlat": 50.1106912,
+    "minlon": 8.6807137,
+    "maxlat": 50.1108787,
+    "maxlon": 8.6819156
+  },
+  "geometry": [
+    { "lat": 50.1106912, "lon": 8.6807137 },
+    { "lat": 50.1107058, "lon": 8.6807664 },
+    { "lat": 50.1107401, "lon": 8.6809021 },
+    { "lat": 50.1107672, "lon": 8.6810177 },
+    { "lat": 50.1108142, "lon": 8.6812973 },
+    { "lat": 50.1108306, "lon": 8.6814389 },
+    { "lat": 50.1108601, "lon": 8.6817383 },
+    { "lat": 50.1108735, "lon": 8.6818736 },
+    { "lat": 50.1108787, "lon": 8.6819156 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-04-07",
+    "cycleway:both": "no",
+    "embedded_rails": "tram",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Paulsplatz",
+    "parking:both": "no",
+    "sidewalk:both": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 373852729,
+  "bounds": {
+    "minlat": 50.1095852,
+    "minlon": 8.6772776,
+    "maxlat": 50.1096344,
+    "maxlon": 8.6777851
+  },
+  "geometry": [
+    { "lat": 50.1095953, "lon": 8.6772776 },
+    { "lat": 50.1095995, "lon": 8.6773683 },
+    { "lat": 50.1095891, "lon": 8.6774492 },
+    { "lat": 50.1095852, "lon": 8.6774970 },
+    { "lat": 50.1095857, "lon": 8.6775647 },
+    { "lat": 50.1095877, "lon": 8.6775903 },
+    { "lat": 50.1095921, "lon": 8.6776252 },
+    { "lat": 50.1095957, "lon": 8.6776414 },
+    { "lat": 50.1096102, "lon": 8.6776872 },
+    { "lat": 50.1096209, "lon": 8.6777306 },
+    { "lat": 50.1096344, "lon": 8.6777851 }
+  ],
+  "tags": {
+    "highway": "residential",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "motorcar": "destination",
+    "name": "Münzgasse",
+    "name:etymology": ": Bis 1866 hatte Frankfurt das Münzregal, also das Recht, in Eigenregie Münzen zu prägen. In genannter Straße war die letzte Frankfurter Münzprägeanstalt, kurz Münze genannt, angesiedelt.",
+    "oneway": "yes",
+    "oneway:bicycle": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "traffic_sign": "DE:251,1020-30",
+    "width": "3.5"
+  }
+},
+{
+  "type": "way",
+  "id": 404737753,
+  "bounds": {
+    "minlat": 50.1098089,
+    "minlon": 8.6775864,
+    "maxlat": 50.1110151,
+    "maxlon": 8.6786664
+  },
+  "geometry": [
+    { "lat": 50.1098089, "lon": 8.6775864 },
+    { "lat": 50.1098380, "lon": 8.6776057 },
+    { "lat": 50.1098578, "lon": 8.6776126 },
+    { "lat": 50.1098772, "lon": 8.6776183 },
+    { "lat": 50.1099547, "lon": 8.6776181 },
+    { "lat": 50.1100728, "lon": 8.6776154 },
+    { "lat": 50.1101283, "lon": 8.6776281 },
+    { "lat": 50.1101999, "lon": 8.6776799 },
+    { "lat": 50.1104125, "lon": 8.6778496 },
+    { "lat": 50.1105753, "lon": 8.6780040 },
+    { "lat": 50.1106327, "lon": 8.6780560 },
+    { "lat": 50.1108987, "lon": 8.6785014 },
+    { "lat": 50.1110151, "lon": 8.6786664 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:left": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "advisory",
+    "foot": "use_sidepath",
+    "highway": "tertiary",
+    "lane_markings": "no",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Berliner Straße",
+    "name:etymology:wikidata": "Q64",
+    "oneway": "yes",
+    "parking:left": "no",
+    "parking:right": "street_side",
+    "parking:right:access": "private",
+    "parking:right:maxstay": "10 minutes",
+    "parking:right:orientation": "parallel",
+    "parking:right:private": "customers",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 492264419,
+  "bounds": {
+    "minlat": 50.1103235,
+    "minlon": 8.6786821,
+    "maxlat": 50.1104966,
+    "maxlon": 8.6795353
+  },
+  "geometry": [
+    { "lat": 50.1103235, "lon": 8.6786821 },
+    { "lat": 50.1103961, "lon": 8.6789277 },
+    { "lat": 50.1104553, "lon": 8.6792168 },
+    { "lat": 50.1104711, "lon": 8.6793392 },
+    { "lat": 50.1104760, "lon": 8.6793775 },
+    { "lat": 50.1104845, "lon": 8.6794426 },
+    { "lat": 50.1104966, "lon": 8.6795353 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:both": "no",
+    "foot": "use_sidepath",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Bethmannstraße",
+    "name:etymology:wikidata": "Q321195",
+    "oneway": "yes",
+    "parking:left": "no",
+    "parking:right": "street_side",
+    "parking:right:orientation": "parallel",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "intermediate",
+    "source:maxspeed": "sign",
+    "surface": "asphalt",
+    "turn:lanes": "left|through;right",
+    "width": "10"
+  }
+},
+{
+  "type": "way",
+  "id": 537936683,
+  "bounds": {
+    "minlat": 50.1104587,
+    "minlon": 8.6806624,
+    "maxlat": 50.1105446,
+    "maxlon": 8.6807394
+  },
+  "geometry": [
+    { "lat": 50.1105446, "lon": 8.6807394 },
+    { "lat": 50.1104587, "lon": 8.6806624 }
+  ],
+  "tags": {
+    "highway": "service",
+    "maxheight": "default",
+    "name": "Rathaushof",
+    "service": "driveway",
+    "surface": "sett",
+    "tunnel": "building_passage"
+  }
+},
+{
+  "type": "way",
+  "id": 553918577,
+  "bounds": {
+    "minlat": 50.1098089,
+    "minlon": 8.6775864,
+    "maxlat": 50.1103235,
+    "maxlon": 8.6786821
+  },
+  "geometry": [
+    { "lat": 50.1098089, "lon": 8.6775864 },
+    { "lat": 50.1099145, "lon": 8.6777688 },
+    { "lat": 50.1099863, "lon": 8.6779063 },
+    { "lat": 50.1100083, "lon": 8.6779487 },
+    { "lat": 50.1101558, "lon": 8.6782442 },
+    { "lat": 50.1102506, "lon": 8.6784716 },
+    { "lat": 50.1103235, "lon": 8.6786821 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-17",
+    "cycleway:left": "no",
+    "cycleway:right": "track",
+    "foot": "use_sidepath",
+    "highway": "residential",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "40",
+    "name": "Bethmannstraße",
+    "name:etymology:wikidata": "Q321195",
+    "oneway": "yes",
+    "oneway:bicycle": "no",
+    "parking:left": "no",
+    "parking:right": "street_side",
+    "parking:right:orientation": "parallel",
+    "parking:right:restriction": "loading_only",
+    "parking:right:restriction:reason": "loading_zone",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "intermediate",
+    "source:maxspeed": "sign",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 692733271,
+  "bounds": {
+    "minlat": 50.1102506,
+    "minlon": 8.6782201,
+    "maxlat": 50.1104744,
+    "maxlon": 8.6784716
+  },
+  "geometry": [
+    { "lat": 50.1104744, "lon": 8.6782201 },
+    { "lat": 50.1104616, "lon": 8.6782505 },
+    { "lat": 50.1103176, "lon": 8.6784014 },
+    { "lat": 50.1102942, "lon": 8.6784259 },
+    { "lat": 50.1102848, "lon": 8.6784357 },
+    { "lat": 50.1102710, "lon": 8.6784501 },
+    { "lat": 50.1102506, "lon": 8.6784716 }
+  ],
+  "tags": {
+    "highway": "service",
+    "name": "Goldfedergasse",
+    "oneway": "yes",
+    "surface": "paving_stones"
+  }
+},
+{
+  "type": "way",
+  "id": 893601085,
+  "bounds": {
+    "minlat": 50.1101805,
+    "minlon": 8.6805742,
+    "maxlat": 50.1104587,
+    "maxlon": 8.6806624
+  },
+  "geometry": [
+    { "lat": 50.1104587, "lon": 8.6806624 },
+    { "lat": 50.1104245, "lon": 8.6806391 },
+    { "lat": 50.1103804, "lon": 8.6806074 },
+    { "lat": 50.1103208, "lon": 8.6805890 },
+    { "lat": 50.1102910, "lon": 8.6805822 },
+    { "lat": 50.1102314, "lon": 8.6805742 },
+    { "lat": 50.1101805, "lon": 8.6805745 }
+  ],
+  "tags": {
+    "highway": "service",
+    "surface": "sett"
+  }
+},
+{
+  "type": "way",
+  "id": 1333293565,
+  "bounds": {
+    "minlat": 50.1096803,
+    "minlon": 8.6782223,
+    "maxlat": 50.1098146,
+    "maxlon": 8.6782788
+  },
+  "geometry": [
+    { "lat": 50.1096803, "lon": 8.6782788 },
+    { "lat": 50.1097183, "lon": 8.6782628 },
+    { "lat": 50.1098146, "lon": 8.6782223 }
+  ],
+  "tags": {
+    "highway": "service",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1393535139,
+  "bounds": {
+    "minlat": 50.1102891,
+    "minlon": 8.6795353,
+    "maxlat": 50.1104966,
+    "maxlon": 8.6795677
+  },
+  "geometry": [
+    { "lat": 50.1102891, "lon": 8.6795677 },
+    { "lat": 50.1103799, "lon": 8.6795523 },
+    { "lat": 50.1104108, "lon": 8.6795471 },
+    { "lat": 50.1104840, "lon": 8.6795370 },
+    { "lat": 50.1104966, "lon": 8.6795353 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-23",
+    "cycleway:both": "no",
+    "foot": "use_sidepath",
+    "highway": "residential",
+    "lit": "yes",
+    "maxspeed": "30",
+    "name": "Buchgasse",
+    "name:etymology": ": Hier fanden bis 1750 alljährlich zwei Buchmessen statt, ehe diese nach Leipzig verlegt wurden, um der kaiserlichen Zensur zu entgehen.",
+    "parking:both": "street_side",
+    "parking:both:fee": "no",
+    "parking:both:orientation": "parallel",
+    "parking:left:access": "yes @ (Mo-Fr 00:00-07:00, 17:00-24:00, Sa-Su 00:00-24:00)",
+    "parking:left:restriction:conditional": "no_parking @ (Mo-Fr 07:00-17:00)",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk:both": "separate",
+    "smoothness": "intermediate",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1393537067,
+  "bounds": {
+    "minlat": 50.1098670,
+    "minlon": 8.6795677,
+    "maxlat": 50.1102891,
+    "maxlon": 8.6796448
+  },
+  "geometry": [
+    { "lat": 50.1098670, "lon": 8.6796448 },
+    { "lat": 50.1099119, "lon": 8.6796317 },
+    { "lat": 50.1102891, "lon": 8.6795677 }
+  ],
+  "tags": {
+    "check_date:parking": "2024-03-23",
+    "cycleway:both": "no",
+    "foot": "use_sidepath",
+    "highway": "residential",
+    "lit": "yes",
+    "maxspeed": "30",
+    "name": "Buchgasse",
+    "name:etymology": ": Hier fanden bis 1750 alljährlich zwei Buchmessen statt, ehe diese nach Leipzig verlegt wurden, um der kaiserlichen Zensur zu entgehen.",
+    "parking:both": "street_side",
+    "parking:both:fee": "no",
+    "parking:both:orientation": "parallel",
+    "parking:both:restriction": "no_stopping",
+    "sidewalk:both": "separate",
+    "smoothness": "intermediate",
+    "surface": "asphalt"
+  }
+}
+
+  ]
+}

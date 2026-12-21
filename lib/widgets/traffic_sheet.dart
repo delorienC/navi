@@ -1,0 +1,70 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../services/format.dart';
+import '../texts.dart';
+import '../traffic_models.dart';
+import 'palette.dart';
+import 'traffic_symbols.dart';
+
+String trafficTitle(TrafficKind kind) => switch (kind) {
+      TrafficKind.roadworks => Texts.roadworks,
+      TrafficKind.closure => Texts.closure,
+      _ => Texts.jam,
+    };
+
+/// Details of one report. [updated] is when the data was fetched.
+Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
+    {required double along, DateTime? updated}) {
+  final e = report.event;
+  final distance = report.alongStart - along;
+  return showModalBottomSheet<void>(
+    context: context,
+    constraints: const BoxConstraints(maxWidth: 420),
+    builder: (_) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              TrafficSymbol(kind: e.kind),
+              const SizedBox(width: 12),
+              Text(trafficTitle(e.kind),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            ]),
+            const SizedBox(height: 10),
+            Text([e.road, if (e.subtitle.isNotEmpty) e.subtitle].join(' · '),
+                style: const TextStyle(fontSize: 16)),
+            if (distance > 0)
+              Text('in ${formatDistance(distance)}',
+                  style: const TextStyle(fontSize: 16, color: routeBlue)),
+            if (e.start != null)
+              Text('Seit ${formatClock(e.start!)}',
+                  style: const TextStyle(fontSize: 16, color: neutralGrey)),
+            const SizedBox(height: 8),
+            Text(e.description.isEmpty ? 'Keine weiteren Angaben.' : e.description,
+                maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
+            const SizedBox(height: 8),
+            Text(
+              [
+                trafficAttribution,
+                if (updated != null) '${Texts.sheetUpdated}: ${formatClock(updated)}',
+                Texts.disclaimerShort,
+              ].join(' · '),
+              style: const TextStyle(fontSize: 12, color: neutralGrey),
+            ),
+            const SizedBox(height: 8),
+            Builder(
+              builder: (ctx) => OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text(Texts.close),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

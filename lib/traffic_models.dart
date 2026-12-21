@@ -1,0 +1,110 @@
+import 'package:latlong2/latlong.dart';
+
+/// Source line the app must show next to traffic reports.
+const String trafficAttribution = 'Verkehrsdaten: Die Autobahn GmbH des Bundes';
+
+/// The three report lists of the Autobahn API.
+enum TrafficFeed { warning, roadworks, closure }
+
+/// What a report means for the driver.
+enum TrafficKind { jam, roadworks, closure, hazard }
+
+/// One report of the Autobahn API.
+class TrafficEvent {
+  final String id;
+
+  /// Motorway without space, e.g. "A66".
+  final String road;
+  final TrafficKind kind;
+  final String title;
+
+  /// Direction text of the API, e.g. "Frankfurt -> Würzburg".
+  final String subtitle;
+  final String description;
+
+  /// Position of the report (start of the affected stretch).
+  final LatLng position;
+
+  /// Affected stretch in driving direction. Never empty.
+  final List<LatLng> geometry;
+
+  /// The API marks the stretch as blocked.
+  final bool blocked;
+
+  /// The report is announced for later and not valid yet.
+  final bool future;
+  final DateTime? start;
+
+  /// Travel time loss named in the text, in minutes.
+  final int? delayMinutes;
+
+  const TrafficEvent({
+    required this.id,
+    required this.road,
+    required this.kind,
+    required this.title,
+    required this.subtitle,
+    required this.description,
+    required this.position,
+    required this.geometry,
+    required this.blocked,
+    required this.future,
+    this.start,
+    this.delayMinutes,
+  });
+}
+
+/// A report that lies on the route.
+class RouteTrafficEvent {
+  final TrafficEvent event;
+
+  /// Meters along the route where the report starts and ends.
+  final double alongStart;
+  final double alongEnd;
+
+  /// Smallest distance between route and report in meters.
+  final double offset;
+
+  /// The report closes the route, the driver cannot pass.
+  final bool blocksRoute;
+
+  const RouteTrafficEvent({
+    required this.event,
+    required this.alongStart,
+    required this.alongEnd,
+    required this.offset,
+    required this.blocksRoute,
+  });
+}
+
+/// Reports for one route, plus what could not be loaded.
+class TrafficReport {
+  /// Motorways of the route that were asked for.
+  final List<String> roads;
+
+  /// Reports on the route, sorted by distance along the route.
+  final List<RouteTrafficEvent> events;
+
+  /// Motorways for which at least one list could not be loaded.
+  final List<String> failedRoads;
+
+  /// When the oldest data used here was fetched, null without data.
+  final DateTime? updated;
+
+  const TrafficReport({
+    this.roads = const [],
+    this.events = const [],
+    this.failedRoads = const [],
+    this.updated,
+  });
+
+  bool get hasError => failedRoads.isNotEmpty;
+
+  /// First report that closes the route, null if none.
+  RouteTrafficEvent? get firstBlocking {
+    for (final e in events) {
+      if (e.blocksRoute) return e;
+    }
+    return null;
+  }
+}
