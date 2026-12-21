@@ -33,23 +33,27 @@ void main() {
   });
 
   group('BeepGuard', () {
-    test('mutes around the start and gives the sound back after 400 ms', () {
+    test('stays muted while listening, also over restarts, until the microphone goes off', () {
       fakeAsync((async) {
         final m = _Muter();
         final g = BeepGuard(m, () => false);
-        var started = false;
-        g.around(() async => started = true);
+        var starts = 0;
+        g.around(() async => starts++);
+        async.elapse(const Duration(seconds: 5)); // the "nothing heard" beep comes here
+        expect(m.calls, ['mute']);
+        g.around(() async => starts++);
+        async.elapse(const Duration(seconds: 5));
+        expect(starts, 2);
+        expect(m.calls.where((c) => c == 'unmute'), isEmpty);
+        expect(g.muted, isTrue);
+        g.close();
         async.flushMicrotasks();
-        expect(started, isTrue);
-        expect(m.calls, ['mute']);
-        async.elapse(const Duration(milliseconds: 399));
-        expect(m.calls, ['mute']);
-        async.elapse(const Duration(milliseconds: 2));
-        expect(m.calls, ['mute', 'unmute']);
+        expect(m.calls.last, 'unmute');
+        expect(g.muted, isFalse);
       });
     });
 
-    test('never mutes while the voice speaks: it waits, then mutes', () {
+    test('never starts while the voice speaks: it waits, then mutes', () {
       fakeAsync((async) {
         final m = _Muter();
         var speaking = true;
@@ -63,21 +67,6 @@ void main() {
         async.elapse(const Duration(milliseconds: 250));
         expect(started, isTrue);
         expect(m.calls, ['mute']);
-      });
-    });
-
-    test('release before a text gives the sound back at once', () {
-      fakeAsync((async) {
-        final m = _Muter();
-        final g = BeepGuard(m, () => false);
-        g.around(() async {});
-        async.flushMicrotasks();
-        g.release(); // what VoiceService.beforeSpeak calls
-        async.flushMicrotasks();
-        expect(m.calls, ['mute', 'unmute']);
-        async.elapse(const Duration(seconds: 1));
-        expect(m.calls, ['mute', 'unmute']); // not twice
-        expect(g.muted, isFalse);
       });
     });
 
@@ -99,12 +88,15 @@ void main() {
       });
     });
 
-    test('a start that throws still releases the sound', () {
+    test('a start that throws leaves it muted until close, then gives it back', () {
       fakeAsync((async) {
         final m = _Muter();
         final g = BeepGuard(m, () => false);
         g.around(() async => throw StateError('x')).catchError((_) => false);
         async.elapse(const Duration(seconds: 1));
+        expect(m.calls, ['mute']);
+        g.close();
+        async.flushMicrotasks();
         expect(m.calls, ['mute', 'unmute']);
       });
     });

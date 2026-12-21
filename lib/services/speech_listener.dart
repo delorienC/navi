@@ -38,7 +38,6 @@ class PlatformSpeechListener implements SpeechListener {
   final SpeechToText _stt = SpeechToText();
   final ListenBackoff _backoff = ListenBackoff();
   final BeepGuard _beep;
-  final VoiceService? _voice;
   bool _active = false;
   bool _hearing = false;
   bool _onDevice = true;
@@ -50,11 +49,9 @@ class PlatformSpeechListener implements SpeechListener {
   /// Listening that fails this many times in a row ends for good.
   static const maxErrors = 8;
 
-  /// [voice]: its speech is never muted, and the muted beep sound is given
-  /// back before it speaks.
+  /// [voice]: listening never starts while it speaks.
   PlatformSpeechListener({VoiceService? voice, BeepMuter? muter})
-    : _voice = voice, // ignore: prefer_initializing_formals
-      _beep = BeepGuard(
+    : _beep = BeepGuard(
         muter ?? PlatformBeepMuter(),
         () => voice?.speaking ?? false,
       );
@@ -88,7 +85,6 @@ class PlatformSpeechListener implements SpeechListener {
     }
     _active = true;
     _beep.open();
-    _voice?.beforeSpeak = _beep.release;
     _backoff.reset();
     _onDevice = true;
     unawaited(_listen());
@@ -126,7 +122,6 @@ class PlatformSpeechListener implements SpeechListener {
   void _status(String status) {
     if (status == 'done' || status == 'notListening') {
       _setHearing(false);
-      _beep.release();
       _scheduleRestart(ListenBackoff.afterNormalEnd);
     }
   }

@@ -6,12 +6,12 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/// Mutes the streams the speech recogniser beeps on while it starts listening,
-/// so the microphone mode does not beep at every restart. Dart decides when:
-/// never while Navi itself speaks (the voice uses the music stream).
+/// Mutes the streams the speech recogniser beeps on (notification events) while
+/// the microphone listens, so it does not beep at every restart. Dart decides
+/// when. The music stream, which Navi's voice and the driver's music use, is
+/// never touched.
 class MainActivity : FlutterActivity() {
     private val streams = intArrayOf(
-        AudioManager.STREAM_MUSIC,
         AudioManager.STREAM_NOTIFICATION,
         AudioManager.STREAM_SYSTEM,
     )

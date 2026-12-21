@@ -30,29 +30,28 @@ class PlatformBeepMuter implements BeepMuter {
   }
 }
 
-/// Keeps the beep of the recogniser out of the car without ever swallowing
-/// Navi's own voice: the sound is muted only for a moment around the start of
-/// listening, never while the voice speaks, and released before it speaks.
+/// Keeps the beeps of the recogniser out of the car: the start beep and the
+/// "nothing heard" beep. Both play on the notification sound, so that stays
+/// muted as long as the microphone listens. Navi's voice and music play on the
+/// media sound, which is never touched. Listening never starts while the voice
+/// speaks, so the recogniser does not hear Navi.
 class BeepGuard {
   final BeepMuter _muter;
   final bool Function() _speaking;
-  final Duration muteFor;
   final Duration _poll;
-  Timer? _release;
   bool _muted = false;
   bool _closed = false;
 
   BeepGuard(
     this._muter,
     this._speaking, {
-    this.muteFor = const Duration(milliseconds: 400),
     Duration poll = const Duration(milliseconds: 200),
   }) : _poll = poll; // ignore: prefer_initializing_formals
 
   bool get muted => _muted;
 
   /// Runs [start] (which makes the recogniser beep) muted. Waits first while
-  /// the voice speaks; false if [stop] came in the meantime.
+  /// the voice speaks; false if [close] came in the meantime.
   Future<bool> around(Future<void> Function() start) async {
     while (_speaking()) {
       if (_closed) return false;
@@ -60,28 +59,17 @@ class BeepGuard {
     }
     if (_closed) return false;
     _muted = true;
-    await _muter.mute();
-    try {
-      await start();
-    } finally {
-      _release?.cancel();
-      _release = Timer(muteFor, release);
-    }
+    await _muter.mute(); // again after every start: the app may have paused
+    await start();
     return true;
   }
 
-  /// Gives the sound back at once: when the voice is about to speak, or the
-  /// listening ends.
-  Future<void> release() async {
-    _release?.cancel();
+  /// Gives the sound back when the microphone goes off.
+  Future<void> close() async {
+    _closed = true;
     if (!_muted) return;
     _muted = false;
     await _muter.unmute();
-  }
-
-  Future<void> close() async {
-    _closed = true;
-    await release();
   }
 
   void open() => _closed = false;

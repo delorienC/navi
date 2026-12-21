@@ -12,10 +12,6 @@ class VoiceService {
   bool get speaking =>
       _speaking && _since != null && DateTime.now().difference(_since!) < const Duration(seconds: 20);
 
-  /// Called before every text is spoken (the microphone gives its muted sound
-  /// back here, so the voice is never swallowed).
-  Future<void> Function()? beforeSpeak;
-
   Future<void> init() async {
     if (_ready) return;
     try {
@@ -54,7 +50,6 @@ class VoiceService {
     if (!enabled) return;
     await init();
     try {
-      await beforeSpeak?.call();
       await _tts.stop();
       _started();
       await _tts.speak(text);
