@@ -73,10 +73,14 @@ class NavigationOverlay extends StatelessWidget {
             color: Colors.white,
             child: Padding(
               padding: EdgeInsets.fromLTRB(10 + pad.left, pad.top + 8, 10, 0),
+              // The bar with the signs and the slider keeps its full size;
+              // banner and warnings scroll if the column gets too short.
               child: Column(children: [
-                banner,
-                strips,
-                const Spacer(),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(children: [banner, strips]),
+                  ),
+                ),
                 bar,
               ]),
             ),

@@ -94,6 +94,21 @@ void main() {
     });
   });
 
+  testWidgets('in landscape with a warning the end slider stays fully on screen', (tester) async {
+    final servers = FakeServers()..autobahn['A8/closure'] = _closure();
+    await runNavi(tester, _landscape, servers, (gps, settle) async {
+      await _chooseDestination(tester, settle, gps);
+      await tester.ensureVisible(find.text('Starten'));
+      await tester.tap(find.text('Starten'));
+      await settle();
+      expect(find.text('Sperrung auf deiner Route'), findsOneWidget);
+      final slider = _rect(tester, find.byType(EndSlider));
+      expect(slider.bottom, lessThanOrEqualTo(_landscape.height));
+      expect(slider.height, greaterThanOrEqualTo(48));
+      await slideToEnd(tester, settle);
+    });
+  });
+
   testWidgets('the legend explains the pink roads and the symbols', (tester) async {
     await runNavi(tester, _portrait, FakeServers(), (gps, settle) async {
       await tester.tap(find.byTooltip('Legende'));
