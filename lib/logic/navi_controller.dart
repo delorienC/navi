@@ -48,7 +48,7 @@ class NaviController extends ChangeNotifier {
   final StorageService _storage;
   final VoiceService _voice;
   final KeepAwake _awake;
-  final SpeechListener _speech;
+  late final SpeechListener _speech;
   final OsmNotesService _osmNotes;
   final DateTime Function() _now;
 
@@ -76,7 +76,6 @@ class NaviController extends ChangeNotifier {
        _storage = storage ?? StorageService(),
        _voice = voice ?? VoiceService(),
        _awake = keepAwake ?? KeepAwake(),
-       _speech = speech ?? PlatformSpeechListener(),
        _osmNotes = osmNotes ?? OsmNotesService(),
        _now = now ?? DateTime.now {
     gps = GpsTracker(
@@ -90,6 +89,7 @@ class NaviController extends ChangeNotifier {
     _rerouter = Rerouter(_router, _now);
     prefs = DrivePrefs(_storage, _voice, _changed);
     noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
+    _speech = speech ?? PlatformSpeechListener(voice: _voice);
     mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: _voice.say, now: _now)
       ..addListener(_changed);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())

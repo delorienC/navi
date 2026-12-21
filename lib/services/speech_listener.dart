@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../logic/listen_backoff.dart';
+import 'beep_guard.dart';
+import 'voice_service.dart';
+
 /// How starting to listen ended.
 enum ListenStart { ok, denied, unavailable }
 
@@ -32,17 +36,28 @@ abstract class SpeechListener {
 /// pause, so it is started again at once; only final sentences are taken.
 class PlatformSpeechListener implements SpeechListener {
   final SpeechToText _stt = SpeechToText();
+  final ListenBackoff _backoff = ListenBackoff();
+  final BeepGuard _beep;
+  final VoiceService? _voice;
   bool _active = false;
   bool _hearing = false;
   bool _onDevice = true;
-  int _errors = 0;
   Timer? _restart;
   void Function(String)? _onSentence;
   void Function(bool)? _onHearing;
   void Function()? _onFailure;
 
   /// Listening that fails this many times in a row ends for good.
-  static const maxErrors = 5;
+  static const maxErrors = 8;
+
+  /// [voice]: its speech is never muted, and the muted beep sound is given
+  /// back before it speaks.
+  PlatformSpeechListener({VoiceService? voice, BeepMuter? muter})
+    : _voice = voice, // ignore: prefer_initializing_formals
+      _beep = BeepGuard(
+        muter ?? PlatformBeepMuter(),
+        () => voice?.speaking ?? false,
+      );
 
   @override
   Future<bool> hasPermission() async {
@@ -68,9 +83,13 @@ class PlatformSpeechListener implements SpeechListener {
     } catch (_) {
       return ListenStart.unavailable;
     }
-    if (!ok) return await hasPermission() ? ListenStart.unavailable : ListenStart.denied;
+    if (!ok) {
+      return await hasPermission() ? ListenStart.unavailable : ListenStart.denied;
+    }
     _active = true;
-    _errors = 0;
+    _beep.open();
+    _voice?.beforeSpeak = _beep.release;
+    _backoff.reset();
     _onDevice = true;
     unawaited(_listen());
     return ListenStart.ok;
@@ -79,22 +98,24 @@ class PlatformSpeechListener implements SpeechListener {
   Future<void> _listen() async {
     if (!_active || _stt.isListening) return;
     try {
-      await _stt.listen(
-        onResult: (r) {
-          _setHearing(r.recognizedWords.isNotEmpty && !r.finalResult);
-          if (r.finalResult && r.recognizedWords.trim().isNotEmpty) {
-            _errors = 0;
-            _onSentence?.call(r.recognizedWords);
-          }
-        },
-        listenOptions: SpeechListenOptions(
-          listenFor: const Duration(minutes: 5),
-          pauseFor: const Duration(seconds: 3),
-          localeId: 'de_DE',
-          partialResults: true,
-          cancelOnError: false,
-          onDevice: _onDevice,
-          listenMode: ListenMode.dictation,
+      await _beep.around(
+        () => _stt.listen(
+          onResult: (r) {
+            _setHearing(r.recognizedWords.isNotEmpty && !r.finalResult);
+            if (r.finalResult && r.recognizedWords.trim().isNotEmpty) {
+              _backoff.reset();
+              _onSentence?.call(r.recognizedWords);
+            }
+          },
+          listenOptions: SpeechListenOptions(
+            listenFor: const Duration(seconds: 60),
+            pauseFor: const Duration(seconds: 3),
+            localeId: 'de_DE',
+            partialResults: true,
+            cancelOnError: false,
+            onDevice: _onDevice,
+            listenMode: ListenMode.dictation,
+          ),
         ),
       );
     } catch (_) {
@@ -105,15 +126,17 @@ class PlatformSpeechListener implements SpeechListener {
   void _status(String status) {
     if (status == 'done' || status == 'notListening') {
       _setHearing(false);
-      _scheduleRestart();
+      _beep.release();
+      _scheduleRestart(ListenBackoff.afterNormalEnd);
     }
   }
 
   void _error(SpeechRecognitionError e) {
-    // No match and silence are normal while nobody talks.
-    final quiet = e.errorMsg == 'error_no_match' || e.errorMsg == 'error_speech_timeout';
+    // Nobody talking is no failure: go on after a second, not at once.
+    final quiet =
+        e.errorMsg == 'error_no_match' || e.errorMsg == 'error_speech_timeout';
     if (quiet) {
-      _scheduleRestart();
+      _scheduleRestart(ListenBackoff.steps.first);
     } else {
       _failed();
     }
@@ -123,22 +146,23 @@ class PlatformSpeechListener implements SpeechListener {
     if (!_active) return;
     if (_onDevice) {
       _onDevice = false; // no offline pack: use the normal recognition
-      _scheduleRestart();
+      _scheduleRestart(ListenBackoff.steps.first);
       return;
     }
-    if (++_errors >= maxErrors) {
+    if (_backoff.failures + 1 >= maxErrors) {
       _active = false;
       _setHearing(false);
+      _beep.close();
       _onFailure?.call();
       return;
     }
-    _scheduleRestart();
+    _scheduleRestart(_backoff.failed()); // 1 s, 2 s, 5 s, then 10 s
   }
 
-  void _scheduleRestart() {
+  void _scheduleRestart(Duration after) {
     if (!_active) return;
     _restart?.cancel();
-    _restart = Timer(const Duration(milliseconds: 400), _listen);
+    _restart = Timer(after, _listen);
   }
 
   void _setHearing(bool value) {
@@ -152,6 +176,7 @@ class PlatformSpeechListener implements SpeechListener {
     _active = false;
     _restart?.cancel();
     _setHearing(false);
+    await _beep.close();
     try {
       await _stt.cancel();
     } catch (_) {}
