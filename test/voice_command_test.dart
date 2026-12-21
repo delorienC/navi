@@ -25,9 +25,28 @@ void main() {
     });
 
     test('values that are no sign are ignored', () {
-      for (final t in ['tempolimit 55', 'tempolimit 140', 'tempolimit 0', 'tempolimit', 'tempolimit fünf']) {
+      for (final t in ['tempolimit', 'limit', 'tempo', 'tempolimit hallo']) {
         expect(parseVoiceCommand(t), isNull, reason: t);
       }
+    });
+
+    test('a value that is no sign is rejected, not saved', () {
+      for (final t in ['tempolimit 55', 'tempolimit 140', 'tempolimit 0', 'tempolimit fünf', 'tempolimit hundertvierzig']) {
+        expect(parseVoiceCommand(t), const RejectedLimit(), reason: t);
+      }
+      expect(parseVoiceCommand('baustelle 75'), const RejectedLimit());
+    });
+
+    test('units, filler, umlauts and ss are tolerated', () {
+      expect(parseVoiceCommand('Tempolimit fünfzig Kilometer'), const SetLimit(50));
+      expect(parseVoiceCommand('tempolimit fuenfzig'), const SetLimit(50));
+      expect(parseVoiceCommand('tempolimit dreissig'), const SetLimit(30));
+      expect(parseVoiceCommand('Limit 80'), const SetLimit(80));
+      expect(parseVoiceCommand('tempolimit ist zu ende'), const LiftLimit());
+      expect(parseVoiceCommand('tempolimit kein limit'), const LiftLimit());
+      expect(parseVoiceCommand('tempolimit frei'), const LiftLimit());
+      expect(parseVoiceCommand('tempolimit Aufhebung'), const LiftLimit());
+      expect(parseVoiceCommand('tempolimit vorbei'), const LiftLimit());
     });
 
     test('end', () {
@@ -50,8 +69,10 @@ void main() {
       expect(parseVoiceCommand('Baustelle beendet'), const EndRoadworks());
     });
 
-    test('a wrong limit is ignored, not taken as roadworks without limit', () {
-      expect(parseVoiceCommand('Baustelle 75'), isNull);
+    test('more end words', () {
+      expect(parseVoiceCommand('Baustelle ist zu Ende'), const EndRoadworks());
+      expect(parseVoiceCommand('Baustelle fertig'), const EndRoadworks());
+      expect(parseVoiceCommand('Baustellen 60'), const StartRoadworks(60));
     });
   });
 
@@ -61,6 +82,9 @@ void main() {
       expect(parseVoiceCommand('Sperrung'), const ReportClosure());
       expect(parseVoiceCommand('Stau'), const ReportJam());
       expect(parseVoiceCommand('zurück'), const UndoLast());
+      for (final t in ['zurueck', 'rückgängig', 'rueckgaengig', 'abbrechen', 'löschen', 'Straßensperre', 'strassensperre']) {
+        expect(parseVoiceCommand(t), isNotNull, reason: t);
+      }
     });
   });
 
