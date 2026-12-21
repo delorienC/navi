@@ -5,12 +5,14 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/camera_request.dart';
+import '../logic/drive_hints.dart';
 import '../logic/navi_controller.dart';
 import '../models.dart';
 import '../services/location_service.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
 import '../widgets/destination_sheet.dart';
+import '../widgets/drive_hint_badge.dart';
 import '../widgets/legend_sheet.dart';
 import '../widgets/measure_height.dart';
 import '../widgets/osm_attribution.dart';
@@ -26,7 +28,10 @@ class MapScreen extends StatefulWidget {
   /// Replaceable so tests can put in services that talk to nothing real.
   final NaviController? controller;
 
-  const MapScreen({super.key, this.controller});
+  /// Replaceable so tests do not need the phone's motion sensors.
+  final DriveHints? driveHints;
+
+  const MapScreen({super.key, this.controller, this.driveHints});
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -41,6 +46,7 @@ class _MapScreenState extends State<MapScreen> {
   bool _mapReady = false;
   double _mapRotation = 0;
   double _panelHeight = 0;
+  late final DriveHints _hints;
 
   @override
   void initState() {
@@ -50,6 +56,10 @@ class _MapScreenState extends State<MapScreen> {
     _c.onCamera = _onCamera;
     _c.mapCenter = () => _mapReady ? _map.camera.center : null;
     _c.addListener(_syncSearchText);
+    _hints = widget.driveHints ?? DriveHints();
+    _hints.onBrake = () => _c.say(Texts.brakeAnnouncement);
+    _hints.addListener(_onHints);
+    _c.addListener(_feedHints);
     _searchFocus.addListener(() => setState(() {}));
     _c.loadStored();
     _c.startLocation();
@@ -58,11 +68,29 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _c.removeListener(_syncSearchText);
+    _c.removeListener(_feedHints);
+    _hints.removeListener(_onHints);
+    if (widget.driveHints == null) _hints.dispose();
     _c.onCamera = null;
     if (_ownsController) _c.dispose();
     _searchText.dispose();
     _searchFocus.dispose();
     super.dispose();
+  }
+
+  /// The motion sensors run only while a car is navigated.
+  void _feedHints() {
+    final car = _c.navigating && _c.engine?.route.mode == TravelMode.car;
+    if (car) {
+      _hints.start();
+      _hints.speed(_c.speed);
+    } else if (_hints.running) {
+      _hints.stop();
+    }
+  }
+
+  void _onHints() {
+    if (mounted) setState(() {});
   }
 
   /// The field shows what the controller says, e.g. the chosen place.
@@ -188,6 +216,7 @@ class _MapScreenState extends State<MapScreen> {
                       _fitRoute();
                     },
                     onTraffic: _openTraffic,
+                    driveHint: driveHintOf(curve: _hints.curveHint, brake: _hints.brakeHint),
                   ),
                 )
               else if (!_c.navigating)
@@ -225,6 +254,7 @@ class _MapScreenState extends State<MapScreen> {
       limit: _c.limits.shownLimit,
       limitBlinking: _c.limits.own.blinking,
       over: _c.limits.over,
+      brakeHint: _hints.brakeHint,
       gpsLost: _c.gpsLost,
       rerouting: _c.rerouting,
       showHint: !_c.headUpHintSeen,

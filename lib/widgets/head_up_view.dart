@@ -7,8 +7,11 @@ import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../services/screen_service.dart';
+import '../texts.dart';
 import 'breathe.dart';
+import 'drive_hint_badge.dart';
 import 'maneuver_icon.dart';
+import 'palette.dart';
 import 'speed_widgets.dart';
 
 const _bright = Color(0xFF00E676);
@@ -29,6 +32,9 @@ class HeadUpView extends StatefulWidget {
   final int? limit;
   final bool limitBlinking;
   final bool over;
+
+  /// After full braking: the hazard symbol, red on black (Susi).
+  final bool brakeHint;
   final bool gpsLost;
   final bool rerouting;
   final bool showHint;
@@ -44,6 +50,7 @@ class HeadUpView extends StatefulWidget {
     this.limit,
     this.limitBlinking = false,
     this.over = false,
+    this.brakeHint = false,
     required this.gpsLost,
     required this.rerouting,
     required this.showHint,
@@ -148,13 +155,29 @@ class _HeadUpViewState extends State<HeadUpView> {
     if (widget.rerouting || nav.offRoute) {
       return _status(Icons.sync, 'Route wird neu berechnet …', _warning);
     }
-    return _Guidance(
+    final guidance = _Guidance(
         nav: nav,
         mode: widget.mode,
         speed: widget.speed,
         limit: widget.limit,
         limitBlinking: widget.limitBlinking,
         over: widget.over);
+    if (!widget.brakeHint) return guidance;
+    return Stack(children: [
+      guidance,
+      Align(
+        alignment: Alignment.topCenter,
+        child: Semantics(
+          liveRegion: true,
+          label: Texts.brakeHintLabel,
+          child: Breathe(
+            active: true,
+            low: 0.5,
+            child: HazardSymbol(size: 96, color: hazardRed),
+          ),
+        ),
+      ),
+    ]);
   }
 
   Widget _status(IconData icon, String text, Color color) {

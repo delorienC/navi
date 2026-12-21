@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
 import '../traffic_models.dart';
+import 'drive_hint_badge.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
 
@@ -27,6 +28,9 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
             _row(const TrafficSymbol(kind: TrafficKind.closure), Texts.closure),
             _row(_limitSign(), Texts.legendSpeedLimit),
             _row(_manualSign(), Texts.legendManualSigns),
+            _row(const DriveHintBadge(hint: DriveHint.curve, size: 40, pulse: false), Texts.legendCurve),
+            _row(const DriveHintBadge(hint: DriveHint.brake, size: 40, pulse: false), Texts.legendBrake),
+            const Text(Texts.legendSensorNote, style: TextStyle(color: neutralGrey)),
             _row(
               Container(width: 36, height: 14, color: const Color(0xFFCDB1B6)),
               Texts.legendMotorway,

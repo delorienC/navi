@@ -63,4 +63,15 @@ class Texts {
   static const signLiftActive = 'Aufhebung, von dir gesetzt. Tippen zum Ausschalten.';
   static String signLiftBlinking(String osm) =>
       'Aufhebung, prüfen. Die Karte meldet jetzt $osm. Tippen, um die Aufhebung zu behalten.';
+
+  // Drive hints from the phone's motion sensors (texts by Diana).
+  static const legendCurve =
+      'Gelbes Symbol mit Kurve: Das Handy spürt starken Druck zur Seite. Etwas weniger Gas kann helfen.';
+  static const legendBrake =
+      'Warnblinker-Symbol: Du hast stark gebremst. Du kannst die Warnblinker einschalten.';
+  static const legendSensorNote =
+      'Das Handy schätzt diese Werte nur. Es muss fest in der Halterung sitzen, sonst stimmen sie nicht.';
+  static const curveHintLabel = 'Kurve schnell gefahren. Etwas weniger Gas kann helfen.';
+  static const brakeHintLabel = 'Starke Bremsung. Warnblinker einschalten möglich.';
+  static const brakeAnnouncement = 'Warnblinker einschalten';
 }

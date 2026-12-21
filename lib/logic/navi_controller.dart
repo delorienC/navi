@@ -145,6 +145,9 @@ class NaviController extends ChangeNotifier {
   /// A new route could not be fetched; the old one stays.
   bool get rerouteFailed => _rerouter.failed;
   bool get voiceOn => _voiceOn;
+
+  /// Says [text] if the voice is on.
+  void say(String text) => _voice.say(text);
   bool get gpsLost => gps.lost;
   bool get headUp => _headUp;
   bool get headUpHintSeen => _headUpHintSeen;

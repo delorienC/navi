@@ -92,6 +92,8 @@ void main() {
       expect(find.text('Deine Route'), findsOneWidget);
       expect(find.text('Sperrung'), findsOneWidget);
       expect(find.textContaining('nur für Autobahnen'), findsOneWidget);
+      await tester.ensureVisible(find.text('Schließen'));
+      await settle();
       await tester.tap(find.text('Schließen'));
       await settle();
       expect(find.text('Deine Route'), findsNothing);

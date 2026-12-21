@@ -7,6 +7,7 @@ import '../logic/own_limit.dart';
 import '../services/speed_limit.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
+import 'drive_hint_badge.dart';
 import 'measure_height.dart';
 import 'navigation_panels.dart';
 import 'palette.dart';
@@ -35,6 +36,9 @@ class NavigationOverlay extends StatelessWidget {
   final VoidCallback onOverview;
   final void Function(RouteTrafficEvent report) onTraffic;
 
+  /// The drive hint from the motion sensors, null if none.
+  final DriveHint? driveHint;
+
   const NavigationOverlay({
     super.key,
     required this.controller,
@@ -43,6 +47,7 @@ class NavigationOverlay extends StatelessWidget {
     required this.onPanelHeight,
     required this.onOverview,
     required this.onTraffic,
+    this.driveHint,
   });
 
   @override
@@ -138,6 +143,16 @@ class NavigationOverlay extends StatelessWidget {
           },
         ),
       ),
+      // Above the button column: three buttons of 50, two gaps of 10, 12 air.
+      if (driveHint != null)
+        Positioned(
+          right: 12 + pad.right,
+          bottom: float + 3 * 50 + 2 * 10 + 12,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 150),
+            child: DriveHintBadge(key: ValueKey(driveHint), hint: driveHint!),
+          ),
+        ),
       Positioned(
         right: 12,
         bottom: float,
