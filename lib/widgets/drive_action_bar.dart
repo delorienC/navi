@@ -5,6 +5,7 @@ import '../logic/navi_controller.dart';
 import '../logic/own_limit.dart';
 import '../logic/road_report.dart';
 import '../texts.dart';
+import '../texts_mic.dart';
 import 'action_button.dart';
 import 'limit_picker.dart';
 import 'palette.dart';
@@ -23,7 +24,11 @@ class DriveActionBar extends StatefulWidget {
   final NaviController controller;
   final bool landscape;
 
-  const DriveActionBar({super.key, required this.controller, required this.landscape});
+  /// Microphone mode: the buttons only show what to say and cannot be tapped.
+  final bool voiceMode;
+
+  const DriveActionBar(
+      {super.key, required this.controller, required this.landscape, this.voiceMode = false});
 
   @override
   State<DriveActionBar> createState() => _DriveActionBarState();
@@ -88,16 +93,17 @@ class _DriveActionBarState extends State<DriveActionBar> {
             own.active && !works,
             shown == null || works ? null : shown,
             () => _openPicker(roadworks: false),
+            MicTexts.hintLimit,
           ),
           _button(const ValueKey('action-roadworks'), Icons.construction, Texts.actionRoadworks,
               works ? Texts.actionRoadworksRunningSemantics : Texts.actionRoadworksSemantics, warnAmber,
-              ink, ink, works, works ? shown : null, _roadworks),
+              ink, ink, works, works ? shown : null, _roadworks, MicTexts.hintRoadworks),
           _button(const ValueKey('action-closure'), Icons.block, Texts.actionClosure,
               _semantics(Texts.actionClosureSemantics, closure), hazardRed, Colors.white, Colors.white, closure,
-              null, () => _block(ReportKind.closure)),
+              null, () => _block(ReportKind.closure), MicTexts.hintClosure),
           _button(const ValueKey('action-jam'), Icons.traffic, Texts.actionJam,
               _semantics(Texts.actionJamSemantics, jam), hazardRedDark, Colors.white, Colors.white, jam, null,
-              () => _block(ReportKind.jam)),
+              () => _block(ReportKind.jam), MicTexts.hintJam),
         ];
         return Semantics(
           container: true,
@@ -126,12 +132,13 @@ class _DriveActionBarState extends State<DriveActionBar> {
       ];
 
   Widget _button(Key key, IconData icon, String label, String semantics, Color fill, Color iconColor,
-      Color textColor, bool active, String? badge, VoidCallback onTap) {
+      Color textColor, bool active, String? badge, VoidCallback onTap, [String? hint]) {
     return ActionButton(
       key: key,
       icon: icon,
       label: label,
-      semanticsLabel: semantics,
+      semanticsLabel: widget.voiceMode && hint != null ? MicTexts.buttonSemantics(label, hint) : semantics,
+      hint: widget.voiceMode ? hint : null,
       fill: fill,
       foreground: textColor,
       iconColor: iconColor,

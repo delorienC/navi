@@ -19,6 +19,10 @@ class ActionButton extends StatelessWidget {
   final String? badge;
   final VoidCallback onTap;
 
+  /// Microphone mode: a second line says what to say, the button is not a
+  /// button any more (no tap, no button semantics).
+  final String? hint;
+
   const ActionButton({
     super.key,
     required this.icon,
@@ -30,17 +34,19 @@ class ActionButton extends StatelessWidget {
     this.iconColor,
     this.active = false,
     this.badge,
+    this.hint,
   });
 
   @override
   Widget build(BuildContext context) {
     final dark = context.isDark;
-    return Semantics(
-      button: true,
+    final spoken = hint != null;
+    final body = Semantics(
+      button: !spoken,
       selected: active,
       label: semanticsLabel,
       excludeSemantics: true,
-      onTap: onTap,
+      onTap: spoken ? null : onTap,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
           child: Material(
@@ -72,6 +78,13 @@ class ActionButton extends StatelessWidget {
                               fontSize: 14, fontWeight: FontWeight.w700, color: foreground)),
                     ),
                   ),
+                  if (hint != null)
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(hint!, style: TextStyle(fontSize: 12, color: foreground)),
+                      ),
+                    ),
                 ]),
               ),
             ),
@@ -97,5 +110,6 @@ class ActionButton extends StatelessWidget {
           ),
       ]),
     );
+    return spoken ? IgnorePointer(child: body) : body;
   }
 }

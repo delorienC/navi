@@ -207,5 +207,16 @@ void main() {
         expect(tester.getSize(find.byKey(const ValueKey('pick-cancel'))).height, greaterThanOrEqualTo(64));
       });
     }
+
+    testWidgets('in microphone mode the buttons only show what to say and do not react', (tester) async {
+      await navigate(tester);
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(body: DriveActionBar(controller: c, landscape: false, voiceMode: true))));
+      expect(find.text('Sag: Tempolimit 50'), findsOneWidget);
+      expect(find.text('Sag: Stau'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('action-speed')), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(LimitPicker), findsNothing);
+    });
   });
 }
