@@ -89,9 +89,10 @@ class SpeedWatch {
     _speedMs = speedMs;
     _osm = limits.update(position, heading);
     _pos = position;
-    _roadClass = limits.roadClass ?? roadClassFromSteps(_route!.steps, along) ?? _guessed();
+    final known = limits.roadClass ?? roadClassFromSteps(_route!.steps, along);
+    _roadClass = known ?? _guessed();
     final had = own.active, wasBlinking = own.blinking;
-    own.observe(_osm);
+    own.observe(_osm, road: known);
     if (!wasBlinking && own.blinking) _blinkPos = position;
     if (had && !own.active) _ended(_blinkPos ?? position);
     _refresh();

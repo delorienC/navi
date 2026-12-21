@@ -31,6 +31,7 @@ class OwnLimit {
   int? _sign;
   SpeedLimit _limit = SpeedLimit.unknown;
   SpeedLimit _osmSeen = SpeedLimit.unknown;
+  RoadClass? _roadSeen;
   DateTime? _blinkSince;
 
   OwnLimit(this._now, {this.blinkFor = const Duration(seconds: 10)});
@@ -67,14 +68,26 @@ class OwnLimit {
     }
     _blinkSince = null;
     _osmSeen = _known(osm);
+    _roadSeen = roadClass;
     return true;
   }
 
   /// Looks at the current OpenStreetMap value (call it with every position
-  /// fix) and at the time. Returns true if something changed.
-  bool observe(SpeedLimit osm) {
+  /// fix) and at the time. [road] is the road class when it is known from the
+  /// map or the route, null when it is only guessed from the speed: a known
+  /// change of class (town to motorway) makes the sign blink as well, even
+  /// without a limit from OpenStreetMap. Returns true if something changed.
+  bool observe(SpeedLimit osm, {RoadClass? road}) {
     var changed = _expire();
     if (_sign == null) return changed;
+    if (road != null) {
+      final before = _roadSeen;
+      _roadSeen = road;
+      if (before != null && before != road && _blinkSince == null) {
+        _blinkSince = _now();
+        changed = true;
+      }
+    }
     final seen = _known(osm);
     if (seen.kind == SpeedLimitKind.unknown || seen == _osmSeen) return changed;
     final first = _osmSeen.kind == SpeedLimitKind.unknown;
@@ -103,6 +116,7 @@ class OwnLimit {
     _sign = sign;
     _limit = limit;
     _osmSeen = SpeedLimit.unknown;
+    _roadSeen = null;
     _blinkSince = null;
   }
 
@@ -110,6 +124,7 @@ class OwnLimit {
     _sign = null;
     _limit = SpeedLimit.unknown;
     _osmSeen = SpeedLimit.unknown;
+    _roadSeen = null;
     _blinkSince = null;
   }
 

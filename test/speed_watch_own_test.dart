@@ -99,6 +99,31 @@ void main() {
     expect(await storage.ownLimit(), isNull);
   });
 
+  test('without OSM data, entering the motorway makes the own sign blink', () async {
+    final json = osrmNorth();
+    final legs = ((json['routes'] as List).first as Map)['legs'] as List;
+    (legs.first as Map)['steps'] = [
+      {'distance': 1000.0, 'duration': 120.0, 'name': 'Lindenhofstraße',
+        'maneuver': {'type': 'depart', 'location': [10.0, 50.0]}},
+      {'distance': 1000.0, 'duration': 40.0, 'name': '', 'ref': 'A 5',
+        'maneuver': {'type': 'merge', 'location': [10.0, 50.009]}},
+      {'distance': 0.0, 'duration': 0.0, 'name': '',
+        'maneuver': {'type': 'arrive', 'location': [10.0, 50.018]}},
+    ];
+    final twoRoads = RoutingService.parseOsrm(json, TravelMode.car).first;
+    watch = build(
+        service: OverpassService(
+            client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})),
+            wait: (_) async {}));
+    watch.start(twoRoads);
+    await _settle();
+    watch.update(_south, 0, 40 / 3.6, along: 400);
+    watch.tapSign(50);
+    watch.update(_north, 0, 50 / 3.6, along: 1500);
+    expect(watch.roadClass, RoadClass.motorway);
+    expect(watch.own.blinking, isTrue);
+  });
+
   test('tapping again while it blinks keeps the own value', () async {
     watch.start(route);
     await _settle();

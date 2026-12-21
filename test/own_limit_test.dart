@@ -59,6 +59,44 @@ void main() {
     });
   });
 
+  group('change of the road class', () {
+    test('leaving the town for the motorway makes the own sign blink', () {
+      own.tap(50, RoadClass.urban, SpeedLimit.unknown);
+      expect(own.observe(SpeedLimit.unknown, road: RoadClass.motorway), isTrue);
+      expect(own.blinking, isTrue);
+      expect(own.limit, k50);
+    });
+
+    test('the same road class does not blink', () {
+      own.tap(50, RoadClass.urban, SpeedLimit.unknown);
+      own.observe(SpeedLimit.unknown, road: RoadClass.urban);
+      expect(own.blinking, isFalse);
+    });
+
+    test('a guessed class (none passed) does not blink', () {
+      own.tap(50, RoadClass.urban, SpeedLimit.unknown);
+      own.observe(SpeedLimit.unknown);
+      expect(own.blinking, isFalse);
+    });
+
+    test('after a restore the first known class is only noted', () {
+      own.restore(50, k50);
+      own.observe(SpeedLimit.unknown, road: RoadClass.urban);
+      expect(own.blinking, isFalse);
+      own.observe(SpeedLimit.unknown, road: RoadClass.motorway);
+      expect(own.blinking, isTrue);
+    });
+
+    test('a kept value blinks again at the next change of class', () {
+      own.tap(50, RoadClass.urban, SpeedLimit.unknown);
+      own.observe(SpeedLimit.unknown, road: RoadClass.rural);
+      own.tap(50, RoadClass.rural, SpeedLimit.unknown);
+      expect(own.blinking, isFalse);
+      own.observe(SpeedLimit.unknown, road: RoadClass.motorway);
+      expect(own.blinking, isTrue);
+    });
+  });
+
   group('change of the OpenStreetMap value', () {
     setUp(() {
       own.tap(70, rural, k100);
