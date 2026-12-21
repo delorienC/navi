@@ -4,6 +4,7 @@ import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../logic/listen_backoff.dart';
+import '../logic/sentence_collector.dart';
 import 'beep_guard.dart';
 import 'voice_service.dart';
 
@@ -37,6 +38,8 @@ abstract class SpeechListener {
 class PlatformSpeechListener implements SpeechListener {
   final SpeechToText _stt = SpeechToText();
   final ListenBackoff _backoff = ListenBackoff();
+  final SentenceCollector _sentences = SentenceCollector();
+  Timer? _settle;
   final BeepGuard _beep;
   bool _active = false;
   bool _hearing = false;
@@ -98,19 +101,22 @@ class PlatformSpeechListener implements SpeechListener {
         () => _stt.listen(
           onResult: (r) {
             _setHearing(r.recognizedWords.isNotEmpty && !r.finalResult);
-            if (r.finalResult && r.recognizedWords.trim().isNotEmpty) {
-              _backoff.reset();
-              _onSentence?.call(r.recognizedWords);
+            _settle?.cancel();
+            final sentence = _sentences.result(r.recognizedWords, isFinal: r.finalResult);
+            if (sentence != null) {
+              _deliver(sentence);
+            } else if (!r.finalResult) {
+              _settle = Timer(SentenceCollector.settleAfter, () => _deliver(_sentences.settled()));
             }
           },
           listenOptions: SpeechListenOptions(
             listenFor: const Duration(seconds: 60),
-            pauseFor: const Duration(seconds: 3),
+            pauseFor: ListenBackoff.pauseFor,
             localeId: 'de_DE',
             partialResults: true,
             cancelOnError: false,
             onDevice: _onDevice,
-            listenMode: ListenMode.dictation,
+            listenMode: ListenMode.confirmation, // short commands: ends after each
           ),
         ),
       );
@@ -122,8 +128,16 @@ class PlatformSpeechListener implements SpeechListener {
   void _status(String status) {
     if (status == 'done' || status == 'notListening') {
       _setHearing(false);
+      _settle?.cancel();
+      _deliver(_sentences.ended());
       _scheduleRestart(ListenBackoff.afterNormalEnd);
     }
+  }
+
+  void _deliver(String? sentence) {
+    if (sentence == null) return;
+    _backoff.reset();
+    _onSentence?.call(sentence);
   }
 
   void _error(SpeechRecognitionError e) {
@@ -131,7 +145,7 @@ class PlatformSpeechListener implements SpeechListener {
     final quiet =
         e.errorMsg == 'error_no_match' || e.errorMsg == 'error_speech_timeout';
     if (quiet) {
-      _scheduleRestart(ListenBackoff.steps.first);
+      _scheduleRestart(ListenBackoff.afterQuiet);
     } else {
       _failed();
     }
@@ -170,6 +184,7 @@ class PlatformSpeechListener implements SpeechListener {
   Future<void> stop() async {
     _active = false;
     _restart?.cancel();
+    _settle?.cancel();
     _setHearing(false);
     await _beep.close();
     try {

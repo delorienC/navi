@@ -12,6 +12,13 @@ class ListenBackoff {
   /// After a normal end of a listening (a sentence, a pause) it goes on soon.
   static const afterNormalEnd = Duration(milliseconds: 400);
 
+  /// Nobody spoke: go on at once, else words said in the gap are lost (the
+  /// beeps are muted, so this costs no sound).
+  static const afterQuiet = afterNormalEnd;
+
+  /// How long one listening waits for words before it ends by itself.
+  static const pauseFor = Duration(seconds: 10);
+
   int _failures = 0;
 
   /// The pause for the next failure; the last step stays.

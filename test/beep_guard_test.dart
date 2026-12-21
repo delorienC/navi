@@ -32,6 +32,11 @@ void main() {
     });
   });
 
+  test('few gaps in the listening: long waits for words, quick restart when nobody spoke', () {
+    expect(ListenBackoff.pauseFor, greaterThanOrEqualTo(const Duration(seconds: 8)));
+    expect(ListenBackoff.afterQuiet, lessThanOrEqualTo(const Duration(milliseconds: 400)));
+  });
+
   group('BeepGuard', () {
     test('stays muted while listening, also over restarts, until the microphone goes off', () {
       fakeAsync((async) {

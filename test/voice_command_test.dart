@@ -16,6 +16,14 @@ void main() {
       words.forEach((w, kmh) => expect(parseVoiceCommand('tempolimit $w'), SetLimit(kmh), reason: w));
     });
 
+    test('talk heard before the keyword is skipped, the value must end the phrase', () {
+      // seen in the emulator: the radio and the car come first
+      expect(parseVoiceCommand('gehe so dadurch Sonnenbrille Tempolimit 40'), const SetLimit(40));
+      expect(parseVoiceCommand('na dann Baustelle 70'), const StartRoadworks(70));
+      expect(parseVoiceCommand('also Baustelle Ende'), const EndRoadworks());
+      expect(parseVoiceCommand('ich fuhr Tempo 40 heute'), isNull);
+    });
+
     test('misheard forms still work', () {
       expect(parseVoiceCommand('Tempo Limit 50'), const SetLimit(50));
       expect(parseVoiceCommand('Tempolimit fünfzig.'), const SetLimit(50));

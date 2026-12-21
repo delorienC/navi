@@ -132,10 +132,21 @@ const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig
 /// Turns what the speech recognition heard into a command. Only a phrase
 /// that begins with a keyword counts, anything else gives null. Digits and
 /// number words work, so do the usual misheard forms ("Tempo Limit").
+/// Talk before "Tempolimit …" or "Baustelle …" is skipped: the recogniser
+/// often hears the car or the radio first. The value must still end the phrase.
 VoiceCommand? parseVoiceCommand(String heard) {
   var text = heard.toLowerCase().replaceAll('km/h', ' km h ').replaceAll('tempo limit', 'tempolimit');
   text = text.replaceAll(RegExp(r'[.,!?;:\-]'), ' ');
   final words = [for (final w in text.split(RegExp(r'\s+'))) if (w.isNotEmpty) _fold(w)];
+  for (var i = words.length - 1; i > 0; i--) {
+    if (!_limitWords.contains(words[i]) && !_worksWords.contains(words[i])) continue;
+    final c = _phrase(words.sublist(i));
+    if (c != null) return c;
+  }
+  return _phrase(words);
+}
+
+VoiceCommand? _phrase(List<String> words) {
   if (words.isEmpty) return null;
   final head = words.first;
   final rest = words.sublist(1);
