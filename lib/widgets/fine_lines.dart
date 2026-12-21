@@ -56,6 +56,7 @@ class FineLine extends StatelessWidget {
         height: digit,
         color: color,
         glow: false,
+        unlit: 0,
       ),
       const SizedBox(width: _gap),
       Text(

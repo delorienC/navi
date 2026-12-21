@@ -74,6 +74,9 @@ void main() {
             .toList();
         expect(numbers.length, 4); // speed, euro, points, months
         expect(numbers.skip(1).every((n) => n.color == LedMath.red), isTrue);
+        // The fine shows only lit segments, no dark "8" behind the digits.
+        expect(numbers.first.unlit, LedMath.unlit);
+        expect(numbers.skip(1).every((n) => n.unlit == 0), isTrue);
       },
     );
 
