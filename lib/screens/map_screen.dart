@@ -299,8 +299,7 @@ class _MapScreenState extends State<MapScreen> {
         withTraffic: _c.traffic.report.events.isNotEmpty,
       );
 
-  Widget _headUpView() {
-    return HeadUpView(
+  Widget _headUpView() => HeadUpView(
       nav: _c.nav,
       mode: _c.engine!.route.mode,
       speed: _c.speed,
@@ -314,7 +313,6 @@ class _MapScreenState extends State<MapScreen> {
       onHintSeen: _c.markHeadUpHintSeen,
       onClose: _c.closeHeadUp,
     );
-  }
 
   Widget _browseUi(BuildContext context, bool sideSheet) {
     final pad = MediaQuery.of(context).padding;
