@@ -1,6 +1,7 @@
 import '../services/own_trail.dart';
 import 'limit_actions.dart';
 import 'speed_watch.dart';
+import 'time_window.dart';
 import 'navi_controller.dart';
 import 'road_report.dart';
 
@@ -17,18 +18,18 @@ class DriveActions {
   bool get canUndo => _undo.isNotEmpty;
 
   /// Sets the own limit. The value already in force stays.
-  void setLimit(int sign) {
+  void setLimit(int sign, {TimeWindow? window}) {
     final own = _c.limits.own;
-    final before = own.active ? own.sign : null;
-    _limit.setLimit(sign, toggle: false);
-    _remember(() async => _restoreLimit(before));
+    final before = own.active ? own.sign : null, hours = own.window;
+    _limit.setLimit(sign, toggle: false, window: window);
+    _remember(() async => _restoreLimit(before, hours));
   }
 
-  void _restoreLimit(int? sign) {
+  void _restoreLimit(int? sign, [TimeWindow? window]) {
     _c.limits.restoreReplaced(); // what the new limit replaced comes back
     final own = _c.limits.own;
-    if (own.sign == sign) return;
-    sign == null ? _c.limits.release() : _c.limits.tapSign(sign);
+    if (own.sign == sign && own.window == window) return;
+    sign == null ? _c.limits.release() : _c.limits.tapSign(sign, window: window);
   }
 
   /// "Ortschaft": 50 applies; "zurück" brings the state before back.

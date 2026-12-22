@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import '../services/geo_math.dart';
 import '../services/speed_limit.dart';
 import 'road_report.dart';
+import 'time_window.dart';
 
 /// What the driver entered that differs from the map. A jam and the lifting
 /// of a limit are not listed: they pass.
@@ -20,6 +21,9 @@ class DriveNote {
   final int? ownKmh;
   final int? mapKmh;
 
+  /// Speed: the hours in which the own limit holds, null: always.
+  final TimeWindow? window;
+
   /// Roadworks: the limit the driver gave and whether the driver ended them.
   final int? kmh;
   final bool ended;
@@ -31,6 +35,7 @@ class DriveNote {
     required this.time,
     this.ownKmh,
     this.mapKmh,
+    this.window,
     this.kmh,
     this.ended = false,
   });
@@ -52,7 +57,7 @@ class DriveNotes {
   /// The driver set the limit [own] where the map says [map]. Only a value
   /// that differs from a known map value counts: a map without data and a
   /// conditional value say nothing, and an own "no limit" has no number.
-  void addOwnLimit(LatLng at, SpeedLimit own, SpeedLimit map, DateTime time) {
+  void addOwnLimit(LatLng at, SpeedLimit own, SpeedLimit map, DateTime time, [TimeWindow? window]) {
     final kmh = own.kind == SpeedLimitKind.value ? own.kmh : null;
     if (kmh == null) return;
     final int? mapKmh;
@@ -62,7 +67,7 @@ class DriveNotes {
       mapKmh = null;
     } else {
       mapKmh = map.kmh;
-      if (mapKmh == kmh) {
+      if (mapKmh == kmh && window == null) {
         // The driver now agrees with the map: an earlier entry here is void.
         _notes.removeWhere((n) =>
             n.kind == NoteKind.speed && distanceMeters(n.position, at) < noteSamePlace);
@@ -70,7 +75,7 @@ class DriveNotes {
       }
     }
     _put(DriveNote(
-        id: 's${_counter++}', kind: NoteKind.speed, position: at, time: time, ownKmh: kmh, mapKmh: mapKmh));
+        id: 's${_counter++}', kind: NoteKind.speed, position: at, time: time, ownKmh: kmh, mapKmh: mapKmh, window: window));
   }
 
   /// Takes up the reports made since [since]: roadworks and closures, with

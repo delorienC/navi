@@ -1,0 +1,37 @@
+part of 'speed_watch.dart';
+
+/// The stretch of the own limit: opened when it begins, saved when it ends.
+extension SpeedWatchTrails on SpeedWatch {
+  void _openTrail({LatLng? from}) {
+    final sign = own.sign, limit = own.setLimit;
+    if (sign == null || limit == null) return;
+    _trail = OpenTrail(sign, limit.kmh ?? -1, _roadClass, from ?? _pos, _now(), own.window);
+    _cover.reset();
+  }
+
+  /// Saves the stretch that ends at [at] on the device.
+  void _closeTrail(LatLng? at) {
+    final t = _trail;
+    _trail = null;
+    if (t == null) return;
+    final saved = OwnTrail(
+        sign: t.sign,
+        kmh: t.kmh,
+        roadClass: t.roadClass,
+        from: t.from,
+        to: at,
+        startedAt: t.startedAt,
+        endedAt: _now(),
+        path: t.path,
+        window: t.window);
+    _saved = [for (final s in _saved) if (!sameStretch(s, saved)) s, saved];
+    unawaited(_afterStorage(_storage.addOwnTrail(saved)));
+  }
+
+  /// The own limit is off: close its stretch and forget the saved value.
+  void _ended(LatLng? at) {
+    _since = null;
+    _closeTrail(at);
+    unawaited(_storage.clearOwnLimit());
+  }
+}

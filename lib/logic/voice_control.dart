@@ -6,6 +6,7 @@ import '../services/speech_listener.dart';
 import '../texts_mic.dart';
 import '../texts_voice_ahead.dart';
 import '../texts_test_call.dart';
+import '../texts_timed.dart';
 import 'drive_actions.dart';
 import 'echo_guard.dart';
 import 'own_limit.dart';
@@ -244,10 +245,18 @@ class VoiceControl extends ChangeNotifier {
         final done = await _actions.undo();
         _say(done ? MicTexts.undone : MicTexts.nothingToUndo);
         if (done) _show(MicTexts.heardUndo);
-      case SetLimit(:final kmh):
-        _actions.setLimit(kmh);
+      case TimeNotHeard():
+        _announce(TimedTexts.notHeardSpoken, TimedTexts.notHeardBanner);
+      case SetLimit(:final kmh, :final window):
+        _actions.setLimit(kmh, window: window);
         _cueOf(CueKind.limit, kmh);
-        _confirm('Tempolimit $kmh');
+        if (window == null) {
+          _confirm('Tempolimit $kmh');
+        } else if (window.contains(_now())) {
+          _announce(TimedTexts.spoken(kmh, window), TimedTexts.banner(kmh, window));
+        } else {
+          _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
+        }
       case LiftLimit():
         _actions.setLimit(liftSign);
         _cueOf(CueKind.liftLimit);
@@ -312,15 +321,16 @@ class VoiceControl extends ChangeNotifier {
     final spokenAt = began != null && _now().difference(began) < numberWait ? began : null;
     void place(void Function() set) => _actions.placedBack(meters, set, spokenAt: spokenAt);
     final (String spoken, String shown) = switch (sign) {
-      SetLimit(:final kmh) => ('$kmh gespeichert', 'Tempo $kmh'),
+      SetLimit(:final kmh, :final window) =>
+        ('$kmh gespeichert', window == null ? 'Tempo $kmh' : 'Tempo $kmh, ${window.label} Uhr'),
       LiftLimit() => ('Ende gespeichert', 'Tempolimit Ende'),
       StartTown() => ('50 gilt', 'Ortschaft'),
       EndTown() => ('Ende gespeichert', 'Ortschaft Ende'),
       _ => ('Gespeichert', 'Schild'),
     };
     switch (sign) {
-      case SetLimit(:final kmh):
-        place(() => _actions.setLimit(kmh));
+      case SetLimit(:final kmh, :final window):
+        place(() => _actions.setLimit(kmh, window: window));
         _cueOf(CueKind.limit, kmh);
       case LiftLimit():
         place(() => _actions.setLimit(liftSign));

@@ -2,6 +2,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services/geo_math.dart';
 import '../logic/map_view.dart';
 import '../logic/detour.dart';
 import '../logic/navi_controller.dart';
@@ -145,6 +146,7 @@ class NaviMap extends StatelessWidget {
               height: reportMarkerSize + 8,
               child: ReportMarker(
                 report: w,
+                distance: w.ahead && c.me != null ? distanceMeters(c.me!, w.position) : null,
                 onTap: () => askLiftReport(context, c, w),
               ),
             ),

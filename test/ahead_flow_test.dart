@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/ahead_tracker.dart';
 import 'package:navi/logic/road_report.dart';
+import 'package:navi/logic/time_window.dart';
 import 'package:navi/logic/voice_level.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
@@ -114,6 +115,31 @@ void main() {
     expect(c.limits.shownLimit, 100);
     expect(c.ahead.limitHint, isNull);
     expect(voice.said.where((t) => t.startsWith('Höchstens')), isEmpty);
+  });
+
+  Future<void> saveSixty(TimeWindow? window) => storage.addOwnTrail(OwnTrail(
+      sign: 60,
+      kmh: 60,
+      roadClass: RoadClass.rural,
+      from: const LatLng(50.0030, 10.0),
+      to: const LatLng(50.0040, 10.0),
+      startedAt: DateTime(2026, 12, 20),
+      endedAt: DateTime(2026, 12, 20),
+      window: window));
+
+  test('a saved limit of the evening is no hint at ten in the morning', () async {
+    await saveSixty(const TimeWindow(22 * 60, 6 * 60));
+    await start();
+    await driveTo(50.0026);
+    expect(c.ahead.limitHint?.spot.kmh, isNot(60), reason: 'it does not hold now');
+    expect(voice.said.where((t) => t.contains('60')), isEmpty);
+  });
+
+  test('the same saved limit without hours is a hint', () async {
+    await saveSixty(null);
+    await start();
+    await driveTo(50.0026);
+    expect(c.ahead.limitHint?.spot.kmh, 60);
   });
 
   List<String> limitSaid() => voice.said.where((t) => t.startsWith('Höchstens')).toList();

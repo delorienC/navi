@@ -6,6 +6,7 @@ import '../services/osm_notes_service.dart';
 import '../services/speed_limit.dart';
 import '../services/storage_service.dart';
 import 'drive_notes.dart';
+import 'time_window.dart';
 import 'note_dispatcher.dart';
 import 'note_settings.dart';
 import 'road_report.dart';
@@ -63,8 +64,8 @@ class NoteCenter {
     notes.clear();
   }
 
-  void ownLimitSet(LatLng at, SpeedLimit own, SpeedLimit map) {
-    notes.addOwnLimit(at, own, map, _now());
+  void ownLimitSet(LatLng at, SpeedLimit own, SpeedLimit map, [TimeWindow? window]) {
+    notes.addOwnLimit(at, own, map, _now(), window);
     dispatcher.sync(notes.list);
   }
 

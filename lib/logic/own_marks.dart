@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../services/geo_math.dart';
 import '../services/own_trail.dart';
+import 'time_window.dart';
 
 /// Two limits of the same value closer than this (m) count as one mark.
 const markSameSpot = 30.0;
@@ -13,22 +14,25 @@ class OwnMark {
   final int kmh;
   final bool current;
 
-  const OwnMark(this.at, this.kmh, {this.current = false});
+  /// The hours in which the limit holds; null: at all times.
+  final TimeWindow? window;
+
+  const OwnMark(this.at, this.kmh, {this.current = false, this.window});
 }
 
 /// The marks for the saved [trails] and the limit in force now, if it began at
 /// [currentFrom]. Stretches without a start are left out; the same limit at
 /// the same place shows once, the one in force winning.
-List<OwnMark> ownMarks(List<OwnTrail> trails, {LatLng? currentFrom, int? currentKmh}) {
+List<OwnMark> ownMarks(List<OwnTrail> trails, {LatLng? currentFrom, int? currentKmh, TimeWindow? currentWindow}) {
   final marks = <OwnMark>[];
   if (currentFrom != null && currentKmh != null) {
-    marks.add(OwnMark(currentFrom, currentKmh, current: true));
+    marks.add(OwnMark(currentFrom, currentKmh, current: true, window: currentWindow));
   }
   for (final t in trails.reversed) {
     final from = t.from;
     if (from == null) continue;
     final twin = marks.any((m) => m.kmh == t.kmh && distanceMeters(m.at, from) <= markSameSpot);
-    if (!twin) marks.add(OwnMark(from, t.kmh));
+    if (!twin) marks.add(OwnMark(from, t.kmh, window: t.window));
   }
   return marks;
 }

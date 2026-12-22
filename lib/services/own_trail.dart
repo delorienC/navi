@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:latlong2/latlong.dart';
 
+import '../logic/time_window.dart';
 import 'geo_math.dart';
 import 'road_class.dart';
 
@@ -22,6 +23,10 @@ class OwnTrail {
   /// saved before the way was recorded.
   final List<LatLng> path;
 
+  /// The hours in which the limit holds; null: always (also for stretches
+  /// saved before there were hours).
+  final TimeWindow? window;
+
   const OwnTrail({
     required this.sign,
     required this.kmh,
@@ -31,6 +36,7 @@ class OwnTrail {
     required this.startedAt,
     required this.endedAt,
     this.path = const [],
+    this.window,
   });
 
   /// The same stretch with another start, end or way.
@@ -42,7 +48,8 @@ class OwnTrail {
       to: to ?? this.to,
       startedAt: startedAt,
       endedAt: endedAt,
-      path: path ?? this.path);
+      path: path ?? this.path,
+      window: window);
 
   String encode() => jsonEncode({
         'sign': sign,
@@ -53,6 +60,7 @@ class OwnTrail {
         'start': startedAt.millisecondsSinceEpoch,
         'end': endedAt.millisecondsSinceEpoch,
         if (path.isNotEmpty) 'path': [for (final p in path) _point(p)],
+        if (window != null) 'win': window!.toJson(),
       });
 
   /// Reads a saved stretch; null if it is broken.
@@ -68,6 +76,7 @@ class OwnTrail {
         startedAt: DateTime.fromMillisecondsSinceEpoch(j['start'] as int),
         endedAt: DateTime.fromMillisecondsSinceEpoch(j['end'] as int),
         path: [for (final p in (j['path'] as List? ?? const [])) ?_read(p)],
+        window: TimeWindow.fromJson(j['win']),
       );
     } catch (_) {
       return null;

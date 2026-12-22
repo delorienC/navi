@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
 import '../logic/road_report.dart';
+import '../services/format.dart';
 import '../texts.dart';
+import '../texts_voice_ahead.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
@@ -10,7 +12,17 @@ import 'traffic_symbols.dart';
 /// Size of a report on the map (Susi).
 const double reportMarkerSize = 44;
 
-String reportSemantics(RoadReport r) => switch (r.kind) {
+/// The board under the mark of announced roadworks: "in 2 km", counting down
+/// in 100 m steps below a kilometre, "in 50 m" below 100 m (Susi).
+String aheadBoardText(double meters) {
+  if (meters >= 1000) return 'in ${formatDistance(meters).replaceAll(',0 ', ' ')}';
+  if (meters >= 100) return 'in ${(meters / 100).round() * 100} m';
+  return 'in 50 m';
+}
+
+String reportSemantics(RoadReport r, {double? distance}) => r.ahead && distance != null
+    ? AheadVoiceTexts.roadworksAheadSemantics((distance / 100).round() * 100)
+    : switch (r.kind) {
       ReportKind.roadworks when r.end != null => r.kmh == null
           ? Texts.roadworksOnMapEndedNoLimit
           : Texts.roadworksOnMapEndedSemantics('${r.kmh}'),
@@ -26,7 +38,10 @@ class ReportMarker extends StatelessWidget {
   final RoadReport report;
   final VoidCallback onTap;
 
-  const ReportMarker({super.key, required this.report, required this.onTap});
+  /// Metres from the car to announced roadworks, for the board under them.
+  final double? distance;
+
+  const ReportMarker({super.key, required this.report, required this.onTap, this.distance});
 
   Widget _disc(Color color, Widget child) => DecoratedBox(
         decoration: BoxDecoration(
@@ -44,6 +59,24 @@ class ReportMarker extends StatelessWidget {
     final symbol = switch (r.kind) {
       ReportKind.roadworks => Stack(clipBehavior: Clip.none, children: [
           const Center(child: TrafficSymbol(kind: TrafficKind.roadworks, size: reportMarkerSize - 6)),
+          if (r.ahead && distance != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -14,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(color: Colors.black, width: 1.5),
+                  ),
+                  child: Text(aheadBoardText(distance!),
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.black)),
+                ),
+              ),
+            ),
           if (r.kmh != null)
             Positioned(
               right: -2,
@@ -68,7 +101,7 @@ class ReportMarker extends StatelessWidget {
     };
     return Semantics(
       button: true,
-      label: reportSemantics(r),
+      label: reportSemantics(r, distance: distance),
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(

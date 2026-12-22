@@ -1,5 +1,17 @@
 part of 'speed_watch.dart';
 
+/// What the open limit has compared and replaced so far.
+class CoverState {
+  int seen = 0; // path points of the open stretch already compared
+  List<OwnTrail> old = const []; // saved stretches it replaced
+  List<OwnTrail> added = const []; // and the remnants made from them
+  void reset() {
+    seen = 0;
+    old = const [];
+    added = const [];
+  }
+}
+
 /// A limit the driver sets and drives replaces the remembered values on the
 /// stretch driven (same direction only): "Tempo 70" over a remembered 50 and
 /// 30 removes both on that stretch, from the saved stretches, the map and the
@@ -18,8 +30,8 @@ extension SpeedWatchReplace on SpeedWatch {
   /// Looks at the way driven with the limit in force: replaces what it covers.
   void _replaceOld() {
     final t = _trail, here = _pos;
-    if (t == null || here == null || !own.active || _fromMemory != null || t.path.length == _coverSeen) return;
-    _coverSeen = t.path.length;
+    if (t == null || here == null || !own.active || _fromMemory != null || t.path.length == _cover.seen) return;
+    _cover.seen = t.path.length;
     final fresh = [?t.from, ...t.path, here];
     if (fresh.length < 2 || cumulativeDistances(fresh).last < minDriven) return;
     final removed = <OwnTrail>[], added = <OwnTrail>[];
@@ -31,18 +43,17 @@ extension SpeedWatchReplace on SpeedWatch {
       added.addAll(parts);
     }
     if (removed.isEmpty) return;
-    _replacedOld = [..._replacedOld, ...removed];
-    _replacedAdded = [..._replacedAdded, ...added];
+    _cover.old = [..._cover.old, ...removed];
+    _cover.added = [..._cover.added, ...added];
     _swapSaved(removed, added);
     _onReplaced?.call(t.kmh);
   }
 
   /// "zurück" after the new limit: what it replaced comes back.
   void restoreReplaced() {
-    if (_replacedOld.isEmpty) return;
-    final back = _replacedOld, gone = _replacedAdded;
-    _replacedOld = const [];
-    _replacedAdded = const [];
+    if (_cover.old.isEmpty) return;
+    final back = _cover.old, gone = _cover.added;
+    _cover.reset();
     _swapSaved(gone, back);
   }
 
