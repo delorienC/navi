@@ -159,7 +159,7 @@ extension SpeedWatchFree on SpeedWatch {
   /// in the direction of travel, with [AheadSpot.along] the distance from the
   /// car. Limits of the map are not given: without a route the road ahead is
   /// not known well enough.
-  List<AheadSpot> freeAhead(LatLng pos, double? heading, {double horizon = 525}) {
+  List<AheadSpot> freeAhead(LatLng pos, double? heading, {double horizon = 525, List<RoadSign> signs = const []}) {
     if (!_free || heading == null) return const [];
     final current = shownLimit;
     final out = <AheadSpot>[];
@@ -188,6 +188,24 @@ extension SpeedWatchFree on SpeedWatch {
         out.add(AheadSpot('gate:${g.key}', AheadKind.limitEnds, d, own: true));
       }
     }
+    if (openRoad) {
+      for (final s in signs) {
+        if (s.kind != SignKind.priority) continue;
+        if (!_reliablyAhead(pos, heading, s.at, s.bearing ?? heading, horizon)) continue;
+        out.add(AheadSpot('junction:${s.id}', AheadKind.junction, distanceMeters(pos, s.at)));
+      }
+    }
     return out;
+  }
+
+  /// True on a country road: not in a town, no limit up to 50, no motorway.
+  /// With the road class only guessed, the limit or else the speed must be
+  /// above 50 km/h.
+  bool get openRoad {
+    if (_town) return false;
+    final shown = shownLimit;
+    if (shown != null && shown <= 50) return false;
+    if (_guessedClass) return (shown ?? _speedMs * 3.6) > 50;
+    return _roadClass == RoadClass.rural;
   }
 }

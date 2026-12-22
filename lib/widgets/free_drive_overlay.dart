@@ -22,6 +22,7 @@ import 'sign_column.dart';
 import 'sound_entry.dart';
 import 'speed_widgets.dart';
 import 'speedometer.dart';
+import 'status_strips.dart';
 import 'top_corners.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
@@ -206,7 +207,19 @@ class FreeDriveOverlay extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(left: left + 12, top: pad.top + 8, child: menuWithMic),
+        Positioned(
+          left: left + 12,
+          top: pad.top + 8,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            menuWithMic,
+            const SizedBox(width: 8),
+            // Hints ahead as a small pill, as in the navigation.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: (size.width - left) * 0.6 - MapMenu.size - 8),
+              child: StatusStrips(controller: c, onOpen: (_) {}, capsule: true),
+            ),
+          ]),
+        ),
         Positioned(right: rightPad, top: pad.top + 8, child: search),
         Positioned(right: rightPad, bottom: rowBottom, child: end(EndButton.size)),
         Positioned(
@@ -233,7 +246,10 @@ class FreeDriveOverlay extends StatelessWidget {
           MeasureHeight(
             // Strip and the row of buttons under it.
             onHeight: (h) => onTopInset(pad.top + 8 + h + 8 + MapMenu.size),
-            child: const FreeDriveStrip(),
+            child: Column(children: [
+              const FreeDriveStrip(),
+              StatusStrips(controller: c, onOpen: (_) {}),
+            ]),
           ),
           TopCorners(
             // End first, then the search (Susi).

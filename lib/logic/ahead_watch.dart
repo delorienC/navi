@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../models.dart';
 import 'ahead_scan.dart';
 import 'ahead_tracker.dart';
+import 'game/road_sign.dart';
 import 'echo_guard.dart';
 import 'navi_controller.dart';
 import 'voice_level.dart';
@@ -40,6 +41,14 @@ class AheadWatch {
   AheadHint? get limitHint {
     for (final h in _hints) {
       if (h.spot.kind == AheadKind.limit || h.spot.kind == AheadKind.limitEnds) return h;
+    }
+    return null;
+  }
+
+  /// The nearest hint "Einmündung voraus", or null.
+  AheadHint? get junctionHint {
+    for (final h in _hints) {
+      if (h.spot.kind == AheadKind.junction) return h;
     }
     return null;
   }
@@ -89,7 +98,7 @@ class AheadWatch {
     if (e == null) return;
     update(
         route: e.route, along: c.along, speedMs: c.speed, limits: c.limits,
-        reports: c.reports, traffic: c.traffic);
+        reports: c.reports, traffic: c.traffic, signs: c.game.signs);
   }
 
   /// One fix on the route.
@@ -100,6 +109,7 @@ class AheadWatch {
     required SpeedWatch limits,
     required RoadReports reports,
     required TrafficWatch traffic,
+    List<RoadSign> signs = const [],
   }) {
     final current = limits.shownLimit;
     final now = limits.clock;
@@ -114,6 +124,7 @@ class AheadWatch {
     final own = [
       ..._scan.remembered(held, along, current),
       ..._scan.townGates(limits.townGates, route, along, current, inTown: limits.inTown),
+      if (limits.openRoad) ..._scan.junctions(signs, route, along),
     ];
     final speedKmh = speedMs * 3.6;
     final spots = [
@@ -148,7 +159,7 @@ class AheadWatch {
     if (pos == null) return;
     final speedKmh = c.speed * 3.6;
     final spots = [
-      for (final s in c.limits.freeAhead(pos, c.speed > 1 ? c.heading : null))
+      for (final s in c.limits.freeAhead(pos, c.speed > 1 ? c.heading : null, signs: c.game.signs))
         if (_visible(s, speedKmh)) s,
     ];
     final u = _tracker.update(

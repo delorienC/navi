@@ -241,6 +241,8 @@ class VoiceControl extends ChangeNotifier {
         final done = await _actions.undo();
         _say(done ? MicTexts.undone : MicTexts.nothingToUndo);
         if (done) _show(_actions.game.points < points ? GameTexts.undoneBanner : MicTexts.heardUndo);
+      case TimeNotHeard():
+        _announce(TimedTexts.notHeardSpoken, TimedTexts.notHeardBanner);
       case SetGame(:final on):
         await _game.setOn(on);
       case ReportSigns():
@@ -249,8 +251,6 @@ class VoiceControl extends ChangeNotifier {
         await _game.remove(command);
       case TooFarBack(:final alone):
         await _game.tooFar(alone: alone);
-      case TimeNotHeard():
-        _announce(TimedTexts.notHeardSpoken, TimedTexts.notHeardBanner);
       case SetLimit(:final kmh, :final window):
         unawaited(_game.score('limit $kmh', () => _actions.setLimit(kmh, window: window)));
         _limitAt = window == null ? _now() : null;

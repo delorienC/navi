@@ -1,0 +1,121 @@
+import 'dart:convert';
+
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/game/road_sign.dart';
+import 'package:navi/logic/game/sign_kind.dart';
+import 'package:navi/texts_junction.dart';
+import 'package:navi/widgets/junction_symbol.dart';
+import 'package:navi/widgets/sign_column.dart';
+import 'package:navi/widgets/speedometer.dart';
+
+import 'support/harness.dart';
+
+Position _at(int second) => Position(
+      latitude: 50.0 + second * 0.00012,
+      longitude: 10.0,
+      timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
+      accuracy: 5,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 20,
+      speedAccuracy: 0,
+    );
+
+/// A Vorfahrt sign about 100 m ahead of where the drive ends, and a stop sign
+/// after it, so the right column has a sign too.
+Map<String, Object> stored() => {
+      'note_settings': '{"ask":false,"send":false}',
+      'sign_game': jsonEncode({
+        'on': true,
+        'signs': [
+          RoadSign(id: 1, kind: SignKind.priority, at: const LatLng(50.0027, 10), bearing: 0).encode(),
+          RoadSign(id: 2, kind: SignKind.stop, at: const LatLng(50.0032, 10), bearing: 0).encode(),
+        ],
+      }),
+    };
+
+/// The test route is a country road (L 3001), not the motorway of the default.
+FakeServers servers() => FakeServers()
+  ..routeRef = 'L 3001'
+  ..overpassWays = [
+    {
+      'type': 'way',
+      'id': 1,
+      'tags': {'highway': 'primary', 'maxspeed': '100'},
+      'geometry': [
+        for (var i = 0; i <= 20; i++) {'lat': 50.0 + 0.001 * i, 'lon': 10.0}
+      ],
+    }
+  ];
+
+Future<void> drive(FakeGeolocator gps, Future<void> Function() settle) async {
+  for (var s = 0; s < 14; s++) {
+    gps.positions.add(_at(s));
+    await settle();
+  }
+}
+
+Rect _strip(WidgetTester t) {
+  final symbol = t.getRect(find.byType(JunctionSymbol));
+  final text = t.getRect(find.textContaining('Einmündung').first);
+  return symbol.expandToInclude(text);
+}
+
+void main() {
+  for (final size in [const Size(360, 640), const Size(760, 360)]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('free drive $size x$scale: the junction hint covers nothing', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await runNavi(tester, size, servers(), prefs: stored(), (gps, settle) async {
+          await drive(gps, settle);
+          expect(find.byType(JunctionSymbol), findsOneWidget);
+          final strip = _strip(tester);
+          expect((Offset.zero & size).contains(strip.bottomRight - const Offset(1, 1)), isTrue);
+          for (final other in [
+            find.byType(SignColumn),
+            find.byKey(const ValueKey('map-menu-toggle')),
+            find.byType(Speedometer),
+            find.byTooltip('Freie Fahrt beenden'),
+            find.byTooltip('Suchen'),
+          ]) {
+            if (other.evaluate().isEmpty) continue;
+            expect(strip.overlaps(tester.getRect(other)), isFalse, reason: '$other');
+          }
+        });
+      });
+
+      testWidgets('navigation $size x$scale: the junction hint covers nothing', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await runNavi(tester, size, servers(), prefs: stored(), (gps, settle) async {
+          gps.positions.add(fix(50, 10));
+          await settle();
+          tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
+              const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+          await settle();
+          await tester.ensureVisible(find.text('Starten'));
+          await tester.tap(find.text('Starten'));
+          await settle();
+          await drive(gps, settle);
+          expect(find.textContaining(JunctionTexts.title.split(' ').first), findsWidgets);
+          final strip = _strip(tester);
+          for (final other in [
+            find.byType(SignColumn),
+            find.byKey(const ValueKey('map-menu-toggle')),
+            find.byType(Speedometer),
+          ]) {
+            if (other.evaluate().isEmpty) continue;
+            expect(strip.overlaps(tester.getRect(other)), isFalse, reason: '$other');
+          }
+        });
+      });
+    }
+  }
+}
