@@ -10,9 +10,10 @@ class WayCells {
   static const double _lat = 0.01;
   static const double _lon = 0.015;
 
-  /// How far around the line roads are wanted, in degrees (about 45 m).
-  static const double _reachLat = 0.0004;
-  static const double _reachLon = 0.0006;
+  /// How far around the line roads are wanted, in degrees (about 25 m: a road
+  /// further away is never matched, see SpeedWayIndex.maxOffset).
+  static const double _reachLat = 0.00023;
+  static const double _reachLon = 0.00036;
 
   static String keyOf(double lat, double lon) =>
       '${(lat / _lat).floor()}_${(lon / _lon).floor()}';
@@ -27,7 +28,7 @@ class WayCells {
   /// Every cell the line (and a margin around it) touches.
   static Set<String> along(List<LatLng> line) {
     final keys = <String>{};
-    for (final p in _samples(line, 60)) {
+    for (final p in _samples(line, 20)) {
       for (final dy in const [-_reachLat, 0.0, _reachLat]) {
         for (final dx in const [-_reachLon, 0.0, _reachLon]) {
           keys.add(keyOf(p.latitude + dy, p.longitude + dx));

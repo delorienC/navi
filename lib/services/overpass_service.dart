@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
@@ -17,7 +19,16 @@ class OverpassException implements Exception {
 
   /// The roads that were there all the same (some cells could not be loaded).
   final List<SpeedWay> found;
-  OverpassException(this.message, {this.rateLimited = false, this.found = const []});
+
+  /// True if the request probably was too big or too slow (not: the server
+  /// is down or refuses), so asking for less may work.
+  final bool splittable;
+  OverpassException(
+    this.message, {
+    this.rateLimited = false,
+    this.found = const [],
+    this.splittable = false,
+  });
   @override
   String toString() => message;
 }
@@ -71,8 +82,8 @@ class OverpassService {
   /// were found) if part of the line has no saved roads and no server gives
   /// them.
   Future<List<SpeedWay>> waysAlong(List<LatLng> line, {bool Function()? cancelled}) async {
-    await _store.ensureLoaded();
     final cells = WayCells.along(line).toList()..sort();
+    await _store.load(cells);
     bool fresh(String c) {
       final at = _store.fetchedAt(c);
       return at != null && _now().difference(at) < storeTtl;
@@ -83,20 +94,14 @@ class OverpassService {
     // Nothing but refreshing to do and every server is down: keep the old ones.
     final refreshOnly = old.every((c) => _store.fetchedAt(c) != null);
     if (old.isNotEmpty && !(refreshOnly && endpoints.every(_isDown))) {
-      for (var i = 0; i < old.length; i += cellsPerRequest) {
+      for (var i = 0; i < old.length && error == null; i += cellsPerRequest) {
         if (cancelled?.call() ?? false) return const [];
-        final group = old.sublist(i, math.min(i + cellsPerRequest, old.length));
-        try {
-          final raw = parseRaw(await post(buildCellQuery(group), check: parseRaw));
-          _store.put(group, raw, _now());
-          await _store.save();
-        } on OverpassException catch (e) {
-          error = e;
-          break; // the next request would fail as well
-        }
+        error = await _fetchCells(old.sublist(i, math.min(i + cellsPerRequest, old.length)));
       }
     }
+    await _store.load(cells);
     final ways = WayCells.near(_store.waysIn(cells), line);
+    _store.release(cells);
     if (cells.any((c) => _store.fetchedAt(c) == null)) {
       throw OverpassException(
         error?.message ?? 'Keine Straßendaten',
@@ -107,11 +112,33 @@ class OverpassService {
     return ways;
   }
 
+  /// Loads and saves [group]. If the request was too big or too slow it is
+  /// tried once more in two halves; not if the server is down or says 429.
+  /// Returns the error that stopped it, else null.
+  Future<OverpassException?> _fetchCells(List<String> group, {bool canSplit = true}) async {
+    try {
+      List<RawWay>? raw;
+      await post(buildCellQuery(group), check: (body) async => raw = await _parseOff(body));
+      await _store.put(group, raw!, _now());
+      return null;
+    } on OverpassException catch (e) {
+      if (!canSplit || !e.splittable || e.rateLimited || group.length < 2) return e;
+      final half = group.length ~/ 2;
+      return await _fetchCells(group.sublist(0, half), canSplit: false) ??
+          await _fetchCells(group.sublist(half), canSplit: false);
+    }
+  }
+
+  /// Big answers are read in another isolate, so the screen does not stutter.
+  static Future<List<RawWay>> _parseOff(String body) =>
+      body.length > 100000 ? Isolate.run(() => parseRaw(body)) : Future.value(parseRaw(body));
+
   /// Sends [query] to the servers in turn and returns the first usable answer
   /// body; [check] throws [OverpassException] for an answer that is unusable.
   /// Throws [OverpassException] if no server gives one.
-  Future<String> post(String query, {required void Function(String body) check}) async {
+  Future<String> post(String query, {required FutureOr<void> Function(String body) check}) async {
     var rateLimited = false;
+    var splittable = true; // until a failure shows it is not about the size
     var lastError = 'Keine Antwort vom Overpass-Server';
     final live = endpoints.where((e) => !_isDown(e)).toList();
     for (final endpoint in live.isEmpty ? endpoints : live) {
@@ -129,19 +156,23 @@ class OverpassService {
           lastError = 'Overpass: zu viele Anfragen';
         } else if (res.statusCode != 200) {
           lastError = 'Overpass antwortet mit ${res.statusCode}';
+          if (res.statusCode != 504) splittable = false;
         } else {
           final body = utf8.decode(res.bodyBytes);
-          check(body);
+          await check(body);
           return body;
         }
       } on OverpassException catch (e) {
-        lastError = e.message;
+        lastError = e.message; // a 200 with a runtime error or an unreadable page
+      } on TimeoutException {
+        lastError = 'Keine Antwort vom Overpass-Server';
       } catch (_) {
         lastError = 'Keine Verbindung zum Overpass-Server';
+        splittable = false;
       }
       _downUntil[endpoint] = _now().add(_downFor);
     }
-    throw OverpassException(lastError, rateLimited: rateLimited);
+    throw OverpassException(lastError, rateLimited: rateLimited, splittable: splittable && !rateLimited);
   }
 
   bool _isDown(String endpoint) {
