@@ -7,6 +7,7 @@ import 'package:navi/logic/voice_command.dart';
 import 'package:navi/texts_free.dart';
 import 'package:navi/widgets/drive_action_bar.dart';
 import 'package:navi/widgets/free_drive_overlay.dart';
+import 'package:navi/widgets/osm_attribution.dart';
 import 'package:navi/widgets/speedometer.dart';
 import 'package:navi/widgets/town_gates_layer.dart';
 
@@ -53,8 +54,7 @@ void main() {
           expect(find.byTooltip(FreeDriveTexts.endTooltip), findsOneWidget);
           expect(find.text('Ankunft'), findsNothing, reason: 'no arrival bar without a destination');
           FlutterError.onError = old;
-          // The fine lines of the speedometer are as wide as in the navigation.
-          expect(errors.where((e) => !e.contains('fine_lines.dart')), isEmpty);
+          expect(errors, isEmpty);
         });
       });
     }
@@ -107,5 +107,34 @@ void main() {
     ]) {
       expect(parseVoiceCommand(t), isNull, reason: t);
     }
+  });
+
+  testWidgets('portrait: the map notice sits right above the speedometer, search and end have room',
+      (tester) async {
+    await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      final notice = tester.getRect(find.byType(OsmAttribution));
+      final tacho = tester.getRect(find.byType(Speedometer));
+      final bar = tester.getRect(find.byType(DriveActionBar));
+      expect(notice.bottom, closeTo(tacho.top - 8, 1.5));
+      expect(notice.right, closeTo(360 - 12, 1.5));
+      expect(notice.overlaps(bar), isFalse);
+      final search = tester.getRect(find.byTooltip(FreeDriveTexts.searchTooltip));
+      final end = tester.getRect(find.byTooltip(FreeDriveTexts.endTooltip));
+      expect(end.left - search.right, greaterThanOrEqualTo(12));
+    });
+  });
+
+  testWidgets('landscape: the map notice stays clear of the buttons, the column and the end button',
+      (tester) async {
+    await runNavi(tester, const Size(760, 360), FakeServers(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      final notice = tester.getRect(find.byType(OsmAttribution));
+      final bar = tester.getRect(find.byType(DriveActionBar));
+      final end = tester.getRect(find.byTooltip(FreeDriveTexts.endTooltip));
+      expect(notice.overlaps(bar), isFalse);
+      expect(notice.overlaps(end), isFalse);
+      expect(notice.left, greaterThanOrEqualTo(bar.right));
+    });
   });
 }

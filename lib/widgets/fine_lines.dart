@@ -92,18 +92,23 @@ class FineLine extends StatelessWidget {
         width: width,
         height: height,
         child: shaded
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < slots.length; i++) ...[
-                    if (i > 0) const SizedBox(width: _between),
-                    _slot(slots[i]),
+            ? FittedBox(
+                fit: BoxFit.scaleDown, // larger text sizes shrink it, never overflow
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < slots.length; i++) ...[
+                      if (i > 0) const SizedBox(width: _between),
+                      _slot(slots[i]),
+                    ],
                   ],
-                ],
+                ),
               )
             : parts.isEmpty
             ? null
-            : Align(
+            : FittedBox(
+                fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

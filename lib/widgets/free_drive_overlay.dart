@@ -22,6 +22,18 @@ import 'speedometer.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 
+/// Free drive, portrait: where the "© OpenStreetMap" notice stands, right,
+/// 8 dp above the speedometer. The limit sign sits above it.
+double freeDriveNoticeBottom(Size size, EdgeInsets pad) =>
+    16 + pad.bottom + actionBarHeight(false, size.height) + 12 + _tachoHeight(size, pad) + 8;
+
+double _tachoHeight(Size size, EdgeInsets pad) => math.min(
+    math.min((size.width - 12 - (12 + pad.right) - 88) / 2, 120.0) + 24,
+    tachoMaxHeight(size.height, actionBarHeight(false, size.height)));
+
+/// Room of the notice above the speedometer (its height), for what stands above.
+const freeDriveNoticeRoom = 24.0;
+
 /// The narrow strip "Freie Fahrt / ohne Ziel" in the place of the banner.
 class FreeDriveStrip extends StatelessWidget {
   const FreeDriveStrip({super.key});
@@ -190,7 +202,7 @@ class FreeDriveOverlay extends StatelessWidget {
       Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
       Positioned(
         right: rightPad,
-        bottom: rowBottom + barHeight + 12 + math.min((size.width - 12 - rightPad - 88) / 2, 120.0) + 24 + 12,
+        bottom: rowBottom + barHeight + 12 + _tachoHeight(size, pad) + 12 + freeDriveNoticeRoom,
         child: limitSign,
       ),
       Positioned(
@@ -205,7 +217,7 @@ class FreeDriveOverlay extends StatelessWidget {
               menuWithMic,
               const Spacer(),
               search,
-              const SizedBox(width: 8),
+              const SizedBox(width: 16),
               end(EndButton.compactSize),
             ]),
           ),
