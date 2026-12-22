@@ -2,6 +2,7 @@ import 'logic/game/sign_kind.dart';
 import 'logic/voice_command.dart';
 import 'texts_commands.dart';
 import 'texts_game.dart';
+import 'texts_length.dart';
 
 /// The cards of the game mode on the voice command page.
 const gameCommandEntries = <CommandEntry>[
@@ -32,6 +33,13 @@ const gameCommandEntries = <CommandEntry>[
     alsoSay: GameTexts.pageDigitalAlso,
     effect: GameTexts.pageDigitalEffect,
     result: ReportSigns([SignKind.digitalSign]),
+  ),
+  CommandEntry(
+    title: LengthTexts.signTitle,
+    say: LengthTexts.signSay,
+    alsoSay: LengthTexts.signAlso,
+    effect: LengthTexts.signEffect,
+    result: Lasting(ReportSigns([SignKind.wildlife]), 1200),
   ),
   CommandEntry(
     title: GameTexts.pageMovedTitle,

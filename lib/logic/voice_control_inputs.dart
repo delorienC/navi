@@ -24,7 +24,11 @@ extension VoiceControlInputs on VoiceControl {
   Future<void> _setBack(VoiceCommand? sign, int meters) async {
     final began = _speechAt;
     final spokenAt = began != null && _now().difference(began) < VoiceControl.numberWait ? began : null;
-    if (sign is ReportSigns) return _game.report(sign, meters: meters, spokenAt: spokenAt);
+    final lasting = sign is Lasting ? sign : null;
+    if (lasting != null) sign = lasting.sign;
+    final length = lasting != null && lasting.fits ? lasting.meters : null;
+    if (lasting != null && !lasting.fits) _badLength();
+    if (sign is ReportSigns) return _signsInput(sign, meters: meters, spokenAt: spokenAt, length: length);
     void place(String key, void Function() set) => unawaited(_game.score(
         key, () => _actions.placedBack(meters, set, spokenAt: spokenAt), meters: meters, spokenAt: spokenAt));
     // Signs of the game move and confirm themselves.
@@ -34,7 +38,10 @@ extension VoiceControlInputs on VoiceControl {
     }
     final (String spoken, String shown) = switch (sign) {
       SetLimit(:final kmh, :final window) =>
-        ('$kmh gespeichert', window == null ? 'Tempo $kmh' : 'Tempo $kmh, ${window.label} Uhr'),
+        (
+          '$kmh gespeichert',
+          '${LengthTexts.limitName(kmh, window?.label)}${length == null ? '' : ', ${LengthTexts.shown(length)}'}'
+        ),
       LiftLimit() => ('Ende gespeichert', 'Tempolimit Ende'),
       AddHours() => ('Gespeichert', 'Uhrzeit'),
       StartTown() => ('50 gilt', 'Ortschaft'),
@@ -43,8 +50,12 @@ extension VoiceControlInputs on VoiceControl {
     };
     switch (sign) {
       case SetLimit(:final kmh, :final window):
-        place('limit $kmh', () => _actions.setLimit(kmh, window: window));
-        _limitAt = window == null ? _now() : null;
+        final inForce = _actions.inForce(kmh, window);
+        place('limit $kmh', () {
+          _actions.setLimit(kmh, window: window);
+          if (length != null) _actions.limitLength(length, inForce: inForce, back: meters);
+        });
+        _awaitMore(kmh, window);
         _cueOf(CueKind.limit, kmh);
       case LiftLimit():
         place('limit end', () => _actions.setLimit(liftSign));

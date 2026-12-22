@@ -22,7 +22,7 @@ enum SignKind {
   oneWay(GameTexts.oneWay, ['einbahnstraße', 'einbahn']),
   noEntry(GameTexts.noEntry, ['einfahrt verboten', 'durchfahrt verboten']),
   children(GameTexts.children, ['kinder', 'achtung kinder'], spoken: GameTexts.childrenRead),
-  wildlife(GameTexts.wildlife, ['wildwechsel', 'wild wechsel']),
+  wildlife(GameTexts.wildlife, ['wildwechsel', 'wild wechsel', 'wild']),
   railCrossing(GameTexts.railCrossing, ['bahnübergang']),
   curve(GameTexts.curve, ['kurve']),
   slippery(GameTexts.slippery, ['glätte']),

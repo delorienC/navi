@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import '../logic/voice_level.dart';
 import 'dart:convert';
 
@@ -21,6 +22,7 @@ class StorageService {
   static const _voiceLevelKey = 'voice_level';
   static const _headUpHintKey = 'head_up_hint_seen';
   static const _ownLimitKey = 'own_limit';
+  static const _limitLengthKey = 'own_limit_length';
   static const _ownTrailsKey = 'own_trails';
   static const _townGatesKey = 'town_gates';
   static const _mapViewKey = 'map_view';
@@ -103,7 +105,25 @@ class StorageService {
         if (window != null) ...['${window.from}', '${window.to}'],
       ]);
 
-  Future<void> clearOwnLimit() async => (await _p).remove(_ownLimitKey);
+  Future<void> clearOwnLimit() async {
+    await (await _p).remove(_ownLimitKey);
+    await clearLimitLength();
+  }
+
+  /// The length of the own limit and how much of it has been driven, at [at].
+  Future<({int sign, int length, double driven, LatLng at})?> limitLength() async {
+    final raw = (await _p).getStringList(_limitLengthKey);
+    if (raw == null || raw.length != 5) return null;
+    final sign = int.tryParse(raw[0]), length = int.tryParse(raw[1]), driven = double.tryParse(raw[2]);
+    final lat = double.tryParse(raw[3]), lon = double.tryParse(raw[4]);
+    if (sign == null || length == null || driven == null || lat == null || lon == null) return null;
+    return (sign: sign, length: length, driven: driven, at: LatLng(lat, lon));
+  }
+
+  Future<void> setLimitLength(int sign, int length, double driven, LatLng at) async => (await _p).setStringList(
+      _limitLengthKey, ['$sign', '$length', '$driven', '${at.latitude}', '${at.longitude}']);
+
+  Future<void> clearLimitLength() async => (await _p).remove(_limitLengthKey);
 
   /// The stretches with an own limit, oldest first. On a later drive along
   /// the same stretch the limit is set again.

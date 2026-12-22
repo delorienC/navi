@@ -5,8 +5,11 @@ import 'package:latlong2/latlong.dart';
 import '../../services/geo_math.dart';
 import '../../services/storage_service.dart';
 import '../../texts_game.dart';
+import '../navi_controller.dart';
+import '../speed_watch.dart';
 import 'road_sign.dart';
 import 'sign_kind.dart';
+import 'sign_run.dart';
 import 'sign_spots.dart';
 
 /// What a batch of reported signs did.
@@ -30,6 +33,7 @@ class SignGame extends ChangeNotifier {
   final DateTime Function() _now;
   final void Function(String text)? _say;
 
+  final _runs = SignRuns();
   bool _on = false;
   List<RoadSign> _signs = [];
   List<String> _counted = [];
@@ -66,7 +70,41 @@ class SignGame extends ChangeNotifier {
 
   /// What the column next to the speed shows at [me]; empty while off.
   List<SignSpot> spotsNear(LatLng me, double? heading, {bool inTown = false, int max = 2}) =>
-      _on ? signSpotsNear(_signs, me, heading, inTown: inTown, max: max) : const [];
+      _on ? signSpotsNear(_signs, me, heading, inTown: inTown, max: max, left: _runs.left) : const [];
+
+  /// One fix of [c]: counts down the signs with a length.
+  void drive(NaviController c) {
+    final pos = c.me;
+    if (!_on || pos == null) return;
+    _runs.drive(_signs, pos, c.heading,
+        speedMs: c.speed,
+        route: c.engine?.route,
+        along: c.along,
+        offRoute: c.nav?.offRoute ?? false,
+        wayId: c.limits.wayId(pos, c.heading));
+  }
+
+  /// The sign of [kind] saved at [at] holds [meters] from its place on, from
+  /// now and on later passes. Returns how it was before, null if there is none.
+  RoadSign? lengthen(SignKind kind, LatLng at, double? bearing, int meters) {
+    final i = _signs.indexWhere((s) => s.kind == kind && s.isAt(at, bearing, within: sameWithin));
+    if (i < 0) return null;
+    final before = _signs[i];
+    _runs.start(_signs[i] = before.lasting(meters));
+    _changed();
+    _save();
+    return before;
+  }
+
+  /// "zurück" after a new length at a sign saved before.
+  void unlengthen(RoadSign before) {
+    final i = _signs.indexWhere((s) => s.id == before.id);
+    if (i < 0) return;
+    _signs[i] = before;
+    _runs.remove(before.id);
+    _changed();
+    _save();
+  }
 
   String get _today {
     final d = _now();
@@ -90,6 +128,7 @@ class SignGame extends ChangeNotifier {
     await load();
     if (_on == on) return;
     _on = on;
+    _runs.clear();
     _changed();
     _save();
   }
@@ -117,6 +156,7 @@ class SignGame extends ChangeNotifier {
   void takeBack(List<RoadSign> added) {
     final ids = {for (final s in added) s.id};
     _signs.removeWhere((s) => ids.contains(s.id));
+    ids.forEach(_runs.remove);
     _score(signs: -added.length);
   }
 
@@ -133,6 +173,7 @@ class SignGame extends ChangeNotifier {
     }
     if (best == null) return null;
     _signs.remove(best);
+    _runs.remove(best.id);
     _score(corrections: 1);
     return best;
   }
@@ -153,6 +194,7 @@ class SignGame extends ChangeNotifier {
   void move(RoadSign sign, LatLng to) {
     final i = _signs.indexWhere((s) => s.id == sign.id);
     if (i < 0) return;
+    _runs.movedBack(sign.id, distanceMeters(_signs[i].at, to));
     _signs[i] = _signs[i].movedTo(to);
     _changed();
     _save();
@@ -183,6 +225,7 @@ class SignGame extends ChangeNotifier {
   /// The driver ended the trip: keeps the score for the window and says it,
   /// if this trip brought points.
   void endTrip() {
+    _runs.clear();
     final gained = _tripSigns + _tripCorrections;
     if (_on && gained > 0 && points > 0) {
       _tripScore = (signs: _tripSigns, corrections: _tripCorrections, today: points);

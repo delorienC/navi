@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:latlong2/latlong.dart';
 
 import '../services/own_trail.dart';
@@ -58,8 +60,24 @@ class DriveActions {
   void setLimit(int sign, {TimeWindow? window}) {
     final own = _c.limits.own;
     final before = own.active ? own.sign : null, hours = own.window;
+    final length = _c.limits.lengthState;
     _limit.setLimit(sign, toggle: false, window: window);
-    remember(() async => _restoreLimit(before, hours));
+    remember(() async {
+      _restoreLimit(before, hours);
+      _c.limits.restoreLength(length);
+    });
+  }
+
+  /// "Tempo 80 für 2 Kilometer": the limit just set holds [meters] from the
+  /// place of the sign; one that was in force before counts from [meters]
+  /// behind the car ([back], "minus"). "Tempo 80" again keeps its beginning.
+  void limitLength(int meters, {required bool inForce, int back = 0}) => _c.limits
+      .setLength(meters, since: inForce ? math.max(0, _c.limits.limitDriven - back) : 0);
+
+  /// True if [sign] with [window] is the limit set.
+  bool inForce(int sign, TimeWindow? window) {
+    final own = _c.limits.own;
+    return own.active && own.sign == sign && own.window == window;
   }
 
   void _restoreLimit(int? sign, [TimeWindow? window]) {

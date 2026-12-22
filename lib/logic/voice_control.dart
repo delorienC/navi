@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../services/speech_listener.dart';
 import '../texts_game.dart';
+import '../texts_length.dart';
 import 'game/sign_kind.dart';
 import '../texts_mic.dart';
 import '../texts_voice_ahead.dart';
@@ -21,6 +22,7 @@ import '../texts_town.dart';
 import 'voice_command.dart';
 
 part 'voice_control_inputs.dart';
+part 'voice_control_length.dart';
 part 'voice_control_signs.dart';
 part 'voice_control_waits.dart';
 
@@ -60,6 +62,9 @@ class VoiceControl extends ChangeNotifier {
   static const hoursWait = Duration(seconds: 20);
   DateTime? _limitAt; // the last input was a limit, said then
   bool _hoursOpen = false;
+
+  /// The limit or sign that a length said alone belongs to.
+  ({DateTime at, bool limit, bool Function(int meters) set})? _lengthTarget;
 
   /// Runs while what follows [_firstWord] is awaited.
   Timer? _waitTimer;
@@ -230,6 +235,7 @@ class VoiceControl extends ChangeNotifier {
     final at = _limitAt;
     _hoursOpen = at != null && _now().difference(at) <= hoursWait;
     _limitAt = null; // any other input closes the wait for hours
+    if (command is! AddHours && command is! Lasting) _lengthTarget = null;
     switch (command) {
       case AddHours(:final window):
         _hoursOnly(window);
@@ -249,22 +255,15 @@ class VoiceControl extends ChangeNotifier {
       case SetGame(:final on):
         await _game.setOn(on);
       case ReportSigns():
-        await _game.report(command);
+        await _signsInput(command);
+      case Lasting():
+        await _lasting(command);
       case RemoveSign():
         await _game.remove(command);
       case TooFarBack(:final alone):
         await _game.tooFar(alone: alone);
       case SetLimit(:final kmh, :final window):
-        unawaited(_game.score('limit $kmh', () => _actions.setLimit(kmh, window: window)));
-        _limitAt = window == null ? _now() : null;
-        _cueOf(CueKind.limit, kmh);
-        if (window == null) {
-          _confirm('Tempolimit $kmh');
-        } else if (window.contains(_now())) {
-          _announce(TimedTexts.spoken(kmh, window), TimedTexts.banner(kmh, window));
-        } else {
-          _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
-        }
+        _limitInput(kmh, window);
       case LiftLimit():
         unawaited(_game.score('limit end', () => _actions.setLimit(liftSign)));
         _cueOf(CueKind.liftLimit);

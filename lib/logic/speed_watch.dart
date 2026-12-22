@@ -33,6 +33,7 @@ part 'speed_watch_replace.dart';
 part 'speed_watch_trails.dart';
 part 'speed_watch_gates.dart';
 part 'speed_watch_hours.dart';
+part 'speed_watch_length.dart';
 part 'speed_watch_town.dart';
 
 /// Is the own speed above the limit? A margin of 3 km/h switches it on and
@@ -82,6 +83,9 @@ class SpeedWatch {
   double? _since; // metres along the route where the own limit began
   bool _leftRoute = false;
   bool _held = false; // the own limit held at the last fix (hours)
+  int? _length; // how far the own limit holds (m), from [_limitFrom] on
+  double _limitFrom = 0, _odometer = 0, _savedAt = 0;
+  LatLng? _lastFix;
   final _track = BackTrack();
   final _cover = CoverState();
   late final LiftSign _lift = LiftSign(_now);
@@ -215,6 +219,7 @@ class SpeedWatch {
     _track.add(position, _now());
     _heading = heading;
     final gated = _passGates(position, heading);
+    final ran = _countLength(position, speedMs);
     final r = _route;
     if (_free || _leftRoute) limits.follow(position, _now());
     final known = limits.roadClass ?? (r == null ? null : roadClassFromSteps(r.steps, along));
@@ -234,7 +239,7 @@ class SpeedWatch {
     final freeTurn = freeMode && _freeTurn(position, speedMs, heading);
     final turned = own.active && (freeMode ? freeTurn && _turnEnds(position) : _endOnTurn(along));
     _refresh();
-    if (remembered || turned || gated || hoursChanged) _onChange();
+    if (remembered || turned || gated || hoursChanged || ran || _length != null) _onChange();
   }
 
   /// The own limit ends by itself when the car has passed a turn, an exit, a
@@ -284,7 +289,9 @@ class SpeedWatch {
       if (!own.active) _forget(memory.trail);
     }
     if (moved) {
+      _trail?.length = null; // replaced: the stretch ends where it was driven to
       if (before != null) _closeTrail(_pos);
+      _forgetLength();
       _since = own.active ? _lastAlong : null;
       if (own.sign == liftSign) _lift.show();
       if (own.active) _openTrail();
@@ -308,6 +315,7 @@ class SpeedWatch {
     final memory = _fromMemory;
     _fromMemory = null;
     if (memory != null) _forget(memory.trail);
+    _trail?.length = null;
     own.clear();
     _onOwnCleared?.call();
     _ended(_pos);
@@ -330,6 +338,7 @@ class SpeedWatch {
         saved.sign == liftSign || saved.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(saved.kmh),
         window: saved.window);
     _openTrail(from: null);
+    await _restoreLength(saved.sign);
     _refresh();
     _onChange();
   }
@@ -368,6 +377,8 @@ class SpeedWatch {
     own.clear();
     if (had) _ended(at);
     _pos = null;
+    _lastFix = null;
+    _length = null;
     _guess = null;
     _remembered = const [];
     _fromMemory = null;

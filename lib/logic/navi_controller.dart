@@ -307,6 +307,7 @@ class NaviController extends ChangeNotifier {
       if (first && plan.dest != null && plan.routes.isEmpty && !plan.routing) plan.calculateRoute();
     }
 
+    game.drive(this);
     _changed();
     if (first && !navigating) {
       _camera(CameraAction.jumpToMe, pos);

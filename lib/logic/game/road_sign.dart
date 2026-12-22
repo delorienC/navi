@@ -15,9 +15,14 @@ class RoadSign {
   /// Direction of travel in degrees, null if unknown.
   final double? bearing;
 
-  const RoadSign({required this.id, required this.kind, required this.at, this.bearing});
+  /// How far the sign holds from its place on, in metres ("Wild 1,2 km").
+  final int? length;
 
-  RoadSign movedTo(LatLng to) => RoadSign(id: id, kind: kind, at: to, bearing: bearing);
+  const RoadSign({required this.id, required this.kind, required this.at, this.bearing, this.length});
+
+  RoadSign movedTo(LatLng to) => RoadSign(id: id, kind: kind, at: to, bearing: bearing, length: length);
+
+  RoadSign lasting(int meters) => RoadSign(id: id, kind: kind, at: at, bearing: bearing, length: meters);
 
   /// True if [a] and [b] point the same way, or one direction is unknown.
   static bool sameWay(double? a, double? b, {double within = 60}) =>
@@ -33,6 +38,7 @@ class RoadSign {
         'lat': at.latitude,
         'lon': at.longitude,
         'bearing': ?bearing,
+        'length': ?length,
       });
 
   /// Null for a broken entry or a kind this version does not know.
@@ -46,6 +52,7 @@ class RoadSign {
         kind: kind,
         at: LatLng((m['lat'] as num).toDouble(), (m['lon'] as num).toDouble()),
         bearing: (m['bearing'] as num?)?.toDouble(),
+        length: m['length'] as int?,
       );
     } catch (_) {
       return null;
@@ -55,4 +62,5 @@ class RoadSign {
 
 /// The signs of one place as the column next to the speed shows them:
 /// [signs] with the traffic light first, [meters] away, [behind] once passed.
-typedef SignSpot = ({List<RoadSign> signs, double meters, bool behind});
+/// [left] is set while a sign with a length holds: the metres still to go.
+typedef SignSpot = ({List<RoadSign> signs, double meters, bool behind, double? left});

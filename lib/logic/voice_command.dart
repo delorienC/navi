@@ -4,6 +4,7 @@ import 'time_window.dart';
 part 'voice_command_game.dart';
 part 'voice_command_time.dart';
 part 'voice_command_ahead.dart';
+part 'voice_command_length.dart';
 
 
 /// What the driver can say while the microphone mode is on.
@@ -200,7 +201,7 @@ const _townEnd = {'ortsende', 'ortsausgang'};
 const _closureWords = {'sperre', 'sperrung', 'strasensperre'};
 const _undoWords = {'zuruck', 'ruckgangig', 'abbrechen', 'loschen'};
 /// Little words around the value that change nothing: "Tempolimit auf 50 bitte".
-const _filler = {'ist', 'sind', 'auf', 'in', 'bitte', 'jetzt', 'hier', 'nun', 'mal', 'geandert'};
+const _filler = {'ist', 'sind', 'auf', 'in', 'bitte', 'jetzt', 'hier', 'nun', 'mal', 'geandert', 'fur'};
 const _unitWords = {'kilometer', 'kilometern', 'km', 'h', 'stundenkilometer', 'pro', 'stunde'};
 const _endLimit = {'ende', 'aufgehoben', 'aufhebung', 'vorbei', 'zu ende', 'beendet', 'kein limit', 'frei'};
 const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig'};
@@ -224,9 +225,13 @@ List<String> _words(String heard) {
 const maxBackMeters = 500;
 const _meterWords = {'meter', 'metern', 'meters', 'm'};
 
-/// "... minus 20 Meter"; the recogniser also writes "80 - 20 m".
+/// The recogniser also writes "80 - 20 m" for "80 minus 20 m".
+String _spellMinus(String heard) =>
+    heard.replaceAll(RegExp(r'(^|\s)[-–−]\s*(?=\d)|(?<=\d)\s*[-–−]\s*(?=\d)'), ' minus ');
+
+/// "... minus 20 Meter".
 VoiceCommand? _setBack(String heard) {
-  final words = _words(heard.replaceAll(RegExp(r'(^|\s)[-–−]\s*(?=\d)|(?<=\d)\s*[-–−]\s*(?=\d)'), ' minus '));
+  final words = _words(_spellMinus(heard));
   final i = words.lastIndexOf('minus');
   if (i < 0) return null;
   final n = _number(words.sublist(i + 1));
@@ -247,6 +252,8 @@ VoiceCommand? _setBack(String heard) {
 }
 
 VoiceCommand? parseVoiceCommand(String heard) {
+  final lasting = _lasting(heard);
+  if (lasting != null) return lasting;
   final back = _setBack(heard);
   if (back != null) return back;
   final words = _words(heard);

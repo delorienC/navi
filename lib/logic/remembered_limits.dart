@@ -39,7 +39,8 @@ List<RememberedStretch> rememberedStretches(
         ? _endByPoint(t.to, points, cumulative)
         : _endByPath(a.along, t, points, cumulative);
     if (end == null || end - a.along < rememberNear) continue; // other way round or too short
-    found.add(RememberedStretch(a.along, end, t));
+    final length = t.length;
+    found.add(RememberedStretch(a.along, length == null ? end : a.along + length, t));
   }
   return found;
 }
