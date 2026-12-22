@@ -8,6 +8,8 @@ import '../logic/road_report.dart';
 import '../texts.dart';
 import 'app_theme.dart';
 import 'palette.dart';
+import 'traffic_symbols.dart';
+import '../traffic_models.dart';
 
 /// How long the strip stays: longer while "Rückgängig" can be tapped.
 const detourNoticeTime = Duration(seconds: 12);
@@ -20,7 +22,7 @@ String exitDistanceText(double metres) {
 }
 
 /// The text the strip shows for [notice].
-String detourNoticeText(BlockNotice notice) => switch (notice.outcome) {
+String detourNoticeText(BlockNotice notice) => notice.accidentText ?? switch (notice.outcome) {
   BlockOutcome.rerouted => Texts.detourFound,
   BlockOutcome.exitDetour => _exitText(notice),
   BlockOutcome.noExit => Texts.detourExitNoneShort,
@@ -42,6 +44,7 @@ String _exitText(BlockNotice n) {
 
 /// What a screen reader says for [notice].
 String detourNoticeLabel(BlockNotice n) {
+  if (n.accident) return detourNoticeText(n);
   final metres = n.exitDistance;
   if (n.outcome != BlockOutcome.exitDetour || metres == null) return detourNoticeText(n);
   return Texts.detourExitSemantics(exitDistanceText(metres), ref: n.exit?.ref, name: n.exit?.name, closure: n.kind == ReportKind.closure);
@@ -74,7 +77,7 @@ class _DetourNoticeState extends State<DetourNotice> {
     _timer?.cancel();
     final n = _timed;
     if (n == null) return;
-    final time = n.reportId != null ? detourNoticeTime : detourNoticeTimeShort;
+    final time = n.reportId != null || n.undo != null ? detourNoticeTime : detourNoticeTimeShort;
     _timer = Timer(time, widget.controller.reporter.dismissNotice);
   }
 
@@ -119,15 +122,23 @@ class _DetourNoticeState extends State<DetourNotice> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      text,
-                      key: const ValueKey('detour-text'),
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: good ? context.textColor : ink,
+                    Row(children: [
+                      if (n.accident) ...[
+                        const ExcludeSemantics(child: TrafficSymbol(kind: TrafficKind.accident, size: 28)),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Text(
+                          text,
+                          key: const ValueKey('detour-text'),
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: good ? context.textColor : ink,
+                          ),
+                        ),
                       ),
-                    ),
-                    if (id != null)
+                    ]),
+                    if (id != null || n.undo != null)
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
@@ -135,7 +146,9 @@ class _DetourNoticeState extends State<DetourNotice> {
                           style: TextButton.styleFrom(
                             minimumSize: const Size(64, 48),
                           ),
-                          onPressed: () => widget.controller.reporter.undo(id),
+                          onPressed: () => n.undo != null
+                              ? n.undo!()
+                              : widget.controller.reporter.undo(id!),
                           child: const Text(
                             Texts.detourUndo,
                             style: TextStyle(

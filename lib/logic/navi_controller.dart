@@ -230,6 +230,7 @@ class NaviController extends ChangeNotifier {
       for (final _ in traffic.takeNewClosures(along)) {
         _voice.say(Texts.closureAnnouncement);
       }
+      unawaited(reporter.accidents.check(traffic.ahead(along, withDismissed: true)));
     }
     _changed();
   }
@@ -364,6 +365,7 @@ class NaviController extends ChangeNotifier {
   void stopNavigation() {
     noteCenter.endDrive();
     session.end();
+    reporter.accidents.reset();
     gps.stopWatching();
     prefs.headUp = false;
     _voice.stop();

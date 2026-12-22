@@ -6,6 +6,7 @@ import '../services/geo_math.dart';
 import '../services/navigation_engine.dart';
 import '../services/routing_service.dart';
 import '../services/storage_service.dart';
+import 'accident_avoider.dart';
 import 'block_report.dart';
 import '../texts.dart';
 import 'detour.dart';
@@ -36,6 +37,9 @@ class RoadReporter {
   final void Function(String text)? _say;
   late final RoadReports reports;
 
+  /// Takes a jam with an accident ahead and goes around it.
+  late final AccidentAvoider accidents;
+
   /// Shown after a closure or a jam; null when there is nothing to tell.
   BlockNotice? notice;
 
@@ -54,6 +58,10 @@ class RoadReporter {
        _host = navigation,
        _onChange = onChange {
     reports = RoadReports(storage: storage, now: now, onChange: onChange, onRemoved: onRemoved);
+    accidents = AccidentAvoider(routing, navigation, (t) => say?.call(t), (n) {
+      notice = n;
+      onChange();
+    });
   }
 
   void dismissNotice() {

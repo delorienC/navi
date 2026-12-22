@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/format.dart';
 import '../texts.dart';
+import '../texts_accident.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'traffic_symbols.dart';
@@ -9,6 +10,7 @@ import 'traffic_symbols.dart';
 String trafficTitle(TrafficKind kind) => switch (kind) {
       TrafficKind.roadworks => Texts.roadworks,
       TrafficKind.closure => Texts.closure,
+      TrafficKind.accident => AccidentTexts.titleAccident,
       _ => Texts.jam,
     };
 
@@ -28,9 +30,9 @@ Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(children: [
-              TrafficSymbol(kind: e.kind),
+              TrafficSymbol(kind: e.accident ? TrafficKind.accident : e.kind),
               const SizedBox(width: 12),
-              Text(trafficTitle(e.kind),
+              Text(e.accident ? (e.kind == TrafficKind.jam ? AccidentTexts.titleJamAccident : AccidentTexts.titleAccident) : trafficTitle(e.kind),
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             ]),
             const SizedBox(height: 10),
