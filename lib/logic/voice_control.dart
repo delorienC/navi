@@ -11,6 +11,7 @@ import 'echo_guard.dart';
 import 'own_limit.dart';
 import 'road_report.dart';
 import 'test_call_run.dart';
+import 'time_window.dart';
 import 'voice_cue.dart';
 import '../texts_town.dart';
 import 'voice_command.dart';
@@ -43,6 +44,11 @@ class VoiceControl extends ChangeNotifier {
   /// How long the number may come after the word: "Tempo" ... "80". Many
   /// drivers wait until the microphone turns green before they go on.
   static const numberWait = Duration(seconds: 6);
+
+  /// The hours may follow the limit just said: "Tempo" - "80" - "Uhrzeit 6 bis 22".
+  static const hoursWait = Duration(seconds: 20);
+  DateTime? _limitAt; // the last input was a limit, said then
+  bool _hoursOpen = false;
 
   /// Runs while the number of [_limitWord] is awaited.
   Timer? _numberTimer;
@@ -233,7 +239,12 @@ class VoiceControl extends ChangeNotifier {
   }
 
   Future<void> _run(VoiceCommand command) async {
+    final at = _limitAt;
+    _hoursOpen = at != null && _now().difference(at) <= hoursWait;
+    _limitAt = null; // any other input closes the wait for hours
     switch (command) {
+      case AddHours(:final window):
+        _hoursOnly(window);
       case TestCall(:final clear):
         _answerTest(clear: clear);
       case SetBack(:final sign, :final meters):
@@ -248,6 +259,7 @@ class VoiceControl extends ChangeNotifier {
         _announce(TimedTexts.notHeardSpoken, TimedTexts.notHeardBanner);
       case SetLimit(:final kmh, :final window):
         _actions.setLimit(kmh, window: window);
+        _limitAt = window == null ? _now() : null;
         _cueOf(CueKind.limit, kmh);
         if (window == null) {
           _confirm('Tempolimit $kmh');
@@ -287,6 +299,23 @@ class VoiceControl extends ChangeNotifier {
     }
   }
 
+  /// The hours for the limit just set; nothing happens without one.
+  int? _addHours(TimeWindow window) {
+    if (!_hoursOpen) return null;
+    _hoursOpen = false;
+    return _actions.addHours(window);
+  }
+
+  void _hoursOnly(TimeWindow window) {
+    final kmh = _addHours(window);
+    if (kmh == null) return;
+    if (window.contains(_now())) {
+      _announce(TimedTexts.spoken(kmh, window), TimedTexts.banner(kmh, window));
+    } else {
+      _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
+    }
+  }
+
   /// The sign stood [meters] before the place where the driver began to speak.
   void _setBack(VoiceCommand? sign, int meters) {
     final began = _speechAt;
@@ -296,6 +325,7 @@ class VoiceControl extends ChangeNotifier {
       SetLimit(:final kmh, :final window) =>
         ('$kmh gespeichert', window == null ? 'Tempo $kmh' : 'Tempo $kmh, ${window.label} Uhr'),
       LiftLimit() => ('Ende gespeichert', 'Tempolimit Ende'),
+      AddHours() => ('Gespeichert', 'Uhrzeit'),
       StartTown() => ('50 gilt', 'Ortschaft'),
       EndTown() => ('Ende gespeichert', 'Ortschaft Ende'),
       _ => ('Gespeichert', 'Schild'),
@@ -303,6 +333,7 @@ class VoiceControl extends ChangeNotifier {
     switch (sign) {
       case SetLimit(:final kmh, :final window):
         place(() => _actions.setLimit(kmh, window: window));
+        _limitAt = window == null ? _now() : null;
         _cueOf(CueKind.limit, kmh);
       case LiftLimit():
         place(() => _actions.setLimit(liftSign));
@@ -313,6 +344,8 @@ class VoiceControl extends ChangeNotifier {
       case EndTown():
         place(_actions.endTown);
         _cueOf(CueKind.townEnd);
+      case AddHours(:final window):
+        if (_addHours(window) == null || !_actions.moveBack(meters)) return;
       default:
         if (!_actions.moveBack(meters)) return;
     }

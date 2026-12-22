@@ -73,3 +73,13 @@ VoiceCommand? _timedLimit(List<String> all) {
   if (v < 10 || v > 130 || v % 10 != 0) return const RejectedLimit();
   return SetLimit(v, window);
 }
+
+/// "Uhrzeit 6 bis 22" as a sentence of its own, after "Tempo" ... "80". It
+/// counts only with the word "Uhrzeit"; whether a limit was just set is for
+/// the microphone to decide.
+VoiceCommand? _hoursOnly(List<String> all) {
+  final words = [for (final x in all) if (!_filler.contains(x)) x == 'minus' ? 'bis' : x];
+  if (words.isNotEmpty && _timeIntro.contains(words.first)) words.removeAt(0);
+  final w = _window(words);
+  return w == null ? null : AddHours(w);
+}

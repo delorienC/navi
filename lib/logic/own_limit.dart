@@ -25,6 +25,9 @@ class OwnLimit {
   /// What held before a timed limit was set on top of it.
   ({int sign, SpeedLimit limit})? _below;
 
+  /// The limit without hours that this one replaced.
+  ({int sign, SpeedLimit limit})? _previous;
+
   OwnLimit([DateTime Function()? now]) : _now = now ?? DateTime.now;
 
   /// The hours of the limit set, null if it holds at all times.
@@ -55,9 +58,8 @@ class OwnLimit {
       clear();
       return true;
     }
-    _below = window != null && _sign != null && _window == null && _sign != liftSign
-        ? (sign: _sign!, limit: _limit)
-        : null;
+    _previous = _sign != null && _window == null && _sign != liftSign ? (sign: _sign!, limit: _limit) : null;
+    _below = window != null ? _previous : null;
     _window = window;
     _sign = sign;
     _limit = sign == liftSign ? SpeedLimit.none : SpeedLimit.kmh(sign); // lifting shows no number
@@ -80,6 +82,7 @@ class OwnLimit {
 
   /// Sets a stored value back; the OpenStreetMap value is read afresh.
   void restore(int sign, SpeedLimit limit, {TimeWindow? window}) {
+    _previous = null;
     _below = null;
     _window = window;
     _sign = sign;
@@ -87,7 +90,17 @@ class OwnLimit {
     _osmSeen = SpeedLimit.unknown;
   }
 
+  /// Gives the limit set the hours [w] afterwards ("Uhrzeit 6 bis 22" after
+  /// "Tempo 80"). The earlier limit it replaced holds outside them.
+  bool setWindow(TimeWindow w) {
+    if (_sign == null || _sign == liftSign) return false;
+    _window = w;
+    _below = _previous;
+    return true;
+  }
+
   void clear() {
+    _previous = null;
     _below = null;
     _window = null;
     _sign = null;
