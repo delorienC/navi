@@ -58,9 +58,10 @@ void main() {
         throwsA(isA<OverpassException>()));
   });
 
-  test('query asks for tags and geometry around the line, once', () {
-    final q = OverpassService.buildQuery(const [LatLng(50.1, 8.6), LatLng(50.2, 8.7)]);
-    expect(q, contains('way(around:30,50.10000,8.60000,50.20000,8.70000)'));
+  test('query asks for tags and geometry in map cells, once', () {
+    final q = OverpassService.buildCellQuery(const ['5010_573', '5010_574']);
+    expect(q, contains('way(50.10000,8.59500,50.11000,8.61000)'));
+    expect(q, contains('way(50.10000,8.61000,50.11000,8.62500)'));
     expect(q, contains('[highway]'));
     expect(q, contains('out tags geom'));
     expect(q, contains('[timeout:25]'));

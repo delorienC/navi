@@ -11,7 +11,9 @@ import 'speed_fixtures.dart';
 
 const _a = 'https://a.example/api/interpreter';
 const _b = 'https://b.example/api/interpreter';
-const _line = [LatLng(50.1, 8.6), LatLng(50.11, 8.61)];
+final _line = a66Route();
+const _far = [LatLng(51, 9), LatLng(51.0005, 9.0005)];
+const _far2 = [LatLng(52, 9), LatLng(52.0005, 9.0005)];
 
 void main() {
   late List<http.Request> asked;
@@ -54,16 +56,16 @@ void main() {
     expect(ways.length, 77);
     expect(asked.length, 1);
     expect(asked.single.headers['User-Agent'], ApiConfig.userAgent);
-    expect(asked.single.body, contains('around%3A30'));
+    expect(asked.single.body, contains('way%28'));
   });
 
-  test('the same stretch is answered from memory for 24 hours', () async {
+  test('the same stretch is answered from memory for 30 days', () async {
     final s = service(ok);
     await s.waysAlong(_line);
-    clock = clock.add(const Duration(hours: 23));
+    clock = clock.add(const Duration(days: 29));
     await s.waysAlong(_line);
     expect(asked.length, 1);
-    clock = clock.add(const Duration(hours: 2));
+    clock = clock.add(const Duration(days: 2));
     await s.waysAlong(_line);
     expect(asked.length, 2);
   });
@@ -71,7 +73,7 @@ void main() {
   test('requests are spaced', () async {
     final s = service(ok);
     await s.waysAlong(_line);
-    await s.waysAlong(const [LatLng(51, 9), LatLng(51.1, 9.1)]);
+    await s.waysAlong(_far);
     expect(waited, [const Duration(seconds: 2)]);
   });
 
@@ -86,10 +88,10 @@ void main() {
   test('a failing instance is left alone for a minute', () async {
     final s = service((r) async => r.url.host == 'a.example' ? http.Response('', 503) : ok(r));
     await s.waysAlong(_line);
-    await s.waysAlong(const [LatLng(51, 9), LatLng(51.1, 9.1)]);
+    await s.waysAlong(_far);
     expect(asked.map((r) => r.url.host), ['a.example', 'b.example', 'b.example']);
     clock = clock.add(const Duration(minutes: 2));
-    await s.waysAlong(const [LatLng(52, 9), LatLng(52.1, 9.1)]);
+    await s.waysAlong(_far2);
     expect(asked.map((r) => r.url.host).skip(3), ['a.example', 'b.example']);
   });
 
