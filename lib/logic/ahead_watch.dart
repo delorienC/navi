@@ -42,10 +42,29 @@ class AheadWatch {
     return null;
   }
 
+  /// Roadworks, closures and jams the driver reported, ahead within the step.
+  List<AheadHint> get ownHints => [
+        for (final h in _hints)
+          if (h.spot.own &&
+              (h.spot.kind == AheadKind.roadworks ||
+                  h.spot.kind == AheadKind.closure ||
+                  h.spot.kind == AheadKind.jam))
+            h,
+      ];
+
   void reset() {
     _tracker.reset();
     _hints = const [];
   }
+
+  /// Dimitrios' rule: "limit ahead" (strip and voice) only at sound "on", or at
+  /// every level when the car is far too fast for it. The other hints are
+  /// always shown.
+  bool _visible(AheadSpot spot, double speedKmh) => switch (spot.kind) {
+        AheadKind.limit => _level().saysAll || farTooFast(kmh: speedKmh, limit: spot.kmh!),
+        AheadKind.limitEnds => _level().saysAll,
+        _ => true,
+      };
 
   /// May the spot be said at the sound level now? A limit only at "on" or when
   /// the car is far too fast for it (then also at "only warnings"; at "off"
@@ -86,10 +105,14 @@ class AheadWatch {
         : _scan.mapLimits(
             limits: routeLimits, route: route, along: along, horizon: horizon, current: current);
     final own = _scan.remembered(limits.remembered, along, current);
+    final speedKmh = speedMs * 3.6;
     final spots = [
-      for (final m in mapSpots)
-        if (!own.any((o) => o.kind == m.kind && o.kmh == m.kmh && (o.along - m.along).abs() < 60)) m,
-      ...own,
+      for (final m in [
+        for (final m in mapSpots)
+          if (!own.any((o) => o.kind == m.kind && o.kmh == m.kmh && (o.along - m.along).abs() < 60)) m,
+        ...own,
+      ])
+        if (_visible(m, speedKmh)) m,
       ..._scan.reports(reports.all, route, along),
       ..._scan.traffic(traffic.ahead(along), along),
     ];

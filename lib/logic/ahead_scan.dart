@@ -5,6 +5,7 @@ import '../services/geo_math.dart';
 import '../services/route_speed_limits.dart';
 import '../services/speed_limit.dart';
 import '../traffic_models.dart';
+import 'accident_jam.dart';
 import 'ahead_tracker.dart';
 import 'remembered_limits.dart';
 import 'road_report.dart';
@@ -108,10 +109,20 @@ class AheadScan {
   }
 
   /// Reports of the Autobahn API ahead (the ones the driver did not dismiss).
-  List<AheadSpot> traffic(Iterable<RouteTrafficEvent> events, double along) {
+  /// An accident and its jam are one place: "accident ahead" or "jam with
+  /// accident", not two.
+  List<AheadSpot> traffic(List<RouteTrafficEvent> events, double along) {
     final out = <AheadSpot>[];
+    final merged = <String>{};
+    for (final a in accidentJams(events)) {
+      merged.add(a.accident.event.id);
+      final jamId = a.jam?.event.id;
+      if (jamId != null) merged.add(jamId);
+      if (a.alongStart - along < minAhead) continue;
+      out.add(AheadSpot('tr:acc:${a.key}', a.hasJam ? AheadKind.jamAccident : AheadKind.accident, a.alongStart));
+    }
     for (final e in events) {
-      if (e.event.future || e.alongStart - along < minAhead) continue;
+      if (merged.contains(e.event.id) || e.event.future || e.alongStart - along < minAhead) continue;
       final kind = switch (e.event.kind) {
         TrafficKind.roadworks => AheadKind.roadworks,
         TrafficKind.closure => AheadKind.closure,

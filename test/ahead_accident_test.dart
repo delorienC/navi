@@ -1,0 +1,75 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/ahead_scan.dart';
+import 'package:navi/logic/ahead_tracker.dart';
+import 'package:navi/logic/voice_command.dart';
+import 'package:navi/texts_accident.dart';
+import 'package:navi/traffic_models.dart';
+
+RouteTrafficEvent _ev(String id, TrafficKind kind, double from, double to, {bool accident = false}) =>
+    RouteTrafficEvent(
+      event: TrafficEvent(
+        id: id,
+        road: 'A8',
+        kind: kind,
+        title: 't',
+        subtitle: 's',
+        description: 'd',
+        position: const LatLng(50, 10),
+        geometry: const [LatLng(50, 10)],
+        blocked: false,
+        future: false,
+        accident: accident,
+      ),
+      alongStart: from,
+      alongEnd: to,
+      offset: 0,
+      blocksRoute: false,
+    );
+
+void main() {
+  final scan = AheadScan();
+
+  test('an accident with its jam is one spot: jam with accident', () {
+    final spots = scan.traffic([
+      _ev('a', TrafficKind.accident, 1000, 1100, accident: true),
+      _ev('j', TrafficKind.jam, 800, 1000),
+    ], 0);
+    expect(spots, hasLength(1));
+    expect(spots.single.kind, AheadKind.jamAccident);
+    expect(spots.single.along, 800);
+  });
+
+  test('an accident alone is accident ahead; a plain jam stays a jam', () {
+    final spots = scan.traffic([
+      _ev('a', TrafficKind.accident, 1000, 1100, accident: true),
+      _ev('j', TrafficKind.jam, 5000, 5500),
+    ], 0);
+    expect(spots.map((s) => s.kind), [AheadKind.accident, AheadKind.jam]);
+  });
+
+  test('the spoken accident warnings are never a command and do not end on a keyword', () {
+    for (var m = 10; m <= 500; m += 10) {
+      for (final t in [AccidentTexts.speakAccident(m), AccidentTexts.speakJamAccident(m)]) {
+        expect(parseVoiceCommand(t), isNull, reason: t);
+        expect(t.endsWith('Metern'), isTrue);
+      }
+    }
+    for (final t in [
+      AccidentTexts.speakSearching,
+      AccidentTexts.speakFound,
+      AccidentTexts.speakNone,
+      AccidentTexts.speakOffline,
+      AccidentTexts.speakUndone,
+    ]) {
+      expect(parseVoiceCommand(t), isNull, reason: t);
+    }
+  });
+
+  test('the hint says and shows the accident', () {
+    const spot = AheadSpot('a', AheadKind.jamAccident, 300);
+    final h = AheadHint(spot, 200);
+    expect(h.spoken, 'Achtung, Unfall mit Stau in 200 Metern');
+    expect(h.shown, 'Stau mit Unfall in 200 Meter');
+  });
+}

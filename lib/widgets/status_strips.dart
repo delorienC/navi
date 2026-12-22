@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
 import '../services/format.dart';
+import '../logic/accident_jam.dart';
 import '../logic/ahead_tracker.dart';
 import '../texts.dart';
+import '../texts_accident.dart';
 import '../texts_ahead.dart';
 import '../traffic_models.dart';
 import 'ahead_sign.dart';
@@ -60,29 +62,69 @@ class StatusStrips extends StatelessWidget {
         _Warning(TrafficSymbol(kind: r.event.kind, size: capsule ? 24 : 28), title, fill, text,
             report: r, along: along);
 
-    final limit = c.nav?.arrived ?? false ? null : c.ahead.limitHint;
+    final arrived = c.nav?.arrived ?? false;
+    final limit = arrived ? null : c.ahead.limitHint;
+    final accidents = accidentJams(ahead);
+    final joined = {for (final a in accidents) if (a.jam != null) a.jam!.event.id};
+    final accident = accidents.where((a) => a.alongStart - along <= 20000).firstOrNull;
+    final own = arrived ? const <AheadHint>[] : c.ahead.ownHints;
+    AheadHint? ownOf(AheadKind kind) => own.where((h) => h.spot.kind == kind).firstOrNull;
     final closure = first(TrafficKind.closure, 30000);
-    final jam = first(TrafficKind.jam, 20000);
+    var jam = first(TrafficKind.jam, 20000);
+    if (jam != null && joined.contains(jam.event.id)) jam = null; // shown as the accident
     final works = first(TrafficKind.roadworks, 10000);
+    final ownClosure = closure == null ? ownOf(AheadKind.closure) : null;
+    final ownJam = jam == null ? ownOf(AheadKind.jam) : null;
+    final ownWorks = works == null ? ownOf(AheadKind.roadworks) : null;
     return [
       if (closure != null) traffic(closure, Texts.closureOnRoute, hazardRedDark, Colors.white),
-      if (c.gpsLost && !(c.nav?.arrived ?? false))
+      if (ownClosure != null) _ownWarning(ownClosure, Texts.closureOnRoute, hazardRedDark, Colors.white),
+      if (c.gpsLost && !arrived)
         const _Warning(Icon(Icons.gps_off, color: Colors.white, size: 22), Texts.noGps,
             neutralGrey, Colors.white),
+      if (accident != null)
+        _Warning(
+            TrafficSymbol(kind: TrafficKind.accident, size: capsule ? 24 : 28),
+            accident.hasJam ? AccidentTexts.titleJamAccident : AccidentTexts.titleAccident,
+            hazardRed,
+            Colors.white,
+            report: accident.accident,
+            along: along),
       if (limit != null) _limitWarning(limit),
       if (jam != null) traffic(jam, Texts.jam, hazardRed, Colors.white),
+      if (ownJam != null) _ownWarning(ownJam, Texts.jam, hazardRed, Colors.white),
       if (c.rerouteFailed)
         const _Warning(Icon(Icons.cloud_off, color: ink, size: 22), Texts.offlineBanner,
             calmAmber, ink),
       if (works != null) traffic(works, Texts.roadworks, warnAmber, ink),
+      if (ownWorks != null) _ownWarning(ownWorks, Texts.roadworks, warnAmber, ink),
     ];
+  }
+
+  /// A report of the driver ahead: a strip without close or tap, like the
+  /// strip of the limit, with the real distance.
+  _Warning _ownWarning(AheadHint h, String title, Color fill, Color text) {
+    final kind = switch (h.spot.kind) {
+      AheadKind.closure => TrafficKind.closure,
+      AheadKind.jam => TrafficKind.jam,
+      _ => TrafficKind.roadworks,
+    };
+    return _Warning(
+      TrafficSymbol(kind: kind, size: capsule ? 24 : 28),
+      capsule ? '$title · ${h.shownMeters} m' : title,
+      fill,
+      text,
+      detail: AheadTexts.detail(h.shownMeters),
+      semantics: AheadTexts.semantics(h.shown),
+    );
   }
 
   _Warning _limitWarning(AheadHint h) {
     final ends = h.spot.kind == AheadKind.limitEnds;
+    final title = ends ? AheadTexts.titleLimitEnds : AheadTexts.titleLimit(h.spot.kmh!);
     return _Warning(
       AheadSign(hint: h, size: capsule ? 24 : 28),
-      capsule ? h.shown : (ends ? AheadTexts.titleLimitEnds : AheadTexts.titleLimit(h.spot.kmh!)),
+      capsule ? '$title · ${h.shownMeters} m' : title,
       calmAmber,
       ink,
       detail: AheadTexts.detail(h.shownMeters),

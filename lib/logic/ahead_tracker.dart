@@ -1,7 +1,8 @@
+import '../texts_accident.dart';
 import '../texts_ahead.dart';
 
 /// What is ahead on the route.
-enum AheadKind { limit, limitEnds, roadworks, closure, jam }
+enum AheadKind { limit, limitEnds, roadworks, closure, jam, accident, jamAccident }
 
 /// A place ahead on the route, [along] metres from the start of the route.
 class AheadSpot {
@@ -40,6 +41,8 @@ class AheadHint {
       AheadKind.roadworks => k == null ? AheadTexts.speakRoadworks(m) : AheadTexts.speakRoadworksLimit(k, m),
       AheadKind.closure => AheadTexts.speakClosure(m),
       AheadKind.jam => AheadTexts.speakJam(m),
+      AheadKind.accident => AccidentTexts.speakAccident(m),
+      AheadKind.jamAccident => AccidentTexts.speakJamAccident(m),
     };
   }
 
@@ -52,6 +55,8 @@ class AheadHint {
       AheadKind.roadworks => k == null ? AheadTexts.showRoadworks(m) : AheadTexts.showRoadworksLimit(k, m),
       AheadKind.closure => AheadTexts.showClosure(m),
       AheadKind.jam => AheadTexts.showJam(m),
+      AheadKind.accident => '${AccidentTexts.titleAccident} ${AheadTexts.detail(m)}',
+      AheadKind.jamAccident => '${AccidentTexts.titleJamAccident} ${AheadTexts.detail(m)}',
     };
   }
 

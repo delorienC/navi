@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/ahead_tracker.dart';
 import 'package:navi/logic/road_report.dart';
 import 'package:navi/logic/voice_level.dart';
 import 'package:navi/models.dart';
@@ -97,22 +98,22 @@ void main() {
 
   List<String> limitSaid() => voice.said.where((t) => t.startsWith('Höchstens')).toList();
 
-  test('at only warnings the limit is shown but not said', () async {
+  test('at only warnings the limit neither shown nor said', () async {
     await start();
     expect(c.toggleVoice(), VoiceLevel.warningsOnly);
     await driveTo(50.0040);
     expect(limitSaid(), isEmpty);
-    expect(c.ahead.limitHint, isNotNull);
+    expect(c.ahead.limitHint, isNull); // Dimitrios: only at "on" or far too fast
   });
 
-  test('at off nothing is said, the limit is shown', () async {
+  test('at off nothing is said and the limit is not shown', () async {
     await start();
     c.toggleVoice();
     c.toggleVoice();
     expect(c.voiceLevel, VoiceLevel.off);
     await driveTo(50.0040);
     expect(voice.said.where((t) => !t.startsWith('Fahren')), isEmpty);
-    expect(c.ahead.limitHint, isNotNull);
+    expect(c.ahead.limitHint, isNull);
   });
 
   // Speed in m/s for km/h; the limit ahead is 50.
@@ -126,18 +127,31 @@ void main() {
   test('only warnings: far too fast (21 over) says the limit', () async {
     await approach(71);
     expect(limitSaid(), hasLength(1));
+    expect(c.ahead.limitHint, isNotNull);
   });
 
   test('only warnings: exactly 20 over does not', () async {
     await approach(70);
     expect(limitSaid(), isEmpty);
+    expect(c.ahead.limitHint, isNull);
   });
 
-  test('off: far too fast says nothing', () async {
+  test('off: far too fast shows the limit, silent', () async {
     await start();
     c.toggleVoice();
     c.toggleVoice();
     c.applyPosition(const LatLng(50.0040, 10.0), speed: 80 / 3.6, accuracy: 5, heading: 0);
+    expect(voice.said.where((t) => !t.startsWith('Fahren')), isEmpty);
+    expect(c.ahead.limitHint, isNotNull);
+  });
+
+  test('own roadworks, closures and jams are shown at every level', () async {
+    await start();
+    c.toggleVoice();
+    c.toggleVoice(); // off
+    c.reports.add(ReportKind.closure, const LatLng(50.0050, 10.0));
+    await driveTo(50.0042);
+    expect(c.ahead.ownHints.map((h) => h.spot.kind), [AheadKind.closure]);
     expect(voice.said.where((t) => !t.startsWith('Fahren')), isEmpty);
   });
 
