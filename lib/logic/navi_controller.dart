@@ -217,7 +217,6 @@ class NaviController extends ChangeNotifier {
   bool get rerouting => session.rerouting;
   bool get rerouteFailed => _rerouter.failed; // the old route stays
   VoiceLevel get voiceLevel => prefs.voiceLevel;
-
   void say(String text) => _voice.say(text);
   bool get gpsLost => gps.lost;
   bool get headUp => prefs.headUp;
