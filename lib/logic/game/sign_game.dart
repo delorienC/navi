@@ -65,8 +65,8 @@ class SignGame extends ChangeNotifier {
   }
 
   /// What the column next to the speed shows at [me]; empty while off.
-  List<SignSpot> spotsNear(LatLng me, double? heading, {bool inTown = false}) =>
-      _on ? signSpotsNear(_signs, me, heading, inTown: inTown) : const [];
+  List<SignSpot> spotsNear(LatLng me, double? heading, {bool inTown = false, int max = 2}) =>
+      _on ? signSpotsNear(_signs, me, heading, inTown: inTown, max: max) : const [];
 
   String get _today {
     final d = _now();

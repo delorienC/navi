@@ -60,16 +60,28 @@ Map<String, Object> _stored({bool on = true}) => {
 Finder get _inColumn => find.descendant(of: find.byType(SignColumn), matching: find.byType(SignIcon));
 
 void main() {
-  test('places for signs depend on the room, two at most', () {
+  test('how many signs fit: below the limit, in places of one height', () {
     const plain = TextScaler.noScaling;
-    expect(signSlotHeight(plain), 71);
-    expect(signSlotHeight(const TextScaler.linear(2)), 76, reason: 'the distance grows up to 16 sp');
-    expect(signSlots(limitRoom + 70, plain), 0);
-    expect(signSlots(limitRoom + 71, plain), 1);
-    expect(signSlots(limitRoom + 142, plain), 2);
-    expect(signSlots(2000, plain), 2);
-    expect(signSlots(0, plain), 0);
+    expect(signSlotHeight(plain, 48), 68);
+    expect(signSlotHeight(const TextScaler.linear(2), 48), 72, reason: 'the distance grows up to 16 sp');
+    final limit = limitRoom(48);
+    expect(signSlots(limit + 67, plain, 48, 3), 0);
+    expect(signSlots(limit + 68, plain, 48, 3), 1);
+    expect(signSlots(limit + 3 * 68, plain, 48, 3), 3);
+    expect(signSlots(2000, plain, 48, maxSlotsPortrait), 2);
+    expect(signSlots(2000, plain, 48, maxSlotsLandscape), 3);
+    expect(signSlots(0, plain, 48, 3), 0);
   });
+
+  test('all signs are 56 dp where the limit and all places fit, else 48 dp', () {
+    const none = EdgeInsets.zero, plain = TextScaler.noScaling, big = TextScaler.linear(1.3);
+    expect(listSignSizeFor(const Size(760, 360), none, plain), 56);
+    expect(listSignSizeFor(const Size(760, 360), none, big), 48);
+    expect(listSignSizeFor(const Size(640, 340), none, plain), 48);
+    expect(listSignSizeFor(const Size(412, 915), none, plain), 56);
+    expect(listSignSizeFor(const Size(360, 640), none, plain), 48);
+  });
+
 
   testWidgets('portrait: the signs stand under the limit, above the speedometer', (tester) async {
     final handle = tester.ensureSemantics();
@@ -81,11 +93,11 @@ void main() {
       expect(column.bottom, lessThanOrEqualTo(tester.getRect(find.byType(Speedometer)).top));
       // Two places: the light with the priority road on its corner, then the stop.
       expect(tester.widgetList<SignIcon>(_inColumn).map((s) => (s.kind, s.size)), [
-        (SignKind.trafficLight, 48.0),
+        (SignKind.trafficLight, 56.0),
         (SignKind.priorityRoad, 24.0),
-        (SignKind.stop, 48.0),
+        (SignKind.stop, 56.0),
       ]);
-      expect(tester.getRect(_inColumn.first).top, greaterThanOrEqualTo(limit.top + limitRoom));
+      expect(tester.getRect(_inColumn.first).top, greaterThanOrEqualTo(limit.top + limitRoom(48)));
       expect(find.descendant(of: find.byType(SignColumn), matching: find.text('200 m')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Schild auf der Karte: Ampel und Vorfahrtsstraße, 200 m')),
           findsOneWidget);
@@ -256,6 +268,45 @@ void main() {
         await tester.pump();
         expect(find.byType(AlertDialog), findsOneWidget, reason: 'walking pace is not driving');
         car.value = state;
+        await gone(tester, g);
+      });
+    }
+
+    Future<SignGame> endedRolling(WidgetTester tester) async {
+      final g = await game(tester);
+      await g.add([SignKind.stop], const LatLng(50, 10), 0);
+      car.value = (navigating: false, free: false, speed: 8.0);
+      g.endTrip();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      return g;
+    }
+
+    testWidgets('ended while rolling: the points show once the car stands', (tester) async {
+      await endedRolling(tester);
+      car.value = (navigating: false, free: false, speed: 0.5);
+      await tester.pump(const Duration(seconds: 3));
+      car.value = (navigating: false, free: false, speed: 5.0); // rolls on
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byType(AlertDialog), findsNothing);
+      car.value = (navigating: false, free: false, speed: 0);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.pump(const Duration(seconds: 21));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    for (final (what, wait, state) in [
+      ('a new drive started', Duration.zero, (navigating: false, free: true, speed: 0.0)),
+      ('ten minutes passed', const Duration(minutes: 11), (navigating: false, free: false, speed: 0.0)),
+    ]) {
+      testWidgets('ended while rolling: no points once $what', (tester) async {
+        final g = await endedRolling(tester);
+        await tester.pump(wait);
+        car.value = state;
+        await tester.pump(const Duration(seconds: 6));
         await gone(tester, g);
       });
     }

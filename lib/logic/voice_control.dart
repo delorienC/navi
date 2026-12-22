@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../services/speech_listener.dart';
 import '../texts_game.dart';
+import 'game/sign_kind.dart';
 import '../texts_mic.dart';
 import '../texts_voice_ahead.dart';
 import '../texts_test_call.dart';
@@ -40,7 +41,7 @@ class VoiceControl extends ChangeNotifier {
   final EchoGuard? _echo;
 
   final bool Function() _busy;
-  late final _game = GameVoice(_actions, _say, _show, _busy, _now);
+  late final _game = GameVoice(_actions, _say, _show, _busy, _now, (s) => _cueOf(CueKind.sign, null, s));
 
   /// The same sentence within this time counts once.
   static const sameSentenceWithin = Duration(seconds: 3);
@@ -305,7 +306,7 @@ class VoiceControl extends ChangeNotifier {
     }
   }
 
-  void _cueOf(CueKind kind, [int? kmh]) => _cue = VoiceCue(++_cueCount, kind, kmh);
+  void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign);
 
   void _announce(String spoken, String shown) {
     _say(spoken);
