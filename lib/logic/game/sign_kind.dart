@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_initializing_formals
 import '../../texts_game.dart';
 
 /// Every road sign the game knows: this is the only list. A new sign is one
@@ -38,7 +39,6 @@ enum SignKind {
   parking(GameTexts.parking, ['parkplatz']),
   fuel(GameTexts.fuel, ['tankstelle']);
 
-  // ignore: prefer_initializing_formals
   const SignKind(this.label, this.words, {String? spoken}) : _spoken = spoken;
 
   /// Name shown and said.

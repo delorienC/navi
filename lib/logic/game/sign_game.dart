@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_initializing_formals
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -42,7 +43,6 @@ class SignGame extends ChangeNotifier {
   Future<void> _saving = Future.value();
   bool _disposed = false;
 
-  // ignore: prefer_initializing_formals
   SignGame({required StorageService storage, DateTime Function()? now, void Function(String text)? say})
       : _storage = storage,
         _now = now ?? DateTime.now,
