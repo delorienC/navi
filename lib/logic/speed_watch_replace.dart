@@ -73,7 +73,7 @@ extension SpeedWatchReplace on SpeedWatch {
     // One change after the other: a later one must not be undone by an earlier.
     _cover.chain = _cover.chain.then((_) async {
       for (final o in out) {
-        await _storage.removeOwnTrail(o);
+        await _storage.dropOwnTrail(o);
       }
       for (final i in into) {
         await _storage.addOwnTrail(i);

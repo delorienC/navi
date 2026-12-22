@@ -23,6 +23,18 @@ class SetLimit extends VoiceCommand {
   String toString() => window == null ? 'SetLimit($kmh)' : 'SetLimit($kmh, $window)';
 }
 
+/// "Uhrzeit 6 bis 22" alone: the hours for the limit just said.
+class AddHours extends VoiceCommand {
+  final TimeWindow window;
+  const AddHours(this.window);
+  @override
+  bool operator ==(Object other) => other is AddHours && other.window == window;
+  @override
+  int get hashCode => Object.hash('hours', window);
+  @override
+  String toString() => 'AddHours($window)';
+}
+
 /// "Tempo 80, Uhrzeit ..." with hours that could not be read: nothing is
 /// saved, the driver is told.
 class TimeNotHeard extends VoiceCommand {
@@ -222,7 +234,7 @@ SetBack? _setBack(String heard) {
   if (i == 0) return unit.isEmpty ? null : SetBack(null, n.value);
   final sign = parseVoiceCommand(words.sublist(0, i).join(' '));
   return switch (sign) {
-    SetLimit() || LiftLimit() || StartTown() || EndTown() => SetBack(sign, n.value),
+    SetLimit() || LiftLimit() || StartTown() || EndTown() || AddHours() => SetBack(sign, n.value),
     _ => null,
   };
 }
@@ -274,6 +286,7 @@ VoiceCommand? _phrase(List<String> words) {
   final rest = words.sublist(1);
   if (_limitWords.contains(head)) return _limit(rest);
   if (_worksWords.contains(head)) return _works(rest);
+  if (head == 'uhrzeit') return _hoursOnly(rest);
   if (head == 'test' && rest.length == 1 && rest.first == 'an') return const TestCall(false);
   if (_townStart.contains(head)) return _town(rest);
   if (_townEnd.contains(head)) return [for (final w in rest) if (!_filler.contains(w)) w].isEmpty ? const EndTown() : null;

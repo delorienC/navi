@@ -32,6 +32,10 @@ class DriveActions {
     sign == null ? _c.limits.release() : _c.limits.tapSign(sign, window: window);
   }
 
+  /// Hours for the limit just set; the value, null if there is none. "zurück"
+  /// takes back the limit and its hours together.
+  int? addHours(TimeWindow window) => _c.limits.setHours(window);
+
   /// "Ortschaft": 50 applies; "zurück" brings the state before back.
   void startTown() {
     final before = _c.limits.townState;

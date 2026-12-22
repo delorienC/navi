@@ -12,9 +12,12 @@ import 'echo_guard.dart';
 import 'own_limit.dart';
 import 'road_report.dart';
 import 'test_call_run.dart';
+import 'time_window.dart';
 import 'voice_cue.dart';
 import '../texts_town.dart';
 import 'voice_command.dart';
+
+part 'voice_control_signs.dart';
 
 /// What the microphone indicator shows.
 enum MicState { off, listening, hearing }
@@ -44,6 +47,11 @@ class VoiceControl extends ChangeNotifier {
   /// How long the number may come after the word: "Tempo" ... "80". Many
   /// drivers wait until the microphone turns green before they go on.
   static const numberWait = Duration(seconds: 6);
+
+  /// The hours may follow the limit just said: "Tempo" - "80" - "Uhrzeit 6 bis 22".
+  static const hoursWait = Duration(seconds: 20);
+  DateTime? _limitAt; // the last input was a limit, said then
+  bool _hoursOpen = false;
 
   /// Runs while the number of [_limitWord] is awaited.
   Timer? _numberTimer;
@@ -234,7 +242,12 @@ class VoiceControl extends ChangeNotifier {
   }
 
   Future<void> _run(VoiceCommand command) async {
+    final at = _limitAt;
+    _hoursOpen = at != null && _now().difference(at) <= hoursWait;
+    _limitAt = null; // any other input closes the wait for hours
     switch (command) {
+      case AddHours(:final window):
+        _hoursOnly(window);
       case TestCall(:final clear):
         _answerTest(clear: clear);
       case SetBack(:final sign, :final meters):
@@ -249,6 +262,7 @@ class VoiceControl extends ChangeNotifier {
         _announce(TimedTexts.notHeardSpoken, TimedTexts.notHeardBanner);
       case SetLimit(:final kmh, :final window):
         _actions.setLimit(kmh, window: window);
+        _limitAt = window == null ? _now() : null;
         _cueOf(CueKind.limit, kmh);
         if (window == null) {
           _confirm('Tempolimit $kmh');
@@ -294,58 +308,6 @@ class VoiceControl extends ChangeNotifier {
           _announce(AheadVoiceTexts.roadworksNoneSpoken, AheadVoiceTexts.roadworksNoneBanner);
         }
     }
-  }
-
-  void _worksAhead(int meters, bool tooFar) {
-    if (tooFar) return _announce(AheadVoiceTexts.roadworksAheadTooFarSpoken, AheadVoiceTexts.roadworksAheadTooFar);
-    final spokenAt = _speechAt != null && _now().difference(_speechAt!) < numberWait ? _speechAt : null;
-    switch (_actions.roadworksAhead(meters, spokenAt: spokenAt)) {
-      case AheadResult.marked:
-        _cueOf(CueKind.roadworks);
-        _announce(AheadVoiceTexts.roadworksAheadSpoken(meters), AheadVoiceTexts.roadworksAheadBanner(meters));
-      case AheadResult.noted:
-        _cueOf(CueKind.roadworks);
-        _announce(AheadVoiceTexts.roadworksAheadNoRouteSpoken, AheadVoiceTexts.roadworksAheadNoRouteBanner(meters));
-      case AheadResult.none:
-        break;
-    }
-  }
-
-  /// The driver set a limit and drove on: old remembered values on the stretch
-  /// driven were removed. The notice comes only when something was removed.
-  void replacedNotice(int kmh) => !_on ? null : _announce(AheadVoiceTexts.limitChangedSpoken(kmh), AheadVoiceTexts.limitChangedBanner(kmh));
-
-  /// The sign stood [meters] before the place where the driver began to speak.
-  void _setBack(VoiceCommand? sign, int meters) {
-    final began = _speechAt;
-    final spokenAt = began != null && _now().difference(began) < numberWait ? began : null;
-    void place(void Function() set) => _actions.placedBack(meters, set, spokenAt: spokenAt);
-    final (String spoken, String shown) = switch (sign) {
-      SetLimit(:final kmh, :final window) =>
-        ('$kmh gespeichert', window == null ? 'Tempo $kmh' : 'Tempo $kmh, ${window.label} Uhr'),
-      LiftLimit() => ('Ende gespeichert', 'Tempolimit Ende'),
-      StartTown() => ('50 gilt', 'Ortschaft'),
-      EndTown() => ('Ende gespeichert', 'Ortschaft Ende'),
-      _ => ('Gespeichert', 'Schild'),
-    };
-    switch (sign) {
-      case SetLimit(:final kmh, :final window):
-        place(() => _actions.setLimit(kmh, window: window));
-        _cueOf(CueKind.limit, kmh);
-      case LiftLimit():
-        place(() => _actions.setLimit(liftSign));
-        _cueOf(CueKind.liftLimit);
-      case StartTown():
-        place(_actions.startTown);
-        _cueOf(CueKind.town);
-      case EndTown():
-        place(_actions.endTown);
-        _cueOf(CueKind.townEnd);
-      default:
-        if (!_actions.moveBack(meters)) return;
-    }
-    _say(MicTexts.savedBack(spoken, meters));
-    _show(MicTexts.heardBack(shown, meters));
   }
 
   void _cueOf(CueKind kind, [int? kmh]) => _cue = VoiceCue(++_cueCount, kind, kmh);
