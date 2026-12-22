@@ -113,7 +113,10 @@ class AheadWatch {
     final spots = [
       for (final m in [
         for (final m in mapSpots)
-          if (!own.any((o) => o.kind == m.kind && o.kmh == m.kmh && (o.along - m.along).abs() < 60)) m,
+          // The driver's word counts more than the map on a stretch he set.
+          if (!limits.remembered.any((r) => r.contains(m.along)) &&
+              !own.any((o) => o.kind == m.kind && o.kmh == m.kmh && (o.along - m.along).abs() < 60))
+            m,
         ...own,
       ])
         if (_visible(m, speedKmh)) m,

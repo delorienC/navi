@@ -9,6 +9,8 @@ import 'package:navi/logic/voice_level.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/overpass_service.dart';
+import 'package:navi/services/own_trail.dart';
+import 'package:navi/services/road_class.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
@@ -32,6 +34,7 @@ Map<String, dynamic> _way(int id, double a, double b, String maxspeed) => {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late NaviController c;
+  late StorageService storage;
   late FakeSpeech speech;
   late TestVoice voice;
   late DateTime now;
@@ -45,7 +48,7 @@ void main() {
       location: TestLocation(),
       geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
       router: RoutingService(client: MockClient((_) async => jsonResponse(osrmNorth()))),
-      storage: StorageService(),
+      storage: storage = StorageService(),
       voice: voice,
       speech: speech,
       keepAwake: TestKeepAwake(),
@@ -94,6 +97,23 @@ void main() {
     expect(voice.said.where((t) => t.startsWith('Höchstens')), hasLength(1));
     await driveTo(50.0060); // past the sign
     expect(c.ahead.limitHint, isNull);
+  });
+
+  test('the map says 50 inside a stretch the driver set to 100: no hint', () async {
+    await storage.addOwnTrail(OwnTrail(
+        sign: 100,
+        kmh: 100,
+        roadClass: RoadClass.rural,
+        from: const LatLng(50.0030, 10.0),
+        to: const LatLng(50.0070, 10.0),
+        startedAt: DateTime(2026, 12, 20),
+        endedAt: DateTime(2026, 12, 20)));
+    await start();
+    await driveTo(50.0030);
+    await driveTo(50.0040);
+    expect(c.limits.shownLimit, 100);
+    expect(c.ahead.limitHint, isNull);
+    expect(voice.said.where((t) => t.startsWith('Höchstens')), isEmpty);
   });
 
   List<String> limitSaid() => voice.said.where((t) => t.startsWith('Höchstens')).toList();
