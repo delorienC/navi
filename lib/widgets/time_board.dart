@@ -32,15 +32,17 @@ class TimeBoard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(3),
-          border: Border.all(color: ink, width: 2),
+          border: Border.all(color: ink, width: narrow != null || short ? 1.5 : 2),
         ),
         child: FittedBox(
-          fit: BoxFit.scaleDown,
+          // The text fills the board, as on a real additional sign.
+          fit: BoxFit.contain,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Text(short || narrow != null ? window.label : window.labelUhr,
                 maxLines: 1,
-                style: TextStyle(fontSize: narrow != null ? 12 : (short ? 10 : 14), fontWeight: FontWeight.w800, color: ink)),
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(fontSize: 14, height: 1, fontWeight: FontWeight.w800, color: ink)),
           ),
         ),
       ),

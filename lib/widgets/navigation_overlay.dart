@@ -110,7 +110,7 @@ class NavigationOverlay extends StatelessWidget {
     // Portrait: the open menu ends above the buttons and the tap area of the map notice.
     // In landscape the menu ends above the end button and the map notice.
     final menuRoom = math.max(2 * MapMenu.size,
-        landscape ? height - pad.top - 8 - rowBottom - EndButton.size - 32 : height - topInset - rowBottom - 24);
+        landscape ? height - pad.top - 8 - MapMenu.size - rowBottom - EndButton.size - 8 : height - topInset - rowBottom - 24);
     final menuButton = MapMenu(state: menu, mirrored: true, maxHeight: menuRoom, entries: [
       if (c.canSwitchNotes)
         MapMenuEntry(

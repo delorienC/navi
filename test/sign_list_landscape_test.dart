@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/widgets/end_button.dart';
+import 'package:navi/widgets/map_menu.dart';
 import 'package:navi/widgets/mic_status.dart';
 import 'package:navi/widgets/navigation_overlay.dart';
 import 'package:navi/widgets/osm_attribution.dart';
@@ -72,6 +73,10 @@ void main() {
             gps.positions.add(_at(s));
             await settle();
           }
+          await tester.tap(find.byKey(const ValueKey('action-speed')));
+          await settle();
+          await tester.tap(find.text('80').last);
+          await settle();
           final list = tester.getRect(find.byType(SignColumn));
           final menu = tester.getRect(_menu);
           final panel = bannerColumnWidth(size.width);
@@ -84,11 +89,17 @@ void main() {
           expect(find.byType(MapLimitSign), findsOneWidget);
           expect(tester.widget<MapLimitSign>(find.byType(MapLimitSign)).size, sign);
           expect(list.bottom, lessThanOrEqualTo(size.height));
+          // The number of the limit stays readable in the small sign.
+          final number = find.descendant(of: find.byType(MapLimitSign), matching: find.byType(FittedBox));
+          if (number.evaluate().isNotEmpty) {
+            expect(tester.getSize(number.first).width, greaterThanOrEqualTo(sign * 0.65));
+          }
           for (final other in [
             _menu,
             find.byType(EndButton),
             find.byType(MicStatus),
             find.byType(OsmAttribution),
+            find.byTooltip('Freie Fahrt beenden'),
             find.text('Zentrieren'),
             find.byTooltip('Suchen'),
           ]) {
@@ -98,6 +109,12 @@ void main() {
               expect(list.overlaps(box), isFalse, reason: '$other $box over the list $list');
             }
           }
+          // The open menu ends above the end button.
+          await openMenu(tester, settle);
+          final entries = tester.getRect(find.descendant(
+              of: find.byType(MapMenu), matching: find.byType(SingleChildScrollView)));
+          final end = navigating ? find.byType(EndButton) : find.byTooltip('Freie Fahrt beenden');
+          expect(entries.overlaps(tester.getRect(end)), isFalse);
         });
       });
     }

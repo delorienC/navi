@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
@@ -34,17 +36,65 @@ class SpeedLimitSign extends StatelessWidget {
         child: Container(
           width: size,
           height: size,
-          padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: hazardRed, width: 7),
+            border: Border.all(color: hazardRed, width: size * limitRingWidth),
           ),
-          child: FittedBox(
-            child: Text('$kmh',
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: ink)),
-          ),
+          child: Center(child: LimitNumber(kmh: kmh, size: size)),
         ),
       ),
+    );
+  }
+}
+
+/// Measures like the road sign (Zeichen 274), as parts of its diameter: the red
+/// ring, the height of the digits and the widest the number gets.
+const limitRingWidth = 0.1, limitDigitHeight = 0.44, _limitNumberWidth = 0.68;
+
+/// Height of a digit as part of the font size.
+const digitHeightOfFont = 0.711;
+
+/// The number on the sign: as high as on the road sign and narrowed to fit, as
+/// the narrow letters there do. Three digits are a little lower as well. It
+/// does not follow the text size setting: the sign is as big as it is.
+class LimitNumber extends StatelessWidget {
+  final int kmh;
+
+  /// Diameter of the sign.
+  final double size;
+
+  const LimitNumber({super.key, required this.kmh, required this.size});
+
+  /// The most a number is narrowed before it gets lower instead.
+  static const _narrowest = 0.8;
+
+  TextStyle _style(double fontSize) =>
+      TextStyle(fontSize: fontSize, height: 1, fontWeight: FontWeight.w800, color: ink);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = '$kmh';
+    var fontSize = size * limitDigitHeight / digitHeightOfFont;
+    final painter = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(_style(fontSize))),
+        textDirection: TextDirection.ltr)
+      ..layout();
+    final width = painter.width;
+    painter.dispose();
+    final most = size * _limitNumberWidth;
+    var narrow = math.min(1.0, most / width);
+    if (narrow < _narrowest) {
+      fontSize *= narrow / _narrowest;
+      narrow = _narrowest;
+    }
+    return Transform.scale(
+      scaleX: narrow,
+      child: Text(text,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.visible,
+          textScaler: TextScaler.noScaling,
+          style: _style(fontSize)),
     );
   }
 }

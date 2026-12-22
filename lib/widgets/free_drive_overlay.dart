@@ -110,7 +110,7 @@ class FreeDriveOverlay extends StatelessWidget {
     // The open menu ends above the map notice at the right, in landscape above
     // the end button too.
     final menuRoom = landscape
-        ? size.height - pad.vertical - 8 - 16 - EndButton.size - 32
+        ? size.height - pad.vertical - 8 - MapMenu.size - 16 - EndButton.size - 8
         : math.max(2 * MapMenu.size,
             size.height - topInset - freeDriveNoticeBottom(size, pad) - 2 * freeDriveNoticeRoom);
     final menuButton = MapMenu(state: menu, mirrored: true, maxHeight: menuRoom, entries: [

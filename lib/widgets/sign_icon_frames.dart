@@ -93,7 +93,7 @@ void paintStop(Canvas canvas) {
       ]);
   _board(canvas, octagon(52), Colors.white);
   canvas.drawPath(octagon(47), fill(hazardRed));
-  paintLetter(canvas, 'STOP', const Offset(50, 50), 29, Colors.white);
+  paintLetter(canvas, 'STOP', const Offset(50, 50), 34, Colors.white);
 }
 
 /// The round prohibition sign: a ring around white.
@@ -130,7 +130,7 @@ void paintZone(Canvas canvas, {required bool ended}) {
   canvas.drawPath(board, stroke(ink, 1.5));
   final color = ended ? neutralGrey : ink;
   canvas.drawCircle(const Offset(50, 37), 26, stroke(ended ? neutralGrey : hazardRed, 7));
-  paintLetter(canvas, '30', const Offset(50, 37), 26, color);
+  paintLetter(canvas, '30', const Offset(50, 37), 32, color);
   paintLetter(canvas, 'ZONE', const Offset(50, 81), 22, color);
   if (ended) paintEndBars(canvas, board);
 }
