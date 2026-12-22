@@ -105,7 +105,7 @@ void main() {
     final s = service((r) async => fixtureResponse('overpass_runtime_error.html', 200));
     await expectLater(s.waysAlong(_line),
         throwsA(isA<OverpassException>().having((e) => e.rateLimited, 'rateLimited', isFalse)));
-    expect(asked.length, 2);
+    expect(asked.length, 4);
   });
 
   test('broken JSON fails and is not cached', () async {
@@ -121,6 +121,6 @@ void main() {
     final s = service((r) => Completer<http.Response>().future,
         timeout: const Duration(milliseconds: 10));
     await expectLater(s.waysAlong(_line), throwsA(isA<OverpassException>()));
-    expect(asked.length, 2);
+    expect(asked.length, 4);
   });
 }

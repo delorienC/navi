@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:latlong2/latlong.dart';
 import 'package:path_provider/path_provider.dart';
@@ -23,103 +24,104 @@ class RawWay {
   SpeedWay toWay() => SpeedWay.fromTags(id, points, tags);
 }
 
-/// Where the saved data lives.
-abstract class WayFile {
-  Future<String?> read();
-  Future<void> write(String text);
+/// A folder of small files, one per map cell.
+abstract class WayDir {
+  Future<String?> read(String name);
+  Future<void> write(String name, String text);
+  Future<void> delete(String name);
+
+  /// Name, size in bytes and time of writing of every file.
+  Future<List<(String, int, DateTime)>> list();
 }
 
-/// A file in the app folder (not in the Documents folder, not in a backup:
-/// Android backup is off for the app; it holds where the driver has been).
-class DiskWayFile implements WayFile {
-  File? _file;
+/// A folder in the app's own storage (not in Documents; Android backup is off
+/// for the app, as it holds where the driver has been).
+class DiskWayDir implements WayDir {
+  Directory? _dir;
 
-  Future<File> _open() async {
-    final dir = await getApplicationSupportDirectory();
-    return _file ??= File('${dir.path}/road_data.json');
+  Future<Directory> _open() async {
+    if (_dir != null) return _dir!;
+    final base = await getApplicationSupportDirectory();
+    return _dir = await Directory('${base.path}/road_data').create(recursive: true);
   }
 
   @override
-  Future<String?> read() async {
-    final f = await _open();
+  Future<String?> read(String name) async {
+    final f = File('${(await _open()).path}/$name');
     return await f.exists() ? f.readAsString() : null;
   }
 
   @override
-  Future<void> write(String text) async {
-    final f = await _open();
-    final tmp = File('${f.path}.tmp');
+  Future<void> write(String name, String text) async {
+    final path = '${(await _open()).path}/$name';
+    final tmp = File('$path.tmp');
     await tmp.writeAsString(text, flush: true);
-    await tmp.rename(f.path); // a broken write never destroys the old file
+    await tmp.rename(path); // a broken write never destroys the old file
+  }
+
+  @override
+  Future<void> delete(String name) async {
+    final f = File('${(await _open()).path}/$name');
+    if (await f.exists()) await f.delete();
+  }
+
+  @override
+  Future<List<(String, int, DateTime)>> list() async {
+    final out = <(String, int, DateTime)>[];
+    await for (final e in (await _open()).list()) {
+      if (e is! File || !e.path.endsWith('.json')) continue;
+      final s = await e.stat();
+      out.add((e.uri.pathSegments.last, s.size, s.modified));
+    }
+    return out;
   }
 }
 
-/// The roads along the routes driven, saved per map cell on the phone. A cell
-/// counts as saved only when it was loaded completely. Never throws.
+/// The roads along the routes driven, saved on the phone as one small file per
+/// map cell, so nothing big is ever read or written in one go. A cell counts
+/// as saved only when it was loaded completely. Never throws.
 class WayStore {
   static const maxBytes = 20 * 1024 * 1024;
 
-  final WayFile? file;
+  final WayDir? dir;
   final int limit;
   final Map<String, int> _fetched = {}; // cell -> time loaded, ms since epoch
-  final Map<String, List<int>> _cells = {};
-  final Map<int, RawWay> _ways = {};
+  final Set<String> _checked = {}; // cells whose file was looked at
+  final Map<String, List<RawWay>> _ways = {}; // only while in use
   final Map<int, SpeedWay> _built = {};
-  Future<void>? _loading;
 
-  /// Memory only if [file] is null (tests).
-  WayStore({this.file, this.limit = maxBytes});
+  /// Memory only if [dir] is null (tests).
+  WayStore({this.dir, this.limit = maxBytes});
 
-  WayStore.onDisk() : this(file: DiskWayFile());
+  WayStore.onDisk() : this(dir: DiskWayDir());
 
-  /// Reads the saved data once; a missing or broken file means empty.
-  Future<void> ensureLoaded() => _loading ??= _load();
+  static String _name(String cell) => 'c_$cell.json';
 
-  Future<void> _load() async {
-    final file = this.file;
-    if (file == null) return;
-    try {
-      final text = await file.read();
-      if (text == null) return;
-      final json = jsonDecode(text) as Map<String, dynamic>;
-      if (json['v'] != 1) return;
-      final ways = <int, RawWay>{};
-      for (final e in (json['ways'] as Map<String, dynamic>).entries) {
-        try {
-          final id = int.parse(e.key);
-          final list = e.value as List;
-          final flat = list[0] as List;
-          final points = [
-            for (var i = 0; i + 1 < flat.length; i += 2)
-              LatLng((flat[i] as num).toDouble(), (flat[i + 1] as num).toDouble()),
-          ];
-          if (points.length < 2) continue;
-          final tags = {
-            for (final t in (list[1] as Map).entries) '${t.key}': '${t.value}',
-          };
-          ways[id] = RawWay(id, points, tags);
-        } catch (_) {
-          // one bad way does not spoil the rest
+  /// Reads the files of [cells] that were not looked at yet. A missing or
+  /// broken file means the cell is not saved.
+  Future<void> load(Iterable<String> cells) async {
+    final d = dir;
+    for (final cell in cells) {
+      if (d == null || _ways.containsKey(cell)) continue;
+      if (_checked.contains(cell) && !_fetched.containsKey(cell)) continue;
+      try {
+        final text = await d.read(_name(cell));
+        if (text == null) {
+          _checked.add(cell);
+          continue;
         }
+        final decoded = text.length > _inline ? await Isolate.run(() => _decode(text)) : _decode(text);
+        if (decoded == null) {
+          _checked.add(cell);
+          continue;
+        }
+        final (t, ways) = decoded;
+        _fetched[cell] = t;
+        _ways[cell] = ways;
+      } catch (_) {
+        _fetched.remove(cell);
       }
-      final fetched = <String, int>{};
-      final cells = <String, List<int>>{};
-      for (final e in (json['cells'] as Map<String, dynamic>).entries) {
-        try {
-          final list = e.value as List;
-          final ids = [for (final i in list[1] as List) i as int];
-          if (ids.any((i) => !ways.containsKey(i))) continue; // incomplete: load again
-          fetched[e.key] = list[0] as int;
-          cells[e.key] = ids;
-        } catch (_) {}
-      }
-      _ways.addAll(ways);
-      _fetched.addAll(fetched);
-      _cells.addAll(cells);
-    } catch (_) {
-      _fetched.clear();
-      _cells.clear();
-      _ways.clear();
+      _checked.add(cell);
     }
   }
 
@@ -129,71 +131,105 @@ class WayStore {
   }
 
   /// Takes freshly loaded roads for [cells]; they replace what was saved there.
-  void put(Iterable<String> cells, List<RawWay> loaded, DateTime now) {
+  /// One cell after the other, so no single step keeps the app busy for long.
+  Future<void> put(Iterable<String> cells, List<RawWay> loaded, DateTime now) async {
+    final built = [for (final raw in loaded) (raw, raw.toWay())];
+    final d = dir;
     for (final cell in cells) {
-      final ids = <int>[];
-      for (final raw in loaded) {
-        final way = raw.toWay();
-        if (WayCells.touches(way, cell)) {
-          ids.add(raw.id);
-          _ways[raw.id] = raw;
-          _built.remove(raw.id);
-        }
-      }
-      _cells[cell] = ids;
+      final ways = [for (final (raw, way) in built) if (WayCells.touches(way, cell)) raw];
+      _ways[cell] = ways;
+      _checked.add(cell);
       _fetched[cell] = now.millisecondsSinceEpoch;
+      if (d == null) continue;
+      try {
+        final t = now.millisecondsSinceEpoch;
+        final text = ways.length > 150 ? await Isolate.run(() => _encode(t, ways)) : _encode(t, ways);
+        await d.write(_name(cell), text);
+      } catch (_) {
+        // saving is a bonus; driving goes on
+      }
     }
-    _collect();
+    if (d != null) await _trim(d);
   }
 
-  /// The roads of the cells (each once).
-  List<SpeedWay> waysIn(Iterable<String> cells) {
-    final ids = <int>{for (final c in cells) ...?_cells[c]};
-    return [for (final id in ids) if (_ways[id] != null) _built[id] ??= _ways[id]!.toWay()];
-  }
+  /// Longer texts are read in another isolate.
+  static const _inline = 100000;
 
-  void _collect() {
-    final used = {for (final ids in _cells.values) ...ids};
-    _ways.removeWhere((id, _) => !used.contains(id));
-    _built.removeWhere((id, _) => !used.contains(id));
-  }
-
-  String _encode() => jsonEncode({
+  static String _encode(int t, List<RawWay> ways) => jsonEncode({
         'v': 1,
-        'cells': {for (final e in _cells.entries) e.key: [_fetched[e.key], e.value]},
-        'ways': {
-          for (final w in _ways.values)
-            '${w.id}': [
+        't': t,
+        'ways': [
+          for (final w in ways)
+            [
+              w.id,
               [for (final p in w.points) ...[_r(p.latitude), _r(p.longitude)]],
               w.tags,
             ],
-        },
+        ],
       });
+
+  /// Time and roads of a cell file; null if it is not one of ours.
+  static (int, List<RawWay>)? _decode(String text) {
+    final json = jsonDecode(text) as Map<String, dynamic>;
+    if (json['v'] != 1) return null;
+    final ways = <RawWay>[];
+    for (final e in json['ways'] as List) {
+      try {
+        final flat = e[1] as List;
+        final points = [
+          for (var i = 0; i + 1 < flat.length; i += 2)
+            LatLng((flat[i] as num).toDouble(), (flat[i + 1] as num).toDouble()),
+        ];
+        if (points.length < 2) continue;
+        final tags = {for (final t in (e[2] as Map).entries) '${t.key}': '${t.value}'};
+        ways.add(RawWay(e[0] as int, points, tags));
+      } catch (_) {
+        // one bad way does not spoil the rest
+      }
+    }
+    return (json['t'] as int, ways);
+  }
 
   static double _r(double v) => (v * 1e6).round() / 1e6;
 
-  /// Writes everything down; the oldest cells go first if it gets too big.
-  Future<void> save() async {
-    final file = this.file;
-    if (file == null) return;
+  /// The oldest cells go first if the files together are too big.
+  Future<void> _trim(WayDir d) async {
     try {
-      var text = _encode();
-      while (text.length > limit && _cells.isNotEmpty) {
-        final oldest = (_fetched.entries.toList()..sort((a, b) => a.value.compareTo(b.value)))
-            .take((_cells.length / 10).ceil());
-        for (final e in oldest) {
-          _cells.remove(e.key);
-          _fetched.remove(e.key);
-        }
-        _collect();
-        text = _encode();
+      final files = await d.list();
+      var total = files.fold<int>(0, (a, f) => a + f.$2);
+      if (total <= limit) return;
+      files.sort((a, b) => a.$3.compareTo(b.$3));
+      for (final f in files) {
+        if (total <= limit) break;
+        await d.delete(f.$1);
+        total -= f.$2;
+        final cell = f.$1.replaceFirst('c_', '').replaceFirst('.json', '');
+        _fetched.remove(cell);
+        _ways.remove(cell);
       }
-      await file.write(text);
-    } catch (_) {
-      // saving is a bonus; driving goes on
+    } catch (_) {}
+  }
+
+  /// The roads of the cells (each once); [load] them first.
+  List<SpeedWay> waysIn(Iterable<String> cells) {
+    final out = <int, SpeedWay>{};
+    for (final c in cells) {
+      for (final raw in _ways[c] ?? const <RawWay>[]) {
+        out[raw.id] ??= _built[raw.id] ??= raw.toWay();
+      }
     }
+    return out.values.toList();
+  }
+
+  /// Lets go of the roads of [cells] in memory (what was saved stays).
+  void release(Iterable<String> cells) {
+    if (dir == null) return; // nothing saved to read again
+    for (final c in cells) {
+      _ways.remove(c);
+    }
+    _built.clear();
   }
 
   /// How many cells are saved (for tests).
-  int get cellCount => _cells.length;
+  int get cellCount => _fetched.length;
 }
