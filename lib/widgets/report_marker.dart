@@ -15,9 +15,10 @@ const double reportMarkerSize = 44;
 /// The board under the mark of announced roadworks: "in 2 km", counting down
 /// in 100 m steps below a kilometre, "in 50 m" below 100 m (Susi).
 String aheadBoardText(double meters) {
-  if (meters >= 1000) return 'in ${formatDistance(meters).replaceAll(',0 ', ' ')}';
-  if (meters >= 100) return 'in ${(meters / 100).round() * 100} m';
-  return 'in 50 m';
+  const nb = '\u00A0'; // "2 km" is never split
+  if (meters >= 1000) return 'in$nb${formatDistance(meters).replaceAll(',0 ', ' ').replaceAll(' ', nb)}';
+  if (meters >= 100) return 'in$nb${(meters / 100).round() * 100}${nb}m';
+  return 'in${nb}50${nb}m';
 }
 
 String reportSemantics(RoadReport r, {double? distance}) => r.ahead && distance != null
