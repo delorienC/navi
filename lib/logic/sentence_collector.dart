@@ -1,3 +1,5 @@
+import 'voice_command.dart';
+
 /// Turns the recogniser's results into sentences. Google's recogniser (on
 /// many phones and in the emulator) never marks a result as final, and it
 /// adds every new word to the same text while one listening runs. So a
@@ -19,7 +21,8 @@ class SentenceCollector {
 
   /// Words after which more is still to come: "Tempolimit" ... "50",
   /// "Tempo 80 minus" ... "20 Meter".
-  static final _wantsValue = RegExp(r'(tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|[-–−]|minus \S+)$');
+  static final _wantsValue = RegExp(r'((tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|[-–−]|minus \S+)|'
+      r'(^| )(digitale?|schild|schilder|korrektur(,? (?!löschen|weg|entfernen)\S+){0,4}))$', caseSensitive: false);
 
   /// A result came in. Returns the new words if the recogniser says final.
   String? result(String words, {required bool isFinal}) {
@@ -63,7 +66,18 @@ class SentenceCollector {
     if (_words == _taken || !_words.startsWith(_taken)) return false;
     final next = _words.substring(_taken.length);
     final midWord = !next.startsWith(' ');
-    return midWord || _wantsValue.hasMatch(_taken.toLowerCase());
+    return midWord || _wantsValue.hasMatch(_taken.toLowerCase()) || _continuesSigns(next);
+  }
+
+  /// "Schild Ampel" ... "Vorfahrtsstraße", or "rechts vor links" ... "Schild":
+  /// the signs belong together.
+  bool _continuesSigns(String next) {
+    final taken = _taken.substring(_takenFrom);
+    final command = parseVoiceCommand(taken);
+    if (command == null) return const {'schild', 'schilder'}.contains(next.trim().toLowerCase());
+    if (command is! ReportSigns) return false;
+    final whole = parseVoiceCommand(_words.substring(_takenFrom));
+    return whole is ReportSigns && whole != command;
   }
 
   int _freshStart() => _taken.isNotEmpty && _words.startsWith(_taken) ? _taken.length : 0;

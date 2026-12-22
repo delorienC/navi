@@ -17,7 +17,7 @@ void main() {
 
   test('every kind of command appears on the page', () {
     final kinds = {for (final e in CommandTexts.entries) e.result.runtimeType};
-    expect(kinds, {UndoLast, SetLimit, LiftLimit, StartRoadworks, EndRoadworks, ReportClosure, ReportJam, TestCall, StartTown, EndTown, SetBack});
+    expect(kinds, {UndoLast, SetLimit, LiftLimit, StartRoadworks, EndRoadworks, ReportClosure, ReportJam, TestCall, StartTown, EndTown, SetBack, SetGame, ReportSigns, RemoveSign});
     expect(CommandTexts.entries.first.result, const UndoLast());
   });
 

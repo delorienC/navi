@@ -6,6 +6,13 @@ extension SpeedWatchBack on SpeedWatch {
   /// A stretch begun this short a time ago may still be moved or dropped.
   static const fresh = Duration(minutes: 2);
 
+  /// The place [meters] before where the car was at [spokenAt] (null: now);
+  /// null if the way is not known.
+  LatLng? placeBack(double meters, {DateTime? spokenAt}) => _track.back(meters, time: spokenAt)?.at;
+
+  /// The place [meters] before [from], which the car has passed.
+  LatLng? placeBefore(LatLng from, double meters) => _track.before(from, meters)?.at;
+
   /// Does [action] (setting a sign) as if the car stood [meters] before the
   /// place where it was at [spokenAt].
   void placedBack(double meters, void Function() action, {DateTime? spokenAt}) {
