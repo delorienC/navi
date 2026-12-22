@@ -52,6 +52,7 @@ class SignIconPainter extends CustomPainter {
     SignKind.priority: paintPriorityArrow,
     SignKind.rightBeforeLeft: paintCross,
     SignKind.trafficLight: paintLights,
+    SignKind.trafficLightHere: paintLights,
     SignKind.children: paintChildren,
     SignKind.wildlife: paintDeer,
     SignKind.railCrossing: paintTrain,

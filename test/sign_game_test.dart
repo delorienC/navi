@@ -131,8 +131,8 @@ void main() {
       expect(north(c.game.signs.first.at), closeTo(400, 3));
       expect(c.game.signs.first.bearing, 0);
       expect(c.game.points, 2);
-      expect(voice.said.last, 'Ampel und Vorfahrtsstraße gespeichert');
-      expect(c.mic.banner, 'Verstanden: Ampel, Vorfahrtsstraße');
+      expect(voice.said.last, 'Ampelwarnung und Vorfahrtsstraße gespeichert');
+      expect(c.mic.banner, 'Verstanden: Ampel voraus, Vorfahrtsstraße');
       final again = SignGame(storage: StorageService(), now: () => now)..load();
       async.flushMicrotasks();
       expect(again.on, isTrue);
@@ -178,7 +178,7 @@ void main() {
       expect(c.game.points, 1);
       say('Ampelschild weg');
       expect(voice.said.last, 'Nichts gefunden');
-      expect(c.mic.banner, 'Nichts gespeichert: Ampel');
+      expect(c.mic.banner, 'Nichts gespeichert: Ampel voraus');
       expect(c.game.points, 1);
     });
   });
@@ -188,11 +188,11 @@ void main() {
       driveTo(600);
       say('Stoppschild minus 50 Meter');
       expect(north(c.game.signs.single.at), closeTo(550, 3));
-      expect(voice.said.last, 'Stopp gespeichert, 50 Meter früher');
+      expect(voice.said.last, 'Stopp gespeichert, 50 Meter hinter dir');
       final said = voice.said.length;
       say('minus 20 Meter');
       expect(north(c.game.signs.single.at), closeTo(530, 3));
-      expect(voice.said.skip(said), ['Stopp gespeichert, 20 Meter früher']);
+      expect(voice.said.skip(said), ['Stopp gespeichert, 20 Meter hinter dir']);
       now = now.add(const Duration(minutes: 3));
       say('minus 20 Meter');
       expect(north(c.game.signs.single.at), closeTo(530, 3));
@@ -211,7 +211,7 @@ void main() {
         final sign = c.game.signs.last;
         expect(sign.kind, kind, reason: phrase);
         expect(north(sign.at), closeTo(x - 90, 3), reason: phrase);
-        expect(voice.said.last, '${kind.said} gespeichert, 90 Meter früher');
+        expect(voice.said.last, GameTexts.moved([kind.said], 90));
         say('minus 30 Meter');
         expect(north(c.game.signs.last.at), closeTo(x - 120, 3), reason: phrase);
         expect(c.game.signs.last.kind, kind);
@@ -439,15 +439,15 @@ void main() {
             for (final p in c.game.spotsNear(_at(m), heading, inTown: town)) [for (final s in p.signs) s.kind],
           ];
       expect(spots(0), [
-        [SignKind.trafficLight, SignKind.priorityRoad]
+        [SignKind.trafficLightHere, SignKind.priorityRoad]
       ]);
       expect(spots(250), [
-        [SignKind.trafficLight, SignKind.priorityRoad],
+        [SignKind.trafficLightHere, SignKind.priorityRoad],
         [SignKind.stop]
       ]);
       expect(spots(0, town: true), isEmpty);
       expect(spots(480), [
-        [SignKind.trafficLight, SignKind.priorityRoad],
+        [SignKind.trafficLightHere, SignKind.priorityRoad],
         [SignKind.stop]
       ], reason: '80 m behind the first place');
       expect(spots(550), [

@@ -12,13 +12,21 @@ class GameTexts {
 
   // Confirmation of a sign
   static String understood(String what) => 'Verstanden: $what';
-  static String saved(List<String> names) => '${names.join(' und ')} gespeichert';
+  static String saved(List<String> names) =>
+      '${names.join(' und ')}${names.contains(trafficLightHereSaid) ? '' : ' gespeichert'}';
   static const already = 'Schon gespeichert';
   static String removed(String name) => '$name gelöscht';
   static const nothingFound = 'Nichts gefunden';
   static String nothingToRemove(String name) => 'Nichts gespeichert: $name';
   static const noPosition = 'Noch keine Position';
-  static String moved(List<String> names, int meters) => '${saved(names)}, $meters Meter früher';
+  static String moved(List<String> names, int meters) => '${saved(names)}, $meters Meter hinter dir';
+
+  // Where an entry said with "minus" lies (the board beside the map).
+  static const behindBoardTitle = 'Eingetragen';
+  static String behindBoardDetail(String name, int meters) => '$name, $meters Meter hinter dir';
+  static String behindShown(int m) => '$m m hinter dir';
+  static String behindSemantics(int m) => '$m Meter hinter dir';
+  static const behindBoardSemantics = 'Eintrag gesetzt. Er liegt auf der Karte.';
   static const undoneBanner = 'Zurückgenommen, 1 Punkt weniger';
   static const tooFarBanner = 'Mehr als 500 Meter geht nicht';
   static const tooFarSpoken = 'Zu weit weg';
@@ -50,6 +58,12 @@ class GameTexts {
   }
 
   static const endCloseButton = 'Schließen';
+
+  // The lights themselves
+  static const pageLightSay = 'Ampel';
+  static const pageLightAlso = ['Ampel hier', 'Ampel bitte'];
+  static const pageLightEffect =
+      'Navi trägt die Ampel an dieser Stelle ein. Es zählt nur, wenn du sonst nichts sagst. Für das Warnschild sag „Schild Ampel“.';
 
   // Signs on the map
   static String signNowSemantics(String name) => '$name gilt gerade.';
@@ -89,6 +103,7 @@ class GameTexts {
     'Ohne „Schild“ oder „Verkehrsschild“ vorweg passiert nichts. Nur „Digitale Anzeige“ geht ohne. '
         'So löst Schimpfen im Auto nichts aus.',
     'Zwei Schilder an einer Stelle: „Schild Ampel, Vorfahrtsstraße“.',
+    '„Ampel“ ist die Ampel selbst. „Schild Ampel“ ist das Warnschild „Achtung, gleich kommt eine Ampel“.',
     'Schild schon vorbei? Sag „minus“, die Zahl und „Meter“ gleich nach dem Schild.',
   ];
 
@@ -108,7 +123,14 @@ class GameTexts {
   static const giveWay = 'Vorfahrt gewähren';
   static const stop = 'Stopp';
   static const rightBeforeLeft = 'Rechts vor links';
-  static const trafficLight = 'Ampel';
+  static const trafficLight = 'Ampel voraus';
+  static const trafficLightRead = 'Warnschild: gleich kommt eine Ampel';
+  static const trafficLightSaid = 'Ampelwarnung';
+  static const trafficLightHere = 'Ampel';
+  static const trafficLightHereRead = 'Ampel an dieser Stelle';
+  static const trafficLightHereSaid = 'Ampel eingetragen'; // never "Ampel" alone: a command
+  static const lightRemovedSpoken = 'Entfernt';
+  static String lightRemoved(String name) => '$name entfernt';
   static const roundabout = 'Kreisverkehr';
   static const zebra = 'Zebrastreifen';
   static const noOvertaking = 'Überholverbot';

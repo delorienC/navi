@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:latlong2/latlong.dart';
+
 import '../services/speech_listener.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
@@ -14,6 +16,7 @@ import 'drive_actions.dart';
 import 'echo_guard.dart';
 import 'game/game_voice.dart';
 import 'own_limit.dart';
+import 'placed_entry.dart';
 import 'road_report.dart';
 import 'test_call_run.dart';
 import 'time_window.dart';
@@ -43,7 +46,9 @@ class VoiceControl extends ChangeNotifier {
   final EchoGuard? _echo;
 
   final bool Function() _busy;
-  late final _game = GameVoice(_actions, _say, _show, _busy, _now, (s) => _cueOf(CueKind.sign, null, s));
+  late final _game = GameVoice(_actions, _say, _show, _busy, _now, (s) => _cueOf(CueKind.sign, null, s))
+    ..onPlaced = (signs, meters) => _place(signs.map((s) => s.kind.label).join(', '), signs.first.at, meters,
+        kinds: [for (final s in signs) s.kind]);
 
   /// The same sentence within this time counts once.
   static const sameSentenceWithin = Duration(seconds: 3);
@@ -110,6 +115,15 @@ class VoiceControl extends ChangeNotifier {
 
   /// The last understood command, for the picture on the map; null before.
   VoiceCue? get cue => _cue;
+
+  /// How long [placed] stays.
+  static const placedFor = Duration(seconds: 10);
+  PlacedEntry? _placed;
+  Timer? _placedTimer;
+  int _placedCount = 0;
+
+  /// What "minus ... Meter" has just put where, else null.
+  PlacedEntry? get placed => _placed;
 
   /// Why the microphone is off against the driver's wish, else null.
   String? get problem => _problem;
@@ -185,9 +199,13 @@ class VoiceControl extends ChangeNotifier {
     if (command == null && (isLimitWordAlone(sentence) || (_actions.game.on && isSignWordAlone(sentence)))) {
       return _awaitRest(sentence);
     }
-    if (command == null && _waitTimer != null) {
+    // "Schild" ... "Ampel" is the warning sign, though "Ampel" alone is a command.
+    if (_waitTimer != null && (command == null || (command is ReportSigns && isSignWordAlone(_firstWord)))) {
       for (final s in [sentence, ...alternates]) {
-        if ((command = parseVoiceCommand('$_firstWord $s')) != null) break;
+        final whole = parseVoiceCommand('$_firstWord $s');
+        if (whole == null) continue;
+        command = whole;
+        break;
       }
     }
     if (command != null) _stopWait();
@@ -332,6 +350,16 @@ class VoiceControl extends ChangeNotifier {
     _banner = null;
   }
 
+  void _place(String name, LatLng at, int meters, {List<SignKind> kinds = const [], int? kmh}) {
+    _placed = PlacedEntry(++_placedCount, name, at, meters, kinds: kinds, kmh: kmh);
+    _placedTimer?.cancel();
+    _placedTimer = Timer(placedFor, () {
+      _placed = null;
+      _changed();
+    });
+    _changed();
+  }
+
   void _changed() {
     if (!_disposed) notifyListeners();
   }
@@ -341,6 +369,7 @@ class VoiceControl extends ChangeNotifier {
     _disposed = true;
     _stopWait();
     _bannerTimer?.cancel();
+    _placedTimer?.cancel();
     testRun.dispose();
     _listener.stop();
     super.dispose();

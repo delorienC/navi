@@ -14,7 +14,12 @@ enum SignKind {
   giveWay(GameTexts.giveWay, ['vorfahrt gewähren', 'vorfahrt achten', 'vorfahrt beachten']),
   stop(GameTexts.stop, ['stopp', 'stop']),
   rightBeforeLeft(GameTexts.rightBeforeLeft, ['rechts vor links']),
-  trafficLight(GameTexts.trafficLight, ['ampel']),
+  /// The warning "lights ahead": "Schild Ampel".
+  trafficLight(GameTexts.trafficLight, ['ampelwarnung'], spoken: GameTexts.trafficLightRead, said: GameTexts.trafficLightSaid),
+
+  /// The lights themselves: "Ampel" alone.
+  trafficLightHere(GameTexts.trafficLightHere, ['ampel'],
+      spoken: GameTexts.trafficLightHereRead, said: GameTexts.trafficLightHereSaid, bare: true),
   roundabout(GameTexts.roundabout, ['kreisverkehr', 'kreisel']),
   zebra(GameTexts.zebra, ['zebrastreifen', 'fußgängerüberweg']),
   noOvertaking(GameTexts.noOvertaking, ['überholverbot']),

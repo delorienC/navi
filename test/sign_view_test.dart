@@ -99,7 +99,7 @@ void main() {
       ]);
       expect(tester.getRect(_inColumn.first).top, greaterThanOrEqualTo(limit.top + limitRoom(48)));
       expect(find.descendant(of: find.byType(SignColumn), matching: find.text('200 m')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Schild auf der Karte: Ampel und Vorfahrtsstraße, 200 m')),
+      expect(find.bySemanticsLabel(RegExp('Schild auf der Karte: Warnschild: gleich kommt eine Ampel und Vorfahrtsstraße, 200 m')),
           findsOneWidget);
     });
     handle.dispose();

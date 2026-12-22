@@ -21,8 +21,8 @@ class MicTexts {
 
   static const rejectedLimit = 'Tempo nicht möglich';
   /// A command word was heard but not the number (spoken and banner).
-  static String heardBack(String what, int meters) => 'Verstanden: $what, $meters Meter früher';
-  static String savedBack(String what, int meters) => '$what, $meters Meter früher';
+  static String heardBack(String what, int meters) => 'Eingetragen: $what, $meters Meter hinter dir';
+  static String savedBack(String what, int meters) => '$what, $meters Meter hinter dir';
   static const numberNotHeardSpoken = 'Die Zahl habe ich nicht verstanden';
   static const numberNotHeardBanner = 'Zahl nicht verstanden';
   static const nothingToUndo = 'Nichts zum Zurücknehmen';

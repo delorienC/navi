@@ -36,6 +36,8 @@ extension VoiceControlInputs on VoiceControl {
       _actions.moveBack(meters);
       return;
     }
+    // Where the entry will lie; null if the way back is not known.
+    final at = sign == null || sign is AddHours ? null : _actions.wayBack(meters, spokenAt: spokenAt);
     final (String spoken, String shown) = switch (sign) {
       SetLimit(:final kmh, :final window) =>
         (
@@ -70,6 +72,18 @@ extension VoiceControlInputs on VoiceControl {
         if (_addHours(window) == null || !_actions.moveBack(meters)) return;
       default:
         if (!_actions.moveBack(meters)) return;
+    }
+    final kmh = sign is SetLimit ? sign.kmh : _actions.limitKmh;
+    final where = at ?? (sign == null || sign is AddHours ? _actions.limitStart : null);
+    if (where != null) {
+      final name = switch (sign) {
+        SetLimit(:final kmh) => LengthTexts.limitName(kmh),
+        LiftLimit() => 'Tempolimit Ende',
+        StartTown() => 'Ortschaft',
+        EndTown() => 'Ortschaft Ende',
+        _ => kmh == null ? 'Tempolimit' : LengthTexts.limitName(kmh),
+      };
+      _place(name, where, meters, kmh: sign is SetLimit || sign == null || sign is AddHours ? kmh : null);
     }
     _say(MicTexts.savedBack(spoken, meters));
     _show(MicTexts.heardBack(shown, meters));

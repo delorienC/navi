@@ -20,7 +20,8 @@ class RoadSign {
 
   const RoadSign({required this.id, required this.kind, required this.at, this.bearing, this.length});
 
-  RoadSign movedTo(LatLng to) => RoadSign(id: id, kind: kind, at: to, bearing: bearing, length: length);
+  RoadSign movedTo(LatLng to, [double? heading]) =>
+      RoadSign(id: id, kind: kind, at: to, bearing: heading ?? bearing, length: length);
 
   RoadSign lasting(int meters) => RoadSign(id: id, kind: kind, at: at, bearing: bearing, length: meters);
 
