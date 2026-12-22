@@ -92,7 +92,7 @@ void main() {
     late List<RouteResult> Function(Uri) answer;
 
     Rerouter rerouter() =>
-        Rerouter(_Router((u) => answer(u), asked), () => DateTime(2026));
+        Rerouter(_Router((u) => answer(u), asked), () => DateTime(2026), stagger: const Duration(milliseconds: 20));
 
     Future<List<RouteResult>?> run(Rerouter r, {double? heading = 90}) async {
       final res = await r.attempt(
@@ -172,10 +172,63 @@ void main() {
       expect(asked, hasLength(3), reason: 'one answer and two stops at most');
     });
 
+    group('the extra requests are staggered, not one after the other', () {
+      late List<int> starts;
+      final stop = ViaAhead.candidates(_p(1000, 0), _p(4000, 1500), 90);
+      late String firstStop;
+      setUp(() {
+        starts = [];
+        firstStop = '${stop.first.latitude}';
+      });
+
+      Rerouter slow(Duration Function(Uri) latency) => Rerouter(_Router((u) => answer(u), asked, latency: latency, starts: starts),
+          () => DateTime(2026), stagger: const Duration(milliseconds: 150));
+
+      test('the second stop starts a stagger after the first, not after its answer', () async {
+        answer = (u) => [turnRound];
+        final watch = Stopwatch()..start();
+        await run(slow((u) => u.queryParameters.containsKey('via') ? const Duration(milliseconds: 400) : Duration.zero));
+        expect(starts, hasLength(2));
+        expect(starts[1] - starts[0], inInclusiveRange(140, 300), reason: 'one second apart in real life');
+        expect(watch.elapsedMilliseconds, lessThan(150 + 400 + 200), reason: 'both ran side by side');
+      });
+
+      test('a fine first stop: the second is never asked', () async {
+        answer = (u) => u.queryParameters.containsKey('via') ? [good] : [turnRound];
+        final routes = await run(slow((_) => Duration.zero));
+        expect(routes!.first, good);
+        expect(starts, hasLength(1));
+      });
+
+      test('the first fine answer is taken, a later one changes nothing', () async {
+        final second = stop.last;
+        final late = _route([_p(1000, 0), second, _p(4000, 1500)]);
+        answer = (u) => u.queryParameters['at'] == firstStop ? [good] : [late];
+        // the first stop answers slowly, the second quickly: the second is there first
+        final routes = await run(slow((u) => u.queryParameters['at'] == firstStop
+            ? const Duration(milliseconds: 500)
+            : Duration.zero));
+        expect(routes!.first, late);
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        expect(routes.first, late);
+      });
+
+      test('a failing first stop does not stop the second', () async {
+        final second = stop.last;
+        final viaRoute = _route([_p(1000, 0), second, _p(4000, 1500)]);
+        answer = (u) {
+          if (u.queryParameters['at'] == firstStop) throw RoutingException('no route');
+          return u.queryParameters.containsKey('via') ? [viaRoute] : [turnRound];
+        };
+        final routes = await run(slow((_) => Duration.zero));
+        expect(routes!.first, viaRoute);
+      });
+    });
+
     test('not again while the same time off the route lasts, again after it', () async {
       answer = (_) => [turnRound];
       var now = DateTime(2026);
-      final r = Rerouter(_Router((u) => answer(u), asked), () => now);
+      final r = Rerouter(_Router((u) => answer(u), asked), () => now, stagger: const Duration(milliseconds: 20));
       await run(r);
       expect(asked, hasLength(3));
       asked.clear();
@@ -266,7 +319,11 @@ void main() {
 class _Router extends RoutingService {
   final List<RouteResult> Function(Uri) _answer;
   final List<Uri> _asked;
-  _Router(this._answer, this._asked);
+  final Duration Function(Uri) latency;
+  final List<int>? starts;
+  final _clock = Stopwatch()..start();
+  _Router(this._answer, this._asked, {this.latency = _none, this.starts});
+  static Duration _none(Uri _) => Duration.zero;
 
   @override
   Future<List<RouteResult>> routeWithin(LatLng from, LatLng to,
@@ -293,8 +350,11 @@ class _Router extends RoutingService {
       'alternatives': '$alternatives',
       if (startBearing != null) 'bearings': '${startBearing.round()},60',
       if (via.isNotEmpty) 'via': '${via.length}',
+      if (via.isNotEmpty) 'at': '${via.first.latitude}',
     });
     _asked.add(url);
+    if (via.isNotEmpty) starts?.add(_clock.elapsedMilliseconds);
+    await Future<void>.delayed(latency(url));
     return _answer(url);
   }
 }

@@ -143,8 +143,6 @@ class NavigationOverlay extends StatelessWidget {
             semantics: Texts.mapViewSemantics,
             onTap: onMapView!),
     ]);
-    final menuWithMic = Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
-        children: [menuButton, MicStatus(mic: c.mic)]);
     Widget speedometer({bool portrait = false, double width = 330, double gap = 200}) => Speedometer(
           speed: c.speed,
           limit: c.limits.shownLimit,
@@ -237,15 +235,29 @@ class NavigationOverlay extends StatelessWidget {
           left: left + 12,
           top: pad.top + 8,
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            menuWithMic,
-            const SizedBox(width: 8),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: (width - left) * 0.6 - MapMenu.size - 8),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                StatusStrips(controller: c, onOpen: onTraffic, capsule: true),
-                DetourNotice(controller: c),
+            menuButton,
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                MicStatus(mic: c.mic),
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: (width - left) * 0.6 - MapMenu.size - 8),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    StatusStrips(controller: c, onOpen: onTraffic, capsule: true),
+                    DetourNotice(controller: c),
+                  ]),
+                ),
               ]),
-            ),
+              // The messages end before the column of signs at the right.
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxWidth: width - left - 12 - MapMenu.size - 8 - rightPad - TopCorners.columnRoom),
+                  child: MicPills(mic: c.mic),
+                ),
+              ),
+            ]),
           ]),
         ),
       if (!landscape) ...[
@@ -289,6 +301,7 @@ class NavigationOverlay extends StatelessWidget {
                 leading: EndButton(onEnd: c.stopNavigation, diameter: EndButton.compactSize),
                 leadingWidth: EndButton.compactSize,
                 mic: MicStatus(mic: c.mic, mirrored: true),
+                pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
                 menu: menuButton,
               ),
             ]),

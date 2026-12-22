@@ -137,6 +137,12 @@ class SignGame extends ChangeNotifier {
     return best;
   }
 
+  /// A correction that is not a sign ("Baustelle weg"): one point.
+  void correct() => _score(corrections: 1);
+
+  /// "zurück" after [correct].
+  void uncorrect() => _score(corrections: -1);
+
   /// "zurück" after [delete].
   void restore(RoadSign sign) {
     _signs.add(sign);

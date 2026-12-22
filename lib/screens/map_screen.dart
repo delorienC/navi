@@ -280,7 +280,7 @@ class _MapScreenState extends State<MapScreen> {
               else if (!_c.navigating)
                 Positioned.fill(child: _browseUi(context, sideSheet)),
               if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
-              TripScoreWindow(game: _c.game),
+              TripScoreWindow.of(_c),
               _attribution(context, column, landscape),
             ],
           ),

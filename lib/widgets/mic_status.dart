@@ -6,15 +6,13 @@ import '../texts_mic.dart';
 import 'map_menu.dart';
 import 'palette.dart';
 
-/// The round microphone indicator beside the menu button (layout by Susi),
-/// the green "Verstanden: ..." pill for three seconds after a command, and a
-/// red pill with the reason when the microphone could not be used. Nothing
-/// shows while the microphone is off and nothing went wrong.
+/// The round microphone indicator beside the menu button (layout by Susi).
+/// Nothing shows while the microphone is off and nothing went wrong. What it
+/// understood or why it stopped stands in [MicPills] below.
 class MicStatus extends StatelessWidget {
   final VoiceControl mic;
 
-  /// Left of the menu button: the pill grows to the left and a long command
-  /// is cut off instead of wrapped.
+  /// Left of the menu button: the gap to the button is on the right.
   final bool mirrored;
 
   const MicStatus({super.key, required this.mic, this.mirrored = false});
@@ -31,48 +29,67 @@ class MicStatus extends StatelessWidget {
         if (!mic.on && problem == null) return const SizedBox.shrink();
         final hearing = mic.state == MicState.hearing;
         final ring = problem != null ? hazardRed : (hearing ? navGreen : Colors.white);
-        final indicator = Semantics(
-          label: problem ?? (hearing ? 'Mikrofon hört ein Wort' : 'Mikrofon hört zu'),
-          excludeSemantics: true,
-          child: AnimatedContainer(
-            key: const ValueKey('mic-indicator'),
-            duration: const Duration(milliseconds: 200),
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: stopButton,
-              border: Border.all(color: ring, width: hearing ? 5 : 3),
+        return Padding(
+          padding: EdgeInsets.only(left: mirrored ? 0 : 8, right: mirrored ? 8 : 0),
+          child: Semantics(
+            label: problem ?? (hearing ? 'Mikrofon hört ein Wort' : 'Mikrofon hört zu'),
+            excludeSemantics: true,
+            child: AnimatedContainer(
+              key: const ValueKey('mic-indicator'),
+              duration: const Duration(milliseconds: 200),
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: stopButton,
+                border: Border.all(color: ring, width: hearing ? 5 : 3),
+              ),
+              child: Icon(problem != null ? Icons.mic_off : Icons.mic,
+                  color: problem != null ? hazardRed : Colors.white, size: 22),
             ),
-            child: Icon(problem != null ? Icons.mic_off : Icons.mic,
-                color: problem != null ? hazardRed : Colors.white, size: 22),
           ),
         );
-        final pills = [
-          if (mic.banner != null) _pill(Icons.check, mic.banner!, navGreen, null, mirrored ? 1 : null),
-          if (problem != null)
-            _pill(Icons.info_outline, problem, hazardRed, mic.dismissProblem, null),
-        ];
-        return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (mirrored) ...[
-            for (final p in pills) Flexible(child: p),
-            const SizedBox(width: 8),
-            indicator,
-          ] else ...[
-            const SizedBox(width: 8),
-            indicator,
-            ...pills,
-          ],
+      },
+    );
+  }
+}
+
+/// The green "Verstanden: ..." pill for three seconds after a command, and a
+/// red pill with the reason when the microphone could not be used. They take
+/// the room they are given and wrap: every message is readable as a whole.
+class MicPills extends StatelessWidget {
+  final VoiceControl mic;
+
+  /// Where a pill narrower than the room stands.
+  final CrossAxisAlignment align;
+
+  const MicPills({super.key, required this.mic, this.align = CrossAxisAlignment.start});
+
+  /// Widest a pill gets.
+  static const maxWidth = 320.0;
+
+  /// Letters from which a message counts as long.
+  static const longText = 48;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: mic,
+      builder: (context, _) {
+        final banner = mic.banner, problem = mic.problem;
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align, children: [
+          if (banner != null) _pill(Icons.check, banner, navGreen, null),
+          if (problem != null) _pill(Icons.info_outline, problem, hazardRed, mic.dismissProblem),
         ]);
       },
     );
   }
 
-  Widget _pill(IconData icon, String text, Color color, VoidCallback? onTap, int? lines) {
+  Widget _pill(IconData icon, String text, Color color, VoidCallback? onTap) {
     return Padding(
-      padding: EdgeInsets.only(left: mirrored ? 0 : 8),
+      padding: const EdgeInsets.only(top: 8),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 260),
+        constraints: const BoxConstraints(maxWidth: maxWidth),
         child: Semantics(
           liveRegion: true,
           label: text,
@@ -82,14 +99,15 @@ class MicStatus extends StatelessWidget {
             child: Container(
               key: const ValueKey('mic-pill'),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(28)),
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, color: Colors.white, size: 20),
-                const SizedBox(width: 6),
+                // A long message gets the room of the icon: fewer lines.
+                if (text.length <= longText) ...[
+                  Icon(icon, color: Colors.white, size: 20),
+                  const SizedBox(width: 6),
+                ],
                 Flexible(
                   child: Text(text,
-                      maxLines: lines,
-                      overflow: lines == null ? null : TextOverflow.ellipsis,
                       style: const TextStyle(
                           color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
                 ),

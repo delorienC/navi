@@ -4,6 +4,7 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/voice_control.dart';
 import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
@@ -46,6 +47,7 @@ void main() {
           body: Builder(
             builder: (context) => Column(children: [
               MicStatus(mic: c.mic),
+              MicPills(mic: c.mic),
               TextButton(
                 key: const ValueKey('switch'),
                 onPressed: () => toggleMic(context, c),
@@ -75,36 +77,6 @@ void main() {
     });
     await tester.pump();
     expect(find.text('Verstanden: Tempolimit 50'), findsOneWidget);
-  });
-
-  testWidgets('beside the menu at the right: the pill stands left and is cut, not wrapped', (tester) async {
-    await tester.runAsync(() async {
-      c.applyPosition(const LatLng(50, 10));
-      await c.mic.enable();
-    });
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topRight,
-          child: SizedBox(
-            width: 200,
-            child: Align(alignment: Alignment.topRight, child: MicStatus(mic: c.mic, mirrored: true)),
-          ),
-        ),
-      ),
-    ));
-    await tester.runAsync(() async {
-      speech.say('Tempolimit 50');
-      await Future<void>.delayed(Duration.zero);
-    });
-    await tester.pump();
-    final pill = tester.getRect(find.byKey(const ValueKey('mic-pill')));
-    final indicator = tester.getRect(find.byKey(const ValueKey('mic-indicator')));
-    expect(pill.right, indicator.left - 8);
-    expect(indicator.right, 800);
-    expect(pill.left, greaterThanOrEqualTo(600));
-    expect(tester.widget<Text>(find.text('Verstanden: Tempolimit 50')).maxLines, 1);
-    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('a problem shows a red pill that a tap dismisses', (tester) async {
@@ -148,5 +120,39 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     expect(c.mic.on, isFalse);
+  });
+
+  testWidgets('long banners wrap inside the screen at 360 dp and text 1.3, "2 km" stays together',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!),
+      home: Scaffold(
+        body: Stack(children: [
+          Positioned(
+              left: 12,
+              top: 8,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const SizedBox(width: 56, height: 56),
+                SizedBox(width: 280, child: MicPills(mic: c.mic)),
+              ])),
+        ]),
+      ),
+    ));
+    await c.mic.enable();
+    await tester.pump();
+    for (final say in ['Baustelle in 2 Kilometern', 'Tempo 70']) {
+      speech.say(say);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    c.mic.replacedNotice(70);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('mic-pill')), findsOneWidget);
+    expect(tester.getTopRight(find.byKey(const ValueKey('mic-pill'))).dx, lessThanOrEqualTo(360 - 12 + 0.5));
+    await tester.pump(const Duration(seconds: 4));
   });
 }

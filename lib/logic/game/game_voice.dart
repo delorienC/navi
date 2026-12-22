@@ -93,6 +93,16 @@ class GameVoice {
     _tell(GameTexts.removed(sign.kind.said), banner: GameTexts.understood(GameTexts.removed(sign.kind.label)));
   }
 
+  /// A correction made by the input that began at [before] inputs ("Baustelle
+  /// weg"): one point in the game mode, taken back with "zurück".
+  Future<void> correction(int before) async {
+    final game = _actions.game;
+    await game.load();
+    if (!game.on) return;
+    game.correct();
+    _actions.alsoUndo(before, game.uncorrect);
+  }
+
   /// Runs [input] and gives a point for it under [key] in the game mode. The
   /// point goes with "zurück", if the input can be taken back.
   Future<void> score(String key, void Function() input, {int? meters, DateTime? spokenAt}) async {

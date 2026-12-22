@@ -3,6 +3,8 @@ import 'time_window.dart';
 
 part 'voice_command_game.dart';
 part 'voice_command_time.dart';
+part 'voice_command_ahead.dart';
+
 
 /// What the driver can say while the microphone mode is on.
 sealed class VoiceCommand {
@@ -198,7 +200,7 @@ const _townEnd = {'ortsende', 'ortsausgang'};
 const _closureWords = {'sperre', 'sperrung', 'strasensperre'};
 const _undoWords = {'zuruck', 'ruckgangig', 'abbrechen', 'loschen'};
 /// Little words around the value that change nothing: "Tempolimit auf 50 bitte".
-const _filler = {'ist', 'sind', 'auf', 'bitte', 'jetzt', 'hier', 'nun', 'mal'};
+const _filler = {'ist', 'sind', 'auf', 'in', 'bitte', 'jetzt', 'hier', 'nun', 'mal', 'geandert'};
 const _unitWords = {'kilometer', 'kilometern', 'km', 'h', 'stundenkilometer', 'pro', 'stunde'};
 const _endLimit = {'ende', 'aufgehoben', 'aufhebung', 'vorbei', 'zu ende', 'beendet', 'kein limit', 'frei'};
 const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig'};
@@ -210,6 +212,7 @@ const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig
 /// often hears the car or the radio first. The value must still end the phrase.
 List<String> _words(String heard) {
   var text = heard.toLowerCase().replaceAll('test ansage', 'testansage').replaceAll('test durchsage', 'testdurchsage').replaceAll('km/h', ' km h ');
+  text = text.replaceAllMapped(RegExp(r'(\d)[.,](\d)'), (m) => '${m[1]} komma ${m[2]}');
   text = text.replaceAll(RegExp(r'[.,!?;:\-–—]'), ' ').replaceAll('tempo limit', 'tempolimit');
   // "Tempolimit50" and "50er": the digits stand alone.
   text = text.replaceAllMapped(RegExp(r'([a-zäöüß])(\d)'), (m) => '${m[1]} ${m[2]}');
@@ -247,6 +250,8 @@ VoiceCommand? parseVoiceCommand(String heard) {
   final back = _setBack(heard);
   if (back != null) return back;
   final words = _words(heard);
+  final none = _noWorksLeft(words);
+  if (none != null) return none;
   final game = _gameCommand(words);
   if (game != null) return game;
   for (var i = words.length - 1; i > 0; i--) {
@@ -328,7 +333,7 @@ VoiceCommand? _works(List<String> all) {
   final rest = [for (final w in all) if (!_filler.contains(w)) w];
   if (rest.isEmpty) return const StartRoadworks();
   if (_isEnd(rest, _endWorks)) return const EndRoadworks();
-  return _value(rest, StartRoadworks.new);
+  return _worksGone(rest) ?? _worksAhead(all) ?? _value(rest, StartRoadworks.new);
 }
 
 /// "Ortschaft", "Ortschaft Anfang", "Ortschaft Ende", "Ortschaft zu Ende": only

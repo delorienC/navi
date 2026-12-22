@@ -1,0 +1,102 @@
+part of 'speed_watch.dart';
+
+/// What the open limit has compared and replaced so far.
+class CoverState {
+  int seen = 0; // path points of the open stretch already compared
+  Future<void> chain = Future.value(); // the changes to the saved stretches, in order
+  List<OwnTrail> old = const []; // saved stretches it replaced
+  List<OwnTrail> added = const []; // and the remnants made from them
+  void reset() {
+    seen = 0;
+    old = const [];
+    added = const [];
+  }
+}
+
+/// A limit the driver sets and drives replaces the remembered values on the
+/// stretch driven (same direction only): "Tempo 70" over a remembered 50 and
+/// 30 removes both on that stretch, from the saved stretches, the map and the
+/// hints. What was not driven, the other direction and side roads stay.
+extension SpeedWatchReplace on SpeedWatch {
+  /// The new limit must have been driven this far (m) before it replaces
+  /// anything: "zurück" right after setting it loses nothing.
+  static const minDriven = 60.0;
+
+  /// How far the car has driven since [at] (null: since it spoke just now).
+  double drivenSince(DateTime? at) => _track.back(0, time: at)?.driven ?? 0;
+
+  /// The road the car is on, null if unknown.
+  int? wayId(LatLng pos, double? heading) => _limits?.wayIdAt(pos, heading);
+
+  /// Looks at the way driven with the limit in force: replaces what it covers.
+  void _replaceOld() {
+    final t = _trail, here = _pos;
+    if (t == null || here == null || !own.active || _fromMemory != null || t.path.length == _cover.seen) return;
+    _cover.seen = t.path.length;
+    final fresh = [?t.from, ...t.path, here];
+    if (fresh.length < 2 || cumulativeDistances(fresh).last < minDriven) return;
+    final removed = <OwnTrail>[], added = <OwnTrail>[];
+    for (final old in _saved) {
+      if (_isTownStretch(old, _gates)) continue;
+      final parts = TrailCover.remnants(old, fresh);
+      if (parts == null) continue;
+      removed.add(old);
+      added.addAll(parts);
+    }
+    if (removed.isEmpty) return;
+    _cover.old = [..._cover.old, ...removed];
+    _cover.added = [..._cover.added, ...added];
+    _swapSaved(removed, added);
+    _onReplaced?.call(t.kmh);
+  }
+
+  /// "zurück" after the new limit: what it replaced comes back.
+  void restoreReplaced() {
+    if (_cover.old.isEmpty) return;
+    final back = _cover.old, gone = _cover.added;
+    _cover.reset();
+    _swapSaved(gone, back);
+  }
+
+  /// Removes [out] and adds [into], on the map and on the device.
+  void _swapSaved(List<OwnTrail> out, List<OwnTrail> into) {
+    _saved = [
+      for (final s in _saved)
+        if (!out.any((o) => o.encode() == s.encode())) s,
+      ...into,
+    ];
+    _remembered = [
+      for (final r in _remembered)
+        if (!out.any((o) => o.encode() == r.trail.encode())) r,
+    ];
+    final route = _route;
+    // One change after the other: a later one must not be undone by an earlier.
+    _cover.chain = _cover.chain.then((_) async {
+      for (final o in out) {
+        await _storage.dropOwnTrail(o);
+      }
+      for (final i in into) {
+        await _storage.addOwnTrail(i);
+      }
+      await loadMarks();
+      if (_free) return _loadFreeMemory();
+      if (route != null && _route == route) return _loadRemembered(route);
+    });
+    _onChange();
+  }
+
+  /// The saved stretches of [kmh] that begin at [at]: the limit of roadworks.
+  List<OwnTrail> forgetStretches(LatLng at, int kmh) {
+    final gone = [
+      for (final s in _saved)
+        if (s.kmh == kmh && s.from != null && distanceMeters(s.from!, at) <= 60) s,
+    ];
+    if (gone.isNotEmpty) _swapSaved(gone, const []);
+    return gone;
+  }
+
+  /// Puts forgotten stretches back ("zurück").
+  void restoreStretches(List<OwnTrail> back) {
+    if (back.isNotEmpty) _swapSaved(const [], back);
+  }
+}

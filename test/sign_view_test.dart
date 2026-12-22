@@ -184,12 +184,17 @@ void main() {
   });
 
   group('end of the trip', () {
+    var car = ValueNotifier<DriveState>((navigating: false, free: false, speed: 0));
     Future<SignGame> game(WidgetTester tester) async {
+      car = ValueNotifier((navigating: false, free: false, speed: 0));
       SharedPreferences.setMockInitialValues({});
       final game = SignGame(storage: StorageService());
       addTearDown(game.dispose);
       await game.setOn(true);
-      await tester.pumpWidget(MaterialApp(home: Stack(children: [TripScoreWindow(game: game)])));
+      await tester.pumpWidget(MaterialApp(
+          home: Stack(children: [
+        TripScoreWindow(game: game, drive: car, state: () => car.value),
+      ])));
       return game;
     }
 
@@ -215,6 +220,50 @@ void main() {
       g.endTrip();
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    Future<SignGame> shown(WidgetTester tester) async {
+      final g = await game(tester);
+      await g.add([SignKind.stop], const LatLng(50, 10), 0);
+      g.endTrip();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      return g;
+    }
+
+    Future<void> gone(WidgetTester tester, SignGame g) async {
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(g.tripScore, isNull);
+    }
+
+    testWidgets('the window goes by itself after 20 seconds', (tester) async {
+      final g = await shown(tester);
+      await tester.pump(const Duration(seconds: 18));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await gone(tester, g);
+    });
+
+    for (final (what, state) in [
+      ('the car drives off', (navigating: false, free: false, speed: 3.0)),
+      ('a free drive starts', (navigating: false, free: true, speed: 0.0)),
+      ('a navigation starts', (navigating: true, free: false, speed: 0.0)),
+    ]) {
+      testWidgets('the window goes at once when $what', (tester) async {
+        final g = await shown(tester);
+        car.value = (navigating: false, free: false, speed: 2.0);
+        await tester.pump();
+        expect(find.byType(AlertDialog), findsOneWidget, reason: 'walking pace is not driving');
+        car.value = state;
+        await gone(tester, g);
+      });
+    }
+
+    testWidgets('dismissing the points in the game closes the window', (tester) async {
+      final g = await shown(tester);
+      g.dismissTripScore();
+      await gone(tester, g);
     });
 
     test('the line of the trip: one and many, empty parts left out', () {

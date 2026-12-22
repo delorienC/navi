@@ -121,6 +121,27 @@ class CommandTexts {
       result: EndRoadworks(),
     ),
     CommandEntry(
+      title: 'Baustelle weiter vorn',
+      say: 'Baustelle 2 Kilometer voraus',
+      alsoSay: ['Baustelle in 2 Kilometern'],
+      effect: 'Navi trägt die Baustelle 2 Kilometer weiter vorn auf deiner Strecke ein, nicht am Auto.',
+      result: RoadworksAhead(2000),
+    ),
+    CommandEntry(
+      title: 'Baustelle nicht mehr da',
+      say: 'Baustelle weg',
+      alsoSay: ['Baustelle ist nicht mehr da'],
+      effect: 'Navi löscht die gemerkte Baustelle an dieser Stelle.',
+      result: RoadworksGone(),
+    ),
+    CommandEntry(
+      title: 'Limit hat sich geändert',
+      say: 'Tempolimit 50 geändert',
+      alsoSay: ['Tempolimit in 50 geändert'],
+      effect: 'Der neue Wert ersetzt die alten gemerkten Werte an dieser Stelle.',
+      result: SetLimit(50),
+    ),
+    CommandEntry(
       title: 'Sperre melden',
       say: 'Sperre',
       alsoSay: ['Straßensperre', 'Sperrung'],

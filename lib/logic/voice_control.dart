@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../services/speech_listener.dart';
 import '../texts_game.dart';
 import '../texts_mic.dart';
+import '../texts_voice_ahead.dart';
 import '../texts_test_call.dart';
 import '../texts_timed.dart';
 import 'drive_actions.dart';
@@ -19,6 +20,7 @@ import '../texts_town.dart';
 import 'voice_command.dart';
 
 part 'voice_control_inputs.dart';
+part 'voice_control_signs.dart';
 part 'voice_control_waits.dart';
 
 /// What the microphone indicator shows.
@@ -290,6 +292,16 @@ class VoiceControl extends ChangeNotifier {
         _actions.block(ReportKind.jam);
         _cueOf(CueKind.jam);
         _confirm('Stau');
+      case RoadworksAhead(:final meters, :final tooFar):
+        _worksAhead(meters, tooFar);
+      case RoadworksGone():
+        final before = _actions.inputs;
+        if (_actions.roadworksGone()) {
+          _show(AheadVoiceTexts.roadworksGoneBanner);
+          unawaited(_game.correction(before));
+        } else {
+          _announce(AheadVoiceTexts.roadworksNoneSpoken, AheadVoiceTexts.roadworksNoneBanner);
+        }
     }
   }
 

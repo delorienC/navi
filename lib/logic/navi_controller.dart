@@ -117,9 +117,7 @@ class NaviController extends ChangeNotifier {
     );
     reporter = RoadReporter(
       exits: ExitService(overpass ??= OverpassService.onDisk()), say: ahead.warn,
-      routing: _router,
-      storage: _storage,
-      now: _now,
+      routing: _router, storage: _storage, now: _now,
       onChange: _onReportsChanged,
       onRemoved: (id) => noteCenter.reportRemoved(id),
       navigation: ControllerReporterHost(this),
@@ -131,6 +129,7 @@ class NaviController extends ChangeNotifier {
       onChange: _changed,
       onOwnSet: (at, own, map, win) => noteCenter.ownLimitSet(at, own, map, win),
       onOwnCleared: () => noteCenter.ownLimitCleared(),
+      onReplaced: (kmh) { noteCenter.limitReplaced(kmh); mic.replacedNotice(kmh); },
     );
     free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); }, () => game.endTrip());
     session = NavigationSession(
@@ -282,6 +281,7 @@ class NaviController extends ChangeNotifier {
     gps.watch();
 
     final engine = session.engine;
+    reporter.works.feed(pos, route: engine?.route, along: along, speedMs: speed, wayId: limits.wayId(pos, heading));
     if (engine != null) {
       final st = engine.update(
         pos,

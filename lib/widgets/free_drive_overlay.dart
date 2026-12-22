@@ -124,8 +124,6 @@ class FreeDriveOverlay extends StatelessWidget {
             semantics: Texts.mapViewSemantics,
             onTap: onMapView!),
     ]);
-    final menuWithMic = Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
-        children: [menuButton, MicStatus(mic: c.mic)]);
     final search = RoundButton(
         icon: Icons.search, tooltip: FreeDriveTexts.searchTooltip, onTap: onSearch, diameter: 56);
     Widget end(double d) => Semantics(
@@ -211,13 +209,27 @@ class FreeDriveOverlay extends StatelessWidget {
           left: left + 12,
           top: pad.top + 8,
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            menuWithMic,
-            const SizedBox(width: 8),
-            // Hints ahead as a small pill, as in the navigation.
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: (size.width - left) * 0.6 - MapMenu.size - 8),
-              child: StatusStrips(controller: c, onOpen: (_) {}, capsule: true),
-            ),
+            menuButton,
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                MicStatus(mic: c.mic),
+                const SizedBox(width: 8),
+                // Hints ahead as a small pill, as in the navigation.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: (size.width - left) * 0.6 - MapMenu.size - 8),
+                  child: StatusStrips(controller: c, onOpen: (_) {}, capsule: true),
+                ),
+              ]),
+              // The messages end before the column of signs at the right.
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxWidth: size.width - left - 12 - MapMenu.size - 8 - rightPad - TopCorners.columnRoom),
+                  child: MicPills(mic: c.mic),
+                ),
+              ),
+            ]),
           ]),
         ),
         Positioned(right: rightPad, top: pad.top + 8, child: search),
@@ -260,6 +272,7 @@ class FreeDriveOverlay extends StatelessWidget {
             ]),
             leadingWidth: EndButton.compactSize + 12 + 56,
             mic: MicStatus(mic: c.mic, mirrored: true),
+            pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
             menu: menuButton,
           ),
         ]),

@@ -1,49 +1,106 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/game/sign_game.dart';
+import '../logic/navi_controller.dart';
 import '../texts_game.dart';
 
+/// What the window needs to know about the car; [speed] in m/s.
+typedef DriveState = ({bool navigating, bool free, double speed});
+
 /// Opens the window with the points when a trip with points has ended; the
-/// car stands then. A child of the map's stack that takes no room in it.
+/// car stands then. It goes by itself after [shownFor], and at once when the
+/// car drives off or a new drive starts: it must never cover a drive. A child
+/// of the map's stack that takes no room in it.
 class TripScoreWindow extends StatefulWidget {
   final SignGame game;
 
-  const TripScoreWindow({super.key, required this.game});
+  /// Told when [state] may have changed.
+  final Listenable drive;
+  final DriveState Function() state;
+
+  static const shownFor = Duration(seconds: 20);
+
+  /// Faster than this (m/s, 10 km/h) the car drives.
+  static const movingFrom = 10 / 3.6;
+
+  const TripScoreWindow(
+      {super.key, required this.game, required this.drive, required this.state});
+
+  TripScoreWindow.of(NaviController c, {super.key})
+      : game = c.game,
+        drive = c,
+        state = (() => (navigating: c.navigating, free: c.free.active, speed: c.speed));
 
   @override
   State<TripScoreWindow> createState() => _TripScoreWindowState();
 }
 
 class _TripScoreWindowState extends State<TripScoreWindow> {
-  bool _open = false;
+  bool _waiting = false; // the window is about to open
+  Route<void>? _route;
+  Timer? _timer;
+  late DriveState _before;
 
   @override
   void initState() {
     super.initState();
     widget.game.addListener(_check);
+    widget.drive.addListener(_onDrive);
     _check();
   }
 
   @override
   void dispose() {
     widget.game.removeListener(_check);
+    widget.drive.removeListener(_onDrive);
+    _timer?.cancel();
     super.dispose();
   }
 
   void _check() {
-    if (_open || widget.game.tripScore == null) return;
-    _open = true;
+    if (widget.game.tripScore == null) return _close();
+    if (_waiting || _route != null) return;
+    _waiting = true;
     WidgetsBinding.instance
       ..addPostFrameCallback((_) => _show())
       ..ensureVisualUpdate();
   }
 
-  Future<void> _show() async {
+  void _onDrive() {
+    if (_route == null) return;
+    final now = widget.state();
+    final started = (now.navigating && !_before.navigating) || (now.free && !_before.free);
+    _before = now;
+    if (started || now.speed > TripScoreWindow.movingFrom) widget.game.dismissTripScore();
+  }
+
+  void _show() {
+    _waiting = false;
     final score = widget.game.tripScore;
     if (!mounted || score == null) return;
-    await showDialog<void>(context: context, builder: (context) => _dialog(context, score));
-    _open = false;
-    if (mounted) widget.game.dismissTripScore();
+    _before = widget.state();
+    // Already driving again: no window; the points were said.
+    if (_before.speed > TripScoreWindow.movingFrom) return widget.game.dismissTripScore();
+    final route = _route =
+        DialogRoute<void>(context: context, builder: (context) => _dialog(context, score));
+    _timer = Timer(TripScoreWindow.shownFor, widget.game.dismissTripScore);
+    Navigator.of(context, rootNavigator: true).push(route).then((_) {
+      // Closed by the button, the barrier or "back".
+      if (_route != route) return;
+      _route = null;
+      _timer?.cancel();
+      if (mounted) widget.game.dismissTripScore();
+    });
+  }
+
+  void _close() {
+    final route = _route;
+    if (route == null) return;
+    _route = null;
+    _timer?.cancel();
+    if (mounted && route.isActive) Navigator.of(context, rootNavigator: true).removeRoute(route);
   }
 
   Widget _dialog(BuildContext context, TripScore score) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
@@ -17,7 +19,10 @@ class Rerouter {
   bool _busy = false;
   bool _extrasUsed = false;
 
-  Rerouter(this._router, this._now);
+  /// Pause between the extra requests (the server allows one per second).
+  final Duration stagger;
+
+  Rerouter(this._router, this._now, {this.stagger = const Duration(seconds: 1)});
 
   /// The last tries failed; the old route stays.
   bool get failed => _gate.failed;
@@ -62,8 +67,8 @@ class Rerouter {
   /// With points to [avoid] (closure, jam) alternatives are asked for and the
   /// first that keeps clear of them comes first. With [rules] a route that
   /// turns round or leads straight back comes last; if there is none else,
-  /// one or two more tries ask for a way with a stop ahead in the driving
-  /// direction (see [ViaAhead]); if they find none either (a dead end) the
+  /// one or two more tries, a second apart, ask for a way with a stop ahead in
+  /// the driving direction (see [ViaAhead]); if they find none either (a dead end) the
   /// first route is taken.
   Future<List<RouteResult>> _fetch(LatLng from, LatLng to, TravelMode mode, double? heading,
       List<LatLng> avoid, RerouteRules? rules) async {
@@ -85,25 +90,47 @@ class Rerouter {
     var allowed = [for (final r in routes) if (rules.accepts(r)) r];
     if (allowed.isEmpty && !_extrasUsed) {
       _extrasUsed = true; // once per time off the route, not in a loop
-      for (final via in ViaAhead.candidates(from, to, heading)) {
-        try {
-          final more = await _router.route(from, to,
-              mode: mode, alternatives: false, startBearing: heading, via: [via]);
-          final fine = [
-            for (final r in more)
-              if (rules.accepts(r) && ViaAhead.fits(r, routes.first, via)) r
-          ];
-          if (fine.isNotEmpty) {
-            allowed = fine;
-            routes = more;
-            break;
-          }
-        } on RoutingException {
-          break; // keep the first answer
-        }
+      final found = await _withStops(from, to, mode, heading, rules, routes.first);
+      if (found != null) {
+        allowed = found.fine;
+        routes = found.all;
       }
     }
     return [...allowed, ...routes.where((r) => !allowed.contains(r))];
+  }
+
+  /// The stops ahead (see [ViaAhead]) are asked for a [stagger] apart, not one
+  /// after the other: the second only if the first has not brought a fine
+  /// route by then. The first fine answer wins; later answers change nothing.
+  /// Null if none was fine (a dead end, or the servers failed).
+  Future<({List<RouteResult> fine, List<RouteResult> all})?> _withStops(LatLng from, LatLng to,
+      TravelMode mode, double? heading, RerouteRules rules, RouteResult first) async {
+    final stops = ViaAhead.candidates(from, to, heading);
+    final done = Completer<({List<RouteResult> fine, List<RouteResult> all})?>();
+    var open = 0;
+    var asking = true;
+    void ask(LatLng via) {
+      open++;
+      _router.route(from, to, mode: mode, alternatives: false, startBearing: heading, via: [via]).then((more) {
+        final fine = [
+          for (final r in more)
+            if (rules.accepts(r) && ViaAhead.fits(r, first, via)) r
+        ];
+        if (fine.isNotEmpty && !done.isCompleted) done.complete((fine: fine, all: more));
+      }).catchError((_) {}).whenComplete(() {
+        open--;
+        if (!asking && open == 0 && !done.isCompleted) done.complete(null);
+      });
+    }
+
+    for (var i = 0; i < stops.length && !done.isCompleted; i++) {
+      if (i > 0) await Future.any([done.future, Future<void>.delayed(stagger)]);
+      if (done.isCompleted) break;
+      ask(stops[i]);
+    }
+    asking = false;
+    if (open == 0 && !done.isCompleted) done.complete(null);
+    return done.future;
   }
 
   List<RouteResult> _clearFirst(List<RouteResult> routes, List<LatLng> avoid) {

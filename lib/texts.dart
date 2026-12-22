@@ -277,6 +277,14 @@ class Texts {
       'Ein Fahrer hat hier eine Baustelle gemeldet${speed == null ? '' : ' (Tempolimit $speed km/h)'} und ihr Ende angegeben. Eigene Angabe, nicht geprüft. [$time]\n'
       'A driver reported roadworks here${speed == null ? '' : ' (speed limit $speed km/h)'} and marked where they end. Own input, unverified. [$time]\n'
       '$osmSignature';
+  static String osmNoteRoadworksGone(String time) =>
+      'Ein Fahrer hat angegeben, dass hier keine Baustelle mehr ist. Eigene Angabe, nicht geprüft. [$time]\n'
+      'A driver stated that there are no longer roadworks here. Own input, unverified. [$time]\n'
+      '$osmSignature';
+  static String osmNoteSpeedChanged(int own, String map, String time) =>
+      'Ein Fahrer hat hier $own km/h angegeben und frühere Angaben ersetzt (Karte: $map). Eigene Angabe, nicht geprüft, bitte vor Ort prüfen. [$time]\n'
+      'A driver entered $own km/h here, replacing earlier entries (map: $map). Own input, unverified, please check on site. [$time]\n'
+      '$osmSignature';
   static String osmNoteClosure(String time) =>
       'Ein Fahrer hat hier eine Straßensperre gemeldet. Eigene Angabe, nicht geprüft. [$time]\n'
       'A driver reported a road closure here. Own input, unverified. [$time]\n'

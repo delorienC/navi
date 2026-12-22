@@ -24,10 +24,13 @@ import 'own_marks.dart';
 import 'remembered_limits.dart';
 import 'time_window.dart';
 import 'town_gate_detector.dart';
+import 'trail_cover.dart';
 import 'turn_detector.dart';
 
 part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
+part 'speed_watch_replace.dart';
+part 'speed_watch_trails.dart';
 part 'speed_watch_gates.dart';
 part 'speed_watch_hours.dart';
 part 'speed_watch_town.dart';
@@ -49,6 +52,7 @@ class SpeedWatch {
   final void Function() _onChange;
   final void Function(LatLng at, SpeedLimit own, SpeedLimit map, TimeWindow? window)? _onOwnSet;
   final void Function()? _onOwnCleared;
+  final void Function(int kmh)? _onReplaced;
   late final OwnLimit own;
 
   RouteResult? _route;
@@ -79,6 +83,7 @@ class SpeedWatch {
   bool _leftRoute = false;
   bool _held = false; // the own limit held at the last fix (hours)
   final _track = BackTrack();
+  final _cover = CoverState();
   late final LiftSign _lift = LiftSign(_now);
 
   // Own limits from earlier drives on this route; each is set once per drive.
@@ -93,10 +98,12 @@ class SpeedWatch {
     void Function()? onChange,
     void Function(LatLng at, SpeedLimit own, SpeedLimit map, TimeWindow? window)? onOwnSet,
     void Function()? onOwnCleared,
+    void Function(int kmh)? onReplaced,
   })  : _storage = storage ?? StorageService(),
         _now = now ?? DateTime.now,
         _onOwnSet = onOwnSet, // ignore: prefer_initializing_formals
         _onOwnCleared = onOwnCleared, // ignore: prefer_initializing_formals
+        _onReplaced = onReplaced, // ignore: prefer_initializing_formals
         _onChange = onChange ?? (() {}) {
     own = OwnLimit(_now);
   }
@@ -219,6 +226,7 @@ class SpeedWatch {
     }
     final remembered = _free || r == null ? _applyFreeMemory(position, heading) : _applyMemory(along);
     if (own.active) _trail?.record(position);
+    _replaceOld();
     final holds = own.holds, hoursChanged = holds != _held; // the clock reached a border
     _held = holds;
     _lastAlong = along;
@@ -333,38 +341,6 @@ class SpeedWatch {
   }
 
   RoadClass _guessed() => _guess = guessRoadClass(_speedMs * 3.6, _guess);
-
-  void _openTrail({LatLng? from}) {
-    final sign = own.sign, limit = own.setLimit;
-    if (sign == null || limit == null) return;
-    _trail = OpenTrail(sign, limit.kmh ?? -1, _roadClass, from ?? _pos, _now(), own.window);
-  }
-
-  /// Saves the stretch that ends at [at] on the device.
-  void _closeTrail(LatLng? at) {
-    final t = _trail;
-    _trail = null;
-    if (t == null) return;
-    final saved = OwnTrail(
-        sign: t.sign,
-        kmh: t.kmh,
-        roadClass: t.roadClass,
-        from: t.from,
-        to: at,
-        startedAt: t.startedAt,
-        endedAt: _now(),
-        path: t.path,
-        window: t.window);
-    _saved = [for (final s in _saved) if (!sameStretch(s, saved)) s, saved];
-    unawaited(_afterStorage(_storage.addOwnTrail(saved)));
-  }
-
-  /// The own limit is off: close its stretch and forget the saved value.
-  void _ended(LatLng? at) {
-    _since = null;
-    _closeTrail(at);
-    unawaited(_storage.clearOwnLimit());
-  }
 
   void _cancel() {
     _limits?.cancel();
