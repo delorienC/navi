@@ -12,6 +12,7 @@ extension SpeedWatchTown on SpeedWatch {
   void startTown() {
     _town = true;
     if (!own.active || own.sign != townKmh) tapSign(townKmh);
+    _markGate(inward: true);
     _onChange();
   }
 
@@ -19,15 +20,18 @@ extension SpeedWatchTown on SpeedWatch {
   void endTown() {
     _town = false;
     if (!own.active || own.sign != liftSign) tapSign(liftSign);
+    _markGate(inward: false);
     _onChange();
   }
 
   /// The state as it is now, for "zurück".
-  ({bool town, int? sign}) get townState => (town: _town, sign: own.active ? own.sign : null);
+  ({bool town, int? sign, List<TownGate> gates}) get townState =>
+      (town: _town, sign: own.active ? own.sign : null, gates: _gates);
 
   /// Puts the state back: the limit as it was, the town as it was.
-  void restoreTown(({bool town, int? sign}) before) {
+  void restoreTown(({bool town, int? sign, List<TownGate> gates}) before) {
     _town = false;
+    _setGates(before.gates);
     if (own.sign != before.sign) {
       before.sign == null ? release() : tapSign(before.sign!);
     }
@@ -36,6 +40,7 @@ extension SpeedWatchTown on SpeedWatch {
 
   void _setTown() {
     own.restore(townKmh, const SpeedLimit.kmh(townKmh));
+    _fromMemory = null; // an old saved stretch must not disturb the state
     _since = _lastAlong;
     _openTrail();
     unawaited(_save());

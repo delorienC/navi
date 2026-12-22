@@ -4,18 +4,22 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/overpass_service.dart';
+import '../services/geo_math.dart';
 import '../services/own_trail.dart';
 import '../services/road_class.dart';
 import '../services/route_speed_limits.dart';
 import '../services/speed_limit.dart';
 import '../services/storage_service.dart';
+import '../services/town_gate.dart';
 import 'lift_sign.dart';
 import 'limit_turn.dart';
 import 'open_trail.dart';
 import 'own_limit.dart';
 import 'own_marks.dart';
 import 'remembered_limits.dart';
+import 'town_gate_detector.dart';
 
+part 'speed_watch_gates.dart';
 part 'speed_watch_town.dart';
 
 /// Is the own speed above the limit? A margin of 3 km/h switches it on and
@@ -50,6 +54,11 @@ class SpeedWatch {
   List<OwnTrail> _saved = const [];
   double _lastAlong = 0;
   bool _town = false;
+  List<TownGate> _gates = const [];
+  final _detector = TownGateDetector();
+  double? _heading;
+  int _autoTownId = 0;
+  bool _autoTownStarted = false;
   double? _since; // metres along the route where the own limit began
   bool _leftRoute = false;
   late final LiftSign _lift = LiftSign(_now);
@@ -92,12 +101,20 @@ class SpeedWatch {
   /// one in force now, each at its start.
   List<OwnMark> get marks {
     final t = _trail;
-    return ownMarks(_saved, currentFrom: t?.from, currentKmh: own.active ? t?.kmh : null);
+    final marks = ownMarks(_saved, currentFrom: t?.from, currentKmh: own.active ? t?.kmh : null);
+    // The town's 50 and its end are shown by the town sign at the border.
+    return [
+      for (final m in marks)
+        if (!((m.kmh == SpeedWatchTown.townKmh || m.kmh < 0) &&
+            _gates.any((g) => distanceMeters(g.at, m.at) <= SpeedWatchGates.markHides)))
+          m,
+    ];
   }
 
   /// Reads the saved stretches from the device, e.g. when the app starts.
   Future<void> loadMarks() async {
     _saved = await _storage.ownTrails();
+    _gates = await _storage.townGates();
     _onChange();
   }
 
@@ -140,6 +157,10 @@ class SpeedWatch {
     _cancel();
     if (route.mode != TravelMode.car) return;
     _route = route;
+    _detector.reset();
+    unawaited(_storage.townGates().then((g) {
+      if (_gates.isEmpty) _gates = g;
+    }));
     final limits = RouteSpeedLimits(route.points, service: _service);
     _limits = limits;
     unawaited(limits.load());
@@ -149,8 +170,14 @@ class SpeedWatch {
 
   Future<void> _loadRemembered(RouteResult route) async {
     final trails = await _storage.ownTrails();
+    final gates = await _storage.townGates();
     if (_route != route) return;
-    _remembered = rememberedStretches(route.points, route.cumulative, trails);
+    // The town's 50 and its end are the border's business, not a stretch.
+    final kept = [
+      for (final t in trails)
+        if (!_isTownStretch(t, gates)) t,
+    ];
+    _remembered = rememberedStretches(route.points, route.cumulative, kept);
   }
 
   /// Sets the limit of a remembered stretch when it begins and takes it away
@@ -186,6 +213,8 @@ class SpeedWatch {
     _speedMs = speedMs;
     _osm = limits.update(position, heading);
     _pos = position;
+    _heading = heading;
+    final gated = _passGates(position, heading);
     final known = limits.roadClass ?? roadClassFromSteps(_route!.steps, along);
     _roadClass = known ?? _guessed();
     _guessedClass = known == null;
@@ -198,7 +227,7 @@ class SpeedWatch {
     _lastAlong = along;
     final turned = own.active && _endOnTurn(along);
     _refresh();
-    if (remembered || turned) _onChange();
+    if (remembered || turned || gated) _onChange();
   }
 
   /// The own limit ends by itself when the car has passed a turn, an exit, a
@@ -351,6 +380,7 @@ class SpeedWatch {
   /// The navigation ends: the own limit is forgotten too.
   void stop() {
     _town = false;
+    _detector.reset();
     final had = own.active;
     final at = _pos;
     _cancel();

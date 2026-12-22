@@ -1,0 +1,91 @@
+part of 'speed_watch.dart';
+
+/// The town borders the driver marked. On a later pass the town begins and
+/// ends there by itself, in either direction, with or without a network.
+extension SpeedWatchGates on SpeedWatch {
+  /// A limit set this recently when the border is passed stays on top.
+  static const keepOwnFor = Duration(seconds: 10);
+
+  /// An own mark of 50 or a lifting this close to a border is not drawn (m).
+  static const markHides = 40.0;
+
+  /// A stretch of 50 or a lifting that begins at a saved town border.
+  bool _isTownStretch(OwnTrail t, List<TownGate> gates) {
+    final from = t.from;
+    if (from == null || !(t.kmh == SpeedWatchTown.townKmh || t.kmh < 0)) return false;
+    return gates.any((g) => distanceMeters(g.at, from) <= SpeedWatchGates.markHides);
+  }
+
+  /// The saved town borders, oldest first.
+  List<TownGate> get townGates => _gates;
+
+  /// Changes with every automatic start or end of the town.
+  int get autoTownId => _autoTownId;
+
+  /// The last automatic change was the start of a town.
+  bool get autoTownStarted => _autoTownStarted;
+
+  /// The border of the town is here: remembers it for the way back. [inward]
+  /// is true for "Ortschaft" (the car drives into the town), false for
+  /// "Ortschaft Ende" (the car drives out of it).
+  void _markGate({required bool inward}) {
+    final at = _pos;
+    final bearing = _heading ?? _routeBearing();
+    if (at == null || bearing == null) return;
+    _setGates(withGate(_gates, TownGate(at, inward ? bearing : (bearing + 180) % 360)));
+  }
+
+  void _setGates(List<TownGate> gates) {
+    _gates = gates;
+    unawaited(_storage.setTownGates(gates));
+  }
+
+  double? _routeBearing() {
+    final route = _route;
+    if (route == null || route.points.length < 2) return null;
+    final a = pointAlong(route.points, route.cumulative, _lastAlong);
+    final b = pointAlong(route.points, route.cumulative, _lastAlong + 15);
+    return distanceMeters(a, b) < 1 ? null : bearingDegrees(a, b);
+  }
+
+  /// Looks at one fix: has the car passed a saved border?
+  bool _passGates(LatLng pos, double? heading) {
+    if (_gates.isEmpty) return false;
+    final hit = _detector.update(pos, heading, _gates);
+    if (hit == null) return false;
+    return hit.entering ? _townBegins() : _townEnds();
+  }
+
+  /// The car drives into a town. Silent. A limit the driver set just now
+  /// stays on top; otherwise the 50 applies.
+  bool _townBegins() {
+    if (_town) return false;
+    final t = _trail;
+    final fresh = own.active &&
+        own.sign != liftSign &&
+        t != null &&
+        _now().difference(t.startedAt) <= SpeedWatchGates.keepOwnFor;
+    if (fresh) {
+      _town = true;
+    } else {
+      if (own.active) _closeTrail(_pos);
+      _fromMemory = null;
+      _setTown();
+      _trail = null; // no stretch and no mark of its own: the border sign shows it
+      _town = true;
+    }
+    _autoTownId++;
+    _autoTownStarted = true;
+    return true;
+  }
+
+  /// The car drives out of the town. Silent: the 50 ends like "Ende".
+  bool _townEnds() {
+    if (!_town) return false;
+    _town = false;
+    if (own.sign == SpeedWatchTown.townKmh) _endBy(_pos);
+    _autoTownId++;
+    _autoTownStarted = false;
+    return true;
+  }
+}

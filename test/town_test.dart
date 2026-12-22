@@ -347,7 +347,9 @@ void main() {
         await _settle();
         final saved = (await storage.ownTrails()).map((t) => t.kmh);
         expect(saved, contains(50));
-        expect(watch.marks.map((m) => m.kmh), containsAll([50, -1]));
+        // The town signs at the borders show them, not the limit marks.
+        expect(watch.marks, isEmpty);
+        expect(watch.townGates, hasLength(2));
       },
     );
   });

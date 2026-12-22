@@ -8,6 +8,7 @@ import '../logic/note_settings.dart';
 import '../logic/road_report.dart';
 import '../models.dart';
 import 'own_trail.dart';
+import 'town_gate.dart';
 
 /// Speichert zuletzt gesuchte Ziele und Favoriten (Zuhause, Arbeit) auf dem Gerät.
 class StorageService {
@@ -20,6 +21,7 @@ class StorageService {
   static const _headUpHintKey = 'head_up_hint_seen';
   static const _ownLimitKey = 'own_limit';
   static const _ownTrailsKey = 'own_trails';
+  static const _townGatesKey = 'town_gates';
   static const _mapViewKey = 'map_view';
   static const _roadReportsKey = 'road_reports';
   static const _noteSettingsKey = 'note_settings';
@@ -118,6 +120,16 @@ class StorageService {
         final kept = [for (final t in await ownTrails()) if (!sameStretch(t, trail)) t.encode()];
         await (await _p).setStringList(_ownTrailsKey, kept);
       });
+
+  /// The town borders the driver marked; on the way back the town begins and
+  /// ends there by itself. Oldest first.
+  Future<List<TownGate>> townGates() async {
+    final raw = (await _p).getStringList(_townGatesKey) ?? const [];
+    return [for (final r in raw) ?TownGate.decode(r)];
+  }
+
+  Future<void> setTownGates(List<TownGate> gates) async =>
+      (await _p).setStringList(_townGatesKey, [for (final g in gates) g.encode()]);
 
   /// The reports of the driver (roadworks, closure, jam) that are still drawn.
   Future<List<RoadReport>> roadReports() async {
