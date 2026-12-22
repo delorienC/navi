@@ -46,7 +46,8 @@ class SignRuns {
     _turns.markStart();
   }
 
-  /// The sign moved [meters] back: that much more has been driven.
+  /// The sign moved [meters] back (less than 0: forward): that much more has
+  /// been driven.
   void movedBack(int id, double meters) => _runs[id]?.driven += meters;
 
   void remove(int id) => _runs.remove(id);

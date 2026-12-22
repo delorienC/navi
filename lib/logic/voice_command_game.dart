@@ -168,7 +168,9 @@ VoiceCommand? _gameCommand(List<String> heard) {
   if (!marked && kinds.any((k) => k != SignKind.digitalSign)) {
     if (words.any((w) => _signFiller.contains(w) && !_bareFiller.contains(w))) return null;
   }
-  return marked || kinds.every((k) => k.bare) ? ReportSigns(kinds) : null;
+  // "Ampel, Vorfahrtsstraße": the lights lead, the signs at them follow.
+  final led = kinds.first == SignKind.trafficLightHere;
+  return marked || led || kinds.every((k) => k.bare) ? ReportSigns(kinds) : null;
 }
 
 /// "Digitale Anzeige Tempo 80": what the display shows changes, so only its
@@ -194,5 +196,6 @@ SetGame? _gameMode(List<String> words) {
 
 /// True if a word of [words] can belong to a command of the game.
 bool _hasGameWord(List<String> words) =>
+    words.firstOrNull == 'ampel' ||
     words.any((w) =>
         w == 'korrektur' || w == 'anzeige' || w.endsWith('schild') || w.endsWith('schilder') || w.startsWith('spiel'));

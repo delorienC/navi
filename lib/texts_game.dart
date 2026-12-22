@@ -63,7 +63,9 @@ class GameTexts {
   static const pageLightSay = 'Ampel';
   static const pageLightAlso = ['Ampel hier', 'Ampel bitte'];
   static const pageLightEffect =
-      'Navi trägt die Ampel an dieser Stelle ein. Es zählt nur, wenn du sonst nichts sagst. Für das Warnschild sag „Schild Ampel“.';
+      'Navi trägt die Ampel an dieser Stelle ein. Sag danach weitere Schilder, ohne „Schild“, zum Beispiel '
+      '„Ampel, Vorfahrtsstraße“. Sonst zählt es nur, wenn du nichts anderes sagst. '
+      'Für das Warnschild sag „Schild Ampel“.';
 
   // Signs that need no "Schild"
   static const pageBareTitle = 'Kreisverkehr, Zebrastreifen, Bahnübergang';
@@ -99,7 +101,8 @@ class GameTexts {
   static const pageMovedSay = 'Schild Stopp minus 100 Meter';
   static const pageMovedAlso = ['Stoppschild minus 100 Meter'];
   static const pageMovedEffect =
-      'Navi setzt das Schild so viele Meter früher, wie du sagst. Bis 500 Meter. Das geht bei jedem Schild.';
+      'Navi setzt das Schild so viele Meter früher, wie du sagst. Bis 500 Meter. Das geht bei jedem Schild. '
+      'Sagst du es noch einmal, gilt die letzte Zahl.';
   static const pageTrucksSay = 'Schild Überholverbot Lkw';
   static const pageTrucksAlso = ['Verkehrsschild Überholverbot Lkw', 'Lkw Überholverbotsschild'];
   static const pageDigitalSay = 'Digitale Anzeige';
@@ -110,7 +113,7 @@ class GameTexts {
     'Spielemodus: Das Mikrofon muss an sein.',
     'Ohne „Schild“ vorweg passiert nichts. Nur diese gehen ohne: Ampel, Kreisverkehr, Zebrastreifen, '
         'Bahnübergang und Digitale Anzeige. So löst Schimpfen im Auto nichts aus.',
-    'Zwei Schilder an einer Stelle: „Schild Ampel, Vorfahrtsstraße“.',
+    'Zwei Schilder an einer Stelle: „Ampel, Vorfahrtsstraße“.',
     '„Ampel“ ist die Ampel selbst. „Schild Ampel“ ist das Warnschild „Achtung, gleich kommt eine Ampel“.',
     'Schild schon vorbei? Sag „minus“, die Zahl und „Meter“ gleich nach dem Schild.',
   ];

@@ -194,7 +194,9 @@ class SignGame extends ChangeNotifier {
   void move(RoadSign sign, LatLng to, [double? bearing]) {
     final i = _signs.indexWhere((s) => s.id == sign.id);
     if (i < 0) return;
-    _runs.movedBack(sign.id, distanceMeters(_signs[i].at, to));
+    final from = _signs[i].at, way = distanceMeters(from, to);
+    final forward = way > 0 && bearing != null && angleBetween(bearingDegrees(from, to), bearing) < 90;
+    _runs.movedBack(sign.id, forward ? -way : way);
     _signs[i] = _signs[i].movedTo(to, bearing);
     _changed();
     _save();

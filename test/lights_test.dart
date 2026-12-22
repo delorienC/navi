@@ -32,6 +32,22 @@ void main() {
     reads('Schild Vorfahrt Ampel', [SignKind.priority, _here]);
   });
 
+  test('"Ampel" leads the signs that stand at the lights, without "Schild"', () {
+    reads('Ampel, Vorfahrtsstraße', [_here, SignKind.priorityRoad]);
+    reads('Ampel Vorfahrt Straße', [_here, SignKind.priorityRoad]);
+    reads('Ampel und Vorfahrt achten', [_here, SignKind.giveWay]);
+    expect(parseVoiceCommand('Ampel Vorfahrtsstraße minus 50m'),
+        const SetBack(ReportSigns([_here, SignKind.priorityRoad]), 50));
+    for (final heard in ['Vorfahrtsstraße', 'Vorfahrtsstraße Ampel', 'da ist eine Ampel Vorfahrtsstraße', 'Ampel vor der Kurve']) {
+      expect(parseVoiceCommand(heard), isNull, reason: heard);
+    }
+    final c = SentenceCollector();
+    c.result('Ampel', isFinal: false);
+    expect(c.settled(), 'Ampel');
+    c.result('Ampel Vorfahrtsstraße', isFinal: false);
+    expect(c.settled(), 'Ampel Vorfahrtsstraße');
+  });
+
   test('talk with "Ampel" in it does nothing', () {
     for (final heard in const [
       'da ist eine Ampel',

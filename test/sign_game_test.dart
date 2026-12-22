@@ -191,11 +191,11 @@ void main() {
       expect(voice.said.last, 'Stopp gespeichert, 50 Meter weiter hinten');
       final said = voice.said.length;
       say('minus 20 Meter');
-      expect(north(c.game.signs.single.at), closeTo(530, 3));
+      expect(north(c.game.signs.single.at), closeTo(580, 3));
       expect(voice.said.skip(said), ['Stopp gespeichert, 20 Meter weiter hinten']);
       now = now.add(const Duration(minutes: 3));
       say('minus 20 Meter');
-      expect(north(c.game.signs.single.at), closeTo(530, 3));
+      expect(north(c.game.signs.single.at), closeTo(580, 3));
       expect(voice.said, hasLength(said + 1));
     });
   });
@@ -213,7 +213,7 @@ void main() {
         expect(north(sign.at), closeTo(x - 90, 3), reason: phrase);
         expect(voice.said.last, GameTexts.moved([kind.said], 90));
         say('minus 30 Meter');
-        expect(north(c.game.signs.last.at), closeTo(x - 120, 3), reason: phrase);
+        expect(north(c.game.signs.last.at), closeTo(x - 30, 3), reason: phrase);
         expect(c.game.signs.last.kind, kind);
       }
       expect(c.game.signs, hasLength(SignKind.values.length));
@@ -226,14 +226,14 @@ void main() {
       say('Stoppschild minus 500 Meter');
       expect(north(c.game.signs.single.at), closeTo(500, 3));
       say('minus 1 Meter');
-      expect(north(c.game.signs.single.at), closeTo(499, 3));
+      expect(north(c.game.signs.single.at), closeTo(999, 3));
       say('Ampelschild minus 501 Meter');
       expect(voice.said.last, GameTexts.tooFarSpoken);
       expect(c.mic.banner, GameTexts.tooFarBanner);
       expect(c.game.signs, hasLength(1));
       say('minus 900 Meter');
       expect(voice.said.last, GameTexts.tooFarSpoken);
-      expect(north(c.game.signs.single.at), closeTo(499, 3));
+      expect(north(c.game.signs.single.at), closeTo(999, 3));
     });
   });
 

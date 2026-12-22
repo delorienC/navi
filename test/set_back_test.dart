@@ -160,12 +160,33 @@ void main() {
         expect(c.limits.marks.where((m) => m.kmh == 80), hasLength(1));
         now = now.add(const Duration(seconds: 10));
         say('minus 20 Meter');
-        expect(startOf(80), closeTo(620, 3));
+        expect(startOf(80), closeTo(720, 3), reason: 'the last number counts, from where it was said');
         late final List<dynamic> trails;
         StorageService().ownTrails().then((t) => trails = t);
         async.flushMicrotasks();
         expect(trails, hasLength(1));
-        expect(distanceMeters(_at(0), trails.single.to), closeTo(620, 3));
+        expect(distanceMeters(_at(0), trails.single.to), closeTo(720, 3));
+      });
+    });
+
+    test('"minus 50 Meter", then "minus 100 Meter": 100 metres in all, not 150; the limit before fits', () {
+      run((async, driveTo, say) {
+        say('Tempo 60');
+        driveTo(800);
+        say('Tempo 80');
+        for (final (meters, start) in [(50, 750.0), (100, 700.0), (30, 770.0), (100, 700.0)]) {
+          driveTo(at + 40);
+          now = now.add(const Duration(seconds: 10));
+          say('minus $meters Meter');
+          expect(startOf(80), closeTo(start, 3), reason: 'minus $meters');
+          late final List<dynamic> trails;
+          StorageService().ownTrails().then((t) => trails = t);
+          async.flushMicrotasks();
+          final sixty = trails.single;
+          expect(distanceMeters(_at(0), sixty.to), closeTo(start, 3));
+          expect(sixty.path.every((LatLng p) => distanceMeters(_at(0), p) <= start + 3), isTrue);
+          expect(distanceMeters(sixty.path.last, sixty.to), lessThan(60), reason: 'no gap before the new limit');
+        }
       });
     });
 

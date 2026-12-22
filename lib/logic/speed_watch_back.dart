@@ -31,25 +31,36 @@ extension SpeedWatchBack on SpeedWatch {
       // The same sign was in force already: only its beginning moves.
       if (reopen && own.active && own.sign == sign && _trail == null) _openTrail();
     });
+    _keepSpoken(_track.back(0, time: spokenAt)?.at);
     _onChange();
   }
 
-  /// "minus 20 Meter" after the sign: its beginning moves back by [meters].
-  /// False if no limit was set just now.
+  /// "minus 20 Meter" after the sign: it begins [meters] before the place
+  /// where the driver said it. Said again, the last number holds. False if no
+  /// limit was set just now.
   bool moveBack(double meters) {
     final t = _trail, from = t?.from;
     if (t == null || from == null || !own.active || _now().difference(t.startedAt) > fresh) return false;
-    final place = _track.before(from, meters);
+    final spoken = _spoken, base = spoken != null && identical(spoken.trail, t) ? spoken.at : from;
+    final place = _track.before(base, meters);
     if (place == null) return false;
     _actAt(place, () {
       final gate = _gates.lastOrNull;
-      if (_cutBack(place.driven)) _openTrail();
+      _trail = null;
+      _endLastAt(place.driven, touching: from);
+      _openTrail();
       if (gate != null && distanceMeters(gate.at, from) <= 5) {
         _setGates(withGate(_gates, TownGate(place.at, gate.inward)));
       }
     });
+    _keepSpoken(base);
     _onChange();
     return true;
+  }
+
+  void _keepSpoken(LatLng? at) {
+    final t = _trail;
+    _spoken = t == null || at == null ? null : (trail: t, at: at);
   }
 
   void _actAt(({LatLng at, double driven}) place, void Function() action) {
@@ -71,25 +82,36 @@ extension SpeedWatchBack on SpeedWatch {
       return false;
     }
     _trail = null;
-    final last = _saved.lastOrNull;
-    if (last != null && _now().difference(last.endedAt) <= fresh) {
-      final path = [...last.path];
-      _trim(path, driven);
-      final cut = OwnTrail(
-          sign: last.sign,
-          kmh: last.kmh,
-          roadClass: last.roadClass,
-          from: last.from,
-          to: at,
-          startedAt: last.startedAt,
-          endedAt: last.endedAt,
-          path: path);
-      _saved = [..._saved.take(_saved.length - 1), cut];
-      unawaited(_storage
-          .removeOwnTrail(last)
-          .then((_) => _afterStorage(_storage.addOwnTrail(cut))));
-    }
+    _endLastAt(driven);
     return t != null;
+  }
+
+  /// The stretch before ends at the place [driven] metres back. If it ended
+  /// [touching] the limit that moves, it also grows when that moves forward.
+  void _endLastAt(double driven, {LatLng? touching}) {
+    final last = _saved.lastOrNull, at = _pos;
+    if (last == null || at == null || _now().difference(last.endedAt) > fresh) return;
+    final end = last.to, path = [...last.path];
+    if (end != null && _track.drivenSince(end) > driven) {
+      if (touching == null || distanceMeters(end, touching) > 5) return;
+      for (final p in _track.since(end)) {
+        if (_track.drivenSince(p) >= driven) addPathPoint(path, p);
+      }
+    }
+    _trim(path, driven);
+    final cut = OwnTrail(
+        sign: last.sign,
+        kmh: last.kmh,
+        roadClass: last.roadClass,
+        from: last.from,
+        to: at,
+        startedAt: last.startedAt,
+        endedAt: last.endedAt,
+        path: path,
+        window: last.window,
+        length: last.length);
+    _saved = [..._saved.take(_saved.length - 1), cut];
+    unawaited(_storage.removeOwnTrail(last).then((_) => _afterStorage(_storage.addOwnTrail(cut))));
   }
 
   bool _beganWithin(OpenTrail t, double driven) {

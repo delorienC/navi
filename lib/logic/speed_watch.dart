@@ -87,6 +87,9 @@ class SpeedWatch {
   double _limitFrom = 0, _odometer = 0, _savedAt = 0;
   LatLng? _lastFix;
   final _track = BackTrack();
+
+  /// Where the driver said the limit of this stretch, for "minus" after it.
+  ({OpenTrail trail, LatLng at})? _spoken;
   final _cover = CoverState();
   late final LiftSign _lift = LiftSign(_now);
 

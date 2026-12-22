@@ -1,3 +1,5 @@
+import 'package:latlong2/latlong.dart';
+
 import '../../texts_game.dart';
 import '../../texts_length.dart';
 import '../../texts_mic.dart';
@@ -77,8 +79,9 @@ class GameVoice {
     final names = [for (final s in fresh) s.kind.label];
     final said = [for (final s in fresh) s.kind.said];
     final set = _now();
+    final spot = _actions.here(0, spokenAt: spokenAt)?.at ?? here.at;
     _actions.remember(() async => game.takeBack(fresh),
-        moveBack: (m) => _now().difference(set) <= movable && _move(fresh, m));
+        moveBack: (m) => _now().difference(set) <= movable && _move(fresh, spot, m));
     final what = names.join(', ');
     _saved(fresh.first.kind);
     if (meters != null) onPlaced?.call(fresh, meters);
@@ -93,13 +96,14 @@ class GameVoice {
     return later;
   }
 
-  /// "minus 20 Meter" after the signs.
-  bool _move(List<RoadSign> signs, int meters) {
+  /// "minus 20 Meter" after the signs: counted from [spot], where the driver
+  /// said them. Said again, the last number holds.
+  bool _move(List<RoadSign> signs, LatLng spot, int meters) {
+    final to = _actions.placeBefore(spot, meters);
+    if (to == null) return false;
+    final bearing = _actions.bearingAt(to);
     final moved = <String>[];
     for (var i = 0; i < signs.length; i++) {
-      final to = _actions.placeBefore(signs[i].at, meters);
-      if (to == null) return false;
-      final bearing = _actions.bearingAt(to);
       _actions.game.move(signs[i], to, bearing);
       signs[i] = signs[i].movedTo(to, bearing);
       moved.add(signs[i].kind.said);

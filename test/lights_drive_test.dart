@@ -126,6 +126,27 @@ void main() {
     });
   });
 
+  test('said again, the last "minus" counts for all signs of the sentence and their length', () {
+    run((async, driveTo, say) {
+      double north(LatLng p) => (p.latitude - 50) / _metre;
+      driveTo(700);
+      say('Ampel, Vorfahrtsstraße');
+      say('minus 50m');
+      driveTo(760);
+      say('minus 100m');
+      expect(c.game.signs, hasLength(2));
+      for (final sign in c.game.signs) {
+        expect(north(sign.at), closeTo(600, 3));
+      }
+      driveTo(1000);
+      say('Schild Wild 800 Meter');
+      say('minus 100 Meter');
+      expect(c.game.spotsNear(c.me!, 0).firstWhere((s) => s.left != null).left, closeTo(700, 5));
+      say('minus 40 Meter');
+      expect(c.game.spotsNear(c.me!, 0).firstWhere((s) => s.left != null).left, closeTo(760, 5));
+    });
+  });
+
   test('"Ampel weg" takes the lights, without them the warning sign', () {
     run((async, driveTo, say) {
       say('Schild Ampel');
