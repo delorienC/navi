@@ -136,6 +136,7 @@ class NaviController extends ChangeNotifier {
       disposed: () => _disposed,
       where: () => (me: _me, heading: _heading, accuracy: _accuracy, speed: _speed),
     );
+    unawaited(limits.loadMarks());
   }
 
   /// The centre of the map, for searching when no position is known yet.
