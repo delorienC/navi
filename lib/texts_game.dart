@@ -15,7 +15,8 @@ class GameTexts {
   static String saved(List<String> names) => '${names.join(' und ')} gespeichert';
   static const already = 'Schon gespeichert';
   static String removed(String name) => '$name gelöscht';
-  static String nothingToRemove(String name) => 'Hier ist kein $name gespeichert';
+  static const nothingFound = 'Nichts gefunden';
+  static String nothingToRemove(String name) => 'Nichts gespeichert: $name';
   static const noPosition = 'Noch keine Position';
   static String moved(List<String> names, int meters) => '${saved(names)}, $meters Meter früher';
   static const undoneBanner = 'Zurückgenommen, 1 Punkt weniger';
