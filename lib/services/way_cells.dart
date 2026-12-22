@@ -38,6 +38,20 @@ class WayCells {
     return keys;
   }
 
+  /// Every cell within about [metres] of [centre].
+  static Set<String> around(LatLng centre, double metres) {
+    final dLat = metres / 111195;
+    final dLon = metres / (111195 * math.cos(centre.latitudeInRad));
+    final keys = <String>{};
+    for (var lat = centre.latitude - dLat; lat <= centre.latitude + dLat + _lat; lat += _lat) {
+      for (var lon = centre.longitude - dLon; lon <= centre.longitude + dLon + _lon; lon += _lon) {
+        final k = keyOf(math.min(lat, centre.latitude + dLat), math.min(lon, centre.longitude + dLon));
+        keys.add(k);
+      }
+    }
+    return keys;
+  }
+
   /// Does a way touch a cell with its bounding box?
   static bool touches(SpeedWay way, String key) {
     final (s, w, n, e) = bounds(key);

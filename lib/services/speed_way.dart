@@ -91,6 +91,12 @@ class SpeedWayIndex {
 
   int get length => _ways.length;
 
+  /// Keeps exactly [ways].
+  void replaceAll(Iterable<SpeedWay> ways) {
+    _ways.clear();
+    addAll(ways);
+  }
+
   void addAll(Iterable<SpeedWay> ways) {
     for (final w in ways) {
       _ways[w.id] = w;

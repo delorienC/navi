@@ -83,6 +83,19 @@ class OverpassService {
   /// them.
   Future<List<SpeedWay>> waysAlong(List<LatLng> line, {bool Function()? cancelled}) async {
     final cells = WayCells.along(line).toList()..sort();
+    final ways = await _ensure(cells, cancelled, (all) => WayCells.near(all, line));
+    return ways;
+  }
+
+  /// All roads within about [radius] metres of [centre]; the same rules as
+  /// [waysAlong]: saved cells first, only missing or old ones are asked for.
+  Future<List<SpeedWay>> waysAround(LatLng centre, {double radius = 2000, bool Function()? cancelled}) async {
+    final cells = WayCells.around(centre, radius).toList()..sort();
+    return _ensure(cells, cancelled, (all) => all.toList());
+  }
+
+  Future<List<SpeedWay>> _ensure(List<String> cells, bool Function()? cancelled,
+      List<SpeedWay> Function(Iterable<SpeedWay>) pick) async {
     await _store.load(cells);
     bool fresh(String c) {
       final at = _store.fetchedAt(c);
@@ -100,7 +113,7 @@ class OverpassService {
       }
     }
     await _store.load(cells);
-    final ways = WayCells.near(_store.waysIn(cells), line);
+    final ways = pick(_store.waysIn(cells));
     _store.release(cells);
     if (cells.any((c) => _store.fetchedAt(c) == null)) {
       throw OverpassException(

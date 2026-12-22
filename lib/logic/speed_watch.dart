@@ -19,6 +19,7 @@ import 'own_marks.dart';
 import 'remembered_limits.dart';
 import 'town_gate_detector.dart';
 
+part 'speed_watch_free.dart';
 part 'speed_watch_gates.dart';
 part 'speed_watch_town.dart';
 
@@ -54,6 +55,9 @@ class SpeedWatch {
   List<OwnTrail> _saved = const [];
   double _lastAlong = 0;
   bool _town = false;
+  bool _free = false;
+  List<OwnTrail> _freeTrails = const [];
+  OwnTrail? _freeActive;
   List<TownGate> _gates = const [];
   final _detector = TownGateDetector();
   double? _heading;
@@ -156,6 +160,10 @@ class SpeedWatch {
   /// limit stays through a new route; after a restart a saved one is taken up.
   void start(RouteResult route) {
     _cancel();
+    _free = false;
+    _since = null; // the new route measures from its own start
+    _lastAlong = 0;
+    _leftRoute = false;
     if (route.mode != TravelMode.car) return;
     _route = route;
     _detector.reset();
@@ -169,43 +177,6 @@ class SpeedWatch {
     unawaited(_loadRemembered(route));
   }
 
-  Future<void> _loadRemembered(RouteResult route) async {
-    final trails = await _storage.ownTrails();
-    final gates = await _storage.townGates();
-    if (_route != route) return;
-    // The town's 50 and its end are the border's business, not a stretch.
-    final kept = [
-      for (final t in trails)
-        if (!_isTownStretch(t, gates)) t,
-    ];
-    _remembered = rememberedStretches(route.points, route.cumulative, kept);
-  }
-
-  /// Sets the limit of a remembered stretch when it begins and takes it away
-  /// at its end. Returns true if something changed.
-  bool _applyMemory(double along) {
-    final m = _fromMemory;
-    if (m != null && !own.active) _fromMemory = null;
-    if (m != null && own.active) {
-      if (along <= m.end) return false;
-      own.clear();
-      _fromMemory = null;
-      unawaited(_storage.clearOwnLimit());
-      return true;
-    }
-    if (own.active) return false;
-    for (final s in _remembered) {
-      final key = s.trail.encode();
-      if (_used.contains(key) || !s.contains(along)) continue;
-      _used.add(key);
-      _fromMemory = s;
-      final t = s.trail;
-      own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh));
-      return true;
-    }
-    return false;
-  }
-
   /// [heading] must be null when standing still; [along] is the distance
   /// driven along the route, for the road number when OSM has no road.
   void update(LatLng position, double? heading, double speedMs, {double along = 0}) {
@@ -216,14 +187,16 @@ class SpeedWatch {
     _pos = position;
     _heading = heading;
     final gated = _passGates(position, heading);
-    final known = limits.roadClass ?? roadClassFromSteps(_route!.steps, along);
+    final r = _route;
+    if (_free || _leftRoute) limits.follow(position, _now());
+    final known = limits.roadClass ?? (r == null ? null : roadClassFromSteps(r.steps, along));
     _roadClass = known ?? _guessed();
     _guessedClass = known == null;
     if (own.liftOver(_osm)) {
       own.clear(); // a lifted limit holds no value: the map speaks again
       _ended(position);
     }
-    final remembered = _applyMemory(along);
+    final remembered = _free || r == null ? _applyFreeMemory(position, heading) : _applyMemory(along);
     if (own.active) _trail?.record(position);
     _lastAlong = along;
     final turned = own.active && _endOnTurn(along);
@@ -381,6 +354,8 @@ class SpeedWatch {
   /// The navigation ends: the own limit is forgotten too.
   void stop() {
     _town = false;
+    _free = false;
+    _freeActive = null;
     _detector.reset();
     final had = own.active;
     final at = _pos;
