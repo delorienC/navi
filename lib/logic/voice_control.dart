@@ -39,12 +39,23 @@ class VoiceControl extends ChangeNotifier {
   /// The hint "number not understood" comes at most this often.
   static const numberHintEvery = Duration(seconds: 10);
 
+  /// How long the number may come after the word: "Tempo" ... "80". Many
+  /// drivers wait until the microphone turns green before they go on.
+  static const numberWait = Duration(seconds: 6);
+
+  /// Runs while the number of [_limitWord] is awaited.
+  Timer? _numberTimer;
+  String _limitWord = '';
+
   /// The test announcement of the button.
   final testRun = TestCallRun();
   bool _testTurnedOn = false;
   DateTime? _lastNumberHint;
   bool _on = false;
   bool _hearing = false;
+
+  /// When the driver began to speak; the car has driven on since.
+  DateTime? _speechAt;
   String? _banner;
   String? _problem;
   VoiceCue? _cue;
@@ -67,7 +78,7 @@ class VoiceControl extends ChangeNotifier {
        _now = now ?? DateTime.now;
 
   bool get on => _on;
-  MicState get state => !_on ? MicState.off : (_hearing ? MicState.hearing : MicState.listening);
+  MicState get state => !_on ? MicState.off : (_hearing || _numberTimer != null ? MicState.hearing : MicState.listening);
 
   /// "Verstanden: ..." for a moment after a command, else null.
   String? get banner => _banner;
@@ -95,6 +106,7 @@ class VoiceControl extends ChangeNotifier {
       onHearing: (h) {
         if (_hearing == h) return;
         _hearing = h;
+        if (h) _speechAt = _now();
         _changed();
       },
       onFailure: () => _fail(MicTexts.failedBanner),
@@ -115,6 +127,7 @@ class VoiceControl extends ChangeNotifier {
     if (!_on) return;
     _on = false;
     _hearing = false;
+    _stopNumberWait();
     _clearBanner();
     await _listener.stop();
     if (announce) _say(MicTexts.offAnnouncement);
@@ -124,6 +137,7 @@ class VoiceControl extends ChangeNotifier {
   void _fail(String text) {
     _on = false;
     _hearing = false;
+    _stopNumberWait();
     _problem = text;
     _listener.stop();
     _changed();
@@ -143,16 +157,40 @@ class VoiceControl extends ChangeNotifier {
       }
     }
     if (testRun.waiting && command is! TestCall) return; // only the test word counts
+    if (command == null && isLimitWordAlone(sentence)) return _awaitNumber(sentence);
+    if (command == null && _numberTimer != null) {
+      for (final s in [sentence, ...alternates]) {
+        if ((command = parseVoiceCommand('$_limitWord $s')) != null) break;
+      }
+    }
+    if (command != null) _stopNumberWait();
     if (command == null) {
       _hintNumber(sentence);
       return;
     }
-    final key = sentence.trim().toLowerCase();
+    final key = '$command ${sentence.trim().toLowerCase()}';
     final at = _now();
     if (_lastText == key && _lastAt != null && at.difference(_lastAt!) < sameSentenceWithin) return;
     _lastText = key;
     _lastAt = at;
     await _run(command);
+  }
+
+  /// "Tempo" alone: the number may follow. If it does not, the hint comes.
+  void _awaitNumber(String word) {
+    _limitWord = word;
+    _numberTimer?.cancel();
+    _numberTimer = Timer(numberWait, () {
+      _stopNumberWait();
+      _hintNumber(word);
+      _changed();
+    });
+    _changed();
+  }
+
+  void _stopNumberWait() {
+    _numberTimer?.cancel();
+    _numberTimer = null;
   }
 
   /// A command word of the limit without a number: say so, once in a while.
@@ -197,6 +235,8 @@ class VoiceControl extends ChangeNotifier {
     switch (command) {
       case TestCall(:final clear):
         _answerTest(clear: clear);
+      case SetBack(:final sign, :final meters):
+        _setBack(sign, meters);
       case RejectedLimit():
         _say(MicTexts.rejectedLimit);
       case UndoLast():
@@ -238,6 +278,38 @@ class VoiceControl extends ChangeNotifier {
     }
   }
 
+  /// The sign stood [meters] before the place where the driver began to speak.
+  void _setBack(VoiceCommand? sign, int meters) {
+    final began = _speechAt;
+    final spokenAt = began != null && _now().difference(began) < numberWait ? began : null;
+    void place(void Function() set) => _actions.placedBack(meters, set, spokenAt: spokenAt);
+    final (String spoken, String shown) = switch (sign) {
+      SetLimit(:final kmh) => ('$kmh gespeichert', 'Tempo $kmh'),
+      LiftLimit() => ('Ende gespeichert', 'Tempolimit Ende'),
+      StartTown() => ('50 gilt', 'Ortschaft'),
+      EndTown() => ('Ende gespeichert', 'Ortschaft Ende'),
+      _ => ('Gespeichert', 'Schild'),
+    };
+    switch (sign) {
+      case SetLimit(:final kmh):
+        place(() => _actions.setLimit(kmh));
+        _cueOf(CueKind.limit, kmh);
+      case LiftLimit():
+        place(() => _actions.setLimit(liftSign));
+        _cueOf(CueKind.liftLimit);
+      case StartTown():
+        place(_actions.startTown);
+        _cueOf(CueKind.town);
+      case EndTown():
+        place(_actions.endTown);
+        _cueOf(CueKind.townEnd);
+      default:
+        if (!_actions.moveBack(meters)) return;
+    }
+    _say(MicTexts.savedBack(spoken, meters));
+    _show(MicTexts.heardBack(shown, meters));
+  }
+
   void _cueOf(CueKind kind, [int? kmh]) => _cue = VoiceCue(++_cueCount, kind, kmh);
 
   void _announce(String spoken, String shown) {
@@ -272,6 +344,7 @@ class VoiceControl extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _stopNumberWait();
     _bannerTimer?.cancel();
     testRun.dispose();
     _listener.stop();

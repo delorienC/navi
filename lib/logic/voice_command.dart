@@ -96,6 +96,21 @@ class EndTown extends VoiceCommand {
   String toString() => 'EndTown';
 }
 
+/// "Tempo 80 minus 20 Meter": [sign] counts [meters] before the car; without
+/// a sign ("minus 20 Meter") the one just set moves back.
+class SetBack extends VoiceCommand {
+  final VoiceCommand? sign;
+  final int meters;
+  const SetBack(this.sign, this.meters);
+  @override
+  bool operator ==(Object other) =>
+      other is SetBack && other.meters == meters && '${other.sign}' == '$sign';
+  @override
+  int get hashCode => Object.hash('back', '$sign', meters);
+  @override
+  String toString() => 'SetBack($sign, $meters)';
+}
+
 /// Folds umlauts and "ss" so "fünf", "fuenf" and "funf" are one word.
 String _fold(String w) => w
     .replaceAll('ä', 'a').replaceAll('ö', 'o').replaceAll('ü', 'u').replaceAll('ß', 's')
@@ -174,7 +189,30 @@ List<String> _words(String heard) {
   return [for (final w in text.split(RegExp(r'\s+'))) if (w.isNotEmpty) _fold(w)];
 }
 
+/// The most metres "minus ..." takes.
+const maxBackMeters = 500;
+const _meterWords = {'meter', 'metern', 'meters', 'm'};
+
+/// "... minus 20 Meter"; the recogniser also writes "80 - 20 m".
+SetBack? _setBack(String heard) {
+  final words = _words(heard.replaceAll(RegExp(r'(^|\s)[-–−]\s*(?=\d)|(?<=\d)\s*[-–−]\s*(?=\d)'), ' minus '));
+  final i = words.lastIndexOf('minus');
+  if (i < 0) return null;
+  final n = _number(words.sublist(i + 1));
+  if (n == null || n.value < 1 || n.value > maxBackMeters) return null;
+  final unit = words.sublist(i + 1 + n.used);
+  if (unit.isNotEmpty && !(unit.length == 1 && _meterWords.contains(unit.first))) return null;
+  if (i == 0) return unit.isEmpty ? null : SetBack(null, n.value);
+  final sign = parseVoiceCommand(words.sublist(0, i).join(' '));
+  return switch (sign) {
+    SetLimit() || LiftLimit() || StartTown() || EndTown() => SetBack(sign, n.value),
+    _ => null,
+  };
+}
+
 VoiceCommand? parseVoiceCommand(String heard) {
+  final back = _setBack(heard);
+  if (back != null) return back;
   final words = _words(heard);
   for (var i = words.length - 1; i > 0; i--) {
     if (!_limitWords.contains(words[i]) && !_worksWords.contains(words[i])) continue;
@@ -197,12 +235,19 @@ bool limitWordWithoutValue(String heard) {
   return false;
 }
 
+/// True if [heard] is only a word of the speed limit ("Tempo"): the driver
+/// says the number after a pause.
+bool isLimitWordAlone(String heard) {
+  final words = _words(heard);
+  return words.length == 1 && _limitWords.contains(words.first);
+}
+
 /// True if [heard] holds any command word: then the other readings of the
 /// recogniser are worth a look.
 bool hasCommandWord(String heard) => _words(heard).any((w) =>
     _limitWords.contains(w) || _worksWords.contains(w) || _closureWords.contains(w) ||
     _undoWords.contains(w) || w == 'stau' || _testWords.contains(w) || _townStart.contains(w) ||
-    _townEnd.contains(w));
+    _townEnd.contains(w) || w == 'minus');
 
 VoiceCommand? _phrase(List<String> words) {
   if (words.isEmpty) return null;

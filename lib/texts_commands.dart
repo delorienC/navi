@@ -39,6 +39,7 @@ class CommandTexts {
   static const tips = [
     'Das Tempo geht nur in Zehnerschritten, von 10 bis 130.',
     '„Sperre“, „Stau“ und „Zurück“ sagst du allein, ohne weitere Wörter.',
+    'Du kannst „Tempo“ sagen, kurz warten und dann die Zahl nennen, zum Beispiel „80“. Navi wartet ein paar Sekunden auf die Zahl.',
     'Der Befehl steht am Ende. Was du davor sagst, ist egal.',
     'Dein Limit endet von selbst, wenn du abbiegst oder abfährst. Du musst nichts sagen.',
     'Deine Angaben gelten vor der Karte. Die Karte ändert dein Limit nicht.',
@@ -72,6 +73,13 @@ class CommandTexts {
       alsoSay: ['Tempolimit aufgehoben', 'Tempolimit vorbei', 'Tempolimit frei'],
       effect: 'Dein Limit verschwindet. Navi zeigt erst wieder eins, wenn du eins sagst oder die Karte ein neues kennt.',
       result: LiftLimit(),
+    ),
+    CommandEntry(
+      title: 'Schild schon vorbei?',
+      say: 'Tempo 80 minus 20 Meter',
+      alsoSay: [],
+      effect: 'Navi setzt das Schild 20 Meter früher. Das geht auch bei „Ortschaft“, „Ortschaft Ende“ und „Tempolimit Ende“. Ist das Schild schon gesetzt, reicht „minus 20 Meter“.',
+      result: SetBack(SetLimit(80), 20),
     ),
     CommandEntry(
       title: TownTexts.startTitle,

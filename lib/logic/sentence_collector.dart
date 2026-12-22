@@ -17,8 +17,9 @@ class SentenceCollector {
   /// How long the words must stay the same to count as said.
   static const settleAfter = Duration(milliseconds: 1000);
 
-  /// Words after which a value is still to come: "Tempolimit" ... "50".
-  static final _wantsValue = RegExp(r'(tempolimits?|tempo|limits?|geschwindigkeit|baustelle)$');
+  /// Words after which more is still to come: "Tempolimit" ... "50",
+  /// "Tempo 80 minus" ... "20 Meter".
+  static final _wantsValue = RegExp(r'(tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|[-–−]|minus \S+)$');
 
   /// A result came in. Returns the new words if the recogniser says final.
   String? result(String words, {required bool isFinal}) {

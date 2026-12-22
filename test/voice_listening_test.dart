@@ -108,13 +108,85 @@ void main() {
     });
   });
 
+  group('the word first, a pause, then the number', () {
+    test('"Tempo", then "80": the limit is 80; Navi does not talk in between', () async {
+      await drive();
+      for (final (word, number, kmh) in [('Tempo', '80', 80), ('Tempolimit', 'fünfzig', 50), ('Limit', '100 bitte', 100)]) {
+        now = now.add(const Duration(seconds: 10)); // Navi's own words are over
+        final before = voice.said.length;
+        await say(word);
+        expect(voice.said, hasLength(before), reason: 'nothing is said while the number is awaited');
+        expect(c.mic.state, MicState.hearing, reason: 'stays green');
+        await say(number);
+        expect(c.limits.own.sign, kmh);
+        expect(c.mic.state, MicState.listening);
+      }
+    });
+
+    test('"Tempolimit", then "Ende" lifts the limit', () async {
+      await drive();
+      await say('Tempolimit 50');
+      now = now.add(const Duration(seconds: 10));
+      await say('Tempolimit');
+      await say('Ende');
+      expect(c.limits.own.sign, 0);
+    });
+
+    test('another reading of the number counts too', () async {
+      await drive();
+      await say('Tempo');
+      await say('achtzig ich', alternates: ['80']);
+      expect(c.limits.own.sign, 80);
+    });
+
+    test('a number alone, or in talk, is no command', () async {
+      await drive();
+      await say('80');
+      expect(c.limits.own.active, isFalse);
+      await say('Tempo');
+      await say('das kostet 80 Euro');
+      expect(c.limits.own.active, isFalse);
+      await say('er fährt immer viel zu viel Tempo');
+      await say('80');
+      expect(c.limits.own.active, isTrue, reason: 'still within the wait of "Tempo"');
+    });
+
+    test('after another command the number no longer counts', () async {
+      await drive();
+      await say('Tempo');
+      await say('Ortschaft');
+      await say('80');
+      expect(c.limits.own.sign, 50);
+    });
+
+    test('the wait ends after six seconds; "Tempolimit" then gets the hint, "Tempo" none', () {
+      fakeAsync((async) {
+        drive();
+        async.flushMicrotasks();
+        async.elapse(const Duration(milliseconds: 10));
+        for (final (word, hints) in [('Tempo', 0), ('Tempolimit', 1)]) {
+          speech.say(word);
+          async.elapse(VoiceControl.numberWait + const Duration(milliseconds: 100));
+          now = now.add(const Duration(seconds: 7));
+          expect(c.mic.state, MicState.listening);
+          expect(voice.said.where((t) => t == MicTexts.numberNotHeardSpoken), hasLength(hints));
+          speech.say('80');
+          async.flushMicrotasks();
+          expect(c.limits.own.active, isFalse);
+        }
+        c.stopNavigation();
+        async.elapse(const Duration(minutes: 1));
+      });
+    });
+  });
+
   group('command word without a number', () {
     test('says so once in a while, not at ordinary talk', () async {
       await drive();
-      await say('Tempolimit');
+      await say('Tempolimit fümpf');
       expect(voice.said.where((t) => t == MicTexts.numberNotHeardSpoken), hasLength(1));
       expect(c.mic.banner, MicTexts.numberNotHeardBanner);
-      await say('Tempolimit bitte'); // within ten seconds: not again
+      await say('Tempolimit fümpf bitte'); // within ten seconds: not again
       expect(voice.said.where((t) => t == MicTexts.numberNotHeardSpoken), hasLength(1));
       now = now.add(const Duration(seconds: 11));
       await say('Tempolimit fümpf');

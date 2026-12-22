@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
@@ -11,6 +12,7 @@ import '../services/route_speed_limits.dart';
 import '../services/speed_limit.dart';
 import '../services/storage_service.dart';
 import '../services/town_gate.dart';
+import 'back_track.dart';
 import 'lift_sign.dart';
 import 'ahead_tracker.dart';
 import 'limit_turn.dart';
@@ -21,6 +23,7 @@ import 'remembered_limits.dart';
 import 'town_gate_detector.dart';
 import 'turn_detector.dart';
 
+part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
 part 'speed_watch_gates.dart';
 part 'speed_watch_town.dart';
@@ -70,6 +73,7 @@ class SpeedWatch {
   int _autoLiftId = -1;
   double? _since; // metres along the route where the own limit began
   bool _leftRoute = false;
+  final _track = BackTrack();
   late final LiftSign _lift = LiftSign(_now);
 
   // Own limits from earlier drives on this route; each is set once per drive.
@@ -190,6 +194,7 @@ class SpeedWatch {
     _speedMs = speedMs;
     _osm = limits.update(position, heading);
     _pos = position;
+    _track.add(position, _now());
     _heading = heading;
     final gated = _passGates(position, heading);
     final r = _route;

@@ -43,6 +43,14 @@ class DriveActions {
     _remember(() async => _c.limits.restoreTown(before));
   }
 
+  /// "minus 20 Meter": [set] a sign as if the car stood [meters] before the
+  /// place where it was at [spokenAt].
+  void placedBack(int meters, void Function() set, {DateTime? spokenAt}) =>
+      _c.limits.placedBack(meters.toDouble(), set, spokenAt: spokenAt);
+
+  /// The sign just set moves back; false if there is none.
+  bool moveBack(int meters) => _c.limits.moveBack(meters.toDouble());
+
   /// Roadworks at the car, with a limit or without. In running roadworks a
   /// value changes their limit.
   void startRoadworks(int? kmh) {
