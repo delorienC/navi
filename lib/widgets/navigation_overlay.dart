@@ -171,6 +171,7 @@ class NavigationOverlay extends StatelessWidget {
         limit: c.limits.shownLimit,
         lifted: c.limits.showsLiftSign,
         liftId: c.limits.liftId,
+        town: c.limits.inTown && c.limits.own.sign == 50,
         blinking: c.limits.own.blinking,
         keepLabel: _keepLabel(c),
         onKeep: () {

@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../texts.dart';
 import '../logic/own_limit.dart';
 import '../texts_mic.dart';
+import '../texts_town.dart';
 import 'breathe.dart';
 import 'palette.dart';
 import 'tempo_sign.dart';
+import 'town_sign.dart';
 
 /// Speed limit sign: round, white, red ring. Only the number, like the real sign.
 class SpeedLimitSign extends StatelessWidget {
@@ -60,6 +62,9 @@ class MapLimitSign extends StatelessWidget {
   /// Tells one ending from the next, so the sign shows again for each.
   final int liftId;
 
+  /// The town limit holds: a small town sign sits on the big sign.
+  final bool town;
+
   const MapLimitSign(
       {super.key,
       required this.limit,
@@ -67,7 +72,8 @@ class MapLimitSign extends StatelessWidget {
       this.keepLabel,
       this.onKeep,
       this.lifted = false,
-      this.liftId = 0});
+      this.liftId = 0,
+      this.town = false});
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +89,21 @@ class MapLimitSign extends StatelessWidget {
   }
 
   Widget _sign(int kmh) {
-    final sign = SpeedLimitSign(kmh: kmh, size: 64, blinking: blinking);
+    var sign = SpeedLimitSign(kmh: kmh, size: 64, blinking: blinking);
+    if (town && !blinking) {
+      return Semantics(
+        label: TownTexts.townSignSemantics,
+        excludeSemantics: true,
+        child: SizedBox(
+          width: 72,
+          height: 72,
+          child: Stack(clipBehavior: Clip.none, children: [
+            sign,
+            const Positioned(right: -6, bottom: -2, child: TownSign(width: 24)),
+          ]),
+        ),
+      );
+    }
     if (!blinking || onKeep == null) return sign;
     return Semantics(
       button: true,

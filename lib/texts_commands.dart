@@ -1,5 +1,6 @@
 import 'logic/voice_command.dart';
 import 'texts_test_call.dart';
+import 'texts_town.dart';
 
 /// One voice command as the page shows it. [result] is what
 /// [parseVoiceCommand] must make of [say] and of every [alsoSay]: the test
@@ -40,6 +41,7 @@ class CommandTexts {
     '„Sperre“, „Stau“ und „Zurück“ sagst du allein, ohne weitere Wörter.',
     'Der Befehl steht am Ende. Was du davor sagst, ist egal.',
     'Dein Limit endet von selbst, wenn du abbiegst oder abfährst. Du musst nichts sagen.',
+    TownTexts.tipTown,
   ];
   static const sayLabel = 'Du sagst';
   static const alsoLabel = 'Auch möglich';
@@ -68,6 +70,20 @@ class CommandTexts {
       alsoSay: ['Tempolimit aufgehoben', 'Tempolimit vorbei', 'Tempolimit frei'],
       effect: 'Dein Limit verschwindet. Navi zeigt erst wieder eins, wenn du eins sagst oder die Karte ein neues kennt.',
       result: LiftLimit(),
+    ),
+    CommandEntry(
+      title: TownTexts.startTitle,
+      say: TownTexts.startSay,
+      alsoSay: TownTexts.startAlso,
+      effect: TownTexts.startEffect,
+      result: StartTown(),
+    ),
+    CommandEntry(
+      title: TownTexts.endTitle,
+      say: TownTexts.endSay,
+      alsoSay: TownTexts.endAlso,
+      effect: TownTexts.endEffect,
+      result: EndTown(),
     ),
     CommandEntry(
       title: 'Baustelle melden',

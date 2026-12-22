@@ -9,3 +9,4 @@ const neutralGrey = Color(0xFF5F6368);
 const ink = Color(0xFF202124);
 const stopButton = Color(0xFF3C4043);
 const calmAmber = Color(0xFFFDE293);
+const townYellow = Color(0xFFF9D71C);

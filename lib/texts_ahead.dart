@@ -31,5 +31,4 @@ class AheadTexts {
   static String ownMarkerSemantics(int kmh) => 'Dein Limit $kmh. Von dir eingetragen.';
   static const ownMarkerLiftedSemantics = 'Dein Limit aufgehoben. Von dir eingetragen.';
   static const ownMarkerNote = 'Von dir eingetragen';
-  static const legendOwn = 'Zahl im Schild mit blauem Rand: dein eigenes Limit, von dir eingetragen.';
 }

@@ -82,6 +82,20 @@ class TestCall extends VoiceCommand {
   String toString() => 'TestCall($clear)';
 }
 
+/// "Ortschaft": the town limit of 50 applies from here on.
+class StartTown extends VoiceCommand {
+  const StartTown();
+  @override
+  String toString() => 'StartTown';
+}
+
+/// "Ortschaft Ende": the town limit no longer applies.
+class EndTown extends VoiceCommand {
+  const EndTown();
+  @override
+  String toString() => 'EndTown';
+}
+
 /// Folds umlauts and "ss" so "fünf", "fuenf" and "funf" are one word.
 String _fold(String w) => w
     .replaceAll('ä', 'a').replaceAll('ö', 'o').replaceAll('ü', 'u').replaceAll('ß', 's')
@@ -136,6 +150,8 @@ int? _wordNumber(String word) {
 const _limitWords = {'tempolimit', 'tempolimits', 'tempo', 'limit', 'limits', 'geschwindigkeit'};
 const _worksWords = {'baustelle', 'baustellen'};
 const _testWords = {'testansage', 'testansagen', 'testdurchsage', 'testdurchsagen'};
+const _townStart = {'ortschaft', 'ort', 'ortseingang', 'ortsanfang'};
+const _townEnd = {'ortsende', 'ortsausgang'};
 const _closureWords = {'sperre', 'sperrung', 'strasensperre'};
 const _undoWords = {'zuruck', 'ruckgangig', 'abbrechen', 'loschen'};
 /// Little words around the value that change nothing: "Tempolimit auf 50 bitte".
@@ -185,7 +201,8 @@ bool limitWordWithoutValue(String heard) {
 /// recogniser are worth a look.
 bool hasCommandWord(String heard) => _words(heard).any((w) =>
     _limitWords.contains(w) || _worksWords.contains(w) || _closureWords.contains(w) ||
-    _undoWords.contains(w) || w == 'stau' || _testWords.contains(w));
+    _undoWords.contains(w) || w == 'stau' || _testWords.contains(w) || _townStart.contains(w) ||
+    _townEnd.contains(w));
 
 VoiceCommand? _phrase(List<String> words) {
   if (words.isEmpty) return null;
@@ -194,6 +211,8 @@ VoiceCommand? _phrase(List<String> words) {
   if (_limitWords.contains(head)) return _limit(rest);
   if (_worksWords.contains(head)) return _works(rest);
   if (head == 'test' && rest.length == 1 && rest.first == 'an') return const TestCall(false);
+  if (_townStart.contains(head)) return _town(rest);
+  if (_townEnd.contains(head)) return [for (final w in rest) if (!_filler.contains(w)) w].isEmpty ? const EndTown() : null;
   if (rest.isNotEmpty) return null;
   if (_testWords.contains(head)) return const TestCall();
   if (head == 'ansage') return const TestCall(false); // the single words must stand alone
@@ -227,4 +246,13 @@ VoiceCommand? _works(List<String> all) {
   if (rest.isEmpty) return const StartRoadworks();
   if (_isEnd(rest, _endWorks)) return const EndRoadworks();
   return _value(rest, StartRoadworks.new);
+}
+
+/// "Ortschaft", "Ortschaft Anfang", "Ortschaft Ende", "Ortschaft zu Ende": only
+/// as the whole sentence, like "Stau". "Ort" in a sentence is no command.
+VoiceCommand? _town(List<String> all) {
+  final rest = [for (final w in all) if (!_filler.contains(w)) w];
+  if (rest.isEmpty || rest.join(' ') == 'anfang' || rest.join(' ') == 'beginnt') return const StartTown();
+  if (_isEnd(rest, _endWorks)) return const EndTown();
+  return null;
 }

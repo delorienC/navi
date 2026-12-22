@@ -7,6 +7,7 @@ import '../traffic_models.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/palette.dart';
 import '../widgets/test_call_panel.dart';
+import '../widgets/town_sign.dart';
 import '../widgets/traffic_symbols.dart';
 
 /// The page that lists every voice command, to learn them at rest
@@ -109,6 +110,8 @@ class _CommandCard extends StatelessWidget {
 
   Widget _symbol(VoiceCommand c) => switch (c) {
         UndoLast() => const Icon(Icons.undo),
+        StartTown() => const TownSign(width: 36),
+        EndTown() => const TownSign(width: 36, ended: true),
         TestCall() => const Icon(Icons.campaign),
         StartRoadworks() || EndRoadworks() => const TrafficSymbol(kind: TrafficKind.roadworks, size: 32),
         ReportClosure() => const TrafficSymbol(kind: TrafficKind.closure, size: 32),

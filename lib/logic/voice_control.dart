@@ -11,6 +11,7 @@ import 'own_limit.dart';
 import 'road_report.dart';
 import 'test_call_run.dart';
 import 'voice_cue.dart';
+import '../texts_town.dart';
 import 'voice_command.dart';
 
 /// What the microphone indicator shows.
@@ -210,6 +211,14 @@ class VoiceControl extends ChangeNotifier {
         _actions.setLimit(liftSign);
         _cueOf(CueKind.liftLimit);
         _confirm('Tempolimit Ende');
+      case StartTown():
+        _actions.startTown();
+        _cueOf(CueKind.town);
+        _announce(TownTexts.startSpoken, TownTexts.pillStart);
+      case EndTown():
+        _actions.endTown();
+        _cueOf(CueKind.townEnd);
+        _announce(TownTexts.endSpoken, TownTexts.pillEnd);
       case StartRoadworks(:final kmh):
         _actions.startRoadworks(kmh);
         _cueOf(CueKind.roadworks, kmh);
@@ -230,6 +239,11 @@ class VoiceControl extends ChangeNotifier {
   }
 
   void _cueOf(CueKind kind, [int? kmh]) => _cue = VoiceCue(++_cueCount, kind, kmh);
+
+  void _announce(String spoken, String shown) {
+    _say(spoken);
+    _show(shown);
+  }
 
   void _confirm(String what) {
     _say(MicTexts.saved(what));

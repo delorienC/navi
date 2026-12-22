@@ -1,5 +1,5 @@
 /// What a voice command was about, for the picture that flies across the map.
-enum CueKind { limit, liftLimit, roadworks, roadworksEnd, closure, jam }
+enum CueKind { limit, liftLimit, town, townEnd, roadworks, roadworksEnd, closure, jam }
 
 /// One understood voice command. [id] counts up, so the same command twice in
 /// a row still counts as two cues.

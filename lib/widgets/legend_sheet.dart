@@ -13,6 +13,8 @@ import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'drive_hint_badge.dart';
 import 'own_mark.dart';
+import 'town_sign.dart';
+import '../texts_town.dart';
 import 'tempo_sign.dart';
 import '../logic/own_limit.dart';
 import 'palette.dart';
@@ -53,6 +55,8 @@ Future<void> showLegend(
             _row(_manualSign(), Texts.legendManualSigns),
             _row(_ownSign(), OwnMarkTexts.legend),
             _row(_endedSign(), OwnMarkTexts.legendEnded),
+            _row(const TownSign(width: 32), TownTexts.legendTown),
+            _row(const TownSign(width: 32, ended: true), TownTexts.legendTownEnded),
             _row(
               const DriveHintBadge(
                 hint: DriveHint.curve,

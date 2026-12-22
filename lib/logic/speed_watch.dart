@@ -16,6 +16,8 @@ import 'own_limit.dart';
 import 'own_marks.dart';
 import 'remembered_limits.dart';
 
+part 'speed_watch_town.dart';
+
 /// Is the own speed above the limit? A margin of 3 km/h switches it on and
 /// only 1 km/h above the limit switches it off again, so it does not flicker.
 bool isOverLimit({required double kmh, required int limit, required bool wasOver}) =>
@@ -49,6 +51,7 @@ class SpeedWatch {
   OpenTrail? _trail;
   List<OwnTrail> _saved = const [];
   double _lastAlong = 0;
+  bool _town = false;
   double? _since; // metres along the route where the own limit began
   bool _leftRoute = false;
   late final LiftSign _lift = LiftSign(_now);
@@ -111,6 +114,9 @@ class SpeedWatch {
     _saved = [for (final s in _saved) if (!sameStretch(s, t)) s];
     unawaited(_afterStorage(_storage.removeOwnTrail(t)));
   }
+
+  /// "Ortschaft" holds: the 50 stands for the town, not for one stretch.
+  bool get inTown => _town;
 
   /// The lifting sign shows for a short time after the own limit ended, while
   /// the map has no value.
@@ -189,11 +195,15 @@ class SpeedWatch {
     final had = own.active, wasBlinking = own.blinking;
     own.observe(_osm, road: known);
     if (!wasBlinking && own.blinking) _blinkPos = position;
-    if (had && !own.active) _ended(_blinkPos ?? position);
+    if (had && !own.active) {
+      _town = false; // the map disagreed and the sign was not kept
+      _ended(_blinkPos ?? position);
+    }
     final remembered = _applyMemory(along);
     if (own.active) _trail?.record(position);
     _lastAlong = along;
     final turned = own.active && _endOnTurn(along);
+    _townMotorway();
     if (own.active && own.sign == liftSign && own.blinking) {
       own.clear(); // a lifted limit holds no value to keep: the map now speaks
       _ended(position);
@@ -211,8 +221,7 @@ class SpeedWatch {
     final since = _since ??= along;
     final step = passedTurn(route.steps, since, along);
     if (step == null) return false;
-    _endBy(step.maneuver.location);
-    return true;
+    return _turnEnds(step.maneuver.location);
   }
 
   /// Ends the own limit without a tap: the stretch closes at [at].
@@ -232,15 +241,14 @@ class SpeedWatch {
     }
     if (_leftRoute) return;
     _leftRoute = true;
-    if (!own.active) return;
-    _endBy(_pos);
+    if (!own.active || !_turnEnds(_pos)) return;
     _refresh();
     _onChange();
   }
 
   /// The driver taps a sign ([liftSign] for lifting).
   void tapSign(int sign) {
-    if (_limits == null) return;
+    if (_limits == null || _townTap(sign)) return;
     final before = own.sign;
     if (!own.tap(sign, _roadClass, _osm)) return;
     _blinkPos = null;
@@ -264,6 +272,7 @@ class SpeedWatch {
     } else {
       _ended(_pos);
     }
+    _townAfterTap(before);
     _refresh();
     _onChange();
   }
@@ -277,6 +286,7 @@ class SpeedWatch {
     own.clear();
     _onOwnCleared?.call();
     _ended(_pos);
+    if (_town) _setTown();
     _refresh();
     _onChange();
   }
@@ -307,6 +317,7 @@ class SpeedWatch {
     if (own.blinking) {
       _blinkTimer = Timer(own.blinkLeft + const Duration(milliseconds: 50), () {
         if (own.tick()) {
+          _town = false;
           _ended(_blinkPos ?? _pos);
           _refresh();
           _onChange();
@@ -366,6 +377,7 @@ class SpeedWatch {
 
   /// The navigation ends: the own limit is forgotten too.
   void stop() {
+    _town = false;
     final had = own.active;
     final at = _pos;
     _cancel();

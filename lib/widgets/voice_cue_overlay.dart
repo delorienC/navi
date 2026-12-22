@@ -7,6 +7,7 @@ import '../logic/voice_cue.dart';
 import '../traffic_models.dart';
 import 'speed_widgets.dart';
 import 'tempo_sign.dart';
+import 'town_sign.dart';
 import 'traffic_symbols.dart';
 
 /// Timing of the sign (layout by Susi): pops in, stands, flies to its button.
@@ -22,7 +23,7 @@ double cueSize(Size area) => (area.shortestSide * 0.4).clamp(120.0, 200.0);
 
 /// The key of the action button a command ends up in.
 Key cueTargetKey(CueKind kind) => ValueKey(switch (kind) {
-  CueKind.limit || CueKind.liftLimit => 'action-speed',
+  CueKind.limit || CueKind.liftLimit || CueKind.town || CueKind.townEnd => 'action-speed',
   CueKind.roadworks || CueKind.roadworksEnd => 'action-roadworks',
   CueKind.closure => 'action-closure',
   CueKind.jam => 'action-jam',
@@ -214,6 +215,9 @@ class _VoiceCueOverlayState extends State<VoiceCueOverlay>
                 : SpeedLimitSign(kmh: cue.kmh!, size: size - 6),
           ),
         ],
+      ),
+      CueKind.town || CueKind.townEnd => Center(
+        child: FittedBox(child: TownSign(width: size, ended: cue.kind == CueKind.townEnd)),
       ),
       CueKind.roadworks || CueKind.roadworksEnd => Opacity(
         opacity: cue.kind == CueKind.roadworksEnd ? 0.6 : 1,

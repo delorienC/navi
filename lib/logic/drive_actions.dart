@@ -1,4 +1,5 @@
 import 'limit_actions.dart';
+import 'speed_watch.dart';
 import 'navi_controller.dart';
 import 'road_report.dart';
 
@@ -26,6 +27,20 @@ class DriveActions {
     final own = _c.limits.own;
     if (own.sign == sign) return;
     sign == null ? _c.limits.release() : _c.limits.tapSign(sign);
+  }
+
+  /// "Ortschaft": 50 applies; "zurück" brings the state before back.
+  void startTown() {
+    final before = _c.limits.townState;
+    _c.limits.startTown();
+    _remember(() async => _c.limits.restoreTown(before));
+  }
+
+  /// "Ortschaft Ende": 50 does not apply; "zurück" brings the state before back.
+  void endTown() {
+    final before = _c.limits.townState;
+    _c.limits.endTown();
+    _remember(() async => _c.limits.restoreTown(before));
   }
 
   /// Roadworks at the car, with a limit or without. In running roadworks a
