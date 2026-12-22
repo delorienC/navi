@@ -17,12 +17,13 @@ void main() {
   });
 
   group('signs', () {
-    test('lifting means 100 on a rural road and no limit on a motorway', () {
-      own.tap(liftSign, RoadClass.rural, SpeedLimit.unknown);
-      expect(own.limit, k100);
-      own.clear();
-      own.tap(liftSign, RoadClass.motorway, SpeedLimit.unknown);
-      expect(own.limit, SpeedLimit.none);
+    test('lifting shows no number on any road class', () {
+      for (final road in RoadClass.values) {
+        own.tap(liftSign, road, k100);
+        expect(own.limit, SpeedLimit.none, reason: '$road');
+        expect(own.limit!.showable && own.limit!.kmh != null, isFalse);
+        own.clear();
+      }
     });
   });
 

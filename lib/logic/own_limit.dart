@@ -4,14 +4,6 @@ import '../services/speed_limit.dart';
 /// Sign value for "Aufhebung": all limits on the stretch are lifted.
 const int liftSign = 0;
 
-/// What lifting means: 100 on a rural road, no limit on a motorway. In a town
-/// it is the town limit of 50.
-SpeedLimit liftedLimit(RoadClass roadClass) => switch (roadClass) {
-      RoadClass.urban => const SpeedLimit.kmh(50),
-      RoadClass.rural => const SpeedLimit.kmh(100),
-      RoadClass.motorway => SpeedLimit.none,
-    };
-
 /// A limit the driver set by tapping a sign. It is valid from that moment
 /// until the navigation ends. If the limit read from OpenStreetMap changes
 /// afterwards, the sign blinks for [blinkFor]: tapping it keeps the own value,
@@ -56,7 +48,7 @@ class OwnLimit {
     }
     if (sign != _sign) {
       _sign = sign;
-      _limit = sign == liftSign ? liftedLimit(roadClass) : SpeedLimit.kmh(sign);
+      _limit = sign == liftSign ? SpeedLimit.none : SpeedLimit.kmh(sign); // lifting shows no number
     }
     _blinkSince = null;
     _osmSeen = _known(osm);

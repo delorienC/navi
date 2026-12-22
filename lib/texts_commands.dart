@@ -38,6 +38,7 @@ class CommandTexts {
     'Das Tempo geht nur in Zehnerschritten, von 10 bis 130.',
     '„Sperre“, „Stau“ und „Zurück“ sagst du allein, ohne weitere Wörter.',
     'Der Befehl steht am Ende. Was du davor sagst, ist egal.',
+    'Dein Limit endet von selbst, wenn du abbiegst oder abfährst. Du musst nichts sagen.',
   ];
   static const sayLabel = 'Du sagst';
   static const alsoLabel = 'Auch möglich';
@@ -64,7 +65,7 @@ class CommandTexts {
       title: 'Tempolimit beenden',
       say: 'Tempolimit Ende',
       alsoSay: ['Tempolimit aufgehoben', 'Tempolimit vorbei', 'Tempolimit frei'],
-      effect: 'Navi merkt sich: Hier gilt das Limit nicht mehr.',
+      effect: 'Dein Limit verschwindet. Navi zeigt erst wieder eins, wenn du eins sagst oder die Karte ein neues kennt.',
       result: LiftLimit(),
     ),
     CommandEntry(

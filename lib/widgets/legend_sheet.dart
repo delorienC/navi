@@ -12,6 +12,8 @@ import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'drive_hint_badge.dart';
 import 'own_mark.dart';
+import 'tempo_sign.dart';
+import '../logic/own_limit.dart';
 import 'palette.dart';
 import 'voice_commands_entry.dart';
 import 'traffic_symbols.dart';
@@ -48,6 +50,7 @@ Future<void> showLegend(
             _row(_limitSign(), Texts.legendSpeedLimit),
             _row(_manualSign(), Texts.legendManualSigns),
             _row(_ownSign(), OwnMarkTexts.legend),
+            _row(_endedSign(), OwnMarkTexts.legendEnded),
             _row(
               const DriveHintBadge(
                 hint: DriveHint.curve,
@@ -160,3 +163,15 @@ Widget _manualSign() => Container(
 /// The sign of an own limit on the map, as an example.
 Widget _ownSign() =>
     const ExcludeSemantics(child: OwnMarkSign(mark: OwnMark(LatLng(0, 0), 50)));
+
+/// The grey lifting sign that stands briefly after the own limit ended.
+Widget _endedSign() => const ExcludeSemantics(
+    child: IgnorePointer(
+        child: TempoSign(
+            sign: liftSign,
+            state: TempoSignState.grey,
+            diameter: 32,
+            semanticsLabel: '',
+            onTap: _noTap)));
+
+void _noTap() {}
