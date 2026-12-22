@@ -297,13 +297,19 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   /// Last child of the stack: nothing can cover it.
-  Widget _attribution(BuildContext context, double column, bool landscape) => PlacedNotice(
-        column: column,
-        landscape: landscape,
-        navigating: _c.navigating,
-        panelHeight: !landscape && (_c.navigating || _c.dest != null) ? _panelHeight : null,
-        withTraffic: _c.traffic.report.events.isNotEmpty,
-      );
+  Widget _attribution(BuildContext context, double column, bool landscape) {
+    final free = _c.free.active && !_c.navigating && _c.dest == null && !_searching;
+    final size = MediaQuery.sizeOf(context);
+    final pad = MediaQuery.paddingOf(context);
+    return PlacedNotice(
+      column: free && landscape ? bannerColumnWidth(size.width, pad.left) : column,
+      landscape: landscape,
+      navigating: _c.navigating || free,
+      freeBottom: free ? freeDriveNoticeBottom(size, pad) : null,
+      panelHeight: !landscape && (_c.navigating || _c.dest != null) ? _panelHeight : null,
+      withTraffic: _c.traffic.report.events.isNotEmpty,
+    );
+  }
 
   Widget _browseUi(BuildContext context, bool sideSheet) {
     final pad = MediaQuery.of(context).padding;

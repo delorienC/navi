@@ -11,6 +11,7 @@ import 'package:navi/services/own_trail.dart';
 import 'package:navi/services/road_class.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
+import 'package:navi/services/town_gate.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,6 +79,7 @@ void main() {
     for (var i = 0; i < seconds; i++) {
       now = now.add(const Duration(seconds: 1));
       c.applyPosition(_at(m + i * 14), speed: 14, accuracy: 5, heading: 0, time: now);
+      await Future<void>.delayed(Duration.zero);
     }
     await settle();
   }
@@ -188,6 +190,42 @@ void main() {
         c.applyPosition(_at(520 - i * 8), speed: 14, accuracy: 5, heading: 180, time: now);
       }
       expect(c.limits.own.active, isFalse);
+    });
+
+    OwnTrail trail({required LatLng from, int kmh = 30}) => OwnTrail(
+        sign: kmh,
+        kmh: kmh,
+        roadClass: RoadClass.urban,
+        from: from,
+        to: _at(900),
+        startedAt: DateTime(2026, 12, 20),
+        endedAt: DateTime(2026, 12, 20),
+        path: [from, _at(600), _at(700), _at(900)]);
+
+    test('a remembered limit ahead on the same road is announced', () async {
+      await storage.addOwnTrail(trail(from: _at(600)));
+      await driveFrom(100, 31); // up to about 600 m: the car is 100 m before it
+      expect(c.ahead.limitHint, isNotNull);
+      expect(c.ahead.limitHint!.spot.kmh, 30);
+      expect(c.ahead.limitHint!.spot.own, isTrue);
+    });
+
+    test('nothing for a limit on another road beside the car', () async {
+      await storage.addOwnTrail(trail(from: LatLng(50 + 600 * _metre, 10.002)));
+      await driveFrom(100, 31);
+      expect(c.ahead.limitHint, isNull);
+    });
+
+    test('nothing for a limit the car drives away from', () async {
+      await storage.addOwnTrail(trail(from: _at(100)));
+      await driveFrom(400, 20);
+      expect(c.ahead.limitHint, isNull);
+    });
+
+    test('the town border ahead is announced as 50', () async {
+      await storage.setTownGates([TownGate(_at(600), 0)]);
+      await driveFrom(100, 31);
+      expect(c.ahead.limitHint?.spot.kmh, 50);
     });
   });
 }

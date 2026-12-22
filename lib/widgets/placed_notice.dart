@@ -18,6 +18,10 @@ class PlacedNotice extends StatelessWidget {
   final double? panelHeight;
   final bool withTraffic;
 
+  /// Free drive, portrait: the notice sits right, [freeBottom] dp from the
+  /// bottom (8 dp above the speedometer).
+  final double? freeBottom;
+
   const PlacedNotice({
     super.key,
     required this.column,
@@ -25,12 +29,18 @@ class PlacedNotice extends StatelessWidget {
     required this.navigating,
     required this.panelHeight,
     required this.withTraffic,
+    this.freeBottom,
   });
 
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context).bottom;
     final notice = OsmAttribution(withTraffic: withTraffic);
+    final free = freeBottom;
+    if (free != null && !landscape) {
+      return Positioned(
+          right: 12 + MediaQuery.paddingOf(context).right, bottom: free, child: notice);
+    }
     if (landscape && navigating) {
       final endSide = 12 + MediaQuery.paddingOf(context).right + 64 + 8;
       final room = (MediaQuery.sizeOf(context).width - column - _noticeWidth) / 2;

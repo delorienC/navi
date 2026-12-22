@@ -12,12 +12,14 @@ import '../services/speed_limit.dart';
 import '../services/storage_service.dart';
 import '../services/town_gate.dart';
 import 'lift_sign.dart';
+import 'ahead_tracker.dart';
 import 'limit_turn.dart';
 import 'open_trail.dart';
 import 'own_limit.dart';
 import 'own_marks.dart';
 import 'remembered_limits.dart';
 import 'town_gate_detector.dart';
+import 'turn_detector.dart';
 
 part 'speed_watch_free.dart';
 part 'speed_watch_gates.dart';
@@ -56,6 +58,8 @@ class SpeedWatch {
   double _lastAlong = 0;
   bool _town = false;
   bool _free = false;
+  final _turns = TurnDetector();
+  int? _turnSign;
   List<OwnTrail> _freeTrails = const [];
   OwnTrail? _freeActive;
   List<TownGate> _gates = const [];
@@ -161,6 +165,7 @@ class SpeedWatch {
   void start(RouteResult route) {
     _cancel();
     _free = false;
+    _turns.reset();
     _since = null; // the new route measures from its own start
     _lastAlong = 0;
     _leftRoute = false;
@@ -199,7 +204,9 @@ class SpeedWatch {
     final remembered = _free || r == null ? _applyFreeMemory(position, heading) : _applyMemory(along);
     if (own.active) _trail?.record(position);
     _lastAlong = along;
-    final turned = own.active && _endOnTurn(along);
+    final freeMode = _route == null || _leftRoute;
+    final freeTurn = freeMode && _freeTurn(position, speedMs, heading);
+    final turned = own.active && (freeMode ? freeTurn && _turnEnds(position) : _endOnTurn(along));
     _refresh();
     if (remembered || turned || gated) _onChange();
   }
@@ -354,6 +361,7 @@ class SpeedWatch {
   /// The navigation ends: the own limit is forgotten too.
   void stop() {
     _town = false;
+    _turns.reset();
     _free = false;
     _freeActive = null;
     _detector.reset();

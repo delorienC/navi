@@ -165,4 +165,63 @@ void main() {
       expect(watch.own.active, isFalse);
     });
   });
+
+  group('free drive: the own limit ends at a turn found from the way driven', () {
+    LatLng at(double n, double e) => LatLng(50 + n * _metre, 10 + e * _metre * 1.5557);
+
+    /// Fixes of a drive north for 200 m, then east for [after] m.
+    Future<void> drive(SpeedWatch w, {int tapAt = 0, double after = 300, double radius = 8}) async {
+      var n = 0.0, e = 0.0;
+      void fix(double heading) {
+        w.update(at(n, e), heading, 8);
+      }
+
+      var i = 0;
+      for (; n < 200; n += 4, i++) {
+        if (i == tapAt) w.tapSign(60);
+        fix(0);
+      }
+      for (var deg = 10; deg <= 90; deg += 10) {
+        n += 4 * 0.9; // a tight corner: nine points close together
+        e += 4 * 0.4;
+        fix(deg.toDouble());
+      }
+      for (var s = 0.0; s < after; s += 4) {
+        e += 4;
+        fix(90);
+      }
+    }
+
+    test('a 90 degree turn ends it', () async {
+      watch.startFree();
+      await drive(watch, tapAt: 5);
+      expect(watch.own.active, isFalse);
+    });
+
+    test('without a turn it stays', () async {
+      watch.startFree();
+      var n = 0.0;
+      for (var i = 0; i < 100; i++) {
+        if (i == 5) watch.tapSign(60);
+        watch.update(at(n, 0), 0, 8);
+        n += 4;
+      }
+      expect(watch.own.sign, 60);
+    });
+
+    test('beside the old route the same holds', () async {
+      watch.start(route);
+      await _settle();
+      watch.onRouteState(offRoute: true);
+      await drive(watch, tapAt: 5);
+      expect(watch.own.active, isFalse);
+    });
+
+    test('on the route the route decides, not the way driven', () async {
+      watch.start(route);
+      await _settle();
+      await drive(watch, tapAt: 5);
+      expect(watch.own.sign, 60);
+    });
+  });
 }

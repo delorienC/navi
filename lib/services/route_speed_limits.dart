@@ -135,6 +135,9 @@ class RouteSpeedLimits {
   SpeedLimit limitAt(LatLng position, double heading) =>
       _index.match(position, heading)?.limit ?? SpeedLimit.unknown;
 
+  /// The id of the road under the car, null where none is loaded or matched.
+  int? wayIdAt(LatLng position, double? heading) => _index.match(position, heading)?.way.id;
+
   /// How many roads are loaded; grows while pieces arrive.
   int get loadedWays => _index.length;
 
