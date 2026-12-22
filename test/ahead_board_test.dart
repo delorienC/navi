@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,4 +27,23 @@ void main() {
                 child: ReportMarker(report: _ahead().copyWith(ahead: false), onTap: () {}, distance: 300)))));
     expect(find.textContaining('300'), findsNothing);
   });
+
+  for (final (meters, text) in [(1000.0, 'in\u00A01\u00A0km'), (980.0, 'in\u00A01000\u00A0m'), (1100.0, 'in\u00A01,1\u00A0km')]) {
+    testWidgets('the board for $meters m stands on one line in its marker, text 1.3', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+          builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+              child: child!),
+          home: Scaffold(
+              body: Center(
+                  // The room the map gives the marker.
+                  child: SizedBox.square(
+                      dimension: reportMarkerSize + 8,
+                      child: ReportMarker(report: _ahead(), onTap: () {}, distance: meters))))));
+      final line = tester.renderObject<RenderParagraph>(find.text(text));
+      final boxes = line.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: text.length));
+      expect(boxes.map((b) => b.top).toSet(), hasLength(1), reason: 'one line');
+      expect(line.didExceedMaxLines, isFalse);
+    });
+  }
 }

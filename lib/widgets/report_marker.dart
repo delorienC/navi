@@ -12,6 +12,9 @@ import 'traffic_symbols.dart';
 /// Size of a report on the map (Susi).
 const double reportMarkerSize = 44;
 
+/// How far the board of announced roadworks reaches past the mark on each side.
+const double _boardOverhang = 24;
+
 /// The board under the mark of announced roadworks: "in 2 km", counting down
 /// in 100 m steps below a kilometre, "in 50 m" below 100 m (Susi).
 String aheadBoardText(double meters) {
@@ -62,10 +65,13 @@ class ReportMarker extends StatelessWidget {
           const Center(child: TrafficSymbol(kind: TrafficKind.roadworks, size: reportMarkerSize - 6)),
           if (r.ahead && distance != null)
             Positioned(
-              left: 0,
-              right: 0,
+              // Wider than the mark: "in 1,1 km" stays on one line.
+              left: -_boardOverhang,
+              right: -_boardOverhang,
               bottom: -14,
               child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
@@ -74,7 +80,10 @@ class ReportMarker extends StatelessWidget {
                     border: Border.all(color: Colors.black, width: 1.5),
                   ),
                   child: Text(aheadBoardText(distance!),
+                      maxLines: 1,
+                      softWrap: false,
                       style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.black)),
+                ),
                 ),
               ),
             ),
