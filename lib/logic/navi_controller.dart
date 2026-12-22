@@ -140,6 +140,7 @@ class NaviController extends ChangeNotifier {
       disposed: () => _disposed,
       where: () => (me: _me, heading: _heading, accuracy: _accuracy, speed: _speed),
     );
+    unawaited(limits.loadMarks());
   }
 
   /// The centre of the map, for searching when no position is known yet.
@@ -176,9 +177,9 @@ class NaviController extends ChangeNotifier {
   Future<void> setNoteSettings(NoteSettings s) =>
       noteCenter.setSettings(s).then((_) => _changed());
 
-
   /// The hint "ahead": limits, roadworks, closures and jams on the route.
   late final AheadWatch ahead;
+
   /// The microphone mode: spoken commands instead of the buttons.
   late final VoiceControl mic;
   void _onReportsChanged() {

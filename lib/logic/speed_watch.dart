@@ -10,6 +10,7 @@ import '../services/route_speed_limits.dart';
 import '../services/speed_limit.dart';
 import '../services/storage_service.dart';
 import 'own_limit.dart';
+import 'own_marks.dart';
 import 'remembered_limits.dart';
 
 /// Is the own speed above the limit? A margin of 3 km/h switches it on and
@@ -43,6 +44,7 @@ class SpeedWatch {
   LatLng? _blinkPos; // where the blinking began
   RoadClass? _guess;
   _OpenTrail? _trail;
+  List<OwnTrail> _saved = const [];
 
   // Own limits from earlier drives on this route; each is set once per drive.
   List<RememberedStretch> _remembered = const [];
@@ -78,6 +80,30 @@ class SpeedWatch {
 
   /// Own limits of earlier drives on this route.
   List<RememberedStretch> get remembered => _remembered;
+
+  /// The own limits to show as signs on the map: the saved stretches and the
+  /// one in force now, each at its start.
+  List<OwnMark> get marks {
+    final t = _trail;
+    return ownMarks(_saved, currentFrom: t?.from, currentKmh: own.active ? t?.kmh : null);
+  }
+
+  /// Reads the saved stretches from the device, e.g. when the app starts.
+  Future<void> loadMarks() async {
+    _saved = await _storage.ownTrails();
+    _onChange();
+  }
+
+  Future<void> _afterStorage(Future<void> done) async {
+    await done;
+    await loadMarks();
+  }
+
+  /// Forgets a saved stretch at once on the map and on the device.
+  void _forget(OwnTrail t) {
+    _saved = [for (final s in _saved) if (!sameStretch(s, t)) s];
+    unawaited(_afterStorage(_storage.removeOwnTrail(t)));
+  }
 
   /// The limit read from OpenStreetMap, whatever the driver has set.
   SpeedLimit get osm => _osm;
@@ -166,7 +192,7 @@ class SpeedWatch {
     if (memory != null && own.sign != before) {
       _fromMemory = null;
       // Switched off: the stretch is forgotten. Another sign: saved anew.
-      if (!own.active) unawaited(_storage.removeOwnTrail(memory.trail));
+      if (!own.active) _forget(memory.trail);
     }
     if (own.sign != before) {
       if (before != null) _closeTrail(_pos);
@@ -189,7 +215,7 @@ class SpeedWatch {
     if (!own.active) return;
     final memory = _fromMemory;
     _fromMemory = null;
-    if (memory != null) unawaited(_storage.removeOwnTrail(memory.trail));
+    if (memory != null) _forget(memory.trail);
     own.clear();
     _onOwnCleared?.call();
     _ended(_pos);
@@ -243,7 +269,7 @@ class SpeedWatch {
     final t = _trail;
     _trail = null;
     if (t == null) return;
-    unawaited(_storage.addOwnTrail(OwnTrail(
+    final saved = OwnTrail(
         sign: t.sign,
         kmh: t.kmh,
         roadClass: t.roadClass,
@@ -251,7 +277,9 @@ class SpeedWatch {
         to: at,
         startedAt: t.startedAt,
         endedAt: _now(),
-        path: t.path)));
+        path: t.path);
+    _saved = [for (final s in _saved) if (!sameStretch(s, saved)) s, saved];
+    unawaited(_afterStorage(_storage.addOwnTrail(saved)));
   }
 
   /// The own limit is off: close its stretch and forget the saved value.

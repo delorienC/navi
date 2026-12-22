@@ -1,17 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:latlong2/latlong.dart';
+
+import '../logic/own_marks.dart';
 import '../texts.dart';
 import '../texts_commands.dart';
 import '../texts_mic.dart';
+import '../texts_own_marks.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'drive_hint_badge.dart';
+import 'own_mark.dart';
 import 'palette.dart';
 import 'voice_commands_entry.dart';
 import 'traffic_symbols.dart';
 
 /// What the colours and symbols on the map mean.
-Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}) {
+Future<void> showLegend(
+  BuildContext context, {
+  required bool trafficUnavailable,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -23,17 +31,37 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(Texts.legendTitle,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            const Text(
+              Texts.legendTitle,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
             _row(_line(routeBlue, 8), Texts.legendRoute),
             _row(_line(const Color(0xFF9AA0A6), 6), Texts.legendAlternative),
             _row(const TrafficSymbol(kind: TrafficKind.jam), Texts.legendJam),
-            _row(const TrafficSymbol(kind: TrafficKind.roadworks), Texts.roadworks),
+            _row(
+              const TrafficSymbol(kind: TrafficKind.roadworks),
+              Texts.roadworks,
+            ),
             _row(const TrafficSymbol(kind: TrafficKind.closure), Texts.closure),
             _row(_limitSign(), Texts.legendSpeedLimit),
             _row(_manualSign(), Texts.legendManualSigns),
-            _row(const DriveHintBadge(hint: DriveHint.curve, size: 40, pulse: false), Texts.legendCurve),
-            _row(const DriveHintBadge(hint: DriveHint.brake, size: 40, pulse: false), Texts.legendBrake),
+            _row(_ownSign(), OwnMarkTexts.legend),
+            _row(
+              const DriveHintBadge(
+                hint: DriveHint.curve,
+                size: 40,
+                pulse: false,
+              ),
+              Texts.legendCurve,
+            ),
+            _row(
+              const DriveHintBadge(
+                hint: DriveHint.brake,
+                size: 40,
+                pulse: false,
+              ),
+              Texts.legendBrake,
+            ),
             _note(ctx, Texts.legendSensorNote),
             _row(const Icon(Icons.speed), Texts.legendSpeedometer),
             _row(const Icon(Icons.menu), Texts.legendMenu),
@@ -52,20 +80,23 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
             ),
             const SizedBox(height: 4),
             _note(ctx, Texts.trafficOnlyMotorways),
-            if (trafficUnavailable)
-              _note(ctx, Texts.trafficUnavailable),
+            if (trafficUnavailable) _note(ctx, Texts.trafficUnavailable),
             _note(ctx, Texts.disclaimerShort),
             _note(ctx, Texts.legendAppearance),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+              ),
               icon: const Icon(Icons.record_voice_over),
               label: const Text(CommandTexts.legendButton),
               onPressed: () => openVoiceCommands(ctx),
             ),
             const SizedBox(height: 8),
             OutlinedButton(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+              ),
               onPressed: () => Navigator.pop(ctx),
               child: const Text(Texts.close),
             ),
@@ -82,36 +113,48 @@ Widget _note(BuildContext context, String text) =>
 Widget _row(Widget symbol, String text) {
   return ConstrainedBox(
     constraints: const BoxConstraints(minHeight: 56),
-    child: Row(children: [
-      SizedBox(width: 44, child: Align(alignment: Alignment.centerLeft, child: symbol)),
-      Expanded(child: Text(text, style: const TextStyle(fontSize: 16))),
-    ]),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 44,
+          child: Align(alignment: Alignment.centerLeft, child: symbol),
+        ),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 16))),
+      ],
+    ),
   );
 }
 
 Widget _line(Color color, double width) => Container(
-      width: 36,
-      height: width,
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(width)),
-    );
+  width: 36,
+  height: width,
+  decoration: BoxDecoration(
+    color: color,
+    borderRadius: BorderRadius.circular(width),
+  ),
+);
 
 Widget _limitSign() => Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        border: Border.all(color: hazardRed, width: 4),
-      ),
-    );
+  width: 32,
+  height: 32,
+  decoration: BoxDecoration(
+    color: Colors.white,
+    shape: BoxShape.circle,
+    border: Border.all(color: hazardRed, width: 4),
+  ),
+);
 
 /// The grey sign of the row at the bottom.
 Widget _manualSign() => Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F3F4),
-        shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFBDC1C6), width: 4),
-      ),
-    );
+  width: 32,
+  height: 32,
+  decoration: BoxDecoration(
+    color: const Color(0xFFF1F3F4),
+    shape: BoxShape.circle,
+    border: Border.all(color: const Color(0xFFBDC1C6), width: 4),
+  ),
+);
+
+/// The sign of an own limit on the map, as an example.
+Widget _ownSign() =>
+    const ExcludeSemantics(child: OwnMarkSign(mark: OwnMark(LatLng(0, 0), 50)));
