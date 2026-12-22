@@ -121,4 +121,15 @@ extension SpeedWatchFree on SpeedWatch {
     }
     return false;
   }
+
+  /// Without a route (free drive, or beside the old route) the own limit ends
+  /// at a turn found from the way driven; see [TurnDetector]. Feeds the
+  /// detector with every fix; true when a turn was just completed.
+  bool _freeTurn(LatLng pos, double speedMs, double? heading) {
+    if (own.sign != _turnSign) {
+      _turnSign = own.sign;
+      _turns.markStart();
+    }
+    return _turns.update(pos, speedMs, wayId: _limits?.wayIdAt(pos, heading));
+  }
 }
