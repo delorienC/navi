@@ -56,12 +56,21 @@ class MapLimitSign extends StatelessWidget {
   /// The town limit holds: a small town sign sits on the big sign.
   final bool town;
 
+  /// Not 0: the town began by itself ([pulseId] tells which time), so the
+  /// badge pulses once and a screen reader says so (Susi, Diana).
+  final int pulseId;
+
+  /// What a screen reader says for the lifting sign, null: the usual text.
+  final String? liftLabel;
+
   const MapLimitSign(
       {super.key,
       required this.limit,
       this.lifted = false,
       this.liftId = 0,
-      this.town = false});
+      this.town = false,
+      this.pulseId = 0,
+      this.liftLabel});
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +79,7 @@ class MapLimitSign extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       child: lim == null
           ? (lifted
-              ? KeyedSubtree(key: ValueKey('lifted$liftId'), child: const _LiftedSign(size: 64))
+              ? KeyedSubtree(key: ValueKey('lifted$liftId'), child: _LiftedSign(size: 64, label: liftLabel ?? MicTexts.limitEnded))
               : const SizedBox.shrink(key: ValueKey('none')))
           : KeyedSubtree(key: ValueKey(lim), child: _sign(lim)),
     );
@@ -80,14 +89,20 @@ class MapLimitSign extends StatelessWidget {
     final sign = SpeedLimitSign(kmh: kmh, size: 64);
     if (town) {
       return Semantics(
-        label: TownTexts.townSignSemantics,
+        liveRegion: pulseId != 0,
+        label: pulseId != 0 ? TownTexts.townStartedAutoSemantics : TownTexts.townSignSemantics,
         excludeSemantics: true,
         child: SizedBox(
           width: 72,
           height: 72,
           child: Stack(clipBehavior: Clip.none, children: [
             sign,
-            const Positioned(right: -6, bottom: -2, child: TownSign(width: 30)),
+            Positioned(
+                right: -6,
+                bottom: -2,
+                child: pulseId == 0
+                    ? const TownSign(width: 30)
+                    : _Pulse(key: ValueKey('pulse$pulseId'), child: const TownSign(width: 30))),
           ]),
         ),
       );
@@ -100,8 +115,9 @@ class MapLimitSign extends StatelessWidget {
 /// diagonal bars, the same size as the number sign.
 class _LiftedSign extends StatelessWidget {
   final double size;
+  final String label;
 
-  const _LiftedSign({required this.size});
+  const _LiftedSign({required this.size, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +132,7 @@ class _LiftedSign extends StatelessWidget {
   Widget _sign() {
     return Semantics(
       liveRegion: true,
-      label: MicTexts.limitEnded,
+      label: label,
       excludeSemantics: true,
       child: IgnorePointer(
         child: ExcludeSemantics(
@@ -129,6 +145,25 @@ class _LiftedSign extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The badge grows once to 1.4 times and back in 600 ms; with reduced motion
+/// it stays still.
+class _Pulse extends StatelessWidget {
+  final Widget child;
+
+  const _Pulse({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 600),
+      builder: (_, t, child) => Transform.scale(scale: 1 + 0.4 * (1 - (2 * t - 1).abs()), child: child),
+      child: child,
     );
   }
 }

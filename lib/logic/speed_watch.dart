@@ -59,6 +59,7 @@ class SpeedWatch {
   double? _heading;
   int _autoTownId = 0;
   bool _autoTownStarted = false;
+  int _autoLiftId = -1;
   double? _since; // metres along the route where the own limit began
   bool _leftRoute = false;
   late final LiftSign _lift = LiftSign(_now);

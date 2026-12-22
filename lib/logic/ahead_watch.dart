@@ -108,7 +108,10 @@ class AheadWatch {
         ? const <AheadSpot>[]
         : _scan.mapLimits(
             limits: routeLimits, route: route, along: along, horizon: horizon, current: current);
-    final own = _scan.remembered(limits.remembered, along, current);
+    final own = [
+      ..._scan.remembered(limits.remembered, along, current),
+      ..._scan.townGates(limits.townGates, route, along, current, inTown: limits.inTown),
+    ];
     final speedKmh = speedMs * 3.6;
     final spots = [
       for (final m in [

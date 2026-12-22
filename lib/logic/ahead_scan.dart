@@ -4,6 +4,7 @@ import '../models.dart';
 import '../services/geo_math.dart';
 import '../services/route_speed_limits.dart';
 import '../services/speed_limit.dart';
+import '../services/town_gate.dart';
 import '../traffic_models.dart';
 import 'accident_jam.dart';
 import 'ahead_tracker.dart';
@@ -87,6 +88,31 @@ class AheadScan {
         if (current != null) out.add(AheadSpot(_key('own', at), AheadKind.limitEnds, s.start, own: true));
       } else if (current == null || kmh < current) {
         out.add(AheadSpot(_key('own', at), AheadKind.limit, s.start, kmh: kmh, own: true));
+      }
+    }
+    return out;
+  }
+
+  /// Town borders of the driver ahead on the route: where the route runs into
+  /// a town the 50 begins; where it runs out of a town the limit ends (only
+  /// when a town holds now). Borders across the route do not count.
+  List<AheadSpot> townGates(List<TownGate> gates, RouteResult route, double along, int? current,
+      {required bool inTown}) {
+    final out = <AheadSpot>[];
+    for (final g in gates) {
+      final p = projectOnLine(g.at, route.points, route.cumulative);
+      if (p.offset > nearRoute || p.along - along < minAhead) continue;
+      final a = pointAlong(route.points, route.cumulative, p.along);
+      final b = pointAlong(route.points, route.cumulative, p.along + 15);
+      if (distanceMeters(a, b) < 1) continue;
+      final course = bearingDegrees(a, b);
+      final into = angleBetween(course, g.inward) <= 60;
+      final out_ = angleBetween(course, (g.inward + 180) % 360) <= 60;
+      final key = 'gate:${g.key}';
+      if (into && !inTown && (current == null || 50 < current)) {
+        out.add(AheadSpot(key, AheadKind.limit, p.along, kmh: 50, own: true));
+      } else if (out_ && inTown) {
+        out.add(AheadSpot(key, AheadKind.limitEnds, p.along, own: true));
       }
     }
     return out;

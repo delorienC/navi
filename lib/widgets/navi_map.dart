@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/map_view.dart';
 import '../logic/detour.dart';
 import '../logic/navi_controller.dart';
+import '../logic/speed_watch.dart';
 import '../logic/road_report.dart';
 import '../services/api_config.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
 import 'own_mark.dart';
 import 'report_marker.dart';
+import 'town_gates_layer.dart';
 import 'traffic_symbols.dart';
 import 'user_marker.dart';
 
@@ -112,6 +114,7 @@ class NaviMap extends StatelessWidget {
       children: [
         _tiles(),
         PolylineLayer(polylines: polylines),
+        TownGatesLayer(gates: c.limits.townGates, heading: c.heading),
         OwnMarksLayer(marks: c.limits.marks),
         MarkerLayer(markers: [
           for (final r in c.traffic.ahead(c.along, withDismissed: true).take(maxTrafficSymbols))

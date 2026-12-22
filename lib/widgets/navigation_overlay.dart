@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/auto_close.dart';
 import '../logic/navi_controller.dart';
+import '../logic/speed_watch.dart';
 import '../texts.dart';
+import '../texts_town.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'detour_notice.dart';
@@ -170,6 +172,8 @@ class NavigationOverlay extends StatelessWidget {
         lifted: c.limits.showsLiftSign,
         liftId: c.limits.liftId,
         town: c.limits.inTown && c.limits.own.sign == 50,
+        pulseId: c.limits.autoTownStartedNow ? c.limits.autoTownId : 0,
+        liftLabel: c.limits.autoTownEndedNow ? TownTexts.townEndedAutoSemantics : null,
       ),
     ]);
     final rightPad = 12 + pad.right;

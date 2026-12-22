@@ -182,9 +182,13 @@ void main() {
       pass(300);
       expect(watch.autoTownId, before + 1);
       expect(watch.autoTownStarted, isTrue);
+      expect(watch.autoTownStartedNow, isTrue);
+      expect(watch.autoTownEndedNow, isFalse);
       pass(900);
       expect(watch.autoTownId, before + 2);
       expect(watch.autoTownStarted, isFalse);
+      expect(watch.autoTownStartedNow, isFalse);
+      expect(watch.autoTownEndedNow, isTrue);
     });
 
     test('an old saved stretch of 50 does not disturb the state', () async {

@@ -25,6 +25,12 @@ extension SpeedWatchGates on SpeedWatch {
   /// The last automatic change was the start of a town.
   bool get autoTownStarted => _autoTownStarted;
 
+  /// The town began by itself and its 50 is still the limit in force.
+  bool get autoTownStartedNow => _autoTownId > 0 && _autoTownStarted && _town && own.sign == SpeedWatchTown.townKmh;
+
+  /// The lifting sign on show stems from a town that ended by itself.
+  bool get autoTownEndedNow => _autoTownId > 0 && !_autoTownStarted && _autoLiftId == _lift.id;
+
   /// The border of the town is here: remembers it for the way back. [inward]
   /// is true for "Ortschaft" (the car drives into the town), false for
   /// "Ortschaft Ende" (the car drives out of it).
@@ -84,6 +90,7 @@ extension SpeedWatchGates on SpeedWatch {
     if (!_town) return false;
     _town = false;
     if (own.sign == SpeedWatchTown.townKmh) _endBy(_pos);
+    _autoLiftId = _lift.id;
     _autoTownId++;
     _autoTownStarted = false;
     return true;

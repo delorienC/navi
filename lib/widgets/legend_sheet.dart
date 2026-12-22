@@ -57,6 +57,7 @@ Future<void> showLegend(
             _row(_endedSign(), OwnMarkTexts.legendEnded),
             _row(const TownSign(width: 32), TownTexts.legendTown),
             _row(const TownSign(width: 32, ended: true), TownTexts.legendTownEnded),
+            _row(const TownSign(width: 32), TownTexts.legendBorder),
             _row(
               const DriveHintBadge(
                 hint: DriveHint.curve,
