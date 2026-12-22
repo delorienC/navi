@@ -151,6 +151,7 @@ class FreeDriveOverlay extends StatelessWidget {
     final actions = DriveActionBar(controller: c, landscape: landscape, voiceMode: c.mic.on);
     final limitSign = MapLimitSign(
       limit: c.limits.shownLimit,
+      own: c.limits.own.active,
       lifted: c.limits.showsLiftSign,
       liftId: c.limits.liftId,
       town: c.limits.inTown && c.limits.own.sign == 50,

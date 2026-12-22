@@ -60,6 +60,7 @@ class _MapScreenState extends State<MapScreen> {
   late final bool _ownsController;
   bool _mapReady = false;
   bool _searching = false; // free drive: the search is open
+  bool _hadDest = false;
   double _mapRotation = 0;
   double _panelHeight = 0;
   double _topInset = 0;
@@ -117,7 +118,10 @@ class _MapScreenState extends State<MapScreen> {
 
   void _feedHints() {
     feedDriveHints(_c, _hints);
-    if (_searching && !_c.free.active) _searching = false;
+    final closed = _hadDest && _c.dest == null && !_searchFocus.hasFocus;
+    _hadDest = _c.dest != null;
+    if (_searching && (closed || !_c.free.active)) _searching = false;
+    if (closed && _c.free.active) _c.recenter(); // driving on: back to the drive view
     if (!_c.navigating) _menu.close(); // a new drive starts with a closed menu
   }
 

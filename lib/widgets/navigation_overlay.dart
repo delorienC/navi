@@ -169,6 +169,7 @@ class NavigationOverlay extends StatelessWidget {
       ],
       MapLimitSign(
         limit: c.limits.shownLimit,
+        own: c.limits.own.active,
         lifted: c.limits.showsLiftSign,
         liftId: c.limits.liftId,
         town: c.limits.inTown && c.limits.own.sign == 50,

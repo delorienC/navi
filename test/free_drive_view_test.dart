@@ -8,6 +8,7 @@ import 'package:navi/texts_free.dart';
 import 'package:navi/widgets/drive_action_bar.dart';
 import 'package:navi/widgets/free_drive_overlay.dart';
 import 'package:navi/widgets/osm_attribution.dart';
+import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/speedometer.dart';
 import 'package:navi/widgets/town_gates_layer.dart';
 
@@ -85,6 +86,34 @@ void main() {
       await settle();
       expect(find.byType(FreeDriveOverlay), findsOneWidget);
     });
+  });
+
+  testWidgets('closing the destination while driving brings the drive view and the position back', (tester) async {
+    await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      await tester.tap(find.byTooltip(FreeDriveTexts.searchTooltip));
+      await settle();
+      FlutterMap map() => tester.widget<FlutterMap>(find.byType(FlutterMap));
+      map().options.onLongPress!(const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+      await settle();
+      await settle();
+      expect(find.byType(FreeDriveOverlay), findsNothing, reason: 'the preview shows');
+      await tester.tap(find.byTooltip('Löschen'));
+      await settle();
+      expect(find.byType(FreeDriveOverlay), findsOneWidget);
+      expect(map().mapController!.camera.center.latitude, closeTo(50.0016, 0.002));
+    });
+  });
+
+  testWidgets('a screen reader hears whether the limit is the own one or from the map', (tester) async {
+    final handle = tester.ensureSemantics();
+    Widget sign(bool own) => MaterialApp(home: Center(child: MapLimitSign(limit: 30, own: own)));
+    await tester.pumpWidget(sign(true));
+    expect(find.bySemanticsLabel('Dein Limit 30. Von dir eingetragen.'), findsOneWidget);
+    await tester.pumpWidget(sign(false));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Tempolimit laut OpenStreetMap: 30'), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('without driving and without a navigation the map has no sign layers', (tester) async {

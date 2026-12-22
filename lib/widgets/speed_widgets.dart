@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../texts.dart';
 import '../logic/own_limit.dart';
 import '../texts_mic.dart';
+import '../texts_own_marks.dart';
 import '../texts_town.dart';
 import 'palette.dart';
 import 'tempo_sign.dart';
@@ -13,12 +14,15 @@ class SpeedLimitSign extends StatelessWidget {
   final int kmh;
   final double size;
 
-  const SpeedLimitSign({super.key, required this.kmh, this.size = 64});
+  /// Set by the driver, not read from the map.
+  final bool own;
+
+  const SpeedLimitSign({super.key, required this.kmh, this.size = 64, this.own = false});
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '${Texts.speedLimitLabel}: $kmh',
+      label: own ? OwnMarkTexts.semantics(kmh) : '${Texts.speedLimitLabel}: $kmh',
       excludeSemantics: true,
       child: Material(
         elevation: 4,
@@ -46,6 +50,10 @@ class SpeedLimitSign extends StatelessWidget {
 /// a limit nothing shows.
 class MapLimitSign extends StatelessWidget {
   final int? limit;
+
+  /// The limit was set by the driver.
+  final bool own;
+
   /// No number, but the own limit just ended: the lifting sign stands here
   /// for a few seconds, grey and not blinking.
   final bool lifted;
@@ -66,6 +74,7 @@ class MapLimitSign extends StatelessWidget {
   const MapLimitSign(
       {super.key,
       required this.limit,
+      this.own = false,
       this.lifted = false,
       this.liftId = 0,
       this.town = false,
@@ -86,7 +95,7 @@ class MapLimitSign extends StatelessWidget {
   }
 
   Widget _sign(int kmh) {
-    final sign = SpeedLimitSign(kmh: kmh, size: 64);
+    final sign = SpeedLimitSign(kmh: kmh, size: 64, own: own);
     if (town) {
       return Semantics(
         liveRegion: pulseId != 0,
