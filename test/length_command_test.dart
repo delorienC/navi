@@ -1,4 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/game/road_sign.dart';
+import 'package:navi/logic/sentence_collector.dart';
+import 'package:navi/services/own_trail.dart';
+import 'package:navi/services/road_class.dart';
 import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/time_window.dart';
 import 'package:navi/logic/voice_command.dart';
@@ -86,12 +91,41 @@ void main() {
       for (final said in [
         LengthTexts.said('Wildwechsel', m),
         LengthTexts.limitSaid(80, m),
-        LengthTexts.limitSaid(80, m, '6 bis 22'),
+        LengthTexts.limitSaid(80, m, const TimeWindow(360, 1320)),
         LengthTexts.badSpoken,
       ]) {
         final c = parseVoiceCommand(said);
         expect(c == null || (c is Lasting && c.sign == null), isTrue, reason: '$said: $c');
       }
     }
+  });
+
+  test('a pause inside the sentence loses no length', () {
+    String? after(String first, String then) {
+      final c = SentenceCollector();
+      c.result(first, isFinal: false);
+      c.settled();
+      c.result(then, isFinal: false);
+      return c.settled();
+    }
+
+    expect(after('Tempo 80 für', 'Tempo 80 für 2 Kilometer'), 'Tempo 80 für 2 Kilometer');
+    expect(after('Schild Wild 800', 'Schild Wild 800 Meter'), 'Schild Wild 800 Meter');
+    expect(after('Tempo 80', 'Tempo 80 für 2 Kilometer'), 'für 2 Kilometer');
+    expect(after('Schild Wild', 'Schild Wild 1,2 Kilometer'), '1,2 Kilometer');
+  });
+
+  test('the length is saved; what was saved without one stays readable', () {
+    const at = LatLng(50, 10);
+    const sign = RoadSign(id: 1, kind: SignKind.wildlife, at: at, length: 800);
+    expect(RoadSign.decode(sign.encode())!.length, 800);
+    expect(RoadSign.decode(sign.movedTo(at).encode())!.length, 800);
+    expect(RoadSign.decode('{"id":1,"kind":"wildlife","lat":50,"lon":10}')!.length, isNull);
+    final t = DateTime(2026);
+    final trail = OwnTrail(
+        sign: 80, kmh: 80, roadClass: RoadClass.rural, from: at, to: at, startedAt: t, endedAt: t, length: 2000);
+    expect(OwnTrail.decode(trail.encode())!.length, 2000);
+    expect(OwnTrail.decode(trail.encode().replaceAll(',"len":2000', ''))!.length, isNull);
+    expect(trail.copyWith(to: const LatLng(50.1, 10)).length, isNull); // another stretch
   });
 }

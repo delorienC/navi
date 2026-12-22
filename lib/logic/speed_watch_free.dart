@@ -81,7 +81,10 @@ extension SpeedWatchFree on SpeedWatch {
       _freeActive = t;
       own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
           window: t.window);
-      _takeLength(t.length);
+      // Set up to [memoryNear] before its sign: that way does not count yet.
+      final early = distanceMeters(pos, t.from!);
+      final ahead = angleBetween(heading, bearingDegrees(pos, t.from!)) < 90;
+      _takeLength(t.length, ahead ? -early : early);
       return true;
     }
     return false;
@@ -120,7 +123,7 @@ extension SpeedWatchFree on SpeedWatch {
       final t = s.trail;
       own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
           window: t.window);
-      _takeLength(t.length, math.max(0, along - s.start));
+      _takeLength(t.length, along - s.start);
       return true;
     }
     return false;

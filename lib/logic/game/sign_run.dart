@@ -85,7 +85,10 @@ class SignRuns {
     if (along.last < 1) return;
     for (final s in signs) {
       if (s.length == null || _passed.containsKey(s.id) || !RoadSign.sameWay(s.bearing, heading)) continue;
-      if (distanceMeters(s.at, to) > along.last + reach) continue;
+      final off = distanceMeters(to, s.at);
+      if (off > along.last + reach) continue;
+      // Still ahead: it begins when the car is there.
+      if (off > 5 && angleBetween(bearingDegrees(from, to), bearingDegrees(to, s.at)) < 90) continue;
       if (projectOnLine(s.at, line, along).offset <= reach) start(s);
     }
   }

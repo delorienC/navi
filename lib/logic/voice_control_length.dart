@@ -53,7 +53,7 @@ extension VoiceControlLength on VoiceControl {
     _cueOf(CueKind.limit, kmh);
     final off = window != null && !window.contains(_now());
     if (length != null) {
-      _announce(LengthTexts.limitSaid(kmh, length, window?.label),
+      _announce(LengthTexts.limitSaid(kmh, length, window),
           LengthTexts.banner(LengthTexts.limitName(kmh, window?.label), length));
     } else if (window == null) {
       _confirm('Tempolimit $kmh');

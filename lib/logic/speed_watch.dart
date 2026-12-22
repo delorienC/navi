@@ -219,6 +219,7 @@ class SpeedWatch {
     _track.add(position, _now());
     _heading = heading;
     final gated = _passGates(position, heading);
+    final ran = _countLength(position, speedMs);
     final r = _route;
     if (_free || _leftRoute) limits.follow(position, _now());
     final known = limits.roadClass ?? (r == null ? null : roadClassFromSteps(r.steps, along));
@@ -231,7 +232,6 @@ class SpeedWatch {
     final remembered = _free || r == null ? _applyFreeMemory(position, heading) : _applyMemory(along);
     if (own.active) _trail?.record(position);
     _replaceOld();
-    final ran = _countLength(position, speedMs);
     final holds = own.holds, hoursChanged = holds != _held; // the clock reached a border
     _held = holds;
     _lastAlong = along;
