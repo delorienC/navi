@@ -33,6 +33,11 @@ class SignIconPainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 100, size.height / 100);
     final warning = _warnings[kind];
+    if (kind == SignKind.digitalSign) {
+      paintDigitalSign(canvas, named: size.width >= 40);
+      canvas.restore();
+      return;
+    }
     if (warning != null) {
       paintWarningTriangle(canvas);
       warning(canvas);
@@ -68,7 +73,6 @@ class SignIconPainter extends CustomPainter {
     SignKind.noOvertakingEnd: (c) => paintOvertaking(c, ended: true),
     SignKind.noOvertakingTrucks: (c) => paintOvertaking(c, ended: false, truck: true),
     SignKind.noOvertakingTrucksEnd: (c) => paintOvertaking(c, ended: true, truck: true),
-    SignKind.digitalSign: paintDigitalSign,
     SignKind.oneWay: paintOneWay,
     SignKind.noEntry: paintNoEntry,
     SignKind.motorway: (c) => paintMotorway(c, ended: false),

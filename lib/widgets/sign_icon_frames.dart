@@ -37,7 +37,13 @@ void paintLetter(Canvas canvas, String text, Offset center, double size, Color c
         style: TextStyle(fontSize: size, height: 1, fontWeight: FontWeight.w800, color: color)),
     textDirection: TextDirection.ltr,
   )..layout();
-  painter.paint(canvas, center - Offset(painter.width / 2, painter.height / 2));
+  // A wide word shrinks to stay on the sign.
+  final fit = math.min(1.0, 86 / painter.width);
+  canvas.save();
+  canvas.translate(center.dx, center.dy);
+  canvas.scale(fit);
+  painter.paint(canvas, Offset(-painter.width / 2, -painter.height / 2));
+  canvas.restore();
   painter.dispose();
 }
 

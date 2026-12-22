@@ -32,6 +32,7 @@ class GameTexts {
   static String endSpoken(int n) => 'Du hast heute ${points(n)} gemacht';
   static String endTitle(int n) => 'Heute ${points(n)}';
   static const today = 'Heute';
+  static const digitalSignLines = ('Digitale', 'Anzeige');
 
   /// This trip under today's points; null if there is nothing to tell.
   static String? tripDetail(int signs, int corrections) => _trip(signs, corrections, ', ');

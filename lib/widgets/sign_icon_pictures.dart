@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../texts_game.dart';
 import 'palette.dart';
 import 'sign_icon_frames.dart';
 
@@ -216,20 +217,16 @@ void paintFuel(Canvas canvas) {
       stroke(ink, 3.6));
 }
 
-/// A gantry over the motorway with a dark board of lamps. The lamps form no
-/// figure, so no limit can be read from it.
-void paintDigitalSign(Canvas canvas) {
-  for (final x in const <double>[13, 80]) {
-    canvas.drawRect(Rect.fromLTWH(x - 1.5, 24, 10, 72), fill(Colors.white));
-    canvas.drawRect(Rect.fromLTWH(x, 25, 7, 70), fill(neutralGrey));
-  }
-  final board = Path()..addRRect(rounded(3, 10, 94, 52, 6));
+/// The changeable display over the motorway: a dark board with its name and
+/// no value, so no limit can be read from it (Susi). [named]: false where the
+/// words would be too small to read.
+void paintDigitalSign(Canvas canvas, {required bool named}) {
+  final board = Path()..addRRect(rounded(2, 14, 96, 72, 8));
   canvas.drawShadow(board, Colors.black, 2.5, false);
-  canvas.drawPath(board, fill(const Color(0xFF16171A)));
-  canvas.drawPath(board, stroke(Colors.white, 3));
-  for (var column = 0; column < 7; column++) {
-    for (var row = 0; row < 3; row++) {
-      canvas.drawCircle(Offset(14 + column * 12, 23 + row * 13), 4, fill(const Color(0xFFFFB300)));
-    }
-  }
+  canvas.drawPath(board, fill(const Color(0xFF111111)));
+  canvas.drawPath(board, stroke(const Color(0xFFD0D0D0), 4));
+  if (!named) return;
+  final (first, second) = GameTexts.digitalSignLines;
+  paintLetter(canvas, first, const Offset(50, 39), 20, Colors.white);
+  paintLetter(canvas, second, const Offset(50, 63), 20, Colors.white);
 }

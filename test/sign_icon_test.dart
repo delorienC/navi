@@ -41,4 +41,14 @@ void main() {
     expect(tester.getSize(find.byType(SignIcon).first), const Size(48, 48));
     handle.dispose();
   });
+
+  testWidgets('the digital display names itself only where one can read it, and shows no value',
+      (tester) async {
+    Future<void> paint(double size) async => tester.pumpWidget(MaterialApp(
+        home: Center(child: SignIcon(kind: SignKind.digitalSign, size: size))));
+    await paint(48);
+    expect(find.byType(SignIcon), paints..paragraph()..paragraph());
+    await paint(32);
+    expect(find.byType(SignIcon), isNot(paints..paragraph()));
+  });
 }
