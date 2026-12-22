@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/ahead_scan.dart';
+import 'package:navi/logic/ahead_watch.dart';
+import 'package:navi/logic/echo_guard.dart';
+import 'package:navi/logic/voice_level.dart';
 import 'package:navi/logic/ahead_tracker.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/texts_accident.dart';
@@ -28,6 +31,7 @@ RouteTrafficEvent _ev(String id, TrafficKind kind, double from, double to, {bool
     );
 
 void main() {
+  matrixTests();
   final scan = AheadScan();
 
   test('an accident with its jam is one spot: jam with accident', () {
@@ -71,5 +75,45 @@ void main() {
     final h = AheadHint(spot, 200);
     expect(h.spoken, 'Achtung, Unfall mit Stau in 200 Metern');
     expect(h.shown, 'Stau mit Unfall in 200 Meter');
+  });
+}
+
+void matrixTests() {
+  group('who may say what at which level', () {
+    bool may(VoiceLevel level, AheadSpot spot, {double kmh = 50}) => AheadWatch(
+          echo: EchoGuard(),
+          say: (_) {},
+          level: () => level,
+          busy: () => false,
+        ).mayDo(spot, kmh / 3.6);
+
+    const accident = AheadSpot('a', AheadKind.accident, 300);
+    const jamAccident = AheadSpot('b', AheadKind.jamAccident, 300);
+    const works = AheadSpot('c', AheadKind.roadworks, 300);
+    const limit50 = AheadSpot('d', AheadKind.limit, 300, kmh: 50);
+    const ends = AheadSpot('e', AheadKind.limitEnds, 300);
+
+    test('accident ahead and roadworks: at on and only warnings, not at off', () {
+      for (final s in [accident, works]) {
+        expect(may(VoiceLevel.on, s), isTrue);
+        expect(may(VoiceLevel.warningsOnly, s), isTrue);
+        expect(may(VoiceLevel.off, s), isFalse);
+      }
+    });
+
+    test('a jam with accident is not said twice: the detour says it', () {
+      for (final l in VoiceLevel.values) {
+        expect(may(l, jamAccident), isFalse);
+      }
+    });
+
+    test('a limit: at on always, else only above 20 km/h over it, never at off', () {
+      expect(may(VoiceLevel.on, limit50), isTrue);
+      expect(may(VoiceLevel.warningsOnly, limit50, kmh: 70), isFalse);
+      expect(may(VoiceLevel.warningsOnly, limit50, kmh: 71), isTrue);
+      expect(may(VoiceLevel.off, limit50, kmh: 120), isFalse);
+      expect(may(VoiceLevel.on, ends), isTrue);
+      expect(may(VoiceLevel.warningsOnly, ends), isFalse);
+    });
   });
 }

@@ -16,6 +16,7 @@ class TrafficSymbol extends StatelessWidget {
     return switch (kind) {
       TrafficKind.roadworks => _triangle(),
       TrafficKind.closure => _closure(),
+      TrafficKind.accident => _accident(),
       _ => _jam(),
     };
   }
@@ -48,6 +49,19 @@ class TrafficSymbol extends StatelessWidget {
         child: Container(width: size * 0.55, height: size * 0.14, color: Colors.white),
       ));
 
+  Widget _accident() => SizedBox(
+        width: size + 2,
+        height: size,
+        child: CustomPaint(
+          painter: _TrianglePainter(fill: Colors.white, border: hazardRed, width: size * 0.1),
+          child: Align(
+            alignment: const Alignment(0, 0.4),
+            child: Text('!',
+                style: TextStyle(color: ink, fontSize: size * 0.5, fontWeight: FontWeight.w900, height: 1)),
+          ),
+        ),
+      );
+
   Widget _triangle() => SizedBox(
         width: size + 2,
         height: size,
@@ -62,6 +76,11 @@ class TrafficSymbol extends StatelessWidget {
 }
 
 class _TrianglePainter extends CustomPainter {
+  final Color fill, border;
+  final double width;
+
+  const _TrianglePainter({this.fill = warnAmber, this.border = ink, this.width = 2});
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()
@@ -70,17 +89,17 @@ class _TrianglePainter extends CustomPainter {
       ..lineTo(2, size.height - 3)
       ..close();
     canvas.drawShadow(path, Colors.black, 3, false);
-    canvas.drawPath(path, Paint()..color = warnAmber);
+    canvas.drawPath(path, Paint()..color = fill);
     canvas.drawPath(
       path,
       Paint()
-        ..color = ink
+        ..color = border
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
+        ..strokeWidth = width
         ..strokeJoin = StrokeJoin.round,
     );
   }
 
   @override
-  bool shouldRepaint(_TrianglePainter oldDelegate) => false;
+  bool shouldRepaint(_TrianglePainter old) => old.fill != fill || old.border != border;
 }

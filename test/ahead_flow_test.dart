@@ -188,4 +188,20 @@ void main() {
     await settle();
     expect(c.reports.has(ReportKind.roadworks), isTrue);
   });
+
+  test('a warning of the detour (road reporter) follows the sound level and the microphone guard', () async {
+    await start();
+    expect(await c.mic.enable(), isNotNull);
+    c.ahead.warn('Ich suche eine neue Route');
+    expect(voice.said.where((t) => t.startsWith('Ich suche')), hasLength(1));
+    speech.say('Baustelle'); // heard right after Navi spoke: dropped
+    await settle();
+    expect(c.reports.has(ReportKind.roadworks), isFalse);
+    c.toggleVoice();
+    c.ahead.warn('Neue Route gefunden, sie umgeht die Unfallstelle');
+    expect(voice.said.where((t) => t.startsWith('Neue Route')), hasLength(1)); // only warnings
+    c.toggleVoice(); // off
+    c.ahead.warn('Keine bessere Route, die alte Route bleibt');
+    expect(voice.said.where((t) => t.startsWith('Keine bessere')), isEmpty);
+  });
 }

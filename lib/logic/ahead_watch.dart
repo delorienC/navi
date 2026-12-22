@@ -1,4 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
+import 'package:flutter/foundation.dart';
+
 import '../models.dart';
 import 'ahead_scan.dart';
 import 'ahead_tracker.dart';
@@ -70,11 +72,13 @@ class AheadWatch {
   /// the car is far too fast for it (then also at "only warnings"; at "off"
   /// never); the end of a limit only at "on"; roadworks, closures and jams at
   /// "on" and "only warnings".
-  bool _mayDo(AheadSpot spot, double speedMs) {
+  @visibleForTesting
+  bool mayDo(AheadSpot spot, double speedMs) {
     final level = _level();
     return switch (spot.kind) {
       AheadKind.limit => level.saysAll || (level.saysWarnings && farTooFast(kmh: speedMs * 3.6, limit: spot.kmh!)),
       AheadKind.limitEnds => level.saysAll,
+      AheadKind.jamAccident => false, // the detour says it, no second announcement
       _ => level.saysWarnings,
     };
   }
@@ -120,15 +124,18 @@ class AheadWatch {
       along: along,
       speedMs: speedMs,
       spots: spots,
-      speak: (spot) => _mayDo(spot, speedMs),
+      speak: (spot) => mayDo(spot, speedMs),
       busy: _busy(),
     );
     _hints = u.shown;
     final say = u.say;
-    if (say != null) {
-      final text = say.spoken;
-      echo.spoke(text);
-      _say(text);
-    }
+    if (say != null) warn(say.spoken);
+  }
+
+  /// Says a warning of any part of the app and keeps the microphone from
+  /// hearing it as a command.
+  void warn(String text) {
+    echo.spoke(text);
+    _say(text);
   }
 }

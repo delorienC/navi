@@ -76,7 +76,7 @@ class _MapScreenState extends State<MapScreen> {
     _c.mapCenter = () => _mapReady ? _map.camera.center : null;
     _c.addListener(_syncSearchText);
     _hints = widget.driveHints ?? DriveHints();
-    _hints.onBrake = () => _c.say(Texts.brakeAnnouncement);
+    _hints.onBrake = () => _c.warn(Texts.brakeAnnouncement);
     _hints.addListener(_onHints);
     _c.addListener(_feedHints);
     _c.noteCenter.dispatcher.onScheduled = _noteScheduled;

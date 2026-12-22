@@ -113,7 +113,7 @@ class NaviController extends ChangeNotifier {
       onUnfollow: () => _follow = false,
     );
     reporter = RoadReporter(
-      exits: ExitService(overpass ??= OverpassService()), say: _voice.say,
+      exits: ExitService(overpass ??= OverpassService()), say: ahead.warn,
       routing: _router,
       storage: _storage,
       now: _now,
@@ -179,7 +179,6 @@ class NaviController extends ChangeNotifier {
 
   /// The hint "ahead": limits, roadworks, closures and jams on the route.
   late final AheadWatch ahead;
-
   /// The microphone mode: spoken commands instead of the buttons.
   late final VoiceControl mic;
   void _onReportsChanged() {
@@ -217,7 +216,6 @@ class NaviController extends ChangeNotifier {
   bool get rerouting => session.rerouting;
   bool get rerouteFailed => _rerouter.failed; // the old route stays
   VoiceLevel get voiceLevel => prefs.voiceLevel;
-  void say(String text) => _voice.say(text);
   bool get gpsLost => gps.lost;
   bool get headUp => prefs.headUp;
   bool get headUpHintSeen => prefs.headUpHintSeen;
@@ -234,6 +232,7 @@ class NaviController extends ChangeNotifier {
       for (final _ in traffic.takeNewClosures(along)) {
         _voice.warn(Texts.closureAnnouncement);
       }
+      unawaited(reporter.accidents.check(traffic.ahead(along, withDismissed: true)));
     }
     _changed();
   }
@@ -370,6 +369,7 @@ class NaviController extends ChangeNotifier {
   void stopNavigation() {
     noteCenter.endDrive();
     session.end();
+    reporter.accidents.reset();
     gps.stopWatching();
     prefs.headUp = false;
     _voice.stop();

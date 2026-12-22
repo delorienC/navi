@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../logic/own_marks.dart';
 import '../texts.dart';
+import '../texts_accident.dart';
 import '../texts_commands.dart';
 import '../texts_mic.dart';
 import '../texts_own_marks.dart';
@@ -38,6 +39,7 @@ Future<void> showLegend(
             _row(_line(routeBlue, 8), Texts.legendRoute),
             _row(_line(const Color(0xFF9AA0A6), 6), Texts.legendAlternative),
             _row(const TrafficSymbol(kind: TrafficKind.jam), Texts.legendJam),
+            _row(const TrafficSymbol(kind: TrafficKind.accident, size: 32), AccidentTexts.legendAccident),
             _row(
               const TrafficSymbol(kind: TrafficKind.roadworks),
               Texts.roadworks,

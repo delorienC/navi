@@ -122,7 +122,7 @@ class NaviMap extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onTrafficTap(r),
-                child: Center(child: TrafficSymbol(kind: r.event.kind, size: 44)),
+                child: Center(child: TrafficSymbol(kind: r.event.accident ? TrafficKind.accident : r.event.kind, size: 44)),
               ),
             ),
           for (final w in c.reports.all)

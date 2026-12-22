@@ -106,5 +106,13 @@ class BlockNotice {
   final Junction? exit;
   final double? exitDistance;
 
-  const BlockNotice(this.outcome, this.kind, {this.reportId, this.exit, this.exitDistance});
+  /// For a jam with an accident: the text of the strip, and what "Rückgängig"
+  /// does. The strip then shows the accident sign.
+  final String? accidentText;
+  final Future<void> Function()? undo;
+
+  bool get accident => accidentText != null;
+
+  const BlockNotice(this.outcome, this.kind,
+      {this.reportId, this.exit, this.exitDistance, this.accidentText, this.undo});
 }
