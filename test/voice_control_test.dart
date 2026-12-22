@@ -5,6 +5,8 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/road_report.dart';
+import 'package:navi/logic/time_window.dart';
+import 'package:navi/texts_timed.dart';
 import 'package:navi/logic/voice_control.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
@@ -117,6 +119,102 @@ void main() {
       expect(c.limits.own.sign, 50);
       expect(voice.said.last, 'Tempolimit 50 gespeichert');
       expect(c.mic.banner, 'Verstanden: Tempolimit 50');
+    });
+
+    test('a limit with hours inside them is set, spoken and shown with the hours', () async {
+      await drive();
+      await say('Tempo 80 Uhrzeit 6 bis 22');
+      expect(c.limits.own.sign, 80);
+      expect(c.limits.own.window, const TimeWindow(360, 1320));
+      expect(voice.said.last, '80 von 6 bis 22 Uhr');
+      expect(c.mic.banner, 'Verstanden: 80, 6–22 Uhr');
+      expect(c.limits.shownWindow, const TimeWindow(360, 1320));
+    });
+
+    test('outside the hours it is saved and says that it does not hold now', () async {
+      await drive();
+      await say('Tempo 80 Uhrzeit 22 bis 6');
+      expect(c.limits.own.window, const TimeWindow(1320, 360));
+      expect(voice.said.last, '80 gespeichert, gilt gerade nicht');
+      expect(c.mic.banner, TimedTexts.nowOffBanner(80, const TimeWindow(1320, 360)));
+      expect(c.limits.shownWindow, isNull);
+    });
+
+    test('hours that are not understood save nothing and say so', () async {
+      await drive();
+      await say('Tempo 80 Uhrzeit 25 bis 30');
+      expect(c.limits.own.active, isFalse);
+      expect(voice.said.last, TimedTexts.notHeardSpoken);
+      expect(c.mic.banner, TimedTexts.notHeardBanner);
+    });
+
+    test('"Uhrzeit 6 bis 22" after "Tempo" - "80" gives the limit its hours, no second stretch', () async {
+      await drive();
+      await say('Tempo');
+      await say('80');
+      expect(c.limits.own.window, isNull);
+      now = now.add(const Duration(seconds: 8));
+      await say('Uhrzeit 6 bis 22');
+      expect(c.limits.own.sign, 80);
+      expect(c.limits.own.window, const TimeWindow(360, 1320));
+      expect(voice.said.last, '80 von 6 bis 22 Uhr');
+      c.limits.release();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final saved = await StorageService().ownTrails();
+      expect(saved, hasLength(1));
+      expect(saved.single.window, const TimeWindow(360, 1320));
+    });
+
+    test('the hours alone do nothing without a limit just said', () async {
+      await drive();
+      await say('Uhrzeit 6 bis 22');
+      expect(c.limits.own.active, isFalse);
+      await say('Tempolimit 60');
+      await say('Stau'); // another input closes the wait
+      now = now.add(const Duration(seconds: 5));
+      await say('Uhrzeit 6 bis 22');
+      expect(c.limits.own.window, isNull);
+      await say('Tempolimit 70');
+      now = now.add(const Duration(seconds: 25)); // too late
+      await say('Uhrzeit 6 bis 22');
+      expect(c.limits.own.sign, 70);
+      expect(c.limits.own.window, isNull);
+    });
+
+    test('zurück takes back the limit and its late hours together', () async {
+      await drive();
+      await say('Tempolimit 60');
+      now = now.add(const Duration(seconds: 10));
+      await say('Tempo 80');
+      now = now.add(const Duration(seconds: 5));
+      await say('Uhrzeit 6 bis 22');
+      expect(c.limits.own.window, isNotNull);
+      now = now.add(const Duration(seconds: 5));
+      await say('zurück');
+      expect(c.limits.own.sign, 60);
+      expect(c.limits.own.window, isNull);
+    });
+
+    test('the late hours also work with "minus 20 Meter"', () async {
+      await drive();
+      c.applyPosition(const LatLng(50.002, 10.0), speed: 14, accuracy: 5, heading: 0);
+      await say('Tempo 80');
+      await say('Uhrzeit 6 bis 22 minus 20 Meter');
+      expect(c.limits.own.window, const TimeWindow(360, 1320));
+      await say('Tempo 70');
+      await say('Uhrzeit 22 bis 6');
+      expect(c.limits.own.window, const TimeWindow(1320, 360));
+    });
+
+    test('zurück takes back the hours with the limit', () async {
+      await drive();
+      await say('Tempolimit 60');
+      now = now.add(const Duration(seconds: 10));
+      await say('Tempo 80 Uhrzeit 6 bis 22');
+      expect(c.limits.own.sign, 80);
+      await say('zurück');
+      expect(c.limits.own.sign, 60);
+      expect(c.limits.own.window, isNull);
     });
 
     test('the same value again keeps the limit (no toggle by voice)', () async {

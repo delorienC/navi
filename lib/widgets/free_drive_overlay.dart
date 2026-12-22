@@ -165,6 +165,7 @@ class FreeDriveOverlay extends StatelessWidget {
       own: c.limits.own.active,
       lifted: c.limits.showsLiftSign,
       liftId: c.limits.liftId,
+      window: c.limits.shownWindow,
       town: c.limits.inTown && c.limits.own.sign == 50,
       pulseId: c.limits.autoTownStartedNow ? c.limits.autoTownId : 0,
       liftLabel: c.limits.autoTownEndedNow ? TownTexts.townEndedAutoSemantics : null,

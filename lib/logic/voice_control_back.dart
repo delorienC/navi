@@ -1,0 +1,66 @@
+part of 'voice_control.dart';
+
+/// The inputs that change a sign said before: its hours, and a place further
+/// back.
+extension _VoiceControlBack on VoiceControl {
+  /// The hours for the limit just set; nothing happens without one.
+  int? _addHours(TimeWindow window) {
+    if (!_hoursOpen) return null;
+    _hoursOpen = false;
+    return _actions.addHours(window);
+  }
+
+  void _hoursOnly(TimeWindow window) {
+    final kmh = _addHours(window);
+    if (kmh == null) return;
+    if (window.contains(_now())) {
+      _announce(TimedTexts.spoken(kmh, window), TimedTexts.banner(kmh, window));
+    } else {
+      _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
+    }
+  }
+
+  /// The sign stood [meters] before the place where the driver began to speak.
+  Future<void> _setBack(VoiceCommand? sign, int meters) async {
+    final began = _speechAt;
+    final spokenAt = began != null && _now().difference(began) < VoiceControl.numberWait ? began : null;
+    if (sign is ReportSigns) return _game.report(sign, meters: meters, spokenAt: spokenAt);
+    void place(String key, void Function() set) => unawaited(_game.score(
+        key, () => _actions.placedBack(meters, set, spokenAt: spokenAt), meters: meters, spokenAt: spokenAt));
+    // Signs of the game move and confirm themselves.
+    if (sign == null && _actions.movesSigns) {
+      _actions.moveBack(meters);
+      return;
+    }
+    final (String spoken, String shown) = switch (sign) {
+      SetLimit(:final kmh, :final window) =>
+        ('$kmh gespeichert', window == null ? 'Tempo $kmh' : 'Tempo $kmh, ${window.label} Uhr'),
+      LiftLimit() => ('Ende gespeichert', 'Tempolimit Ende'),
+      AddHours() => ('Gespeichert', 'Uhrzeit'),
+      StartTown() => ('50 gilt', 'Ortschaft'),
+      EndTown() => ('Ende gespeichert', 'Ortschaft Ende'),
+      _ => ('Gespeichert', 'Schild'),
+    };
+    switch (sign) {
+      case SetLimit(:final kmh, :final window):
+        place('limit $kmh', () => _actions.setLimit(kmh, window: window));
+        _limitAt = window == null ? _now() : null;
+        _cueOf(CueKind.limit, kmh);
+      case LiftLimit():
+        place('limit end', () => _actions.setLimit(liftSign));
+        _cueOf(CueKind.liftLimit);
+      case StartTown():
+        place('town', _actions.startTown);
+        _cueOf(CueKind.town);
+      case EndTown():
+        place('town end', _actions.endTown);
+        _cueOf(CueKind.townEnd);
+      case AddHours(:final window):
+        if (_addHours(window) == null || !_actions.moveBack(meters)) return;
+      default:
+        if (!_actions.moveBack(meters)) return;
+    }
+    _say(MicTexts.savedBack(spoken, meters));
+    _show(MicTexts.heardBack(shown, meters));
+  }
+}

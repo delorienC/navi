@@ -102,6 +102,9 @@ class AheadWatch {
     required TrafficWatch traffic,
   }) {
     final current = limits.shownLimit;
+    final now = limits.clock;
+    // A limit outside its hours is no hint and holds no stretch of the map.
+    final held = [for (final r in limits.remembered) if (r.holdsAt(now)) r];
     final horizon = AheadTracker.tiers.last + AheadScan.step;
     final routeLimits = limits.routeLimits;
     final mapSpots = routeLimits == null
@@ -109,7 +112,7 @@ class AheadWatch {
         : _scan.mapLimits(
             limits: routeLimits, route: route, along: along, horizon: horizon, current: current);
     final own = [
-      ..._scan.remembered(limits.remembered, along, current),
+      ..._scan.remembered(held, along, current),
       ..._scan.townGates(limits.townGates, route, along, current, inTown: limits.inTown),
     ];
     final speedKmh = speedMs * 3.6;
@@ -117,7 +120,7 @@ class AheadWatch {
       for (final m in [
         for (final m in mapSpots)
           // The driver's word counts more than the map on a stretch he set.
-          if (!limits.remembered.any((r) => r.contains(m.along)) &&
+          if (!held.any((r) => r.contains(m.along)) &&
               !own.any((o) => o.kind == m.kind && o.kmh == m.kmh && (o.along - m.along).abs() < 60))
             m,
         ...own,

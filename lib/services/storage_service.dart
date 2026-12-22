@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../logic/map_view.dart';
 import '../logic/note_settings.dart';
 import '../logic/road_report.dart';
+import '../logic/time_window.dart';
 import '../models.dart';
 import 'own_trail.dart';
 import 'town_gate.dart';
@@ -84,16 +85,23 @@ class StorageService {
 
   /// The speed limit the driver set during the navigation: the tapped sign,
   /// the limit it stands for (-1 is no limit) and when it was saved.
-  Future<({int sign, int kmh, DateTime savedAt})?> ownLimit() async {
+  Future<({int sign, int kmh, DateTime savedAt, TimeWindow? window})?> ownLimit() async {
     final raw = (await _p).getStringList(_ownLimitKey);
-    if (raw == null || raw.length != 3) return null;
+    if (raw == null || (raw.length != 3 && raw.length != 5)) return null;
     final sign = int.tryParse(raw[0]), kmh = int.tryParse(raw[1]), ms = int.tryParse(raw[2]);
     if (sign == null || kmh == null || ms == null) return null;
-    return (sign: sign, kmh: kmh, savedAt: DateTime.fromMillisecondsSinceEpoch(ms));
+    final from = raw.length == 5 ? int.tryParse(raw[3]) : null, to = raw.length == 5 ? int.tryParse(raw[4]) : null;
+    final window = from != null && to != null ? TimeWindow.fromJson([from, to]) : null;
+    return (sign: sign, kmh: kmh, savedAt: DateTime.fromMillisecondsSinceEpoch(ms), window: window);
   }
 
-  Future<void> setOwnLimit(int sign, int kmh, DateTime at) async => (await _p)
-      .setStringList(_ownLimitKey, ['$sign', '$kmh', '${at.millisecondsSinceEpoch}']);
+  Future<void> setOwnLimit(int sign, int kmh, DateTime at, {TimeWindow? window}) async =>
+      (await _p).setStringList(_ownLimitKey, [
+        '$sign',
+        '$kmh',
+        '${at.millisecondsSinceEpoch}',
+        if (window != null) ...['${window.from}', '${window.to}'],
+      ]);
 
   Future<void> clearOwnLimit() async => (await _p).remove(_ownLimitKey);
 
