@@ -1,0 +1,51 @@
+import '../../texts_game.dart';
+
+/// Every road sign the game knows: this is the only list. A new sign is one
+/// entry here and its name in [GameTexts]; the recognition, the storage and
+/// the views take it from here.
+///
+/// [words] are the spoken names without the word "Schild", in lower case. The
+/// recognition also finds them in compounds ("Stoppschild", "Kurvenschild").
+enum SignKind {
+  priorityRoad(GameTexts.priorityRoad, ['vorfahrtsstraße', 'vorfahrtstraße', 'hauptstraße']),
+  priorityRoadEnd(GameTexts.priorityRoadEnd, ['ende vorfahrtsstraße', 'vorfahrtsstraße ende'], spoken: GameTexts.priorityRoadEndRead),
+  priority(GameTexts.priority, ['vorfahrt']),
+  giveWay(GameTexts.giveWay, ['vorfahrt gewähren', 'vorfahrt achten', 'vorfahrt beachten']),
+  stop(GameTexts.stop, ['stopp', 'stop']),
+  rightBeforeLeft(GameTexts.rightBeforeLeft, ['rechts vor links']),
+  trafficLight(GameTexts.trafficLight, ['ampel']),
+  roundabout(GameTexts.roundabout, ['kreisverkehr', 'kreisel']),
+  zebra(GameTexts.zebra, ['zebrastreifen', 'fußgängerüberweg']),
+  noOvertaking(GameTexts.noOvertaking, ['überholverbot']),
+  noOvertakingEnd(GameTexts.noOvertakingEnd, ['ende überholverbot', 'überholverbot ende'], spoken: GameTexts.noOvertakingEndRead),
+  oneWay(GameTexts.oneWay, ['einbahnstraße', 'einbahn']),
+  noEntry(GameTexts.noEntry, ['einfahrt verboten', 'durchfahrt verboten']),
+  children(GameTexts.children, ['kinder', 'achtung kinder'], spoken: GameTexts.childrenRead),
+  wildlife(GameTexts.wildlife, ['wildwechsel', 'wild wechsel']),
+  railCrossing(GameTexts.railCrossing, ['bahnübergang']),
+  curve(GameTexts.curve, ['kurve']),
+  slippery(GameTexts.slippery, ['glätte']),
+  uphill(GameTexts.uphill, ['steigung']),
+  downhill(GameTexts.downhill, ['gefälle']),
+  motorway(GameTexts.motorway, ['autobahn']),
+  motorwayEnd(GameTexts.motorwayEnd, ['ende autobahn', 'autobahn ende'], spoken: GameTexts.motorwayEndRead),
+  motorRoad(GameTexts.motorRoad, ['kraftfahrstraße', 'kraftfahrtstraße']),
+  motorRoadEnd(GameTexts.motorRoadEnd, ['ende kraftfahrstraße', 'kraftfahrstraße ende'], spoken: GameTexts.motorRoadEndRead),
+  calmZone(GameTexts.calmZone, ['verkehrsberuhigter bereich', 'spielstraße']),
+  calmZoneEnd(GameTexts.calmZoneEnd, ['ende verkehrsberuhigter bereich', 'verkehrsberuhigter bereich ende', 'ende spielstraße'], spoken: GameTexts.calmZoneEndRead),
+  zone30(GameTexts.zone30, ['zone 30', 'tempo 30 zone', '30 zone', 'dreißiger zone', 'dreißigerzone'], spoken: GameTexts.zone30Read),
+  zone30End(GameTexts.zone30End, ['ende zone 30', 'zone 30 ende', 'ende tempo 30 zone', 'tempo 30 zone ende', 'ende dreißigerzone'], spoken: GameTexts.zone30EndRead),
+  parking(GameTexts.parking, ['parkplatz']),
+  fuel(GameTexts.fuel, ['tankstelle']);
+
+  // ignore: prefer_initializing_formals
+  const SignKind(this.label, this.words, {String? spoken}) : _spoken = spoken;
+
+  /// Name shown and said.
+  final String label;
+  final List<String> words;
+  final String? _spoken;
+
+  /// Name for screen readers.
+  String get semantics => _spoken ?? label;
+}

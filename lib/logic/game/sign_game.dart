@@ -1,0 +1,219 @@
+import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../../services/geo_math.dart';
+import '../../services/storage_service.dart';
+import '../../texts_game.dart';
+import 'road_sign.dart';
+import 'sign_kind.dart';
+import 'sign_spots.dart';
+
+/// What a batch of reported signs did.
+typedef Added = ({List<RoadSign> fresh, List<SignKind> known});
+
+/// The points of a finished trip and of the whole day.
+typedef TripScore = ({int signs, int corrections, int today});
+
+/// The state of the game mode: on or off, the saved signs and the points.
+/// Listen to it for the views.
+class SignGame extends ChangeNotifier {
+  /// The same sign within this distance counts once (m).
+  static const sameWithin = 50.0;
+
+  /// A correction reaches the nearest matching sign within this (m).
+  static const deleteWithin = 200.0;
+
+  static const _maxEntries = 3000;
+
+  final StorageService _storage;
+  final DateTime Function() _now;
+  final void Function(String text)? _say;
+
+  bool _on = false;
+  List<RoadSign> _signs = [];
+  List<String> _counted = [];
+  String _day = '';
+  int _points = 0;
+  int _tripSigns = 0;
+  int _tripCorrections = 0;
+  TripScore? _tripScore;
+  int _nextId = 0;
+  Future<void>? _loaded;
+  Future<void> _saving = Future.value();
+  bool _disposed = false;
+
+  // ignore: prefer_initializing_formals
+  SignGame({required StorageService storage, DateTime Function()? now, void Function(String text)? say})
+      : _storage = storage,
+        _now = now ?? DateTime.now,
+        _say = say;
+
+  bool get on => _on;
+
+  /// All saved signs, oldest first (for the map).
+  List<RoadSign> get signs => List.unmodifiable(_signs);
+
+  /// Points of today.
+  int get points => _day == _today ? _points : 0;
+
+  /// Set when a trip with points ended; for the window at the end.
+  TripScore? get tripScore => _tripScore;
+
+  void dismissTripScore() {
+    _tripScore = null;
+    _changed();
+  }
+
+  /// What the column next to the speed shows at [me]; empty while off.
+  List<SignSpot> spotsNear(LatLng me, double? heading, {bool inTown = false}) =>
+      _on ? signSpotsNear(_signs, me, heading, inTown: inTown) : const [];
+
+  String get _today {
+    final d = _now();
+    return '${d.year}-${d.month}-${d.day}';
+  }
+
+  Future<void> load() => _loaded ??= _load();
+
+  Future<void> _load() async {
+    final stored = await _storage.game();
+    _on = stored.on;
+    _signs = [for (final r in stored.signs) ?RoadSign.decode(r)];
+    _counted = [...stored.counted];
+    _day = stored.day;
+    _points = stored.points;
+    _nextId = _signs.fold(0, (m, s) => s.id >= m ? s.id + 1 : m);
+    _changed();
+  }
+
+  Future<void> setOn(bool on) async {
+    await load();
+    if (_on == on) return;
+    _on = on;
+    _changed();
+    _save();
+  }
+
+  /// Signs seen at [at]; one point for each that is not saved there yet.
+  Future<Added> add(List<SignKind> kinds, LatLng at, double? bearing) async {
+    await load();
+    final fresh = <RoadSign>[];
+    final known = <SignKind>[];
+    for (final kind in kinds) {
+      if (_signs.any((s) => s.kind == kind && s.isAt(at, bearing, within: sameWithin))) {
+        known.add(kind);
+      } else {
+        final sign = RoadSign(id: _nextId++, kind: kind, at: at, bearing: bearing);
+        _signs.add(sign);
+        fresh.add(sign);
+      }
+    }
+    if (_signs.length > _maxEntries) _signs.removeRange(0, _signs.length - _maxEntries);
+    if (fresh.isNotEmpty) _score(signs: fresh.length);
+    return (fresh: fresh, known: known);
+  }
+
+  /// "zurück" after [add]: the signs and their points go.
+  void takeBack(List<RoadSign> added) {
+    final ids = {for (final s in added) s.id};
+    _signs.removeWhere((s) => ids.contains(s.id));
+    _score(signs: -added.length);
+  }
+
+  /// Deletes the nearest sign of one of [kinds] in this direction; one point.
+  /// Null if there is none close by.
+  Future<RoadSign?> delete(Set<SignKind> kinds, LatLng at, double? bearing) async {
+    await load();
+    RoadSign? best;
+    var nearest = deleteWithin;
+    for (final s in _signs) {
+      if (!kinds.contains(s.kind) || !RoadSign.sameWay(s.bearing, bearing, within: 90)) continue;
+      final d = distanceMeters(s.at, at);
+      if (d <= nearest) (best, nearest) = (s, d);
+    }
+    if (best == null) return null;
+    _signs.remove(best);
+    _score(corrections: 1);
+    return best;
+  }
+
+  /// "zurück" after [delete].
+  void restore(RoadSign sign) {
+    _signs.add(sign);
+    _score(corrections: -1);
+  }
+
+  /// "minus 20 Meter": [sign] stood elsewhere.
+  void move(RoadSign sign, LatLng to) {
+    final i = _signs.indexWhere((s) => s.id == sign.id);
+    if (i < 0) return;
+    _signs[i] = _signs[i].movedTo(to);
+    _changed();
+    _save();
+  }
+
+  /// A limit, town or roadworks input ([key], e.g. "limit 50") also gives a
+  /// point, once per place and direction. Returns what to hand to [uncount],
+  /// null if it did not count.
+  Future<String?> count(String key, LatLng at, double? bearing) async {
+    await load();
+    for (final c in _counted) {
+      final p = c.split('|');
+      if (p.length != 4 || p[0] != key) continue;
+      final there = LatLng(double.parse(p[1]), double.parse(p[2]));
+      if (distanceMeters(there, at) <= sameWithin && RoadSign.sameWay(double.tryParse(p[3]), bearing)) return null;
+    }
+    final entry = '$key|${at.latitude}|${at.longitude}|${bearing ?? ''}';
+    _counted.add(entry);
+    if (_counted.length > _maxEntries) _counted.removeAt(0);
+    _score(signs: 1);
+    return entry;
+  }
+
+  void uncount(String entry) {
+    if (_counted.remove(entry)) _score(signs: -1);
+  }
+
+  /// The driver ended the trip: keeps the score for the window and says it,
+  /// if this trip brought points.
+  void endTrip() {
+    final gained = _tripSigns + _tripCorrections;
+    if (_on && gained > 0 && points > 0) {
+      _tripScore = (signs: _tripSigns, corrections: _tripCorrections, today: points);
+      _say?.call(GameTexts.endSpoken(points));
+      _changed();
+    }
+    _tripSigns = _tripCorrections = 0;
+  }
+
+  void _score({int signs = 0, int corrections = 0}) {
+    if (_day != _today) {
+      _day = _today;
+      _points = _tripSigns = _tripCorrections = 0;
+    }
+    final by = signs + corrections;
+    if (_points + by >= 0) _points += by;
+    _tripSigns += signs;
+    _tripCorrections += corrections;
+    _changed();
+    _save();
+  }
+
+  /// One write after the other, so none overtakes a later one.
+  void _save() {
+    final on = _on, day = _day, points = _points;
+    final signs = [for (final s in _signs) s.encode()], counted = [..._counted];
+    _saving = _saving.then(
+        (_) => _storage.setGame(on: on, signs: signs, counted: counted, day: day, points: points));
+  }
+
+  void _changed() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
