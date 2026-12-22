@@ -146,9 +146,21 @@ void _car(Canvas canvas, double x, Color color) {
   canvas.drawPath(polygon([(x + 7, 43), (x + 17, 43), (x + 19, 49), (x + 5, 49)]), fill(Colors.white));
 }
 
-void paintOvertaking(Canvas canvas, {required bool ended}) {
+/// A lorry seen from the side.
+void _truck(Canvas canvas, double x, Color color) {
+  canvas.drawRRect(rounded(x, 37, 19, 24, 2), fill(color));
+  canvas.drawPath(polygon([(x + 20, 45), (x + 26, 45), (x + 29, 53), (x + 29, 61), (x + 20, 61)]), fill(color));
+  for (final wheel in [x + 6, x + 23]) {
+    canvas.drawCircle(Offset(wheel, 63), 4, fill(color));
+    canvas.drawCircle(Offset(wheel, 63), 1.4, fill(Colors.white));
+  }
+}
+
+/// [truck]: the sign for lorries, with a lorry in the place of the red car.
+void paintOvertaking(Canvas canvas, {required bool ended, bool truck = false}) {
   paintRing(canvas, ring: ended ? neutralGrey : hazardRed);
-  _car(canvas, 22, ended ? const Color(0xFFBDC1C6) : hazardRed);
+  final left = ended ? const Color(0xFFBDC1C6) : hazardRed;
+  truck ? _truck(canvas, 19, left) : _car(canvas, 22, left);
   _car(canvas, 54, ended ? neutralGrey : ink);
   if (ended) paintEndBars(canvas, circle(46));
 }
@@ -202,4 +214,22 @@ void paintFuel(Canvas canvas) {
   canvas.drawPath(
       _through(Offset.zero, 1, [(57, 55), (65, 57), (66, 66), (72, 66), (72, 40), (64, 31)]),
       stroke(ink, 3.6));
+}
+
+/// A gantry over the motorway with a dark board of lamps. The lamps form no
+/// figure, so no limit can be read from it.
+void paintDigitalSign(Canvas canvas) {
+  for (final x in const <double>[13, 80]) {
+    canvas.drawRect(Rect.fromLTWH(x - 1.5, 24, 10, 72), fill(Colors.white));
+    canvas.drawRect(Rect.fromLTWH(x, 25, 7, 70), fill(neutralGrey));
+  }
+  final board = Path()..addRRect(rounded(3, 10, 94, 52, 6));
+  canvas.drawShadow(board, Colors.black, 2.5, false);
+  canvas.drawPath(board, fill(const Color(0xFF16171A)));
+  canvas.drawPath(board, stroke(Colors.white, 3));
+  for (var column = 0; column < 7; column++) {
+    for (var row = 0; row < 3; row++) {
+      canvas.drawCircle(Offset(14 + column * 12, 23 + row * 13), 4, fill(const Color(0xFFFFB300)));
+    }
+  }
 }
