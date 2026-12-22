@@ -8,6 +8,7 @@ import '../services/instructions.dart';
 import 'app_theme.dart';
 import 'maneuver_icon.dart';
 import '../texts.dart';
+import '../texts_offline.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
 import 'start_drive.dart';
@@ -73,6 +74,17 @@ class DestinationSheet extends StatelessWidget {
                 padding: EdgeInsets.all(16),
                 child: Center(child: CircularProgressIndicator()),
               )
+            else if (c.waitingForNet && r == null)
+              Semantics(
+                liveRegion: true,
+                label: OfflineTexts.noNetSemantics,
+                excludeSemantics: true,
+                child: const ListTile(
+                  leading: Icon(Icons.cloud_off),
+                  title: Text(OfflineTexts.noNetTitle),
+                  subtitle: Text(OfflineTexts.noNetDetail),
+                ),
+              )
             else if (c.routeError != null)
               ListTile(
                 leading: const Icon(Icons.error_outline, color: Colors.red),
@@ -80,6 +92,17 @@ class DestinationSheet extends StatelessWidget {
                 trailing: TextButton(onPressed: c.calculateRoute, child: const Text('Erneut')),
               )
             else if (r != null) ...[
+              if (r.stored)
+                Semantics(
+                  label: OfflineTexts.savedSemantics,
+                  excludeSemantics: true,
+                  child: const ListTile(
+                    dense: true,
+                    leading: Icon(Icons.history),
+                    title: Text(OfflineTexts.savedTitle),
+                    subtitle: Text(OfflineTexts.savedDetail),
+                  ),
+                ),
               if (c.routes.length > 1) _routeChoice(),
               const SizedBox(height: 8),
               ..._closureWarning(context),

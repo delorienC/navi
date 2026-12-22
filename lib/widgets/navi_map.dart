@@ -8,6 +8,7 @@ import '../logic/navi_controller.dart';
 import '../logic/speed_watch.dart';
 import '../logic/road_report.dart';
 import '../services/api_config.dart';
+import '../services/map_tiles.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
 import 'own_mark.dart';
@@ -49,6 +50,8 @@ class NaviMap extends StatelessWidget {
       urlTemplate: ApiConfig.tileUrl,
       userAgentPackageName: ApiConfig.packageName,
       maxNativeZoom: 19,
+      tileProvider: MapTiles.shared.provider,
+      reset: MapTiles.shared.reset,
     );
     final matrix = mapStyleMatrix(style);
     if (matrix == null) return tiles;

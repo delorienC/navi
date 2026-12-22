@@ -1,5 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -8,6 +12,11 @@ import 'package:navi/logic/destination_planner.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/return_route.dart';
 import 'package:navi/models.dart';
+import 'package:navi/services/map_tiles.dart';
+import 'package:navi/widgets/destination_sheet.dart';
+import 'package:navi/widgets/navi_map.dart';
+import 'package:navi/widgets/palette.dart';
+import 'package:navi/widgets/status_strips.dart';
 import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
@@ -65,6 +74,16 @@ Map<String, dynamic> _straight(LatLng from, LatLng to) {
       }
     ],
   };
+}
+
+class _NoCache implements MapCachingProvider {
+  @override
+  bool get isSupported => false;
+  @override
+  Future<CachedMapTile?> getTile(String url) async => null;
+  @override
+  Future<void> putTile(
+      {required String url, required CachedMapTileMetadata metadata, Uint8List? bytes}) async {}
 }
 
 void main() {
@@ -285,4 +304,246 @@ void main() {
       expect(c.route!.stored, isTrue);
     });
   });
+
+  group('what the driver sees', () {
+    // Tiles come from a fake, so no real request and no timer is left over.
+    final tilePng = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+    setUp(() {
+      MapTiles.shared = MapTiles(
+        cache: _NoCache(),
+        client: MockClient((_) async => http.Response.bytes(tilePng, 200)),
+      );
+    });
+    tearDown(() {
+      MapTiles.shared.dispose();
+      MapTiles.shared = null;
+    });
+
+    Future<void> pump(WidgetTester t, Widget child) async {
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child))));
+    }
+
+    Future<void> startSaved(WidgetTester t) async {
+      await t.runAsync(() async {
+        c.applyPosition(_start);
+        await c.selectPlace(_goal);
+        c.startNavigation();
+        await idle();
+        c.stopNavigation();
+        online = false;
+        c.applyPosition(_goal.location);
+        await c.selectPlace(Place(name: 'Zuhause', subtitle: '', location: _at(80)));
+        c.startNavigation();
+      });
+    }
+
+    testWidgets('a saved route has its strip, a fresh one has none', (t) async {
+      await startSaved(t);
+      await pump(t, StatusStrips(controller: c, onOpen: (_) {}));
+      expect(find.text(OfflineTexts.savedTitle), findsOneWidget);
+      expect(find.text(OfflineTexts.savedDetail), findsOneWidget);
+      online = true;
+      await t.runAsync(() => idle(400));
+      await pump(t, StatusStrips(controller: c, onOpen: (_) {}));
+      expect(find.text(OfflineTexts.savedTitle), findsNothing);
+    });
+
+    testWidgets('no new route without network: the strip says "Kein Netz"', (t) async {
+      await t.runAsync(() async {
+        c.applyPosition(_start);
+        await c.selectPlace(_goal);
+        c.startNavigation();
+        await idle();
+        online = false;
+        // 700 m beside the road, three fixes: off the route
+        for (var i = 0; i < 3; i++) {
+          c.applyPosition(LatLng(_at(500).latitude, 10.01), speed: 10, accuracy: 5);
+        }
+        await idle();
+      });
+      expect(c.rerouteFailed, isTrue);
+      await pump(t, StatusStrips(controller: c, onOpen: (_) {}));
+      expect(find.text(OfflineTexts.noNetTitle), findsOneWidget);
+      expect(find.text(OfflineTexts.noNetDetail), findsOneWidget);
+    });
+
+    Future<void> close(WidgetTester t) async {
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('the old line is gone as soon as the route is left', (t) async {
+      await t.runAsync(() async {
+        c.applyPosition(_start);
+        await c.selectPlace(_goal);
+        c.startNavigation();
+        await idle();
+      });
+      int lines() => t.widgetList<PolylineLayer>(find.byType(PolylineLayer)).fold(
+          0, (n, l) => n + l.polylines.where((p) => p.color == routeBlue).length);
+      Future<void> map() => pump(
+          t,
+          SizedBox(
+              height: 400,
+              child: NaviMap(
+                controller: c,
+                mapController: MapController(),
+                onReady: () {},
+                onMoved: (_, _) {},
+                onTap: () {},
+                onTrafficTap: (_) {},
+              )));
+      await map();
+      expect(lines(), 1);
+      online = false;
+      await t.runAsync(() async {
+        for (var i = 0; i < 3; i++) {
+          c.applyPosition(LatLng(_at(500).latitude, 10.01), speed: 10, accuracy: 5);
+        }
+        await idle();
+      });
+      await t.pump();
+      await map();
+      expect(lines(), 0);
+      await close(t);
+    });
+
+    testWidgets('the map asks the tile provider that has coarse tiles to fall back on', (t) async {
+      await pump(
+          t,
+          SizedBox(
+              height: 400,
+              child: NaviMap(
+                controller: c,
+                mapController: MapController(),
+                onReady: () {},
+                onMoved: (_, _) {},
+                onTap: () {},
+                onTrafficTap: (_) {},
+              )));
+      expect(t.widget<TileLayer>(find.byType(TileLayer)).tileProvider, isA<CoarseTileProvider>());
+      await close(t);
+    });
+
+    testWidgets('the preview says "Kein Netz" while waiting, and marks a saved route', (t) async {
+      Widget sheet() => DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {});
+      await t.runAsync(() async {
+        online = false;
+        c.applyPosition(_start);
+        await c.selectPlace(_goal);
+      });
+      await pump(t, sheet());
+      expect(find.text(OfflineTexts.noNetTitle), findsOneWidget);
+      expect(find.text(OfflineTexts.noNetDetail), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      c.closeDestination();
+      await t.runAsync(() async {
+        online = true;
+        c.applyPosition(_start);
+        await c.selectPlace(_goal);
+        c.startNavigation();
+        await idle();
+        c.stopNavigation();
+        online = false;
+        c.applyPosition(_goal.location);
+        await c.selectPlace(Place(name: 'Zuhause', subtitle: '', location: _at(80)));
+      });
+      await pump(t, sheet());
+      expect(find.text(OfflineTexts.savedTitle), findsOneWidget);
+      expect(find.text(OfflineTexts.noNetTitle), findsNothing);
+      c.closeDestination();
+      await close(t);
+    });
+  });
+
+  group('after leaving the route', () {
+    /// Two answers: the first turns round after 100 m, the second goes on.
+    Map<String, dynamic> twoRoutes(LatLng from, LatLng to) {
+      Map<String, dynamic> route(List<LatLng> pts, List<Map<String, dynamic>> steps) => {
+            'distance': 3000.0,
+            'duration': 200.0,
+            'geometry': {
+              'coordinates': [for (final p in pts) [p.longitude, p.latitude]]
+            },
+            'legs': [
+              {'steps': steps}
+            ],
+          };
+      Map<String, dynamic> step(String type, LatLng at, {String? modifier}) => {
+            'distance': 1500.0,
+            'duration': 100.0,
+            'name': 'Weg',
+            'maneuver': {
+              'type': type,
+              'modifier': ?modifier,
+              'location': [at.longitude, at.latitude],
+            },
+          };
+      final back = LatLng(from.latitude - 200 * _metre, from.longitude);
+      return {
+        'code': 'Ok',
+        'routes': [
+          route([from, back, to], [step('depart', from), step('turn', back, modifier: 'uturn'), step('arrive', to)]),
+          route([from, to], [step('depart', from), step('arrive', to)]),
+        ],
+      };
+    }
+
+    late List<Uri> asked;
+
+    setUp(() {
+      asked = [];
+      c.dispose();
+      final client = MockClient((r) async {
+        if (r.url.host.contains('photon') || r.url.host.contains('nominatim')) {
+          return jsonResponse({'features': []});
+        }
+        final coords = r.url.pathSegments.last.split(';');
+        final from = coordOf(coords.first), to = coordOf(coords.last);
+        if (r.url.queryParameters.containsKey('bearings')) {
+          asked.add(r.url);
+          return jsonResponse(twoRoutes(from, to));
+        }
+        return jsonResponse(_straight(from, to));
+      });
+      c = NaviController(
+        location: TestLocation(),
+        geocoder: GeocodingService(client: client),
+        router: RoutingService(client: client),
+        storage: StorageService(),
+        voice: voice,
+        keepAwake: TestKeepAwake(),
+        overpass: OverpassService(
+            client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+        traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
+      );
+    });
+
+    test('a route that turns round is not taken while another one is there', () async {
+      c.applyPosition(_start);
+      await c.selectPlace(_goal);
+      c.startNavigation();
+      await idle();
+      for (var m = 100.0; m <= 1000; m += 100) {
+        c.applyPosition(_at(m), speed: 14, accuracy: 5, heading: 0);
+      }
+      // turn off to the east, three fixes
+      for (var i = 1; i <= 3; i++) {
+        c.applyPosition(LatLng(_at(1000).latitude, 10 + 0.002 * i), speed: 10, accuracy: 5, heading: 90);
+      }
+      await idle();
+      expect(asked, isNotEmpty);
+      expect(asked.first.queryParameters['alternatives'], 'true');
+      final steps = c.engine!.route.steps.map((s) => s.maneuver.modifier);
+      expect(steps, isNot(contains('uturn')));
+      expect(c.rerouteFailed, isFalse);
+      expect(voice.said, contains(OfflineTexts.reroutingSpoken));
+      expect(voice.said, contains(OfflineTexts.reroutedSpoken));
+      expect(voice.said.where((t) => t.toLowerCase().contains('wenden') || t.toLowerCase().contains('zurück')),
+          isEmpty);
+    });
+  });
 }
+

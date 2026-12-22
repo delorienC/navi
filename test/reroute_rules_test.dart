@@ -1,6 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/reroute_rules.dart';
 import 'package:navi/logic/rerouter.dart';
@@ -9,7 +7,6 @@ import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/navigation_engine.dart';
 import 'package:navi/services/routing_service.dart';
 
-import 'support/fakes.dart';
 
 const _m = 1 / 111195.0; // degrees of latitude per metre
 final _lonM = _m / 0.6428; // degrees of longitude per metre at 50 degrees
@@ -93,15 +90,8 @@ void main() {
     late List<Uri> asked;
     late List<RouteResult> Function(Uri) answer;
 
-    Rerouter rerouter() {
-      final json = osrmNorth();
-      final client = MockClient((r) async {
-        asked.add(r.url);
-        answer(r.url);
-        return jsonResponse(json);
-      });
-      return Rerouter(_Router(client, (u) => answer(u), asked), () => DateTime(2026));
-    }
+    Rerouter rerouter() =>
+        Rerouter(_Router((u) => answer(u), asked), () => DateTime(2026));
 
     Future<List<RouteResult>?> run(Rerouter r, {double? heading = 90}) async {
       final res = await r.attempt(
@@ -211,7 +201,7 @@ void main() {
 class _Router extends RoutingService {
   final List<RouteResult> Function(Uri) _answer;
   final List<Uri> _asked;
-  _Router(http.Client client, this._answer, this._asked) : super(client: client);
+  _Router(this._answer, this._asked);
 
   @override
   Future<List<RouteResult>> routeWithin(LatLng from, LatLng to,
