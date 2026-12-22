@@ -27,6 +27,7 @@ import 'turn_detector.dart';
 part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
 part 'speed_watch_gates.dart';
+part 'speed_watch_hours.dart';
 part 'speed_watch_town.dart';
 
 /// Is the own speed above the limit? A margin of 3 km/h switches it on and

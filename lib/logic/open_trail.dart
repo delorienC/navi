@@ -12,7 +12,7 @@ class OpenTrail {
   final LatLng? from;
   final DateTime startedAt;
   final path = <LatLng>[];
-  final TimeWindow? window;
+  TimeWindow? window;
 
   OpenTrail(this.sign, this.kmh, this.roadClass, this.from, this.startedAt, [this.window]);
 
