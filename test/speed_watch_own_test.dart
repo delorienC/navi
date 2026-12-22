@@ -364,5 +364,25 @@ void main() {
       final trails = await storage.ownTrails();
       expect(trails.single.sign, 50);
     });
+
+    test('the driven way is saved thinned out, and a limit then holds up to a turn', () async {
+      watch.start(route);
+      await _settle();
+      driveTo(300);
+      watch.tapSign(30);
+      for (var m = 300.0; m <= 800; m += 5) {
+        driveTo(m);
+      }
+      watch.tapSign(30); // off
+      watch.stop();
+      await _settle();
+      final saved = (await storage.ownTrails()).single;
+      expect(saved.path.length, inInclusiveRange(20, 30));
+
+      watch.start(route);
+      await _settle();
+      driveTo(400);
+      expect(watch.own.sign, 30);
+    });
   });
 }

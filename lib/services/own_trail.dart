@@ -18,6 +18,10 @@ class OwnTrail {
   final DateTime startedAt;
   final DateTime endedAt;
 
+  /// The way driven while the limit held, thinned out; empty for stretches
+  /// saved before the way was recorded.
+  final List<LatLng> path;
+
   const OwnTrail({
     required this.sign,
     required this.kmh,
@@ -26,6 +30,7 @@ class OwnTrail {
     required this.to,
     required this.startedAt,
     required this.endedAt,
+    this.path = const [],
   });
 
   String encode() => jsonEncode({
@@ -36,6 +41,7 @@ class OwnTrail {
         'to': _point(to),
         'start': startedAt.millisecondsSinceEpoch,
         'end': endedAt.millisecondsSinceEpoch,
+        if (path.isNotEmpty) 'path': [for (final p in path) _point(p)],
       });
 
   /// Reads a saved stretch; null if it is broken.
@@ -50,6 +56,7 @@ class OwnTrail {
         to: _read(j['to']),
         startedAt: DateTime.fromMillisecondsSinceEpoch(j['start'] as int),
         endedAt: DateTime.fromMillisecondsSinceEpoch(j['end'] as int),
+        path: [for (final p in (j['path'] as List? ?? const [])) ?_read(p)],
       );
     } catch (_) {
       return null;
@@ -60,6 +67,21 @@ class OwnTrail {
 
   static LatLng? _read(Object? v) =>
       v is List ? LatLng((v[0] as num).toDouble(), (v[1] as num).toDouble()) : null;
+}
+
+/// A new path point is kept only this far (m) from the last one.
+const pathStep = 20.0;
+
+/// No more points than this are kept for one stretch.
+const maxPathPoints = 1000;
+
+/// Adds [p] to [path] if it is far enough from the last point and there is
+/// room. Returns true if it was added.
+bool addPathPoint(List<LatLng> path, LatLng p) {
+  if (path.length >= maxPathPoints) return false;
+  if (path.isNotEmpty && distanceMeters(path.last, p) < pathStep) return false;
+  path.add(p);
+  return true;
 }
 
 /// Two stretches count as the same if both ends are within 30 m.

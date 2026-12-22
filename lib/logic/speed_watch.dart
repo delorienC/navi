@@ -145,6 +145,7 @@ class SpeedWatch {
     if (!wasBlinking && own.blinking) _blinkPos = position;
     if (had && !own.active) _ended(_blinkPos ?? position);
     final remembered = _applyMemory(along);
+    if (own.active) _trail?.record(position);
     _refresh();
     if (remembered) _onChange();
   }
@@ -243,7 +244,8 @@ class SpeedWatch {
         from: t.from,
         to: at,
         startedAt: t.startedAt,
-        endedAt: _now())));
+        endedAt: _now(),
+        path: t.path)));
   }
 
   /// The own limit is off: close its stretch and forget the saved value.
@@ -288,6 +290,9 @@ class _OpenTrail {
   final RoadClass roadClass;
   final LatLng? from;
   final DateTime startedAt;
+  final path = <LatLng>[];
 
-  const _OpenTrail(this.sign, this.kmh, this.roadClass, this.from, this.startedAt);
+  _OpenTrail(this.sign, this.kmh, this.roadClass, this.from, this.startedAt);
+
+  void record(LatLng at) => addPathPoint(path, at);
 }

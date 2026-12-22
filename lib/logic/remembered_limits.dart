@@ -18,20 +18,49 @@ class RememberedStretch {
 /// How far a remembered start or end may lie from the route.
 const rememberNear = 25.0;
 
-/// The saved stretches that lie on this route in the direction of travel:
-/// start and end both close to the route, the start before the end. A stretch
-/// whose start or end is not known is left out. Newer ones come first.
+/// The saved stretches that lie on this route in the direction of travel.
+/// The start must be close to the route. A stretch with a recorded path lasts
+/// as far as the route follows that path (but not past its end); one without
+/// needs its end close to the route too. A stretch whose start is not known,
+/// or that is shorter than [rememberNear] on this route, is left out. Newer
+/// ones come first.
 List<RememberedStretch> rememberedStretches(
     List<LatLng> points, List<double> cumulative, List<OwnTrail> trails) {
   final found = <RememberedStretch>[];
   for (final t in trails.reversed) {
-    final from = t.from, to = t.to;
-    if (from == null || to == null) continue;
+    final from = t.from;
+    if (from == null) continue;
     final a = projectOnLine(from, points, cumulative);
-    final b = projectOnLine(to, points, cumulative);
-    if (a.offset > rememberNear || b.offset > rememberNear) continue;
-    if (b.along - a.along < rememberNear) continue; // other way round or too short
-    found.add(RememberedStretch(a.along, b.along, t));
+    if (a.offset > rememberNear) continue;
+    final end = t.path.isEmpty
+        ? _endByPoint(t.to, points, cumulative)
+        : _endByPath(a.along, t, points, cumulative);
+    if (end == null || end - a.along < rememberNear) continue; // other way round or too short
+    found.add(RememberedStretch(a.along, end, t));
   }
   return found;
+}
+
+double? _endByPoint(LatLng? to, List<LatLng> points, List<double> cumulative) {
+  if (to == null) return null;
+  final b = projectOnLine(to, points, cumulative);
+  return b.offset > rememberNear ? null : b.along;
+}
+
+/// Follows the driven path along the route while it stays close and moves
+/// forward; the stretch ends where the route leaves it.
+double? _endByPath(
+    double start, OwnTrail t, List<LatLng> points, List<double> cumulative) {
+  var end = start;
+  for (final p in t.path) {
+    final q = projectOnLine(p, points, cumulative);
+    if (q.offset > rememberNear || q.along < end - rememberNear) break;
+    if (q.along > end) end = q.along;
+  }
+  final to = t.to;
+  if (to != null) {
+    final b = projectOnLine(to, points, cumulative);
+    if (b.offset <= rememberNear && b.along < end) end = b.along;
+  }
+  return end;
 }
