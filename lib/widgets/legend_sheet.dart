@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
+import '../texts_commands.dart';
 import '../texts_mic.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'drive_hint_badge.dart';
 import 'palette.dart';
+import 'voice_commands_entry.dart';
 import 'traffic_symbols.dart';
 
 /// What the colours and symbols on the map mean.
@@ -54,6 +56,13 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable}
               _note(ctx, Texts.trafficUnavailable),
             _note(ctx, Texts.disclaimerShort),
             _note(ctx, Texts.legendAppearance),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              icon: const Icon(Icons.record_voice_over),
+              label: const Text(CommandTexts.legendButton),
+              onPressed: () => openVoiceCommands(ctx),
+            ),
             const SizedBox(height: 8),
             OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),

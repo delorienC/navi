@@ -1,0 +1,99 @@
+import 'logic/voice_command.dart';
+
+/// One voice command as the page shows it. [result] is what
+/// [parseVoiceCommand] must make of [say] and of every [alsoSay]: the test
+/// checks it, so the page and the recognition cannot drift apart.
+class CommandEntry {
+  final String title;
+  final String say;
+  final List<String> alsoSay;
+  final String effect;
+  final VoiceCommand result;
+
+  const CommandEntry({
+    required this.title,
+    required this.say,
+    required this.alsoSay,
+    required this.effect,
+    required this.result,
+  });
+
+  /// Semantics text of the card.
+  String get semantics {
+    final also = alsoSay.isEmpty ? '' : ' ${CommandTexts.alsoLabel}: ${alsoSay.join(', ')}.';
+    return '$title. ${CommandTexts.sayLabel}: $say.$also ${CommandTexts.effectLabel}: $effect';
+  }
+}
+
+/// Texts of the voice command page (Diana).
+class CommandTexts {
+  static const menuTitle = 'Sprachbefehle';
+  static const menuSubtitle = 'Zum Lernen: Das kannst du sagen';
+  static const legendButton = 'Alle Sprachbefehle ansehen';
+  static const pageTitle = 'Sprachbefehle';
+  static const intro =
+      'Das kannst du sagen, wenn das Mikrofon an ist. Lerne die Befehle in Ruhe, nicht beim Fahren.';
+  static const tipsTitle = 'So klappt es';
+  static const tips = [
+    'Das Tempo geht nur in Zehnerschritten, von 10 bis 130.',
+    '„Sperre“, „Stau“ und „Zurück“ sagst du allein, ohne weitere Wörter.',
+    'Der Befehl steht am Ende. Was du davor sagst, ist egal.',
+  ];
+  static const sayLabel = 'Du sagst';
+  static const alsoLabel = 'Auch möglich';
+  static const effectLabel = 'Dann passiert';
+  static const closeButton = 'Schließen';
+
+  /// Undo comes first: that is the one that gets forgotten.
+  static const entries = <CommandEntry>[
+    CommandEntry(
+      title: 'Letzte Eingabe zurücknehmen',
+      say: 'Zurück',
+      alsoSay: ['Rückgängig', 'Abbrechen', 'Löschen'],
+      effect: 'Navi nimmt deine letzte Eingabe zurück. Hast du dich vertan, sag „Zurück“.',
+      result: UndoLast(),
+    ),
+    CommandEntry(
+      title: 'Tempolimit setzen',
+      say: 'Tempolimit 50',
+      alsoSay: ['Limit 50', 'Tempo 50'],
+      effect: 'Navi merkt sich 50 als Limit an dieser Stelle.',
+      result: SetLimit(50),
+    ),
+    CommandEntry(
+      title: 'Tempolimit beenden',
+      say: 'Tempolimit Ende',
+      alsoSay: ['Tempolimit aufgehoben', 'Tempolimit vorbei', 'Tempolimit frei'],
+      effect: 'Navi merkt sich: Hier gilt das Limit nicht mehr.',
+      result: LiftLimit(),
+    ),
+    CommandEntry(
+      title: 'Baustelle melden',
+      say: 'Baustelle 70',
+      alsoSay: [],
+      effect: 'Navi merkt sich eine Baustelle, mit Tempo 70. Ohne Zahl („Baustelle“) merkt es sich nur die Baustelle.',
+      result: StartRoadworks(70),
+    ),
+    CommandEntry(
+      title: 'Baustelle beenden',
+      say: 'Baustelle Ende',
+      alsoSay: ['Baustelle fertig', 'Baustelle vorbei', 'Baustelle aufgehoben', 'Baustelle beendet'],
+      effect: 'Navi merkt sich: Die Baustelle ist hier zu Ende.',
+      result: EndRoadworks(),
+    ),
+    CommandEntry(
+      title: 'Sperre melden',
+      say: 'Sperre',
+      alsoSay: ['Straßensperre', 'Sperrung'],
+      effect: 'Navi merkt sich: Die Straße ist hier gesperrt.',
+      result: ReportClosure(),
+    ),
+    CommandEntry(
+      title: 'Stau melden',
+      say: 'Stau',
+      alsoSay: [],
+      effect: 'Navi merkt sich: Hier ist Stau.',
+      result: ReportJam(),
+    ),
+  ];
+}

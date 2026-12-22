@@ -21,6 +21,7 @@ import 'palette.dart';
 import 'speed_widgets.dart';
 import 'speedometer.dart';
 import 'status_strips.dart';
+import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 
 /// Width of the column with the banner when the screen is wide.
@@ -118,6 +119,7 @@ class NavigationOverlay extends StatelessWidget {
           },
         ),
       micMenuEntry(context, c),
+      voiceCommandsMenuEntry(context),
       MapMenuEntry(
         icon: c.voiceOn ? Icons.volume_up : Icons.volume_off,
         tooltip: c.voiceOn ? 'Ton aus' : 'Ton an',
