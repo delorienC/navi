@@ -1,7 +1,8 @@
 part of 'voice_control.dart';
 
-/// Hours added afterwards and signs set back ("minus 20 Meter").
-extension VoiceControlBack on VoiceControl {
+/// Inputs that take more than a line: the hours of a limit and a sign that
+/// stood some metres back.
+extension VoiceControlInputs on VoiceControl {
   /// The hours for the limit just set; nothing happens without one.
   int? _addHours(TimeWindow window) {
     if (!_hoursOpen) return null;

@@ -13,6 +13,7 @@ import '../traffic_models.dart';
 import 'palette.dart';
 import 'own_mark.dart';
 import 'report_marker.dart';
+import 'sign_marks_layer.dart';
 import 'town_gates_layer.dart';
 import 'traffic_symbols.dart';
 import 'user_marker.dart';
@@ -122,6 +123,7 @@ class NaviMap extends StatelessWidget {
         // Signs only while navigating or driving: nothing is computed otherwise.
         if (c.navigating || c.free.active) ...[
           TownGatesLayer(gates: c.limits.townGates, heading: c.heading),
+          if (c.game.on) SignMarksLayer(signs: c.game.signs),
           OwnMarksLayer(marks: c.limits.marks),
         ],
         MarkerLayer(markers: [

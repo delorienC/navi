@@ -31,6 +31,24 @@ class GameTexts {
   // End of the drive
   static String endSpoken(int n) => 'Du hast heute ${points(n)} gemacht';
   static String endTitle(int n) => 'Heute ${points(n)}';
+  static const today = 'Heute';
+  static const digitalSignLines = ('Digitale', 'Anzeige');
+
+  /// This trip under today's points; null if there is nothing to tell.
+  static String? tripDetail(int signs, int corrections) => _trip(signs, corrections, ', ');
+  static String? tripDetailRead(int signs, int corrections) {
+    final line = _trip(signs, corrections, ' und ');
+    return line == null ? null : '$line.';
+  }
+
+  static String? _trip(int signs, int corrections, String and) {
+    final parts = [
+      if (signs > 0) signs == 1 ? '1 Schild' : '$signs Schilder',
+      if (corrections > 0) corrections == 1 ? '1 Korrektur' : '$corrections Korrekturen',
+    ];
+    return parts.isEmpty ? null : 'Diese Fahrt: ${parts.join(and)}';
+  }
+
   static const endCloseButton = 'Schließen';
 
   // Signs on the map
@@ -44,27 +62,31 @@ class GameTexts {
   static const pageModeAlso = ['Spielemodus an', 'Spielen'];
   static const pageModeEffect =
       'Navi zählt Punkte für Schilder, die du ansagst. Mit „Spielemodus aus“ ist alles wie vorher.';
-  static const pageSignTitle = 'Schild merken';
-  static const pageSignSay = 'Stoppschild';
-  static const pageSignAlso = ['Schild Stopp'];
-  static const pageSignEffect = 'Navi merkt sich das Schild an dieser Stelle und gibt 1 Punkt.';
+  static const pageSignTitle = 'So sagst du ein Schild an';
+  static const pageSignSay = 'Schild Vorfahrt';
+  static const pageSignAlso = ['Verkehrsschild Vorfahrt', 'Vorfahrtsschild'];
+  static const pageSignEffect =
+      'Sag zuerst „Schild“ oder „Verkehrsschild“, mach eine kurze Pause und sag dann den Namen. '
+      'Navi merkt sich das Schild an dieser Stelle und gibt 1 Punkt.';
+  static const pageSavedEffect = 'Navi merkt sich das Schild an dieser Stelle und gibt 1 Punkt.';
   static const pageRemoveTitle = 'Schild löschen';
-  static const pageRemoveSay = 'Korrektur, Vorfahrt löschen';
-  static const pageRemoveAlso = ['Vorfahrtsschild löschen', 'Vorfahrtsschild weg'];
+  static const pageRemoveSay = 'Korrektur Schild Vorfahrt löschen';
+  static const pageRemoveAlso = ['Schild Vorfahrt weg', 'Vorfahrtsschild löschen'];
   static const pageRemoveEffect = 'Navi löscht das nächste passende Schild in deiner Nähe und gibt 1 Punkt.';
   static const pageMovedTitle = 'Spielschild schon vorbei?';
-  static const pageMovedSay = 'Stoppschild minus 100 Meter';
+  static const pageMovedSay = 'Schild Stopp minus 100 Meter';
+  static const pageMovedAlso = ['Stoppschild minus 100 Meter'];
   static const pageMovedEffect =
       'Navi setzt das Schild so viele Meter früher, wie du sagst. Bis 500 Meter. Das geht bei jedem Schild.';
-  static const pageTrucksSay = 'Lkw Überholverbotsschild';
-  static const pageTrucksAlso = ['Schild Überholverbot Lkw', 'Lkw Überholverbot Schild'];
+  static const pageTrucksSay = 'Schild Überholverbot Lkw';
+  static const pageTrucksAlso = ['Verkehrsschild Überholverbot Lkw', 'Lkw Überholverbotsschild'];
   static const pageDigitalSay = 'Digitale Anzeige';
   static const pageDigitalAlso = ['Digitale Anzeige Schild'];
   static const pageDigitalEffect =
       'Geht auch ohne das Wort „Schild“. Navi merkt sich nur den Ort, nie einen Wert, und gibt 1 Punkt.';
   static const tips = [
     'Spielemodus: Das Mikrofon muss an sein.',
-    'Ohne das Wort „Schild“ passiert nichts, nur „Digitale Anzeige“ geht ohne. '
+    'Ohne „Schild“ oder „Verkehrsschild“ vorweg passiert nichts. Nur „Digitale Anzeige“ geht ohne. '
         'So löst Schimpfen im Auto nichts aus.',
     'Zwei Schilder an einer Stelle: „Schild Ampel, Vorfahrtsstraße“.',
     'Schild schon vorbei? Sag „minus“, die Zahl und „Meter“ gleich nach dem Schild.',

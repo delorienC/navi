@@ -210,7 +210,7 @@ const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig
 /// often hears the car or the radio first. The value must still end the phrase.
 List<String> _words(String heard) {
   var text = heard.toLowerCase().replaceAll('test ansage', 'testansage').replaceAll('test durchsage', 'testdurchsage').replaceAll('km/h', ' km h ');
-  text = text.replaceAll(RegExp(r'[.,!?;:\-]'), ' ').replaceAll('tempo limit', 'tempolimit');
+  text = text.replaceAll(RegExp(r'[.,!?;:\-–—]'), ' ').replaceAll('tempo limit', 'tempolimit');
   // "Tempolimit50" and "50er": the digits stand alone.
   text = text.replaceAllMapped(RegExp(r'([a-zäöüß])(\d)'), (m) => '${m[1]} ${m[2]}');
   text = text.replaceAllMapped(RegExp(r'(\d)er\b'), (m) => '${m[1]}');

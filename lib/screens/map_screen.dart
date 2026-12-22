@@ -24,6 +24,7 @@ import '../widgets/map_view_sheet.dart';
 import '../widgets/measure_height.dart';
 import '../widgets/placed_notice.dart';
 import '../widgets/traffic_sheet.dart';
+import '../widgets/trip_score_window.dart';
 import '../widgets/free_drive_overlay.dart';
 import '../widgets/head_up_builder.dart';
 import '../widgets/navi_map.dart';
@@ -39,7 +40,6 @@ class MapScreen extends StatefulWidget {
 
   /// Replaceable so tests do not need the phone's motion sensors.
   final DriveHints? driveHints;
-
   final AutoClose? menu;
 
   /// Told the appearance the driver chose, so the app can switch its theme.
@@ -125,9 +125,7 @@ class _MapScreenState extends State<MapScreen> {
     if (!_c.navigating) _menu.close(); // a new drive starts with a closed menu
   }
 
-  void _onHints() {
-    if (mounted) setState(() {});
-  }
+  void _onHints() => mounted ? setState(() {}) : null;
 
   /// The field shows what the controller says, e.g. the chosen place.
   void _syncSearchText() {
@@ -218,7 +216,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _c,
+      listenable: Listenable.merge([_c, _c.game]),
       builder: (context, _) {
         final size = MediaQuery.sizeOf(context);
         final landscape = size.width > size.height;
@@ -282,6 +280,7 @@ class _MapScreenState extends State<MapScreen> {
               else if (!_c.navigating)
                 Positioned.fill(child: _browseUi(context, sideSheet)),
               if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
+              TripScoreWindow(game: _c.game),
               _attribution(context, column, landscape),
             ],
           ),

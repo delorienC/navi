@@ -48,7 +48,9 @@ class RemoveSign extends VoiceCommand {
   String toString() => 'RemoveSign(${kind.name})';
 }
 
-const _signMarks = {'schild', 'schilder'};
+/// The words that mark a sign, folded like the heard words
+/// ("Verkehrsschild" becomes "verkehrschild").
+const _signMarks = {'schild', 'schilder', 'verkehrschild', 'verkehrschilder'};
 const _removeWords = {'loschen', 'weg', 'entfernen'};
 const _signFiller = {..._filler, 'ein', 'eine', 'das', 'da', 'und', 'noch', 'auch'};
 const _gameWords = {'spielemodus', 'spiele modus', 'spielmodus', 'spiel modus'};
@@ -66,14 +68,24 @@ final List<({List<String> words, SignKind kind})> _signNames = [
 bool _isWord(String heard, String name) =>
     heard == name || ((heard.endsWith('s') || heard.endsWith('n')) && heard.substring(0, heard.length - 1) == name);
 
-/// "stoppschild" -> "stopp", "schild".
+/// "stoppschild" -> "stopp", "schild"; "verkehrs schild" -> "schild".
 List<String> _splitSigns(List<String> words) => [
-      for (final w in words)
-        ...switch (RegExp(r'^(.{3,}?)(schild|schilder)$').firstMatch(w)) {
-          final m? => [m[1]!, m[2]!],
-          null => [w],
-        },
+      for (var i = 0; i < words.length; i++)
+        if (!(const {'verkehrs', 'verkehr'}.contains(words[i]) &&
+            i + 1 < words.length &&
+            _signMarks.contains(words[i + 1])))
+          ...switch (RegExp(r'^(.{3,}?)(schild|schilder)$').firstMatch(words[i])) {
+            final m? when !_signMarks.contains(words[i]) => [m[1]!, m[2]!],
+            _ => [words[i]],
+          },
     ];
+
+/// True if [heard] is only "Schild" or "Verkehrsschild": the driver says the
+/// name after a pause.
+bool isSignWordAlone(String heard) {
+  final words = [for (final w in _splitSigns(_words(heard))) if (!_signFiller.contains(w)) w];
+  return words.length == 1 && _signMarks.contains(words.first);
+}
 
 /// [words] as nothing but sign names, else null.
 List<SignKind>? _signList(List<String> words) {

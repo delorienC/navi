@@ -22,6 +22,9 @@ class MapMenuEntry {
   /// Non-null: the entry is a switch and shows this state beside its text.
   final bool? on;
 
+  /// False: greyed out and without effect; [note] says why.
+  final bool enabled;
+
   /// A second, smaller line under the tooltip (what the switch does).
   final String? note;
 
@@ -33,6 +36,7 @@ class MapMenuEntry {
     this.keepOpen = false,
     this.on,
     this.note,
+    this.enabled = true,
   });
 }
 
@@ -44,10 +48,19 @@ class MapMenu extends StatefulWidget {
   final AutoClose state;
   final List<MapMenuEntry> entries;
 
+  /// The menu stands at the right edge (portrait): the texts are left of the
+  /// buttons.
+  final bool mirrored;
+
+  /// Room for the open entries, so they end above what must stay free; they
+  /// scroll in it. Null: nearly the whole screen.
+  final double? maxHeight;
+
   /// Size of the buttons in dp; 56 and more is easy to hit in the car.
   static const size = 56.0;
 
-  const MapMenu({super.key, required this.state, required this.entries});
+  const MapMenu({super.key, required this.state, required this.entries,
+      this.mirrored = false, this.maxHeight});
 
   @override
   State<MapMenu> createState() => _MapMenuState();
@@ -81,9 +94,10 @@ class _MapMenuState extends State<MapMenu> {
       listenable: state,
       builder: (context, _) {
         final open = state.open;
+        final side = widget.mirrored ? CrossAxisAlignment.end : CrossAxisAlignment.start;
         return Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: side,
           children: [
             Semantics(
               label: open ? Texts.menuCloseSemantics : Texts.menuOpenSemantics,
@@ -101,14 +115,15 @@ class _MapMenuState extends State<MapMenu> {
             ),
             AnimatedSize(
               duration: const Duration(milliseconds: 150),
-              alignment: Alignment.topLeft,
+              alignment: widget.mirrored ? Alignment.topRight : Alignment.topLeft,
               child: !open
                   ? const SizedBox(width: size)
                   : ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - 2 * size),
+                      constraints: BoxConstraints(
+                          maxHeight: widget.maxHeight ?? MediaQuery.sizeOf(context).height - 2 * size),
                       child: SingleChildScrollView(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: side,
                           children: [for (final e in entries) _entry(context, e)],
                         ),
                       ),
@@ -120,8 +135,13 @@ class _MapMenuState extends State<MapMenu> {
     );
   }
 
+  /// Button first at the left edge, last at the right edge.
+  List<Widget> _sides(List<Widget> children) =>
+      widget.mirrored ? children.reversed.toList() : children;
+
   Widget _entry(BuildContext context, MapMenuEntry e) {
     void tap() {
+      if (!e.enabled) return;
       if (e.keepOpen) {
         state.openNow(); // using it keeps it open for another five minutes
       } else {
@@ -136,13 +156,16 @@ class _MapMenuState extends State<MapMenu> {
         label: e.semantics ?? e.tooltip,
         excludeSemantics: true,
         button: true,
+        enabled: e.enabled,
         onTap: tap,
-        child: InkWell(
+        child: Opacity(
+          opacity: e.enabled ? 1 : 0.55,
+          child: InkWell(
           borderRadius: BorderRadius.circular(size / 2),
           onTap: tap,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: size),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            child: Row(mainAxisSize: MainAxisSize.min, children: _sides([
               IgnorePointer(child: RoundButton(icon: e.icon, tooltip: '', onTap: () {}, diameter: size)),
               const SizedBox(width: 8),
               Flexible(
@@ -177,8 +200,9 @@ class _MapMenuState extends State<MapMenu> {
                   ),
                 ),
               ),
-            ]),
+            ])),
           ),
+        ),
         ),
       ),
     );

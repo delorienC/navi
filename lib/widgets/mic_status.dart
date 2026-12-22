@@ -12,7 +12,12 @@ import 'palette.dart';
 /// shows while the microphone is off and nothing went wrong.
 class MicStatus extends StatelessWidget {
   final VoiceControl mic;
-  const MicStatus({super.key, required this.mic});
+
+  /// Left of the menu button: the pill grows to the left and a long command
+  /// is cut off instead of wrapped.
+  final bool mirrored;
+
+  const MicStatus({super.key, required this.mic, this.mirrored = false});
 
   /// Diameter of the indicator in dp.
   static const size = 40.0;
@@ -26,35 +31,46 @@ class MicStatus extends StatelessWidget {
         if (!mic.on && problem == null) return const SizedBox.shrink();
         final hearing = mic.state == MicState.hearing;
         final ring = problem != null ? hazardRed : (hearing ? navGreen : Colors.white);
-        return Row(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(width: 8),
-          Semantics(
-            label: problem ?? (hearing ? 'Mikrofon hört ein Wort' : 'Mikrofon hört zu'),
-            excludeSemantics: true,
-            child: AnimatedContainer(
-              key: const ValueKey('mic-indicator'),
-              duration: const Duration(milliseconds: 200),
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: stopButton,
-                border: Border.all(color: ring, width: hearing ? 5 : 3),
-              ),
-              child: Icon(problem != null ? Icons.mic_off : Icons.mic,
-                  color: problem != null ? hazardRed : Colors.white, size: 22),
+        final indicator = Semantics(
+          label: problem ?? (hearing ? 'Mikrofon hört ein Wort' : 'Mikrofon hört zu'),
+          excludeSemantics: true,
+          child: AnimatedContainer(
+            key: const ValueKey('mic-indicator'),
+            duration: const Duration(milliseconds: 200),
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: stopButton,
+              border: Border.all(color: ring, width: hearing ? 5 : 3),
             ),
+            child: Icon(problem != null ? Icons.mic_off : Icons.mic,
+                color: problem != null ? hazardRed : Colors.white, size: 22),
           ),
-          if (mic.banner != null) _pill(Icons.check, mic.banner!, navGreen, null),
-          if (problem != null) _pill(Icons.info_outline, problem, hazardRed, mic.dismissProblem),
+        );
+        final pills = [
+          if (mic.banner != null) _pill(Icons.check, mic.banner!, navGreen, null, mirrored ? 1 : null),
+          if (problem != null)
+            _pill(Icons.info_outline, problem, hazardRed, mic.dismissProblem, null),
+        ];
+        return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (mirrored) ...[
+            for (final p in pills) Flexible(child: p),
+            const SizedBox(width: 8),
+            indicator,
+          ] else ...[
+            const SizedBox(width: 8),
+            indicator,
+            ...pills,
+          ],
         ]);
       },
     );
   }
 
-  Widget _pill(IconData icon, String text, Color color, VoidCallback? onTap) {
+  Widget _pill(IconData icon, String text, Color color, VoidCallback? onTap, int? lines) {
     return Padding(
-      padding: const EdgeInsets.only(left: 8),
+      padding: EdgeInsets.only(left: mirrored ? 0 : 8),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
         child: Semantics(
@@ -72,6 +88,8 @@ class MicStatus extends StatelessWidget {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(text,
+                      maxLines: lines,
+                      overflow: lines == null ? null : TextOverflow.ellipsis,
                       style: const TextStyle(
                           color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
                 ),

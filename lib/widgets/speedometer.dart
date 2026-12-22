@@ -19,6 +19,11 @@ double tachoMaxHeight(double screenHeight, double barHeight) {
   return math.max(70.0, math.min(cap, 0.24 * screenHeight - barHeight));
 }
 
+/// Height the speedometer takes in portrait, for what stands above it.
+double portraitTachoHeight(Size size, EdgeInsets pad, double barHeight) => math.min(
+    math.min((size.width - 12 - (12 + pad.right) - 88) / 2, 120.0) + 24,
+    tachoMaxHeight(size.height, barHeight));
+
 /// The own speed as a retro seven-segment LED display (layout by Susi,
 /// specs/susi-led.md): a dark housing with the speed and a strip of three lamps (too fast, curve, hazard). The places stay reserved, so nothing jumps. It is not operated
 /// and lets taps through to the map.

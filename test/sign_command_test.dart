@@ -62,6 +62,23 @@ void main() {
     forms.forEach((heard, kind) => expect(parseVoiceCommand(heard), ReportSigns([kind]), reason: heard));
   });
 
+  test('every sign in the main form: "Schild" or "Verkehrsschild" first, then the name', () {
+    for (final kind in SignKind.values) {
+      final name = kind.words.first;
+      for (final mark in ['Schild', 'Verkehrsschild', 'Verkehrs Schild', 'Schild –', 'Verkehrsschild -']) {
+        expect(parseVoiceCommand('$mark $name'), ReportSigns([kind]), reason: '$mark $name');
+      }
+      expect(parseVoiceCommand('Verkehrsschild $name minus 20 Meter'), SetBack(ReportSigns([kind]), 20), reason: name);
+    }
+    for (final t in ['Schild', 'Verkehrsschild', 'verkehrs schild', 'das Schild', 'Schild bitte']) {
+      expect(isSignWordAlone(t), isTrue, reason: t);
+      expect(parseVoiceCommand(t), isNull, reason: t);
+    }
+    for (final t in ['Stoppschild', 'Schild Ampel', 'Verkehr', 'was für ein Schild']) {
+      expect(isSignWordAlone(t), isFalse, reason: t);
+    }
+  });
+
   test('several signs in one sentence', () {
     const both = ReportSigns([SignKind.trafficLight, SignKind.priorityRoad]);
     expect(parseVoiceCommand('Schild Ampel, Vorfahrtsstraße'), both);
@@ -144,6 +161,8 @@ void main() {
       expect(after('Schild', 'Schild Ampel'), 'Schild Ampel');
       expect(after('Schild Ampel', 'Schild Ampel Vorfahrtsstraße'), 'Schild Ampel Vorfahrtsstraße');
       expect(after('Rechts vor links', 'Rechts vor links Schild'), 'Rechts vor links Schild');
+      expect(after('Verkehrsschild', 'Verkehrsschild Stopp'), 'Verkehrsschild Stopp');
+      expect(after('rechts vor links', 'rechts vor links Verkehrsschild'), 'rechts vor links Verkehrsschild');
       expect(after('Korrektur Vorfahrt', 'Korrektur Vorfahrt löschen'), 'Korrektur Vorfahrt löschen');
       expect(after('Digitale', 'Digitale Anzeige'), 'Digitale Anzeige');
     });

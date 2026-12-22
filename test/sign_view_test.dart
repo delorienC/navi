@@ -1,0 +1,211 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/game/road_sign.dart';
+import 'package:navi/logic/game/sign_game.dart';
+import 'package:navi/logic/game/sign_kind.dart';
+import 'package:navi/services/storage_service.dart';
+import 'package:navi/texts_game.dart';
+import 'package:navi/widgets/sign_column.dart';
+import 'package:navi/widgets/sign_icon.dart';
+import 'package:navi/widgets/sign_marks_layer.dart';
+import 'package:navi/widgets/speed_widgets.dart';
+import 'package:navi/widgets/speedometer.dart';
+import 'package:navi/widgets/trip_score_window.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/harness.dart';
+
+Position _at(int second) => Position(
+      latitude: 50.0 + second * 0.00012,
+      longitude: 10.0,
+      timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
+      accuracy: 5,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 14,
+      speedAccuracy: 0,
+    );
+
+/// Drives north until the car is about 200 m before latitude 50.0035.
+Future<void> _freeDrive(FakeGeolocator gps, Future<void> Function() settle) async {
+  for (var s = 0; s < 14; s++) {
+    gps.positions.add(_at(s));
+    await settle();
+  }
+}
+
+RoadSign _sign(int id, SignKind kind, double lat) =>
+    RoadSign(id: id, kind: kind, at: LatLng(lat, 10), bearing: 0);
+
+/// A light over a priority road, a stop sign after it and a third place.
+Map<String, Object> _stored({bool on = true}) => {
+      'note_settings': '{"ask":false,"send":false}',
+      'sign_game': jsonEncode({
+        'on': on,
+        'signs': [
+          _sign(1, SignKind.priorityRoad, 50.0035).encode(),
+          _sign(2, SignKind.trafficLight, 50.0035).encode(),
+          _sign(3, SignKind.stop, 50.0045).encode(),
+          _sign(4, SignKind.parking, 50.0055).encode(),
+        ],
+      }),
+    };
+
+Finder get _inColumn => find.descendant(of: find.byType(SignColumn), matching: find.byType(SignIcon));
+
+void main() {
+  test('places for signs depend on the room, two at most', () {
+    const plain = TextScaler.noScaling;
+    expect(signSlotHeight(plain), 71);
+    expect(signSlotHeight(const TextScaler.linear(2)), 76, reason: 'the distance grows up to 16 sp');
+    expect(signSlots(limitRoom + 70, plain), 0);
+    expect(signSlots(limitRoom + 71, plain), 1);
+    expect(signSlots(limitRoom + 142, plain), 2);
+    expect(signSlots(2000, plain), 2);
+    expect(signSlots(0, plain), 0);
+  });
+
+  testWidgets('portrait: the signs stand under the limit, above the speedometer', (tester) async {
+    final handle = tester.ensureSemantics();
+    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      final column = tester.getRect(find.byType(SignColumn));
+      final limit = tester.getRect(find.byType(MapLimitSign));
+      expect(column.right, 412 - 12);
+      expect(column.bottom, lessThanOrEqualTo(tester.getRect(find.byType(Speedometer)).top));
+      // Two places: the light with the priority road on its corner, then the stop.
+      expect(tester.widgetList<SignIcon>(_inColumn).map((s) => (s.kind, s.size)), [
+        (SignKind.trafficLight, 48.0),
+        (SignKind.priorityRoad, 24.0),
+        (SignKind.stop, 48.0),
+      ]);
+      expect(tester.getRect(_inColumn.first).top, greaterThanOrEqualTo(limit.top + limitRoom));
+      expect(find.descendant(of: find.byType(SignColumn), matching: find.text('200 m')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Schild auf der Karte: Ampel und Vorfahrtsstraße, 200 m')),
+          findsOneWidget);
+    });
+    handle.dispose();
+  });
+
+  testWidgets('the limit keeps its place when the signs are behind', (tester) async {
+    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      final before = tester.getRect(find.byType(SignColumn));
+      expect(_inColumn, findsWidgets);
+      for (var s = 14; s < 70; s++) {
+        gps.positions.add(_at(s));
+        await settle();
+      }
+      expect(_inColumn, findsNothing);
+      expect(tester.getRect(find.byType(SignColumn)), before);
+    });
+  });
+
+  testWidgets('game off: no signs, neither in the column nor on the map', (tester) async {
+    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(on: false),
+        (gps, settle) async {
+      await _freeDrive(gps, settle);
+      expect(find.byType(MapLimitSign), findsOneWidget);
+      expect(find.byType(SignIcon), findsNothing);
+      expect(find.byType(SignMarksLayer), findsNothing);
+    });
+  });
+
+  for (final size in [const Size(360, 640), const Size(760, 360)]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('$size x$scale: a sign fits and covers nothing', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await runNavi(tester, size, FakeServers(), prefs: _stored(), (gps, settle) async {
+          await _freeDrive(gps, settle);
+          expect(_inColumn, findsWidgets);
+          final column = tester.getRect(find.byType(SignColumn));
+          for (final other in [
+            find.byKey(const ValueKey('map-menu-toggle')),
+            find.byType(Speedometer),
+            find.byTooltip('Freie Fahrt beenden'),
+          ]) {
+            expect(column.overlaps(tester.getRect(other)), isFalse, reason: '$other');
+          }
+          expect((Offset.zero & size).contains(column.bottomRight - const Offset(1, 1)), isTrue);
+        });
+      });
+    }
+  }
+
+  testWidgets('menu: the switch stands under the microphone and needs it', (tester) async {
+    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(on: false),
+        (gps, settle) async {
+      await _freeDrive(gps, settle);
+      await openMenu(tester, settle);
+      final title = find.text(GameTexts.switchTitle);
+      expect(find.text(GameTexts.needsMic), findsOneWidget);
+      expect(tester.getRect(title).top, greaterThan(tester.getRect(find.text('Mikrofon')).bottom));
+      await tester.tap(title);
+      await settle();
+      final stored = await SharedPreferences.getInstance();
+      expect(jsonDecode(stored.getString('sign_game')!)['on'], isFalse);
+    });
+  });
+
+  testWidgets('map: signs of one place share a marker, the light on top', (tester) async {
+    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      final onMap = tester
+          .widgetList<SignIcon>(
+              find.descendant(of: find.byType(SignMarksLayer), matching: find.byType(SignIcon)))
+          .map((s) => (s.kind, s.size))
+          .toList();
+      expect(onMap, containsAllInOrder([(SignKind.trafficLight, 32.0), (SignKind.priorityRoad, 16.0)]));
+    });
+  });
+
+  group('end of the trip', () {
+    Future<SignGame> game(WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final game = SignGame(storage: StorageService());
+      addTearDown(game.dispose);
+      await game.setOn(true);
+      await tester.pumpWidget(MaterialApp(home: Stack(children: [TripScoreWindow(game: game)])));
+      return game;
+    }
+
+    testWidgets('a trip with points opens the window, Schließen ends it', (tester) async {
+      final handle = tester.ensureSemantics();
+      final g = await game(tester);
+      await g.add([SignKind.stop], const LatLng(50, 10), 0);
+      await g.add([SignKind.curve], const LatLng(50.01, 10), 0);
+      g.endTrip();
+      await tester.pumpAndSettle();
+      expect(find.text('2 Punkte'), findsOneWidget);
+      expect(find.text('Diese Fahrt: 2 Schilder'), findsOneWidget);
+      expect(find.bySemanticsLabel(GameTexts.endSpoken(2)), findsOneWidget);
+      await tester.tap(find.text(GameTexts.endCloseButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(g.tripScore, isNull);
+      handle.dispose();
+    });
+
+    testWidgets('a trip without points stays quiet', (tester) async {
+      final g = await game(tester);
+      g.endTrip();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    test('the line of the trip: one and many, empty parts left out', () {
+      expect(GameTexts.tripDetail(1, 1), 'Diese Fahrt: 1 Schild, 1 Korrektur');
+      expect(GameTexts.tripDetail(9, 3), 'Diese Fahrt: 9 Schilder, 3 Korrekturen');
+      expect(GameTexts.tripDetail(0, 2), 'Diese Fahrt: 2 Korrekturen');
+      expect(GameTexts.tripDetail(0, 0), isNull);
+      expect(GameTexts.tripDetailRead(9, 3), 'Diese Fahrt: 9 Schilder und 3 Korrekturen.');
+    });
+  });
+}

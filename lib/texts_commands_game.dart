@@ -17,13 +17,13 @@ const gameCommandEntries = <CommandEntry>[
     say: GameTexts.pageSignSay,
     alsoSay: GameTexts.pageSignAlso,
     effect: GameTexts.pageSignEffect,
-    result: ReportSigns([SignKind.stop]),
+    result: ReportSigns([SignKind.priority]),
   ),
   CommandEntry(
     title: GameTexts.noOvertakingTrucks,
     say: GameTexts.pageTrucksSay,
     alsoSay: GameTexts.pageTrucksAlso,
-    effect: GameTexts.pageSignEffect,
+    effect: GameTexts.pageSavedEffect,
     result: ReportSigns([SignKind.noOvertakingTrucks]),
   ),
   CommandEntry(
@@ -36,7 +36,7 @@ const gameCommandEntries = <CommandEntry>[
   CommandEntry(
     title: GameTexts.pageMovedTitle,
     say: GameTexts.pageMovedSay,
-    alsoSay: [],
+    alsoSay: GameTexts.pageMovedAlso,
     effect: GameTexts.pageMovedEffect,
     result: SetBack(ReportSigns([SignKind.stop]), 100),
   ),

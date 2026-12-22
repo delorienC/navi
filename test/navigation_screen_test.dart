@@ -46,6 +46,8 @@ void main() {
       expect(find.text('Kein GPS'), findsOneWidget);
 
       await openMenu(tester, settle);
+      await tester.ensureVisible(find.text(Texts.menuHeadUp)); // the menu scrolls
+      await settle();
       await tester.tap(find.text(Texts.menuHeadUp));
       await settle();
       expect(find.textContaining('Bedienen nur bei stehendem'), findsOneWidget);

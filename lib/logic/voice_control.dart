@@ -18,7 +18,8 @@ import 'voice_cue.dart';
 import '../texts_town.dart';
 import 'voice_command.dart';
 
-part 'voice_control_back.dart';
+part 'voice_control_inputs.dart';
+part 'voice_control_waits.dart';
 
 /// What the microphone indicator shows.
 enum MicState { off, listening, hearing }
@@ -48,7 +49,7 @@ class VoiceControl extends ChangeNotifier {
   /// The hint "number not understood" comes at most this often.
   static const numberHintEvery = Duration(seconds: 10);
 
-  /// How long the number may come after the word: "Tempo" ... "80". Many
+  /// How long the rest may come after the first word: "Tempo" ... "80". Many
   /// drivers wait until the microphone turns green before they go on.
   static const numberWait = Duration(seconds: 6);
 
@@ -57,9 +58,9 @@ class VoiceControl extends ChangeNotifier {
   DateTime? _limitAt; // the last input was a limit, said then
   bool _hoursOpen = false;
 
-  /// Runs while the number of [_limitWord] is awaited.
-  Timer? _numberTimer;
-  String _limitWord = '';
+  /// Runs while what follows [_firstWord] is awaited.
+  Timer? _waitTimer;
+  String _firstWord = '';
 
   /// The test announcement of the button.
   final testRun = TestCallRun();
@@ -94,7 +95,7 @@ class VoiceControl extends ChangeNotifier {
        _now = now ?? DateTime.now;
 
   bool get on => _on;
-  MicState get state => !_on ? MicState.off : (_hearing || _numberTimer != null ? MicState.hearing : MicState.listening);
+  MicState get state => !_on ? MicState.off : (_hearing || _waitTimer != null ? MicState.hearing : MicState.listening);
 
   /// "Verstanden: ..." for a moment after a command, else null.
   String? get banner => _banner;
@@ -143,7 +144,7 @@ class VoiceControl extends ChangeNotifier {
     if (!_on) return;
     _on = false;
     _hearing = false;
-    _stopNumberWait();
+    _stopWait();
     _clearBanner();
     await _listener.stop();
     if (announce) _say(MicTexts.offAnnouncement);
@@ -153,7 +154,7 @@ class VoiceControl extends ChangeNotifier {
   void _fail(String text) {
     _on = false;
     _hearing = false;
-    _stopNumberWait();
+    _stopWait();
     _problem = text;
     _listener.stop();
     _changed();
@@ -173,13 +174,15 @@ class VoiceControl extends ChangeNotifier {
       }
     }
     if (testRun.waiting && command is! TestCall) return; // only the test word counts
-    if (command == null && isLimitWordAlone(sentence)) return _awaitNumber(sentence);
-    if (command == null && _numberTimer != null) {
+    if (command == null && (isLimitWordAlone(sentence) || (_actions.game.on && isSignWordAlone(sentence)))) {
+      return _awaitRest(sentence);
+    }
+    if (command == null && _waitTimer != null) {
       for (final s in [sentence, ...alternates]) {
-        if ((command = parseVoiceCommand('$_limitWord $s')) != null) break;
+        if ((command = parseVoiceCommand('$_firstWord $s')) != null) break;
       }
     }
-    if (command != null) _stopNumberWait();
+    if (command != null) _stopWait();
     if (command == null) {
       _hintNumber(sentence);
       return;
@@ -190,33 +193,6 @@ class VoiceControl extends ChangeNotifier {
     _lastText = key;
     _lastAt = at;
     await _run(command);
-  }
-
-  /// "Tempo" alone: the number may follow. If it does not, the hint comes.
-  void _awaitNumber(String word) {
-    _limitWord = word;
-    _numberTimer?.cancel();
-    _numberTimer = Timer(numberWait, () {
-      _stopNumberWait();
-      _hintNumber(word);
-      _changed();
-    });
-    _changed();
-  }
-
-  void _stopNumberWait() {
-    _numberTimer?.cancel();
-    _numberTimer = null;
-  }
-
-  /// A command word of the limit without a number: say so, once in a while.
-  void _hintNumber(String sentence) {
-    if (!limitWordWithoutValue(sentence)) return;
-    final at = _now();
-    if (_lastNumberHint != null && at.difference(_lastNumberHint!) < numberHintEvery) return;
-    _lastNumberHint = at;
-    _say(MicTexts.numberNotHeardSpoken);
-    _show(MicTexts.numberNotHeardBanner);
   }
 
   /// The button: Navi waits for "Testansage". A switched-off microphone is
@@ -351,7 +327,7 @@ class VoiceControl extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _stopNumberWait();
+    _stopWait();
     _bannerTimer?.cancel();
     testRun.dispose();
     _listener.stop();

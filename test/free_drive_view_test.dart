@@ -167,7 +167,10 @@ void main() {
       expect(notice.overlaps(bar), isFalse);
       final search = tester.getRect(find.byTooltip(FreeDriveTexts.searchTooltip));
       final end = tester.getRect(find.byTooltip(FreeDriveTexts.endTooltip));
-      expect(end.left - search.right, greaterThanOrEqualTo(12));
+      expect(search.left - end.right, greaterThanOrEqualTo(12));
+      final menu = tester.getRect(find.byKey(const ValueKey('map-menu-toggle')));
+      expect(end.left, 12);
+      expect(menu.right, 360 - 12);
     });
   });
 

@@ -21,8 +21,10 @@ class SentenceCollector {
 
   /// Words after which more is still to come: "Tempolimit" ... "50",
   /// "Tempo 80 minus" ... "20 Meter".
-  static final _wantsValue = RegExp(r'((tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|uhrzeit|von|bis|zwischen|(?:uhrzeit|von|zwischen) \S+(?: uhr)?|[-–−]|minus \S+)|'
-      r'(^| )(digitale?|schild|schilder|korrektur(,? (?!löschen|weg|entfernen)\S+){0,4}))$', caseSensitive: false);
+  static final _wantsValue = RegExp(
+      r'((tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|uhrzeit|von|bis|zwischen|'
+      r'(?:uhrzeit|von|zwischen) \S+(?: uhr)?|[-–−]|minus \S+)|'
+      r'(^| )(digitale?|schild|schilder|verkehrsschild|verkehrschild|korrektur(,? (?!löschen|weg|entfernen)\S+){0,4}))$');
 
   /// A result came in. Returns the new words if the recogniser says final.
   String? result(String words, {required bool isFinal}) {
@@ -74,7 +76,7 @@ class SentenceCollector {
   bool _continuesSigns(String next) {
     final taken = _taken.substring(_takenFrom);
     final command = parseVoiceCommand(taken);
-    if (command == null) return const {'schild', 'schilder'}.contains(next.trim().toLowerCase());
+    if (command == null) return isSignWordAlone(next);
     if (command is! ReportSigns) return false;
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
     return whole is ReportSigns && whole != command;

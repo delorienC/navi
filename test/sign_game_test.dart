@@ -7,6 +7,7 @@ import 'package:navi/logic/back_track.dart';
 import 'package:navi/logic/game/sign_game.dart';
 import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/voice_control.dart';
 import 'package:navi/logic/voice_level.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/geocoding_service.dart';
@@ -305,6 +306,68 @@ void main() {
       expect(voice.said, hasLength(said));
       expect(c.mic.banner, 'Verstanden: Stopp');
       expect(c.game.points, 1);
+    });
+  });
+
+  group('"Schild" first, the name after a pause', () {
+    test('the microphone waits and takes the bare name, also several and with "minus"', () {
+      run((async, driveTo, say) {
+        driveTo(600);
+        say('Schild');
+        expect(c.mic.state, MicState.hearing);
+        say('Vorfahrt');
+        expect(c.game.signs.single.kind, SignKind.priority);
+        expect(c.mic.state, MicState.listening);
+        driveTo(1200);
+        say('Verkehrsschild');
+        say('rechts vor links minus 40 Meter');
+        expect(c.game.signs.last.kind, SignKind.rightBeforeLeft);
+        expect(north(c.game.signs.last.at), closeTo(1160, 3));
+        driveTo(1800);
+        say('Schild');
+        say('Ampel, Stopp');
+        expect(c.game.signs.map((s) => s.kind).skip(2), [SignKind.trafficLight, SignKind.stop]);
+      });
+    });
+
+    test('talk in between changes nothing; a full command runs and ends the wait', () {
+      run((async, driveTo, say) {
+        final before = voice.said.length;
+        say('Schild');
+        say('wie spät ist es');
+        expect(voice.said, hasLength(before));
+        expect(c.mic.state, MicState.hearing);
+        say('Tempo 60');
+        expect(c.limits.own.sign, 60);
+        expect(c.mic.state, MicState.listening);
+        say('Stopp');
+        expect(c.game.signs, isEmpty);
+      });
+    });
+
+    test('after six seconds nothing is said and a bare name counts no more', () {
+      run((async, driveTo, say) {
+        final before = voice.said.length;
+        say('Schild');
+        async.elapse(const Duration(seconds: 7));
+        expect(c.mic.state, MicState.listening);
+        say('Vorfahrt');
+        expect(voice.said, hasLength(before));
+        expect(c.game.signs, isEmpty);
+      });
+    });
+
+    test('a bare name without "Schild" never counts; with the game off nothing waits', () {
+      run((async, driveTo, say) {
+        say('Vorfahrt');
+        say('rechts vor links');
+        expect(c.game.signs, isEmpty);
+        say('Spielemodus aus');
+        say('Schild');
+        expect(c.mic.state, MicState.listening);
+        say('Vorfahrt');
+        expect(c.game.signs, isEmpty);
+      });
     });
   });
 
