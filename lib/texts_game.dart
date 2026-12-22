@@ -19,7 +19,7 @@ class GameTexts {
   static const nothingFound = 'Nichts gefunden';
   static String nothingToRemove(String name) => 'Nichts gespeichert: $name';
   static const noPosition = 'Noch keine Position';
-  static String moved(List<String> names, int meters) => '${saved(names)}, $meters Meter hinter dir';
+  static String moved(List<String> names, int meters) => '${saved(names)}, $meters Meter weiter hinten';
 
   // Where an entry said with "minus" lies (the board beside the map).
   static const behindBoardTitle = 'Eingetragen';

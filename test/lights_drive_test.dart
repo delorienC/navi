@@ -148,7 +148,7 @@ void main() {
         expect(placed.meters, back);
         expect(placed.kinds, [SignKind.trafficLightHere]);
         expect(placed.behind(c.me!), closeTo(back * 0.95, 12));
-        expect(c.mic.banner, 'Eingetragen: Ampel, $back Meter hinter dir');
+        expect(c.mic.banner, 'Eingetragen: Ampel, $back Meter weiter hinten');
         async.elapse(VoiceControl.placedFor);
         expect(c.mic.placed, isNull);
       });

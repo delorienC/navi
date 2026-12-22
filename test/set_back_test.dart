@@ -42,8 +42,8 @@ void main() {
       expect(parseVoiceCommand('Tempolimit - 50'), const SetLimit(50));
       expect(parseVoiceCommand('Tempolimit-50'), const SetLimit(50));
       for (final t in ['minus 20', 'heute minus 5 Grad', 'Stau minus 20 Meter', 'Tempo 80 minus 900 Meter', 'Tempo 80 minus',
-        '80 gespeichert, 20 Meter hinter dir', '50 gilt, 20 Meter hinter dir', 'Ende gespeichert, 20 Meter hinter dir',
-        'Eingetragen: Tempo 80, 20 Meter hinter dir', 'Eingetragen: Ortschaft Ende, 20 Meter hinter dir']) {
+        '80 gespeichert, 20 Meter weiter hinten', '50 gilt, 20 Meter hinter dir', 'Ende gespeichert, 20 Meter hinter dir',
+        'Eingetragen: Tempo 80, 20 Meter weiter hinten', 'Eingetragen: Ortschaft Ende, 20 Meter hinter dir']) {
         expect(parseVoiceCommand(t), isNull, reason: t);
       }
     });
@@ -128,8 +128,8 @@ void main() {
         say('Tempo 80 minus 50 Meter');
         expect(c.limits.own.sign, 80);
         expect(startOf(80), closeTo(350, 3));
-        expect(voice.said.last, '80 gespeichert, 50 Meter hinter dir');
-        expect(c.mic.banner, 'Eingetragen: Tempo 80, 50 Meter hinter dir');
+        expect(voice.said.last, '80 gespeichert, 50 Meter weiter hinten');
+        expect(c.mic.banner, 'Eingetragen: Tempo 80, 50 Meter weiter hinten');
       });
     });
 

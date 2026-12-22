@@ -188,11 +188,11 @@ void main() {
       driveTo(600);
       say('Stoppschild minus 50 Meter');
       expect(north(c.game.signs.single.at), closeTo(550, 3));
-      expect(voice.said.last, 'Stopp gespeichert, 50 Meter hinter dir');
+      expect(voice.said.last, 'Stopp gespeichert, 50 Meter weiter hinten');
       final said = voice.said.length;
       say('minus 20 Meter');
       expect(north(c.game.signs.single.at), closeTo(530, 3));
-      expect(voice.said.skip(said), ['Stopp gespeichert, 20 Meter hinter dir']);
+      expect(voice.said.skip(said), ['Stopp gespeichert, 20 Meter weiter hinten']);
       now = now.add(const Duration(minutes: 3));
       say('minus 20 Meter');
       expect(north(c.game.signs.single.at), closeTo(530, 3));
