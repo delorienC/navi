@@ -47,6 +47,7 @@ RoadSign _sign(int id, SignKind kind, double lat) =>
 Map<String, Object> _stored({bool on = true}) => {
       'note_settings': '{"ask":false,"send":false}',
       'sign_game': jsonEncode({
+        'version': 2,
         'on': on,
         'signs': [
           _sign(1, SignKind.priorityRoad, 50.0035).encode(),

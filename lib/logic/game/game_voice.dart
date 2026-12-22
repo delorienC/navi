@@ -128,7 +128,7 @@ class GameVoice {
       return _tell(GameTexts.nothingFound, banner: GameTexts.nothingToRemove(command.kind.label));
     }
     _actions.remember(() async => game.restore(sign), moveBack: (_) => false);
-    if (sign.kind == SignKind.trafficLight || sign.kind == SignKind.trafficLightHere) {
+    if (sign.kind == SignKind.trafficLight || (sign.kind.bare && sign.kind != SignKind.digitalSign)) {
       final name = sign.kind == SignKind.trafficLight ? sign.kind.said : sign.kind.label;
       return _tell(GameTexts.lightRemovedSpoken, banner: GameTexts.lightRemoved(name));
     }

@@ -32,6 +32,7 @@ Position _at(int second) => Position(
 Map<String, Object> _stored() => {
       'note_settings': '{"ask":false,"send":false}',
       'sign_game': jsonEncode({
+        'version': 2,
         'on': true,
         'signs': [
           for (final (i, (kind, lat)) in const [

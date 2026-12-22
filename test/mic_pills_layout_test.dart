@@ -75,6 +75,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({
       'sign_game': jsonEncode({
+        'version': 2,
         'on': true,
         'signs': [
           const RoadSign(id: 1, kind: SignKind.stop, at: LatLng(50.0032, 10), bearing: 0).encode(),

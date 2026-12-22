@@ -13,7 +13,7 @@ class GameTexts {
   // Confirmation of a sign
   static String understood(String what) => 'Verstanden: $what';
   static String saved(List<String> names) =>
-      '${names.join(' und ')}${names.contains(trafficLightHereSaid) ? '' : ' gespeichert'}';
+      '${names.join(' und ')}${names.any((n) => n.endsWith(_entered)) ? '' : ' gespeichert'}';
   static const already = 'Schon gespeichert';
   static String removed(String name) => '$name gelöscht';
   static const nothingFound = 'Nichts gefunden';
@@ -65,6 +65,14 @@ class GameTexts {
   static const pageLightEffect =
       'Navi trägt die Ampel an dieser Stelle ein. Es zählt nur, wenn du sonst nichts sagst. Für das Warnschild sag „Schild Ampel“.';
 
+  // Signs that need no "Schild"
+  static const pageBareTitle = 'Kreisverkehr, Zebrastreifen, Bahnübergang';
+  static const pageBareSay = 'Kreisverkehr';
+  static const pageBareAlso = ['Kreisel', 'Schild Kreisverkehr'];
+  static const pageBareEffect =
+      'Navi trägt das Schild an dieser Stelle ein und gibt 1 Punkt. Du sagst nur das Wort, sonst nichts. '
+      'In einem Satz („da ist ein Kreisverkehr“) passiert nichts.';
+
   // Signs on the map
   static String signNowSemantics(String name) => '$name gilt gerade.';
   static String signMapSemantics(String name, String dist) => 'Schild auf der Karte: $name, $dist voraus.';
@@ -100,8 +108,8 @@ class GameTexts {
       'Geht auch ohne das Wort „Schild“. Navi merkt sich nur den Ort, nie einen Wert, und gibt 1 Punkt.';
   static const tips = [
     'Spielemodus: Das Mikrofon muss an sein.',
-    'Ohne „Schild“ oder „Verkehrsschild“ vorweg passiert nichts. Nur „Digitale Anzeige“ geht ohne. '
-        'So löst Schimpfen im Auto nichts aus.',
+    'Ohne „Schild“ vorweg passiert nichts. Nur diese gehen ohne: Ampel, Kreisverkehr, Zebrastreifen, '
+        'Bahnübergang und Digitale Anzeige. So löst Schimpfen im Auto nichts aus.',
     'Zwei Schilder an einer Stelle: „Schild Ampel, Vorfahrtsstraße“.',
     '„Ampel“ ist die Ampel selbst. „Schild Ampel“ ist das Warnschild „Achtung, gleich kommt eine Ampel“.',
     'Schild schon vorbei? Sag „minus“, die Zahl und „Meter“ gleich nach dem Schild.',
@@ -128,7 +136,13 @@ class GameTexts {
   static const trafficLightSaid = 'Ampelwarnung';
   static const trafficLightHere = 'Ampel';
   static const trafficLightHereRead = 'Ampel an dieser Stelle';
-  static const trafficLightHereSaid = 'Ampel eingetragen'; // never "Ampel" alone: a command
+
+  // Names that are a command themselves are never said alone.
+  static const _entered = ' eingetragen';
+  static const trafficLightHereSaid = 'Ampel$_entered';
+  static const roundaboutSaid = 'Kreisverkehr$_entered';
+  static const zebraSaid = 'Zebrastreifen$_entered';
+  static const railCrossingSaid = 'Bahnübergang$_entered';
   static const lightRemovedSpoken = 'Entfernt';
   static String lightRemoved(String name) => '$name entfernt';
   static const roundabout = 'Kreisverkehr';

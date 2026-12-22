@@ -187,17 +187,24 @@ class StorageService {
       (await _p).setStringList(_noteQueueKey, encoded);
 
   /// The game mode: on or off, the signs, the counted inputs and the points of [day].
+  /// Before version 2 "Schild Ampel" was the only way to note the lights, so
+  /// those entries are the lights themselves and not the warning sign.
   Future<({bool on, List<String> signs, List<String> counted, String day, int points})> game() async {
     final m = jsonDecode((await _p).getString(_gameKey) ?? '{}') as Map<String, dynamic>;
     List<String> list(String key) => [...(m[key] as List? ?? const []).cast<String>()];
+    final signs = list('signs');
     return (
       on: m['on'] == true,
-      signs: list('signs'),
+      signs: m['version'] == null ? [for (final s in signs) _oldLight(s)] : signs,
       counted: list('counted'),
       day: m['day'] as String? ?? '',
       points: m['points'] as int? ?? 0,
     );
   }
+
+  static const _gameVersion = 2;
+
+  static String _oldLight(String sign) => sign.replaceFirst('"kind":"trafficLight"', '"kind":"trafficLightHere"');
 
   Future<void> setGame(
           {required bool on,
@@ -206,5 +213,13 @@ class StorageService {
           required String day,
           required int points}) async =>
       (await _p).setString(
-          _gameKey, jsonEncode({'on': on, 'signs': signs, 'counted': counted, 'day': day, 'points': points}));
+          _gameKey,
+          jsonEncode({
+            'version': _gameVersion,
+            'on': on,
+            'signs': signs,
+            'counted': counted,
+            'day': day,
+            'points': points,
+          }));
 }

@@ -81,6 +81,7 @@ void main() {
     Map<String, Object> stored() => {
           'note_settings': '{"ask":false,"send":false}',
           'sign_game': jsonEncode({
+        'version': 2,
             'on': true,
             'signs': [
               jsonEncode({'id': 0, 'kind': 'wildlife', 'lat': 50.0005, 'lon': 10.0, 'bearing': 0, 'length': 1200}),

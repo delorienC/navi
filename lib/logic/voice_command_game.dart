@@ -57,8 +57,9 @@ class RemoveSign extends VoiceCommand {
 /// name before it only.
 const _signMarks = {'schild', 'schilder', 'verkehrschild', 'verkehrschilder', 'schild.'};
 
-/// Little words that may stand beside "Ampel" alone; more is talk.
-const _lightFiller = {'hier', 'bitte', 'jetzt', 'und'};
+/// Little words that may stand beside "Ampel" or "Kreisverkehr" alone; more is
+/// talk ("da ist ein Kreisverkehr").
+const _bareFiller = {'hier', 'bitte', 'jetzt', 'und'};
 const _removeWords = {'loschen', 'weg', 'entfernen'};
 const _signFiller = {..._filler, 'ein', 'eine', 'das', 'da', 'und', 'noch', 'auch'};
 const _gameWords = {'spielemodus', 'spiele modus', 'spielmodus', 'spiel modus'};
@@ -164,9 +165,8 @@ VoiceCommand? _gameCommand(List<String> heard) {
   if (!correction && _isDisplayWithValue(words)) return const ReportSigns([SignKind.digitalSign]);
   final kinds = _signList(words);
   if (kinds == null || (correction && !marked && !kinds.every((k) => k.bare))) return null;
-  if (!marked && kinds.contains(SignKind.trafficLightHere)) {
-    final talk = words.where((w) => w != 'ampel' && _signFiller.contains(w) && !_lightFiller.contains(w));
-    if (talk.isNotEmpty) return null;
+  if (!marked && kinds.any((k) => k != SignKind.digitalSign)) {
+    if (words.any((w) => _signFiller.contains(w) && !_bareFiller.contains(w))) return null;
   }
   return marked || kinds.every((k) => k.bare) ? ReportSigns(kinds) : null;
 }

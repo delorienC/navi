@@ -32,6 +32,7 @@ Position _at(int second) => Position(
 Map<String, Object> stored() => {
       'note_settings': '{"ask":false,"send":false}',
       'sign_game': jsonEncode({
+        'version': 2,
         'on': true,
         'signs': [
           RoadSign(id: 1, kind: SignKind.priority, at: const LatLng(50.0027, 10), bearing: 0).encode(),
