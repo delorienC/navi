@@ -283,7 +283,7 @@ class NavigationOverlay extends StatelessWidget {
       ],
       if (landscape) ...[
         Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),
-        Positioned(right: rightPad, bottom: rowBottom + EndButton.size + 12, child: rightStack),
+        Positioned(right: rightPad, bottom: rowBottom + EndButton.size + EndButton.signGap(board: c.limits.shownWindow != null), child: rightStack),
       ],
       // Last: the sign of an understood voice command lies over everything.
       Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0)),
