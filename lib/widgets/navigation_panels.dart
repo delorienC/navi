@@ -98,7 +98,7 @@ class ManeuverBanner extends StatelessWidget {
             children: [
               Column(
                 children: [
-                  Icon(step == null ? Icons.straight : maneuverIcon(step.maneuver),
+                  Icon(step == null || nav.quietNext ? Icons.straight : maneuverIcon(step.maneuver),
                       color: Colors.white, size: 48),
                   Text(formatDistance(nav.distanceToNext),
                       style: const TextStyle(
@@ -108,7 +108,7 @@ class ManeuverBanner extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
-                  nextInstruction(step, mode: mode),
+                  nav.quietNext ? OfflineTexts.keepGoing : nextInstruction(step, mode: mode),
                   style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
@@ -127,7 +127,8 @@ class ManeuverBanner extends StatelessWidget {
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Text('Dann ', style: TextStyle(color: Colors.white, fontSize: 15)),
-              Icon(maneuverIcon(after.maneuver), color: Colors.white, size: 20),
+              Icon(nav.quietAfter ? Icons.straight : maneuverIcon(after.maneuver),
+                  color: Colors.white, size: 20),
             ]),
           ),
       ],

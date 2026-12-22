@@ -27,6 +27,8 @@ class OfflineTexts {
   static const reroutingSpoken = 'Neue Route wird berechnet';
   static const reroutedBanner = 'Neue Route steht';
   static const reroutedSpoken = 'Neue Route steht';
+  /// Instead of "Wenden" in the first 2 km after turning off (provisional until Diana's text).
+  static const keepGoing = 'Fahr einfach weiter';
   static const noReroute = 'Keine neue Route. Fahr einfach weiter.';
 
   // Free drive without destination
