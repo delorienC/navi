@@ -123,7 +123,7 @@ void main() {
       {'distance': 1000.0, 'duration': 120.0, 'name': 'Lindenhofstraße',
         'maneuver': {'type': 'depart', 'location': [10.0, 50.0]}},
       {'distance': 1000.0, 'duration': 40.0, 'name': '', 'ref': 'A 5',
-        'maneuver': {'type': 'merge', 'location': [10.0, 50.009]}},
+        'maneuver': {'type': 'new name', 'location': [10.0, 50.009]}},
       {'distance': 0.0, 'duration': 0.0, 'name': '',
         'maneuver': {'type': 'arrive', 'location': [10.0, 50.018]}},
     ];
@@ -179,14 +179,14 @@ void main() {
     await _settle();
     final saved = await storage.ownLimit();
     expect(saved?.sign, liftSign);
-    expect(saved?.kmh, 100);
+    expect(saved?.kmh, -1); // lifting is saved without a number
     watch.dispose();
 
     watch = build();
     watch.start(route);
     await _settle();
     expect(watch.own.sign, liftSign);
-    expect(watch.shownLimit, 100);
+    expect(watch.shownLimit, isNull);
   });
 
   test('an old saved limit is not taken up', () async {

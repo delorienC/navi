@@ -1,6 +1,8 @@
 /// Texts of the microphone mode (Diana). Spoken texts have no extra
 /// punctuation so the voice reads them fluently.
 class MicTexts {
+  /// Read by a screen reader when the own limit ends by itself (Diana).
+  static const limitEnded = 'Limit beendet';
   static const switchTitle = 'Mikrofon';
   static const switchNote =
       'Navi hört zu. Sag zum Beispiel „Tempolimit 50“. Die Knöpfe zeigen nur, was du sagen kannst.';

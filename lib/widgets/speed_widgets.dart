@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
+import '../logic/own_limit.dart';
+import '../texts_mic.dart';
 import 'breathe.dart';
 import 'palette.dart';
+import 'tempo_sign.dart';
 
 /// Speed limit sign: round, white, red ring. Only the number, like the real sign.
 class SpeedLimitSign extends StatelessWidget {
@@ -50,7 +53,21 @@ class MapLimitSign extends StatelessWidget {
   final String? keepLabel;
   final VoidCallback? onKeep;
 
-  const MapLimitSign({super.key, required this.limit, this.blinking = false, this.keepLabel, this.onKeep});
+  /// No number, but the own limit just ended: the lifting sign stands here
+  /// for a few seconds, grey and not blinking.
+  final bool lifted;
+
+  /// Tells one ending from the next, so the sign shows again for each.
+  final int liftId;
+
+  const MapLimitSign(
+      {super.key,
+      required this.limit,
+      this.blinking = false,
+      this.keepLabel,
+      this.onKeep,
+      this.lifted = false,
+      this.liftId = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +75,9 @@ class MapLimitSign extends StatelessWidget {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 200),
       child: lim == null
-          ? const SizedBox.shrink(key: ValueKey('none'))
+          ? (lifted
+              ? KeyedSubtree(key: ValueKey('lifted$liftId'), child: const _LiftedSign(size: 64))
+              : const SizedBox.shrink(key: ValueKey('none')))
           : KeyedSubtree(key: ValueKey(lim), child: _sign(lim)),
     );
   }
@@ -71,6 +90,43 @@ class MapLimitSign extends StatelessWidget {
       label: keepLabel,
       excludeSemantics: true,
       child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onKeep, child: sign),
+    );
+  }
+}
+
+/// The lifting sign in the place of the big limit sign: a grey disc with three
+/// diagonal bars, the same size as the number sign.
+class _LiftedSign extends StatelessWidget {
+  final double size;
+
+  const _LiftedSign({required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(seconds: 5),
+      builder: (_, t, child) => t >= 1 ? const SizedBox.shrink() : child!,
+      child: _sign(),
+    );
+  }
+
+  Widget _sign() {
+    return Semantics(
+      liveRegion: true,
+      label: MicTexts.limitEnded,
+      excludeSemantics: true,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: TempoSign(
+            sign: liftSign,
+            state: TempoSignState.grey,
+            diameter: size,
+            semanticsLabel: '',
+            onTap: () {},
+          ),
+        ),
+      ),
     );
   }
 }

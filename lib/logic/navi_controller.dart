@@ -237,8 +237,7 @@ class NaviController extends ChangeNotifier {
     _changed();
   }
 
-  void _camera(CameraAction action, [LatLng? point]) =>
-      onCamera?.call(CameraRequest(action, point));
+  void _camera(CameraAction action, [LatLng? point]) => onCamera?.call(CameraRequest(action, point));
 
   @override
   void dispose() {
@@ -303,6 +302,7 @@ class NaviController extends ChangeNotifier {
       // the GPS course, which some phones send as 0 (north) when unsure.
       if (!st.offRoute) _heading = st.routeBearing;
       if (!st.offRoute) _rerouter.reset();
+      limits.onRouteState(offRoute: st.offRoute);
       limits.update(pos, heading, speed, along: along);
       if (!st.arrived) ahead.feed(this);
       reporter.dropPassed(engine.route, along);
