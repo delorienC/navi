@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:latlong2/latlong.dart';
 
 import '../services/geo_math.dart';
@@ -41,16 +43,18 @@ class TrailCover {
     for (var d = 0.0; ; d += step) {
       final last = d >= cum.last;
       final at = pointAlong(pts, cum, last ? cum.last : d);
-      final ahead = pointAlong(pts, cum, last ? cum.last : d + 5);
-      final back = pointAlong(pts, cum, last ? cum.last - 5 : d);
+      final ahead = pointAlong(pts, cum, math.min(cum.last, d + 10));
+      final back = pointAlong(pts, cum, math.max(0, d - 10));
       final p = projectOnLine(at, fresh, fcum);
       // Before the start or past the end of the way driven nothing is covered:
       // the place next to where the new limit begins keeps its own value.
       final outside = p.along <= 0.5 || p.along >= fcum.last - 0.5;
       var covered = p.offset <= near && !outside;
-      if (covered && distanceMeters(back, ahead) > 1) {
+      if (covered) {
+        // The way the old stretch was driven here against the way driven now.
         final seg = p.segment.clamp(0, fresh.length - 2);
-        covered = angleBetween(bearingDegrees(back, ahead), bearingDegrees(fresh[seg], fresh[seg + 1])) <= sameWayGap;
+        covered = distanceMeters(back, ahead) > 1 &&
+            angleBetween(bearingDegrees(back, ahead), bearingDegrees(fresh[seg], fresh[seg + 1])) <= sameWayGap;
       }
       any = any || covered;
       samples.add((at: at, covered: covered));

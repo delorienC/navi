@@ -27,7 +27,6 @@ class AheadVoiceTexts {
 
   // E: corrections on the next pass
   static const roadworksGoneBanner = 'Verstanden: Baustelle entfernt';
-  static const roadworksGoneSpoken = 'Vorgemerkte Baustelle entfernt';
   static const roadworksGoneSemantics = 'Gemerkte Baustelle entfernt.';
   static const roadworksNoneBanner = 'Hier ist keine Baustelle gemerkt';
   static const roadworksNoneSpoken = 'Keine Baustelle gemerkt';

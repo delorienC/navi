@@ -3,6 +3,7 @@ part of 'speed_watch.dart';
 /// What the open limit has compared and replaced so far.
 class CoverState {
   int seen = 0; // path points of the open stretch already compared
+  Future<void> chain = Future.value(); // the changes to the saved stretches, in order
   List<OwnTrail> old = const []; // saved stretches it replaced
   List<OwnTrail> added = const []; // and the remnants made from them
   void reset() {
@@ -69,17 +70,18 @@ extension SpeedWatchReplace on SpeedWatch {
         if (!out.any((o) => o.encode() == r.trail.encode())) r,
     ];
     final route = _route;
-    unawaited(_afterStorage(() async {
+    // One change after the other: a later one must not be undone by an earlier.
+    _cover.chain = _cover.chain.then((_) async {
       for (final o in out) {
         await _storage.removeOwnTrail(o);
       }
       for (final i in into) {
         await _storage.addOwnTrail(i);
       }
-    }()).then((_) {
+      await loadMarks();
       if (_free) return _loadFreeMemory();
       if (route != null && _route == route) return _loadRemembered(route);
-    }));
+    });
     _onChange();
   }
 
