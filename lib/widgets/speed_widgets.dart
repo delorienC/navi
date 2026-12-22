@@ -7,6 +7,7 @@ import '../logic/own_limit.dart';
 import '../logic/time_window.dart';
 import '../texts_timed.dart';
 import 'time_board.dart';
+import '../texts_length.dart';
 import '../texts_mic.dart';
 import '../texts_own_marks.dart';
 import '../texts_town.dart';
@@ -130,10 +131,14 @@ class MapLimitSign extends StatelessWidget {
   /// Diameter of the sign.
   final double size;
 
+  /// Metres the limit still holds, null without a length.
+  final double? left;
+
   const MapLimitSign(
       {super.key,
       required this.limit,
       this.size = 64,
+      this.left,
       this.own = false,
       this.lifted = false,
       this.liftId = 0,
@@ -156,7 +161,21 @@ class MapLimitSign extends StatelessWidget {
   }
 
   Widget _sign(int kmh) {
-    final sign = SpeedLimitSign(kmh: kmh, size: size, own: own);
+    // How far the limit still holds stands right below the sign, above the
+    // hours.
+    final rest = left;
+    final disc = SpeedLimitSign(kmh: kmh, size: size, own: own);
+    final Widget sign = rest == null
+        ? disc
+        : Column(mainAxisSize: MainAxisSize.min, children: [
+            disc,
+            const SizedBox(height: 2),
+            Semantics(
+              label: LengthTexts.limitRestSemantics(kmh, restSpokenMeters(rest)),
+              excludeSemantics: true,
+              child: RestBoard(left: rest),
+            ),
+          ]);
     final hours = window;
     if (hours != null && !town) {
       return Semantics(
@@ -164,8 +183,8 @@ class MapLimitSign extends StatelessWidget {
         label: TimedTexts.semantics(kmh, hours),
         excludeSemantics: true,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ExcludeSemantics(child: sign),
-          const SizedBox(height: 2),
+          rest == null ? ExcludeSemantics(child: sign) : sign,
+          const SizedBox(height: 4),
           ExcludeSemantics(child: TimeBoard(window: hours, narrow: size < 64 ? size : null)),
         ]),
       );

@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/time_window.dart';
+import '../texts_length.dart';
 import '../texts_timed.dart';
 import 'palette.dart';
 
@@ -8,6 +11,7 @@ import 'palette.dart';
 const double bigBoardWidth = 72, bigBoardHeight = 24;
 const double mapBoardWidth = 40, mapBoardHeight = 16;
 const double listBoardHeight = 18;
+const double restBoardWidth = 72, restBoardHeight = 22;
 
 /// The additional board of a limit with hours, like the German one: white,
 /// black border, black bold text. [short] drops the word "Uhr" (map).
@@ -49,3 +53,55 @@ class TimeBoard extends StatelessWidget {
     );
   }
 }
+
+/// The metres left, rounded up in steps that get finer towards the end: 100 m
+/// from a kilometre on, then 50 m, below 100 m 10 m (Susi). Never 0.
+int restMeters(double left) {
+  final step = left > 1000 ? 100 : (left > 100 ? 50 : 10);
+  return math.max(1, (left / step).ceil()) * step;
+}
+
+/// In steps of 100 m, so a screen reader is not told every change (Diana).
+int restSpokenMeters(double left) => math.max(1, (left / 100).ceil()) * 100;
+
+/// How much of a sign or limit with a length is left, counting down: a white
+/// additional sign. "noch" sets it apart from the way to a sign ahead. The
+/// letters keep their height and are narrowed to fit, as on the road sign.
+class RestBoard extends StatelessWidget {
+  final double left;
+
+  const RestBoard({super.key, required this.left});
+
+  static const _style = TextStyle(fontSize: 14, height: 1, fontWeight: FontWeight.w800, color: ink);
+  static const _border = 2.0, _padding = 1.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = LengthTexts.restShown(restMeters(left));
+    final painter = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(_style)),
+        textDirection: TextDirection.ltr)
+      ..layout();
+    final narrow = math.min(1.0, (restBoardWidth - 2 * (_border + _padding)) / painter.width);
+    painter.dispose();
+    return Container(
+      width: restBoardWidth,
+      height: restBoardHeight,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: ink, width: _border),
+      ),
+      child: OverflowBox(
+        maxWidth: double.infinity,
+        child: Transform.scale(
+          scaleX: narrow,
+          child: Text(text,
+              maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: _style),
+        ),
+      ),
+    );
+  }
+}
+

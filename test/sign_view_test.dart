@@ -62,12 +62,12 @@ Finder get _inColumn => find.descendant(of: find.byType(SignColumn), matching: f
 void main() {
   test('how many signs fit: below the limit, in places of one height', () {
     const plain = TextScaler.noScaling;
-    expect(signSlotHeight(plain, 48), 68);
+    expect(signSlotHeight(plain, 48), 70);
     expect(signSlotHeight(const TextScaler.linear(2), 48), 72, reason: 'the distance grows up to 16 sp');
     final limit = limitRoom(48);
-    expect(signSlots(limit + 67, plain, 48, 3), 0);
-    expect(signSlots(limit + 68, plain, 48, 3), 1);
-    expect(signSlots(limit + 3 * 68, plain, 48, 3), 3);
+    expect(signSlots(limit + 69, plain, 48, 3), 0);
+    expect(signSlots(limit + 70, plain, 48, 3), 1);
+    expect(signSlots(limit + 3 * 70, plain, 48, 3), 3);
     expect(signSlots(2000, plain, 48, maxSlotsPortrait), 2);
     expect(signSlots(2000, plain, 48, maxSlotsLandscape), 3);
     expect(signSlots(0, plain, 48, 3), 0);

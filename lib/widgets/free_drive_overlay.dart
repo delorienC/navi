@@ -168,6 +168,7 @@ class FreeDriveOverlay extends StatelessWidget {
       lifted: c.limits.showsLiftSign,
       liftId: c.limits.liftId,
       window: c.limits.shownWindow,
+      left: c.limits.limitLeft,
       town: c.limits.inTown && c.limits.own.sign == 50,
       pulseId: c.limits.autoTownStartedNow ? c.limits.autoTownId : 0,
       liftLabel: c.limits.autoTownEndedNow ? TownTexts.townEndedAutoSemantics : null,
@@ -179,7 +180,8 @@ class FreeDriveOverlay extends StatelessWidget {
         controller: c,
         limit: limitSign,
         size: signSize,
-        slots: signSlots(size.height - top - bottom, scaler, signSize, max));
+        slots: signSlots(size.height - top - bottom, scaler, signSize, max,
+            twoBoards: c.limits.shownWindow != null && c.limits.limitLeft != null));
     final columnBottom = freeDriveNoticeBottom(size, pad) + freeDriveNoticeRoom + 4;
     if (landscape) {
       final left = math.min(math.min(320, size.width * 0.55), math.max(size.width * 0.36, 300)) + pad.left;

@@ -8,8 +8,10 @@ import '../logic/game/road_sign.dart';
 import '../logic/navi_controller.dart';
 import '../services/format.dart';
 import '../texts_game.dart';
+import '../texts_length.dart';
 import 'app_theme.dart';
 import 'sign_icon.dart';
+import 'time_board.dart';
 
 /// Every sign of the list has the same size, the speed limit too: the large
 /// one where the limit and all places below it fit, else the small one. It
@@ -27,7 +29,7 @@ const _largeSign = 56.0, _smallSign = 48.0;
 
 /// Room of the limit sign with the board of hours under it: the signs of the
 /// game stand below, so the limit never moves when one comes or goes (Susi).
-double limitRoom(double size) => size + 4 + 18 + slotGap;
+double limitRoom(double size) => size + 2 + restBoardHeight + slotGap;
 
 /// Most signs below the limit: above the speedometer, and beside the map.
 const maxSlotsPortrait = 2, maxSlotsLandscape = 3;
@@ -46,14 +48,19 @@ const _badgeSize = 24.0;
 const _maxTextScale = 4 / 3;
 
 double _distanceHeight(TextScaler scaler) =>
-    math.max(16, (math.min(scaler.scale(12), 12 * _maxTextScale) * 1.25).ceilToDouble());
+    math.max(listBoardHeight, (math.min(scaler.scale(12), 12 * _maxTextScale) * 1.25).ceilToDouble());
 
 /// Height of one place for a sign: gap, sign and the distance under it.
 double signSlotHeight(TextScaler scaler, double size) => slotGap + size + _distanceHeight(scaler);
 
+/// What the limit takes more when it has a length and hours: a second board.
+const secondBoardRoom = listBoardHeight + 4;
+
 /// How many signs fit with the limit into [room] dp, at most [max].
-int signSlots(double room, TextScaler scaler, double size, int max) =>
-    ((room - limitRoom(size)) / signSlotHeight(scaler, size)).floor().clamp(0, max);
+int signSlots(double room, TextScaler scaler, double size, int max, {bool twoBoards = false}) =>
+    ((room - limitRoom(size) - (twoBoards ? secondBoardRoom : 0)) / signSlotHeight(scaler, size))
+        .floor()
+        .clamp(0, max);
 
 /// The list of signs: the speed limit at the top, below it the signs of the
 /// game that are coming up, nearest first. It is not operated.
@@ -94,7 +101,10 @@ class SignColumn extends StatelessWidget {
             child: SizedBox(
               key: i == spots.length ? freeSlotKey : null,
               width: size,
-              height: height,
+              // A place with a board of what is left is as high as the board.
+              height: i < spots.length && spots[i].left != null
+                  ? math.max(height, slotGap + size + restBoardHeight)
+                  : height,
               child: OverflowBox(
                 maxWidth: 72,
                 child: AnimatedSwitcher(
@@ -122,6 +132,8 @@ class _Spot extends StatelessWidget {
 
   String get _label {
     final names = spot.signs.map((s) => s.kind.semantics).join(' und ');
+    final left = spot.left;
+    if (left != null) return LengthTexts.restSemantics(names, restSpokenMeters(left));
     return spot.behind
         ? GameTexts.signMapBehindSemantics(names)
         : GameTexts.signMapSemantics(names, formatDistance(spot.meters));
@@ -146,7 +158,11 @@ class _Spot extends StatelessWidget {
                   child: SignIcon(kind: spot.signs[1].kind, size: _badgeSize)),
           ]),
         ),
-        if (!spot.behind) _distance(context),
+        // A sign that holds now counts down; one ahead shows the way to it.
+        if (spot.left case final left?)
+          RestBoard(left: left)
+        else if (!spot.behind)
+          _distance(context),
       ]),
     );
   }
