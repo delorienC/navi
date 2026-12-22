@@ -135,6 +135,27 @@ void main() {
     });
   });
 
+  test('driving a new limit over old stretches turns its note into the "replaced" one', () async {
+    await navigate();
+    await c.mic.enable();
+    await drive(0, 300);
+    await say('Tempo 50');
+    await drive(300, 300);
+    await say('Tempo 70');
+    await drive(600, 100);
+    c.stopNavigation(); // the next drive, the same way
+    now = now.add(const Duration(hours: 1));
+    await navigate();
+    await c.mic.enable();
+    await drive(0, 300);
+    await say('Tempo 70');
+    // the test map knows no limit, so the entry for the map's value is made by hand
+    c.noteCenter.ownLimitSet(_at(300), const SpeedLimit.kmh(70), const SpeedLimit.kmh(100));
+    expect(c.noteCenter.notes.list.last.replaced, isFalse);
+    await drive(300, 300); // over the 50 stretch of the drive before
+    expect(c.noteCenter.notes.list.last.replaced, isTrue);
+  });
+
   group('the note texts', () {
     final t = DateTime(2026, 12, 22, 10, 5);
     const at = LatLng(50, 10);

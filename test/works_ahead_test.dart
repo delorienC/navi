@@ -186,6 +186,7 @@ void main() {
       at = await drive(at, 280);
       final r = works()!;
       expect(r.open, isTrue);
+      expect(r.announced, isTrue, reason: 'given from afar, never sent to OpenStreetMap');
       expect(distanceMeters(r.position, _at(from + 600)), lessThan(40));
       expect(c.reporter.works.noted, isNull);
     });
