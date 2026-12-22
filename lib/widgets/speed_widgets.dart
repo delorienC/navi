@@ -99,7 +99,7 @@ class MapLimitSign extends StatelessWidget {
           height: 72,
           child: Stack(clipBehavior: Clip.none, children: [
             sign,
-            const Positioned(right: -6, bottom: -2, child: TownSign(width: 24)),
+            const Positioned(right: -6, bottom: -2, child: TownSign(width: 30)),
           ]),
         ),
       );

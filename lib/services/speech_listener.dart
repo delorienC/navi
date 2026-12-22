@@ -4,6 +4,7 @@ import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../logic/listen_backoff.dart';
+import '../logic/listen_choice.dart';
 import '../logic/sentence_collector.dart';
 import 'beep_guard.dart';
 import 'voice_service.dart';
@@ -43,15 +44,12 @@ class PlatformSpeechListener implements SpeechListener {
   final BeepGuard _beep;
   bool _active = false;
   bool _hearing = false;
-  bool _onDevice = true;
+  final ListenChoice _choice = ListenChoice();
   Timer? _restart;
   void Function(String, {List<String> alternates})? _onSentence;
   List<String> _alternates = const [];
   void Function(bool)? _onHearing;
   void Function()? _onFailure;
-
-  /// Listening that fails this many times in a row ends for good.
-  static const maxErrors = 8;
 
   /// [voice]: listening never starts while it speaks.
   PlatformSpeechListener({VoiceService? voice, BeepMuter? muter})
@@ -90,7 +88,7 @@ class PlatformSpeechListener implements SpeechListener {
     _active = true;
     _beep.open();
     _backoff.reset();
-    _onDevice = true;
+    _choice.onDevice = true;
     unawaited(_listen());
     return ListenStart.ok;
   }
@@ -117,7 +115,7 @@ class PlatformSpeechListener implements SpeechListener {
             localeId: 'de_DE',
             partialResults: true,
             cancelOnError: false,
-            onDevice: _onDevice,
+            onDevice: _choice.onDevice,
             listenMode: ListenMode.confirmation, // short commands: ends after each
           ),
         ),
@@ -149,24 +147,20 @@ class PlatformSpeechListener implements SpeechListener {
     if (quiet) {
       _scheduleRestart(ListenBackoff.afterQuiet);
     } else {
-      _failed();
+      _failed(e.errorMsg);
     }
   }
 
-  void _failed() {
+  void _failed([String error = 'error_unknown']) {
     if (!_active) return;
-    if (_onDevice) {
-      _onDevice = false; // no offline pack: use the normal recognition
-      _scheduleRestart(ListenBackoff.steps.first);
-      return;
-    }
-    if (_backoff.failures + 1 >= maxErrors) {
+    if (_choice.failed(error) == ListenReaction.giveUp) {
       _active = false;
       _setHearing(false);
       _beep.close();
       _onFailure?.call();
       return;
     }
+    // Never gives up in a dead spot: pause (1 s up to 10 s) and try again.
     _scheduleRestart(_backoff.failed()); // 1 s, 2 s, 5 s, then 10 s
   }
 

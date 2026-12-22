@@ -361,6 +361,17 @@ void main() {
       expect(find.byType(TownSign), findsNothing);
     });
 
+    testWidgets('the badge is 30 wide and does not cover the number of the 50', (t) async {
+      await t.pumpWidget(
+        const MaterialApp(home: Center(child: MapLimitSign(limit: 50, town: true))),
+      );
+      final badge = t.getRect(find.byType(TownSign));
+      expect(badge.width, 30);
+      expect(badge.height, closeTo(22.5, 0.6));
+      final number = t.getRect(find.text('50'));
+      expect(badge.overlaps(number), isFalse);
+    });
+
     testWidgets('the town sign is 4:3 and the ended one is crossed', (t) async {
       await t.pumpWidget(
         const MaterialApp(
