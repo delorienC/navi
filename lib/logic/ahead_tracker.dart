@@ -60,6 +60,19 @@ class AheadHint {
     };
   }
 
+  /// The text of the small pill on the map in landscape. [large] (big text
+  /// size): the word goes, the number and the distance stay.
+  String capsuleText({bool large = false}) {
+    final k = spot.kmh;
+    if (spot.kind == AheadKind.limit && k != null) {
+      return large ? '$k · $shownMeters m' : '${AheadTexts.titleLimit(k)} · $shownMeters m';
+    }
+    if (spot.kind == AheadKind.limitEnds) {
+      return large ? '$shownMeters m' : '${AheadTexts.titleLimitEnds} · $shownMeters m';
+    }
+    return shown;
+  }
+
   static int _round(double d, int step) {
     final r = (d / step).round() * step;
     return r < 10 ? 10 : r;

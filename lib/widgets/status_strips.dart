@@ -9,6 +9,7 @@ import '../texts_accident.dart';
 import '../texts_ahead.dart';
 import '../traffic_models.dart';
 import 'ahead_sign.dart';
+import 'strip_capsule.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
 
@@ -126,7 +127,7 @@ class StatusStrips extends StatelessWidget {
     final title = ends ? AheadTexts.titleLimitEnds : AheadTexts.titleLimit(h.spot.kmh!);
     return _Warning(
       AheadSign(hint: h, size: capsule ? 24 : 28),
-      capsule ? (large ? '${ends ? '' : '${h.spot.kmh} · '}${h.shownMeters} m' : '$title · ${h.shownMeters} m') : title,
+      capsule ? h.capsuleText(large: large) : title,
       calmAmber,
       ink,
       detail: AheadTexts.detail(h.shownMeters),
@@ -173,51 +174,19 @@ class StatusStrips extends StatelessWidget {
   /// Landscape: one small pill on the map, "+n" if more warnings wait.
   Widget _capsule(_Warning w, int more) {
     final r = w.report;
-    return Semantics(
-      button: r != null,
-      label: more > 0 ? '${w.semantics ?? w.text}, +$more' : (w.semantics ?? w.text),
-      excludeSemantics: true,
-      child: Material(
-        color: w.fill,
-        elevation: 4,
-        shape: const StadiumBorder(side: BorderSide(color: Colors.white, width: 2)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: r == null
-              ? null
-              : () {
-                  onOpen(r);
-                  controller.traffic.dismiss(r.event.id);
-                },
-          child: SizedBox(
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                w.icon,
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(w.text,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: w.color)),
-                ),
-                if (more > 0) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 20,
-                    height: 20,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: w.color),
-                    child: Text('+$more',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: w.fill)),
-                  ),
-                ],
-              ]),
-            ),
-          ),
-        ),
-      ),
+    return StripCapsule(
+      icon: w.icon,
+      text: w.text,
+      semantics: more > 0 ? '${w.semantics ?? w.text}, +$more' : (w.semantics ?? w.text),
+      fill: w.fill,
+      color: w.color,
+      more: more,
+      onTap: r == null
+          ? null
+          : () {
+              onOpen(r);
+              controller.traffic.dismiss(r.event.id);
+            },
     );
   }
 
