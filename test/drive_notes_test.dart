@@ -75,7 +75,7 @@ void main() {
         OverpassService(
             client: MockClient((_) async => jsonResponse({'elements': [way]})), wait: (_) async {}),
         storage: StorageService(),
-        onOwnSet: (at, own, map) => notes.addOwnLimit(at, own, map, _t),
+        onOwnSet: (at, own, map, win) => notes.addOwnLimit(at, own, map, _t, win),
       );
       addTearDown(watch.dispose);
       watch.start(RoutingService.parseOsrm(osrmNorth(), TravelMode.car).first);

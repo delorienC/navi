@@ -13,6 +13,9 @@ class RememberedStretch {
   const RememberedStretch(this.start, this.end, this.trail);
 
   bool contains(double along) => along >= start && along <= end;
+
+  /// True if the limit holds at [t]: always, or inside its hours.
+  bool holdsAt(DateTime t) => trail.window?.contains(t) ?? true;
 }
 
 /// How far a remembered start or end may lie from the route.

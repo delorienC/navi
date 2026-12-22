@@ -264,6 +264,10 @@ class Texts {
       'Ein Fahrer hat hier $own km/h als Tempolimit angegeben (Karte: $map). Eigene Angabe, nicht geprüft, bitte vor Ort prüfen. [$time]\n'
       'A driver entered $own km/h as the speed limit here (map: $map). Own input, unverified, please check on site. [$time]\n'
       '$osmSignature';
+  static String osmNoteSpeedTimed(int own, String map, String from, String to, String time) =>
+      'Ein Fahrer hat hier $own km/h als Tempolimit angegeben, gültig von $from bis $to Uhr (Karte: $map). Eigene Angabe, nicht geprüft, bitte vor Ort prüfen. [$time]\n'
+      'A driver entered $own km/h as the speed limit here, valid from $from to $to h (map: $map). Own input, unverified, please check on site. [$time]\n'
+      '$osmSignature';
   static const osmNoteMapNone = 'kein Limit / no limit';
   static String osmNoteRoadworks(String? speed, String time) =>
       'Ein Fahrer hat hier eine Baustelle gemeldet${speed == null ? '' : ' (Tempolimit $speed km/h)'}. Eigene Angabe, nicht geprüft. [$time]\n'

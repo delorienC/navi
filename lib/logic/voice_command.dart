@@ -1,18 +1,32 @@
+import 'time_window.dart';
+
+part 'voice_command_time.dart';
+
 /// What the driver can say while the microphone mode is on.
 sealed class VoiceCommand {
   const VoiceCommand();
 }
 
-/// "Tempolimit 50": own speed limit.
+/// "Tempolimit 50": own speed limit; with [window] ("Tempo 80, Uhrzeit 6 bis
+/// 22") it holds only in those hours.
 class SetLimit extends VoiceCommand {
   final int kmh;
-  const SetLimit(this.kmh);
+  final TimeWindow? window;
+  const SetLimit(this.kmh, [this.window]);
   @override
-  bool operator ==(Object other) => other is SetLimit && other.kmh == kmh;
+  bool operator ==(Object other) => other is SetLimit && other.kmh == kmh && other.window == window;
   @override
-  int get hashCode => Object.hash('limit', kmh);
+  int get hashCode => Object.hash('limit', kmh, window);
   @override
-  String toString() => 'SetLimit($kmh)';
+  String toString() => window == null ? 'SetLimit($kmh)' : 'SetLimit($kmh, $window)';
+}
+
+/// "Tempo 80, Uhrzeit ..." with hours that could not be read: nothing is
+/// saved, the driver is told.
+class TimeNotHeard extends VoiceCommand {
+  const TimeNotHeard();
+  @override
+  String toString() => 'TimeNotHeard';
 }
 
 /// "Tempolimit Ende" / "Tempolimit aufgehoben".
@@ -247,7 +261,7 @@ bool isLimitWordAlone(String heard) {
 bool hasCommandWord(String heard) => _words(heard).any((w) =>
     _limitWords.contains(w) || _worksWords.contains(w) || _closureWords.contains(w) ||
     _undoWords.contains(w) || w == 'stau' || _testWords.contains(w) || _townStart.contains(w) ||
-    _townEnd.contains(w) || w == 'minus');
+    _townEnd.contains(w) || w == 'minus' || w == 'uhrzeit');
 
 VoiceCommand? _phrase(List<String> words) {
   if (words.isEmpty) return null;
@@ -283,6 +297,8 @@ VoiceCommand? _value(List<String> all, VoiceCommand Function(int) make) {
 
 VoiceCommand? _limit(List<String> rest) {
   if (_isEnd(rest, _endLimit)) return const LiftLimit();
+  final timed = _timedLimit(rest);
+  if (timed != null) return timed;
   return _value(rest, SetLimit.new);
 }
 

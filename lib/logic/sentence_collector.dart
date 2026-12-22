@@ -19,7 +19,7 @@ class SentenceCollector {
 
   /// Words after which more is still to come: "Tempolimit" ... "50",
   /// "Tempo 80 minus" ... "20 Meter".
-  static final _wantsValue = RegExp(r'(tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|[-–−]|minus \S+)$');
+  static final _wantsValue = RegExp(r'(tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|uhrzeit|von|bis|zwischen|(?:uhrzeit|von|zwischen) \S+(?: uhr)?|[-–−]|minus \S+)$');
 
   /// A result came in. Returns the new words if the recogniser says final.
   String? result(String words, {required bool isFinal}) {

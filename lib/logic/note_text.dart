@@ -1,5 +1,6 @@
 import '../texts.dart';
 import 'drive_notes.dart';
+import 'time_window.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -13,7 +14,10 @@ String noteBody(DriveNote n) {
   switch (n.kind) {
     case NoteKind.speed:
       final map = n.mapKmh == null ? Texts.osmNoteMapNone : '${n.mapKmh}';
-      return Texts.osmNoteSpeed(n.ownKmh!, map, time);
+      final w = n.window;
+      return w == null
+          ? Texts.osmNoteSpeed(n.ownKmh!, map, time)
+          : Texts.osmNoteSpeedTimed(n.ownKmh!, map, TimeWindow.hm(w.from), TimeWindow.hm(w.to), time);
     case NoteKind.closure:
       return Texts.osmNoteClosure(time);
     case NoteKind.roadworks:
