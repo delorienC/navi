@@ -86,6 +86,21 @@ void main() {
     });
   });
 
+  group('hours as a sentence of their own', () {
+    test('only with the word Uhrzeit', () {
+      expect(parseVoiceCommand('Uhrzeit 6 bis 22'), const AddHours(_day));
+      expect(parseVoiceCommand('Uhrzeit von 22 bis 6 Uhr'), const AddHours(TimeWindow(1320, 360)));
+      expect(parseVoiceCommand('6 bis 22 Uhr'), isNull);
+      expect(parseVoiceCommand('Uhrzeit'), isNull);
+      expect(parseVoiceCommand('Uhrzeit 6 bis'), isNull);
+      expect(parseVoiceCommand('Uhrzeit 25 bis 30'), isNull);
+    });
+
+    test('with "minus 20 Meter" behind them', () {
+      expect(parseVoiceCommand('Uhrzeit 6 bis 22 minus 20 Meter'), const SetBack(AddHours(_day), 20));
+    });
+  });
+
   group('a pause inside the sentence', () {
     test('after "Uhrzeit" and after "bis" the sentence goes on as one', () {
       final c = SentenceCollector();
