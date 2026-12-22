@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../services/speech_listener.dart';
 import '../texts_mic.dart';
 import 'drive_actions.dart';
+import 'echo_guard.dart';
 import 'own_limit.dart';
 import 'road_report.dart';
 import 'voice_cue.dart';
@@ -24,6 +25,7 @@ class VoiceControl extends ChangeNotifier {
   final DriveActions _actions;
   final void Function(String text) _say;
   final DateTime Function() _now;
+  final EchoGuard? _echo;
 
   /// The same sentence within this time counts once.
   static const sameSentenceWithin = Duration(seconds: 3);
@@ -47,7 +49,9 @@ class VoiceControl extends ChangeNotifier {
     required DriveActions actions,
     required void Function(String text) say,
     DateTime Function()? now,
-  }) : _listener = listener, // ignore: prefer_initializing_formals
+    EchoGuard? echo,
+  }) : _echo = echo, // ignore: prefer_initializing_formals
+       _listener = listener, // ignore: prefer_initializing_formals
        _actions = actions, // ignore: prefer_initializing_formals
        _say = say, // ignore: prefer_initializing_formals
        _now = now ?? DateTime.now;
@@ -118,6 +122,7 @@ class VoiceControl extends ChangeNotifier {
   /// A finished sentence from the recognition.
   Future<void> handle(String sentence) async {
     if (!_on) return;
+    if (_echo?.muted ?? false) return; // Navi's own voice, never a command
     final command = parseVoiceCommand(sentence);
     if (command == null) return;
     final key = sentence.trim().toLowerCase();

@@ -1,0 +1,177 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/road_report.dart';
+import 'package:navi/logic/voice_level.dart';
+import 'package:navi/models.dart';
+import 'package:navi/services/geocoding_service.dart';
+import 'package:navi/services/overpass_service.dart';
+import 'package:navi/services/routing_service.dart';
+import 'package:navi/services/storage_service.dart';
+import 'package:navi/services/traffic_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_speech.dart';
+import 'support/fakes.dart';
+
+const _start = LatLng(50.0, 10.0);
+const _goal = Place(name: 'Ziel', subtitle: 'Stadt', location: LatLng(50.018, 10.0));
+
+Map<String, dynamic> _way(int id, double a, double b, String maxspeed) => {
+      'type': 'way',
+      'id': id,
+      'tags': {'highway': 'primary', 'maxspeed': maxspeed},
+      'geometry': [
+        for (var i = 0; i <= 10; i++) {'lat': a + (b - a) * i / 10, 'lon': 10.0}
+      ],
+    };
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late NaviController c;
+  late FakeSpeech speech;
+  late TestVoice voice;
+  late DateTime now;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    speech = FakeSpeech();
+    voice = TestVoice();
+    now = DateTime(2026, 12, 22, 10);
+    c = NaviController(
+      location: TestLocation(),
+      geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
+      router: RoutingService(client: MockClient((_) async => jsonResponse(osrmNorth()))),
+      storage: StorageService(),
+      voice: voice,
+      speech: speech,
+      keepAwake: TestKeepAwake(),
+      now: () => now,
+      overpass: OverpassService(
+          client: MockClient((_) async => jsonResponse({
+                'elements': [_way(1, 50.0, 50.0045, '100'), _way(2, 50.0045, 50.018, '50')]
+              })),
+          wait: (_) async {}),
+      traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
+    );
+  });
+
+  tearDown(() => c.dispose());
+
+  Future<void> settle() async {
+    for (var i = 0; i < 5; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
+
+  Future<void> driveTo(double lat) async =>
+      c.applyPosition(LatLng(lat, 10.0), speed: 14, accuracy: 5, heading: 0);
+
+  Future<void> start() async {
+    c.applyPosition(_start);
+    await c.selectPlace(_goal);
+    c.startNavigation();
+    await settle();
+    for (final lat in [50.0005, 50.001, 50.0015, 50.002]) {
+      await driveTo(lat);
+    }
+  }
+
+  test('a lower limit ahead is shown and said once, with the real distance', () async {
+    await start();
+    expect(c.limits.shownLimit, 100);
+    expect(c.ahead.limitHint, isNull);
+    await driveTo(50.0040); // about 100 m before the 50 sign
+    final said = voice.said.where((t) => t.startsWith('Höchstens')).toList();
+    expect(said, hasLength(1));
+    expect(said.single, matches(RegExp(r'^Höchstens 50 in \d+0 Metern$')));
+    expect(c.ahead.limitHint!.spot.kmh, 50);
+    await driveTo(50.0042);
+    await driveTo(50.0044);
+    expect(voice.said.where((t) => t.startsWith('Höchstens')), hasLength(1));
+    await driveTo(50.0060); // past the sign
+    expect(c.ahead.limitHint, isNull);
+  });
+
+  List<String> limitSaid() => voice.said.where((t) => t.startsWith('Höchstens')).toList();
+
+  test('at only warnings the limit is shown but not said', () async {
+    await start();
+    expect(c.toggleVoice(), VoiceLevel.warningsOnly);
+    await driveTo(50.0040);
+    expect(limitSaid(), isEmpty);
+    expect(c.ahead.limitHint, isNotNull);
+  });
+
+  test('at off nothing is said, the limit is shown', () async {
+    await start();
+    c.toggleVoice();
+    c.toggleVoice();
+    expect(c.voiceLevel, VoiceLevel.off);
+    await driveTo(50.0040);
+    expect(voice.said.where((t) => !t.startsWith('Fahren')), isEmpty);
+    expect(c.ahead.limitHint, isNotNull);
+  });
+
+  // Speed in m/s for km/h; the limit ahead is 50.
+  Future<void> approach(double kmh) async {
+    await start();
+    c.toggleVoice(); // only warnings
+    c.applyPosition(const LatLng(50.0034, 10.0), speed: kmh / 3.6, accuracy: 5, heading: 0);
+    c.applyPosition(const LatLng(50.0040, 10.0), speed: kmh / 3.6, accuracy: 5, heading: 0);
+  }
+
+  test('only warnings: far too fast (21 over) says the limit', () async {
+    await approach(71);
+    expect(limitSaid(), hasLength(1));
+  });
+
+  test('only warnings: exactly 20 over does not', () async {
+    await approach(70);
+    expect(limitSaid(), isEmpty);
+  });
+
+  test('off: far too fast says nothing', () async {
+    await start();
+    c.toggleVoice();
+    c.toggleVoice();
+    c.applyPosition(const LatLng(50.0040, 10.0), speed: 80 / 3.6, accuracy: 5, heading: 0);
+    expect(voice.said.where((t) => !t.startsWith('Fahren')), isEmpty);
+  });
+
+  test('a closure of the driver is said at on and at only warnings, not at off', () async {
+    await start();
+    c.reports.add(ReportKind.closure, const LatLng(50.0050, 10.0));
+    await driveTo(50.0042);
+    await driveTo(50.0043); // one hint is said per fix, the limit came first
+    expect(voice.said.where((t) => t.startsWith('Sperre in')), hasLength(1));
+    c.toggleVoice(); // only warnings: it was said, a second one is not made up
+    c.reports.add(ReportKind.jam, const LatLng(50.0055, 10.0));
+    await driveTo(50.0048);
+    await driveTo(50.0049);
+    expect(voice.said.where((t) => t.startsWith('Stau in')), hasLength(1));
+    c.toggleVoice(); // off
+    c.reports.add(ReportKind.roadworks, const LatLng(50.0075, 10.0));
+    await driveTo(50.0068);
+    await driveTo(50.0069);
+    expect(voice.said.where((t) => t.startsWith('Baustelle in')), isEmpty);
+  });
+
+  test('the microphone does not take the own announcement for a command', () async {
+    await start();
+    expect(await c.mic.enable(), isNotNull);
+    await driveTo(50.0040);
+    expect(voice.said.where((t) => t.startsWith('Höchstens')), hasLength(1));
+    // The recogniser may hear only a part of it, a lone command word.
+    speech.say('Baustelle');
+    await settle();
+    expect(c.reports.has(ReportKind.roadworks), isFalse);
+    // Later the same word is a command again.
+    now = now.add(const Duration(seconds: 10));
+    speech.say('Baustelle');
+    await settle();
+    expect(c.reports.has(ReportKind.roadworks), isTrue);
+  });
+}

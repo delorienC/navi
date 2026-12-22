@@ -30,7 +30,14 @@ class TestVoice extends VoiceService {
   final said = <String>[];
 
   @override
-  Future<void> say(String text) async => said.add(text);
+  Future<void> say(String text) async {
+    if (level.saysAll) said.add(text);
+  }
+
+  @override
+  Future<void> warn(String text) async {
+    if (level.saysWarnings) said.add(text);
+  }
 
   @override
   Future<void> stop() async {}

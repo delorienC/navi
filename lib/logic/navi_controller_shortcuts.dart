@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import 'navi_controller.dart';
+import 'voice_level.dart';
 
 /// Plain hand-throughs of the controller to its parts (planner, search,
 /// preferences, GPS). They live here to keep the controller short.
@@ -19,7 +20,10 @@ extension NaviControllerShortcuts on NaviController {
   void setMode(TravelMode m) => plan.setMode(m);
   void toggleSteps() => plan.toggleSteps();
 
-  void toggleVoice() => prefs.toggleVoice();
+  VoiceLevel toggleVoice() => prefs.toggleVoice();
+
+  /// Says a warning (also at "only warnings").
+  void warn(String text) => prefs.warn(text);
   void openHeadUp() => prefs.openHeadUp();
   void closeHeadUp() => prefs.closeHeadUp();
   void markHeadUpHintSeen() => prefs.markHeadUpHintSeen();

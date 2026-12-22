@@ -60,6 +60,14 @@ class RouteSpeedLimits {
   /// still. Unknown means: show nothing.
   SpeedLimit update(LatLng position, double? heading) => _tracker.update(position, heading);
 
+  /// Limit of the road at [position] driven towards [heading], read straight
+  /// from the loaded roads (no confirmation). Unknown where nothing is loaded.
+  SpeedLimit limitAt(LatLng position, double heading) =>
+      _index.match(position, heading)?.limit ?? SpeedLimit.unknown;
+
+  /// How many roads are loaded; grows while pieces arrive.
+  int get loadedWays => _index.length;
+
   /// Class of the road last matched, null if no road was matched yet.
   RoadClass? get roadClass => _tracker.roadClass;
 

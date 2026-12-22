@@ -1,9 +1,12 @@
 import 'package:flutter_tts/flutter_tts.dart';
 
+import '../logic/voice_level.dart';
+
 /// Sprachausgabe der Fahranweisungen auf Deutsch.
 class VoiceService {
   final FlutterTts _tts = FlutterTts();
-  bool enabled = true;
+  /// What may be said: [say] needs [VoiceLevel.on], [warn] also works at warnings only.
+  VoiceLevel level = VoiceLevel.on;
   bool _ready = false;
   bool _speaking = false;
   DateTime? _since;
@@ -46,8 +49,19 @@ class VoiceService {
     _speaking = false;
   }
 
+  /// Turn instructions and other talk: only at "on".
   Future<void> say(String text) async {
-    if (!enabled) return;
+    if (!level.saysAll) return;
+    await _speak(text);
+  }
+
+  /// A warning: at "on" and "warnings only".
+  Future<void> warn(String text) async {
+    if (!level.saysWarnings) return;
+    await _speak(text);
+  }
+
+  Future<void> _speak(String text) async {
     await init();
     try {
       await _tts.stop();

@@ -1,3 +1,4 @@
+import '../logic/voice_level.dart';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +16,7 @@ class StorageService {
   static const _workKey = 'fav_work';
   static const _modeKey = 'travel_mode';
   static const _voiceKey = 'voice_on';
+  static const _voiceLevelKey = 'voice_level';
   static const _headUpHintKey = 'head_up_hint_seen';
   static const _ownLimitKey = 'own_limit';
   static const _ownTrailsKey = 'own_trails';
@@ -62,6 +64,14 @@ class StorageService {
       MapViewSettings.decode((await _p).getString(_mapViewKey));
   Future<void> setMapView(MapViewSettings v) async =>
       (await _p).setString(_mapViewKey, v.encode());
+
+  /// The saved sound level; an old on/off choice becomes on/off.
+  Future<VoiceLevel> voiceLevel() async {
+    final p = await _p;
+    return VoiceLevel.parse(p.getString(_voiceLevelKey)) ?? VoiceLevel.fromLegacy(p.getBool(_voiceKey) ?? true);
+  }
+
+  Future<void> setVoiceLevel(VoiceLevel v) async => (await _p).setString(_voiceLevelKey, v.name);
 
   Future<bool> voiceOn() async => (await _p).getBool(_voiceKey) ?? true;
   Future<void> setVoiceOn(bool v) async => (await _p).setBool(_voiceKey, v);

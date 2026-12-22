@@ -18,6 +18,7 @@ import 'measure_height.dart';
 import 'mic_status.dart';
 import 'navigation_panels.dart';
 import 'palette.dart';
+import 'sound_entry.dart';
 import 'speed_widgets.dart';
 import 'speedometer.dart';
 import 'status_strips.dart';
@@ -120,12 +121,7 @@ class NavigationOverlay extends StatelessWidget {
         ),
       micMenuEntry(context, c),
       voiceCommandsMenuEntry(context),
-      MapMenuEntry(
-        icon: c.voiceOn ? Icons.volume_up : Icons.volume_off,
-        tooltip: c.voiceOn ? 'Ton aus' : 'Ton an',
-        keepOpen: true,
-        onTap: c.toggleVoice,
-      ),
+      soundMenuEntry(context, c),
       MapMenuEntry(icon: Icons.alt_route, tooltip: 'Übersicht', onTap: onOverview),
       MapMenuEntry(icon: Icons.flip, tooltip: Texts.menuHeadUp,
           semantics: Texts.menuHeadUpSemantics,

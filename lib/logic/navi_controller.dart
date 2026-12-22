@@ -19,10 +19,13 @@ import '../services/storage_service.dart';
 import '../services/traffic_service.dart';
 import '../services/voice_service.dart';
 import '../texts.dart';
+import 'ahead_watch.dart';
 import 'camera_request.dart';
 import 'destination_planner.dart';
 import 'drive_actions.dart';
+import 'echo_guard.dart';
 import 'voice_control.dart';
+import 'voice_level.dart';
 import 'note_center.dart';
 import 'note_settings.dart';
 import 'drive_prefs.dart';
@@ -90,7 +93,8 @@ class NaviController extends ChangeNotifier {
     prefs = DrivePrefs(_storage, _voice, _changed);
     noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
     _speech = speech ?? PlatformSpeechListener(voice: _voice);
-    mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: _voice.say, now: _now)
+    ahead = AheadWatch(echo: EchoGuard(_now), say: prefs.warn, level: () => prefs.voiceLevel, busy: () => _voice.speaking);
+    mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: prefs.warn, now: _now, echo: ahead.echo)
       ..addListener(_changed);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);
@@ -173,6 +177,8 @@ class NaviController extends ChangeNotifier {
       noteCenter.setSettings(s).then((_) => _changed());
 
 
+  /// The hint "ahead": limits, roadworks, closures and jams on the route.
+  late final AheadWatch ahead;
   /// The microphone mode: spoken commands instead of the buttons.
   late final VoiceControl mic;
   void _onReportsChanged() {
@@ -209,9 +215,8 @@ class NaviController extends ChangeNotifier {
   NavState? get nav => session.nav;
   bool get rerouting => session.rerouting;
   bool get rerouteFailed => _rerouter.failed; // the old route stays
-  bool get voiceOn => prefs.voiceOn;
+  VoiceLevel get voiceLevel => prefs.voiceLevel;
 
-  /// Says [text] if the voice is on.
   void say(String text) => _voice.say(text);
   bool get gpsLost => gps.lost;
   bool get headUp => prefs.headUp;
@@ -227,7 +232,7 @@ class NaviController extends ChangeNotifier {
   void _onTrafficChanged() {
     if (navigating && !session.arrivalHandled) {
       for (final _ in traffic.takeNewClosures(along)) {
-        _voice.say(Texts.closureAnnouncement);
+        _voice.warn(Texts.closureAnnouncement);
       }
     }
     _changed();
@@ -300,6 +305,7 @@ class NaviController extends ChangeNotifier {
       if (!st.offRoute) _heading = st.routeBearing;
       if (!st.offRoute) _rerouter.reset();
       limits.update(pos, heading, speed, along: along);
+      if (!st.arrived) ahead.feed(this);
       reporter.dropPassed(engine.route, along);
       if (engine.needsReroute) session.reroute();
       if (st.arrived) _handleArrival();
@@ -336,6 +342,7 @@ class NaviController extends ChangeNotifier {
   void startNavigation({bool simulate = false, bool sendNotes = false}) {
     final r = route;
     if (r == null) return;
+    ahead.reset();
     session.begin(r, onAnnounce: (t) => _voice.say(t));
     noteCenter.startDrive(send: sendNotes && !simulate);
     unawaited(limitRanking.beginDrive());

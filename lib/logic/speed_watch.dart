@@ -73,6 +73,12 @@ class SpeedWatch {
 
   bool get over => _over;
 
+  /// The loaded roads of the current route, null without a car route.
+  RouteSpeedLimits? get routeLimits => _limits;
+
+  /// Own limits of earlier drives on this route.
+  List<RememberedStretch> get remembered => _remembered;
+
   /// The limit read from OpenStreetMap, whatever the driver has set.
   SpeedLimit get osm => _osm;
 

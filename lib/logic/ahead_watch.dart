@@ -1,0 +1,111 @@
+// ignore_for_file: prefer_initializing_formals
+import '../models.dart';
+import 'ahead_scan.dart';
+import 'ahead_tracker.dart';
+import 'echo_guard.dart';
+import 'navi_controller.dart';
+import 'voice_level.dart';
+import 'road_report.dart';
+import 'speed_watch.dart';
+import 'traffic_watch.dart';
+
+/// The hint "ahead": looks for limits, roadworks, closures and jams on the
+/// route, shows the limits in a strip and says every place once. What it says
+/// is noted in the [EchoGuard] so the microphone never hears it as a command.
+class AheadWatch {
+  final AheadScan _scan = AheadScan();
+  final AheadTracker _tracker = AheadTracker();
+  final EchoGuard echo;
+  final void Function(String text) _say;
+  final VoiceLevel Function() _level;
+  final bool Function() _busy;
+
+  List<AheadHint> _hints = const [];
+
+  AheadWatch({
+    required this.echo,
+    required void Function(String text) say,
+    required VoiceLevel Function() level,
+    required bool Function() busy,
+  })  : _say = say,
+        _level = level,
+        _busy = busy;
+
+  /// Hints that are on now, nearest first.
+  List<AheadHint> get hints => _hints;
+
+  /// The nearest hint for a limit (shown as a strip), or null.
+  AheadHint? get limitHint {
+    for (final h in _hints) {
+      if (h.spot.kind == AheadKind.limit || h.spot.kind == AheadKind.limitEnds) return h;
+    }
+    return null;
+  }
+
+  void reset() {
+    _tracker.reset();
+    _hints = const [];
+  }
+
+  /// May the spot be said at the sound level now? A limit only at "on" or when
+  /// the car is far too fast for it (then also at "only warnings"; at "off"
+  /// never); the end of a limit only at "on"; roadworks, closures and jams at
+  /// "on" and "only warnings".
+  bool _mayDo(AheadSpot spot, double speedMs) {
+    final level = _level();
+    return switch (spot.kind) {
+      AheadKind.limit => level.saysAll || (level.saysWarnings && farTooFast(kmh: speedMs * 3.6, limit: spot.kmh!)),
+      AheadKind.limitEnds => level.saysAll,
+      _ => level.saysWarnings,
+    };
+  }
+
+  /// One fix of [c] on its route.
+  void feed(NaviController c) {
+    final e = c.engine;
+    if (e == null) return;
+    update(
+        route: e.route, along: c.along, speedMs: c.speed, limits: c.limits,
+        reports: c.reports, traffic: c.traffic);
+  }
+
+  /// One fix on the route.
+  void update({
+    required RouteResult route,
+    required double along,
+    required double speedMs,
+    required SpeedWatch limits,
+    required RoadReports reports,
+    required TrafficWatch traffic,
+  }) {
+    final current = limits.shownLimit;
+    final horizon = AheadTracker.tiers.last + AheadScan.step;
+    final routeLimits = limits.routeLimits;
+    final mapSpots = routeLimits == null
+        ? const <AheadSpot>[]
+        : _scan.mapLimits(
+            limits: routeLimits, route: route, along: along, horizon: horizon, current: current);
+    final own = _scan.remembered(limits.remembered, along, current);
+    final spots = [
+      for (final m in mapSpots)
+        if (!own.any((o) => o.kind == m.kind && o.kmh == m.kmh && (o.along - m.along).abs() < 60)) m,
+      ...own,
+      ..._scan.reports(reports.all, route, along),
+      ..._scan.traffic(traffic.ahead(along), along),
+    ];
+    final u = _tracker.update(
+      along: along,
+      speedMs: speedMs,
+      spots: spots,
+      speak: (spot) => _mayDo(spot, speedMs),
+      busy: _busy(),
+    );
+    _hints = u.shown;
+    final say = u.say;
+    if (say != null) {
+      final text = say.spoken;
+      echo.spoke(text);
+      _say(text);
+    }
+  }
+}
