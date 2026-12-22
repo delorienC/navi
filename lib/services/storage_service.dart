@@ -27,6 +27,7 @@ class StorageService {
   static const _roadReportsKey = 'road_reports';
   static const _noteSettingsKey = 'note_settings';
   static const _noteQueueKey = 'note_queue';
+  static const _gameKey = 'sign_game';
   static const maxOwnTrails = 500;
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
@@ -164,4 +165,26 @@ class StorageService {
   Future<List<String>> noteQueue() async => (await _p).getStringList(_noteQueueKey) ?? const [];
   Future<void> setNoteQueue(List<String> encoded) async =>
       (await _p).setStringList(_noteQueueKey, encoded);
+
+  /// The game mode: on or off, the signs, the counted inputs and the points of [day].
+  Future<({bool on, List<String> signs, List<String> counted, String day, int points})> game() async {
+    final m = jsonDecode((await _p).getString(_gameKey) ?? '{}') as Map<String, dynamic>;
+    List<String> list(String key) => [...(m[key] as List? ?? const []).cast<String>()];
+    return (
+      on: m['on'] == true,
+      signs: list('signs'),
+      counted: list('counted'),
+      day: m['day'] as String? ?? '',
+      points: m['points'] as int? ?? 0,
+    );
+  }
+
+  Future<void> setGame(
+          {required bool on,
+          required List<String> signs,
+          required List<String> counted,
+          required String day,
+          required int points}) async =>
+      (await _p).setString(
+          _gameKey, jsonEncode({'on': on, 'signs': signs, 'counted': counted, 'day': day, 'points': points}));
 }

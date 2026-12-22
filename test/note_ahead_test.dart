@@ -190,6 +190,53 @@ void main() {
     expect((await storage.ownTrails()).where((t) => t.kmh == 70), isNotEmpty, reason: 'the saved stretch is back');
   });
 
+  group('in the game mode', () {
+    setUp(() async {
+      await navigate();
+      await c.mic.enable();
+      await say('Spielemodus');
+      expect(c.game.on, isTrue);
+      await drive(0, 300);
+    });
+
+    test('"Baustelle 2 Kilometer voraus" gives a point, "zurück" takes it back', () async {
+      await say('Baustelle 2 Kilometer voraus');
+      expect(works()!.ahead, isTrue);
+      expect(c.game.points, 1);
+      now = now.add(const Duration(seconds: 5));
+      await say('zurück');
+      expect(works(), isNull);
+      expect(c.game.points, 0);
+    });
+
+    test('"Baustelle weg" is a correction: one point, "zurück" takes it back', () async {
+      await say('Baustelle 300 Meter voraus');
+      final before = c.game.points;
+      now = now.add(const Duration(seconds: 5));
+      await say('Baustelle weg');
+      expect(works(), isNull);
+      expect(c.game.points, before + 1);
+      now = now.add(const Duration(seconds: 5));
+      await say('zurück');
+      expect(works(), isNotNull);
+      expect(c.game.points, before);
+    });
+
+    test('"Baustelle weg" with nothing there gives no point', () async {
+      final before = c.game.points;
+      await say('Baustelle weg');
+      expect(c.game.points, before);
+    });
+
+    test('the hours after a limit work and the limit counts once', () async {
+      await say('Tempo 50');
+      expect(c.game.points, 1);
+      await say('Uhrzeit 8 bis 16');
+      expect(c.limits.own.window, isNotNull);
+      expect(c.game.points, 1);
+    });
+  });
+
   group('the note texts', () {
     final t = DateTime(2026, 12, 22, 10, 5);
     const at = LatLng(50, 10);

@@ -24,6 +24,7 @@ import 'camera_request.dart';
 import 'destination_planner.dart';
 import 'drive_actions.dart';
 import 'echo_guard.dart';
+import 'game/sign_game.dart';
 import 'voice_control.dart';
 import 'voice_level.dart';
 import 'note_center.dart';
@@ -95,7 +96,7 @@ class NaviController extends ChangeNotifier {
     noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
     _speech = speech ?? PlatformSpeechListener(voice: _voice);
     ahead = AheadWatch(echo: EchoGuard(_now, _voice), say: prefs.warn, level: () => prefs.voiceLevel, busy: () => _voice.speaking);
-    mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: prefs.warn, now: _now, echo: ahead.echo)
+    mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: prefs.warn, now: _now, echo: ahead.echo, busy: () => _voice.speaking)
       ..addListener(_changed);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);
@@ -116,9 +117,7 @@ class NaviController extends ChangeNotifier {
     );
     reporter = RoadReporter(
       exits: ExitService(overpass ??= OverpassService.onDisk()), say: ahead.warn,
-      routing: _router,
-      storage: _storage,
-      now: _now,
+      routing: _router, storage: _storage, now: _now,
       onChange: _onReportsChanged,
       onRemoved: (id) => noteCenter.reportRemoved(id),
       navigation: ControllerReporterHost(this),
@@ -132,7 +131,7 @@ class NaviController extends ChangeNotifier {
       onOwnCleared: () => noteCenter.ownLimitCleared(),
       onReplaced: (kmh) { noteCenter.limitReplaced(kmh); mic.replacedNotice(kmh); },
     );
-    free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); });
+    free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); }, () => game.endTrip());
     session = NavigationSession(
       rerouter: _rerouter,
       plan: plan,
@@ -149,7 +148,6 @@ class NaviController extends ChangeNotifier {
 
   /// The centre of the map, for searching when no position is known yet.
   LatLng? Function()? mapCenter;
-
   bool _disposed = false;
 
   LatLng? _me;
@@ -165,7 +163,6 @@ class NaviController extends ChangeNotifier {
   late final SpeedWatch limits;
   late final FreeDriveControl free;
   late final TrafficWatch traffic;
-
   late final RoadReporter reporter;
   RoadReports get reports => reporter.reports;
 
@@ -179,13 +176,15 @@ class NaviController extends ChangeNotifier {
 
   late final AheadWatch ahead;
   late final VoiceControl mic;
+
+  /// The game mode: signs by voice, for points.
+  late final SignGame game = SignGame(storage: _storage, now: _now, say: _voice.say)..load();
   void _onReportsChanged() {
     if (navigating) noteCenter.reportsChanged(reports.all);
     _changed();
   }
 
   late final DestinationPlanner plan;
-
   late final NavigationSession session;
 
   LatLng? get me => _me;
@@ -240,6 +239,7 @@ class NaviController extends ChangeNotifier {
     _voice.stop();
     _awake.set(false);
     limits.dispose();
+    game.dispose();
     traffic.clear();
     mic.dispose();
     super.dispose();
@@ -372,6 +372,7 @@ class NaviController extends ChangeNotifier {
     prefs.headUp = false;
     _voice.stop();
     unawaited(mic.disable(announce: false));
+    game.endTrip();
     _awake.set(false);
     gps.subscribe();
     _camera(CameraAction.north);

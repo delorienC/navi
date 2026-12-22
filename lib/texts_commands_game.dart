@@ -1,0 +1,50 @@
+import 'logic/game/sign_kind.dart';
+import 'logic/voice_command.dart';
+import 'texts_commands.dart';
+import 'texts_game.dart';
+
+/// The cards of the game mode on the voice command page.
+const gameCommandEntries = <CommandEntry>[
+  CommandEntry(
+    title: GameTexts.pageModeTitle,
+    say: GameTexts.pageModeSay,
+    alsoSay: GameTexts.pageModeAlso,
+    effect: GameTexts.pageModeEffect,
+    result: SetGame(true),
+  ),
+  CommandEntry(
+    title: GameTexts.pageSignTitle,
+    say: GameTexts.pageSignSay,
+    alsoSay: GameTexts.pageSignAlso,
+    effect: GameTexts.pageSignEffect,
+    result: ReportSigns([SignKind.priority]),
+  ),
+  CommandEntry(
+    title: GameTexts.noOvertakingTrucks,
+    say: GameTexts.pageTrucksSay,
+    alsoSay: GameTexts.pageTrucksAlso,
+    effect: GameTexts.pageSavedEffect,
+    result: ReportSigns([SignKind.noOvertakingTrucks]),
+  ),
+  CommandEntry(
+    title: GameTexts.digitalSign,
+    say: GameTexts.pageDigitalSay,
+    alsoSay: GameTexts.pageDigitalAlso,
+    effect: GameTexts.pageDigitalEffect,
+    result: ReportSigns([SignKind.digitalSign]),
+  ),
+  CommandEntry(
+    title: GameTexts.pageMovedTitle,
+    say: GameTexts.pageMovedSay,
+    alsoSay: GameTexts.pageMovedAlso,
+    effect: GameTexts.pageMovedEffect,
+    result: SetBack(ReportSigns([SignKind.stop]), 100),
+  ),
+  CommandEntry(
+    title: GameTexts.pageRemoveTitle,
+    say: GameTexts.pageRemoveSay,
+    alsoSay: GameTexts.pageRemoveAlso,
+    effect: GameTexts.pageRemoveEffect,
+    result: RemoveSign(SignKind.priority),
+  ),
+];

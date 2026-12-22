@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../services/speech_listener.dart';
+import '../texts_game.dart';
 import '../texts_mic.dart';
 import '../texts_voice_ahead.dart';
 import '../texts_test_call.dart';
 import '../texts_timed.dart';
 import 'drive_actions.dart';
 import 'echo_guard.dart';
+import 'game/game_voice.dart';
 import 'own_limit.dart';
 import 'road_report.dart';
 import 'test_call_run.dart';
@@ -17,7 +19,9 @@ import 'voice_cue.dart';
 import '../texts_town.dart';
 import 'voice_command.dart';
 
+part 'voice_control_inputs.dart';
 part 'voice_control_signs.dart';
+part 'voice_control_waits.dart';
 
 /// What the microphone indicator shows.
 enum MicState { off, listening, hearing }
@@ -35,6 +39,9 @@ class VoiceControl extends ChangeNotifier {
   final DateTime Function() _now;
   final EchoGuard? _echo;
 
+  final bool Function() _busy;
+  late final _game = GameVoice(_actions, _say, _show, _busy, _now);
+
   /// The same sentence within this time counts once.
   static const sameSentenceWithin = Duration(seconds: 3);
 
@@ -44,7 +51,7 @@ class VoiceControl extends ChangeNotifier {
   /// The hint "number not understood" comes at most this often.
   static const numberHintEvery = Duration(seconds: 10);
 
-  /// How long the number may come after the word: "Tempo" ... "80". Many
+  /// How long the rest may come after the first word: "Tempo" ... "80". Many
   /// drivers wait until the microphone turns green before they go on.
   static const numberWait = Duration(seconds: 6);
 
@@ -53,9 +60,9 @@ class VoiceControl extends ChangeNotifier {
   DateTime? _limitAt; // the last input was a limit, said then
   bool _hoursOpen = false;
 
-  /// Runs while the number of [_limitWord] is awaited.
-  Timer? _numberTimer;
-  String _limitWord = '';
+  /// Runs while what follows [_firstWord] is awaited.
+  Timer? _waitTimer;
+  String _firstWord = '';
 
   /// The test announcement of the button.
   final testRun = TestCallRun();
@@ -81,14 +88,16 @@ class VoiceControl extends ChangeNotifier {
     required void Function(String text) say,
     DateTime Function()? now,
     EchoGuard? echo,
+    bool Function()? busy,
   }) : _echo = echo, // ignore: prefer_initializing_formals
+       _busy = busy ?? (() => false),
        _listener = listener, // ignore: prefer_initializing_formals
        _actions = actions, // ignore: prefer_initializing_formals
        _say = say, // ignore: prefer_initializing_formals
        _now = now ?? DateTime.now;
 
   bool get on => _on;
-  MicState get state => !_on ? MicState.off : (_hearing || _numberTimer != null ? MicState.hearing : MicState.listening);
+  MicState get state => !_on ? MicState.off : (_hearing || _waitTimer != null ? MicState.hearing : MicState.listening);
 
   /// "Verstanden: ..." for a moment after a command, else null.
   String? get banner => _banner;
@@ -137,7 +146,7 @@ class VoiceControl extends ChangeNotifier {
     if (!_on) return;
     _on = false;
     _hearing = false;
-    _stopNumberWait();
+    _stopWait();
     _clearBanner();
     await _listener.stop();
     if (announce) _say(MicTexts.offAnnouncement);
@@ -147,7 +156,7 @@ class VoiceControl extends ChangeNotifier {
   void _fail(String text) {
     _on = false;
     _hearing = false;
-    _stopNumberWait();
+    _stopWait();
     _problem = text;
     _listener.stop();
     _changed();
@@ -167,13 +176,15 @@ class VoiceControl extends ChangeNotifier {
       }
     }
     if (testRun.waiting && command is! TestCall) return; // only the test word counts
-    if (command == null && isLimitWordAlone(sentence)) return _awaitNumber(sentence);
-    if (command == null && _numberTimer != null) {
+    if (command == null && (isLimitWordAlone(sentence) || (_actions.game.on && isSignWordAlone(sentence)))) {
+      return _awaitRest(sentence);
+    }
+    if (command == null && _waitTimer != null) {
       for (final s in [sentence, ...alternates]) {
-        if ((command = parseVoiceCommand('$_limitWord $s')) != null) break;
+        if ((command = parseVoiceCommand('$_firstWord $s')) != null) break;
       }
     }
-    if (command != null) _stopNumberWait();
+    if (command != null) _stopWait();
     if (command == null) {
       _hintNumber(sentence);
       return;
@@ -184,33 +195,6 @@ class VoiceControl extends ChangeNotifier {
     _lastText = key;
     _lastAt = at;
     await _run(command);
-  }
-
-  /// "Tempo" alone: the number may follow. If it does not, the hint comes.
-  void _awaitNumber(String word) {
-    _limitWord = word;
-    _numberTimer?.cancel();
-    _numberTimer = Timer(numberWait, () {
-      _stopNumberWait();
-      _hintNumber(word);
-      _changed();
-    });
-    _changed();
-  }
-
-  void _stopNumberWait() {
-    _numberTimer?.cancel();
-    _numberTimer = null;
-  }
-
-  /// A command word of the limit without a number: say so, once in a while.
-  void _hintNumber(String sentence) {
-    if (!limitWordWithoutValue(sentence)) return;
-    final at = _now();
-    if (_lastNumberHint != null && at.difference(_lastNumberHint!) < numberHintEvery) return;
-    _lastNumberHint = at;
-    _say(MicTexts.numberNotHeardSpoken);
-    _show(MicTexts.numberNotHeardBanner);
   }
 
   /// The button: Navi waits for "Testansage". A switched-off microphone is
@@ -251,17 +235,26 @@ class VoiceControl extends ChangeNotifier {
       case TestCall(:final clear):
         _answerTest(clear: clear);
       case SetBack(:final sign, :final meters):
-        _setBack(sign, meters);
+        await _setBack(sign, meters);
       case RejectedLimit():
         _say(MicTexts.rejectedLimit);
       case UndoLast():
+        final points = _actions.game.points;
         final done = await _actions.undo();
         _say(done ? MicTexts.undone : MicTexts.nothingToUndo);
-        if (done) _show(MicTexts.heardUndo);
+        if (done) _show(_actions.game.points < points ? GameTexts.undoneBanner : MicTexts.heardUndo);
+      case SetGame(:final on):
+        await _game.setOn(on);
+      case ReportSigns():
+        await _game.report(command);
+      case RemoveSign():
+        await _game.remove(command);
+      case TooFarBack(:final alone):
+        await _game.tooFar(alone: alone);
       case TimeNotHeard():
         _announce(TimedTexts.notHeardSpoken, TimedTexts.notHeardBanner);
       case SetLimit(:final kmh, :final window):
-        _actions.setLimit(kmh, window: window);
+        unawaited(_game.score('limit $kmh', () => _actions.setLimit(kmh, window: window)));
         _limitAt = window == null ? _now() : null;
         _cueOf(CueKind.limit, kmh);
         if (window == null) {
@@ -272,23 +265,23 @@ class VoiceControl extends ChangeNotifier {
           _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
         }
       case LiftLimit():
-        _actions.setLimit(liftSign);
+        unawaited(_game.score('limit end', () => _actions.setLimit(liftSign)));
         _cueOf(CueKind.liftLimit);
         _confirm('Tempolimit Ende');
       case StartTown():
-        _actions.startTown();
+        unawaited(_game.score('town', _actions.startTown));
         _cueOf(CueKind.town);
         _announce(TownTexts.startSpoken, TownTexts.pillStart);
       case EndTown():
-        _actions.endTown();
+        unawaited(_game.score('town end', _actions.endTown));
         _cueOf(CueKind.townEnd);
         _announce(TownTexts.endSpoken, TownTexts.pillEnd);
       case StartRoadworks(:final kmh):
-        _actions.startRoadworks(kmh);
+        unawaited(_game.score('works $kmh', () => _actions.startRoadworks(kmh)));
         _cueOf(CueKind.roadworks, kmh);
         _confirm(kmh == null ? 'Baustelle' : 'Baustelle $kmh');
       case EndRoadworks():
-        _actions.endRoadworks();
+        unawaited(_game.score('works end', _actions.endRoadworks));
         _cueOf(CueKind.roadworksEnd);
         _confirm('Baustelle Ende');
       case ReportClosure():
@@ -302,8 +295,10 @@ class VoiceControl extends ChangeNotifier {
       case RoadworksAhead(:final meters, :final tooFar):
         _worksAhead(meters, tooFar);
       case RoadworksGone():
+        final before = _actions.inputs;
         if (_actions.roadworksGone()) {
           _show(AheadVoiceTexts.roadworksGoneBanner);
+          unawaited(_game.correction(before));
         } else {
           _announce(AheadVoiceTexts.roadworksNoneSpoken, AheadVoiceTexts.roadworksNoneBanner);
         }
@@ -344,7 +339,7 @@ class VoiceControl extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _stopNumberWait();
+    _stopWait();
     _bannerTimer?.cancel();
     testRun.dispose();
     _listener.stop();
