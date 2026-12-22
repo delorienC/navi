@@ -27,6 +27,7 @@ import 'turn_detector.dart';
 part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
 part 'speed_watch_gates.dart';
+part 'speed_watch_hours.dart';
 part 'speed_watch_town.dart';
 
 /// Is the own speed above the limit? A margin of 3 km/h switches it on and
@@ -289,21 +290,6 @@ class SpeedWatch {
     _townAfterTap(before);
     _refresh();
     _onChange();
-  }
-
-  /// The limit just set gets the hours [w]: same stretch, same beginning.
-  /// Returns its value, null if no limit with a number is set.
-  int? setHours(TimeWindow w) {
-    final set = own.setLimit?.kmh;
-    if (set == null || !own.setWindow(w)) return null;
-    _trail?.window = w;
-    final at = _pos;
-    if (at != null) _onOwnSet?.call(at, own.setLimit!, _osm, w);
-    unawaited(_save());
-    _held = own.holds;
-    _refresh();
-    _onChange();
-    return set;
   }
 
   /// Switches the own limit off, whatever it shows .

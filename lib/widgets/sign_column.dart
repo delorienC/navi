@@ -9,9 +9,9 @@ import '../texts_game.dart';
 import 'app_theme.dart';
 import 'sign_icon.dart';
 
-/// Room of the limit sign with the plate under it: the signs of the game stand
-/// below, so the limit never moves when one comes or goes (Susi).
-const limitRoom = 88.0;
+/// Room of the limit sign with the board of hours under it: the signs of the
+/// game stand below, so the limit never moves when one comes or goes (Susi).
+const limitRoom = 90.0;
 
 const _signSize = 48.0;
 const _badgeSize = 24.0;

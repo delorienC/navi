@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/time_window.dart';
 import 'package:navi/logic/voice_command.dart';
+import 'package:navi/widgets/time_board.dart';
 import 'package:navi/texts_free.dart';
 import 'package:navi/widgets/drive_action_bar.dart';
 import 'package:navi/widgets/free_drive_overlay.dart';
@@ -60,6 +62,21 @@ void main() {
       });
     }
   }
+
+  testWidgets('landscape: the board with hours keeps 16 dp from the end button', (tester) async {
+    await runNavi(tester, const Size(760, 360), FakeServers(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      final c = tester.widget<FreeDriveOverlay>(find.byType(FreeDriveOverlay)).controller;
+      final h = DateTime.now().hour;
+      c.limits.tapSign(80, window: TimeWindow(((h + 23) % 24) * 60, ((h + 2) % 24) * 60));
+      await settle();
+      final board = find.byWidgetPredicate((w) => w is TimeBoard && !w.short);
+      expect(board, findsOneWidget);
+      final gap = tester.getTopLeft(find.byTooltip(FreeDriveTexts.endTooltip)).dy -
+          tester.getBottomLeft(board).dy;
+      expect(gap, greaterThanOrEqualTo(16));
+    });
+  });
 
   testWidgets('the end button ends the free drive without asking; the signs layers go with it',
       (tester) async {
