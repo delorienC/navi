@@ -86,7 +86,9 @@ class GameVoice {
     final here = _actions.here(null);
     if (here == null) return _tell(GameTexts.noPosition);
     final sign = await game.delete(command.matches, here.at, here.bearing);
-    if (sign == null) return _tell(GameTexts.nothingToRemove(command.kind.said));
+    if (sign == null) {
+      return _tell(GameTexts.nothingFound, banner: GameTexts.nothingToRemove(command.kind.label));
+    }
     _actions.remember(() async => game.restore(sign), moveBack: (_) => false);
     _tell(GameTexts.removed(sign.kind.said), banner: GameTexts.understood(GameTexts.removed(sign.kind.label)));
   }

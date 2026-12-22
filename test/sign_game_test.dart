@@ -176,7 +176,8 @@ void main() {
       expect(c.game.signs.map((s) => s.kind), [SignKind.priorityRoad]);
       expect(c.game.points, 1);
       say('Ampelschild weg');
-      expect(voice.said.last, 'Hier ist kein Ampel gespeichert');
+      expect(voice.said.last, 'Nichts gefunden');
+      expect(c.mic.banner, 'Nichts gespeichert: Ampel');
       expect(c.game.points, 1);
     });
   });
