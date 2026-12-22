@@ -9,7 +9,9 @@ import '../texts_accident.dart';
 import '../texts_ahead.dart';
 import '../texts_offline.dart';
 import '../traffic_models.dart';
+import '../texts_junction.dart';
 import 'ahead_sign.dart';
+import 'junction_symbol.dart';
 import 'strip_capsule.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
@@ -66,6 +68,7 @@ class StatusStrips extends StatelessWidget {
 
     final arrived = c.nav?.arrived ?? false;
     final limit = arrived ? null : c.ahead.limitHint;
+    final junction = arrived ? null : c.ahead.junctionHint;
     final accidents = accidentJams(ahead);
     final joined = {for (final a in accidents) if (a.jam != null) a.jam!.event.id};
     final accident = accidents.where((a) => a.alongStart - along <= 20000).firstOrNull;
@@ -93,6 +96,7 @@ class StatusStrips extends StatelessWidget {
             report: accident.accident,
             along: along),
       if (limit != null) _limitWarning(limit, large: large),
+      if (junction != null) _junctionWarning(junction),
       if (jam != null) traffic(jam, Texts.jam, hazardRed, Colors.white),
       if (ownJam != null) _ownWarning(ownJam, Texts.jam, hazardRed, Colors.white),
       if (c.rerouteFailed)
@@ -125,6 +129,16 @@ class StatusStrips extends StatelessWidget {
       semantics: AheadTexts.semantics(h.shown),
     );
   }
+
+  /// "Einmündung voraus": amber like the other hints, no blinking.
+  _Warning _junctionWarning(AheadHint h) => _Warning(
+        JunctionSymbol(size: capsule ? 24 : 28),
+        capsule ? '${JunctionTexts.title} · ${h.shownMeters} m' : JunctionTexts.title,
+        warnAmber,
+        ink,
+        detail: AheadTexts.detail(h.shownMeters),
+        semantics: JunctionTexts.semantics(h.shownMeters),
+      );
 
   /// [large]: big text size; the capsule then drops the word and keeps the
   /// number and the distance, which is the important part.

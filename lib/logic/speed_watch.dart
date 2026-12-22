@@ -13,6 +13,8 @@ import '../services/speed_limit.dart';
 import '../services/storage_service.dart';
 import '../services/town_gate.dart';
 import 'back_track.dart';
+import 'game/road_sign.dart';
+import 'game/sign_kind.dart';
 import 'lift_sign.dart';
 import 'ahead_tracker.dart';
 import 'limit_turn.dart';

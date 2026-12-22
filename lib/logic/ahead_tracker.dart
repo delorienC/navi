@@ -1,8 +1,9 @@
 import '../texts_accident.dart';
 import '../texts_ahead.dart';
+import '../texts_junction.dart';
 
 /// What is ahead on the route.
-enum AheadKind { limit, limitEnds, roadworks, closure, jam, accident, jamAccident }
+enum AheadKind { limit, limitEnds, roadworks, closure, jam, accident, jamAccident, junction }
 
 /// A place ahead on the route, [along] metres from the start of the route.
 class AheadSpot {
@@ -43,6 +44,7 @@ class AheadHint {
       AheadKind.jam => AheadTexts.speakJam(m),
       AheadKind.accident => AccidentTexts.speakAccident(m),
       AheadKind.jamAccident => AccidentTexts.speakJamAccident(m),
+      AheadKind.junction => JunctionTexts.spoken(m),
     };
   }
 
@@ -57,6 +59,7 @@ class AheadHint {
       AheadKind.jam => AheadTexts.showJam(m),
       AheadKind.accident => '${AccidentTexts.titleAccident} ${AheadTexts.detail(m)}',
       AheadKind.jamAccident => '${AccidentTexts.titleJamAccident} ${AheadTexts.detail(m)}',
+      AheadKind.junction => JunctionTexts.banner(m),
     };
   }
 
@@ -155,7 +158,10 @@ class AheadTracker {
       for (final s in _active.values) AheadHint(s, s.along - along),
     ]..sort((a, b) => a.distance.compareTo(b.distance));
     AheadHint? toSay;
-    for (final h in shown) {
+    // A turn or a limit goes before the junction when both wait to be said.
+    final order = [...shown]
+      ..sort((a, b) => (a.spot.kind == AheadKind.junction ? 1 : 0) - (b.spot.kind == AheadKind.junction ? 1 : 0));
+    for (final h in order) {
       final step = _unsaid[h.spot.key];
       if (step == null) continue;
       final allowed = speak == null || speak(h.spot);

@@ -8,6 +8,8 @@ import '../services/town_gate.dart';
 import '../traffic_models.dart';
 import 'accident_jam.dart';
 import 'ahead_tracker.dart';
+import 'game/road_sign.dart';
+import 'game/sign_kind.dart';
 import 'remembered_limits.dart';
 import 'road_report.dart';
 
@@ -89,6 +91,22 @@ class AheadScan {
       } else if (current == null || kmh < current) {
         out.add(AheadSpot(_key('own', at), AheadKind.limit, s.start, kmh: kmh, own: true));
       }
+    }
+    return out;
+  }
+
+  /// Saved "Vorfahrt" signs that lie ahead on the route in the direction of
+  /// travel: a road joins there, so someone may come out of it.
+  List<AheadSpot> junctions(List<RoadSign> signs, RouteResult route, double along) {
+    final out = <AheadSpot>[];
+    for (final s in signs) {
+      if (s.kind != SignKind.priority) continue;
+      final p = projectOnLine(s.at, route.points, route.cumulative);
+      if (p.offset > nearRoute || p.along - along < minAhead) continue;
+      final a = pointAlong(route.points, route.cumulative, p.along);
+      final b = pointAlong(route.points, route.cumulative, p.along + 15);
+      if (distanceMeters(a, b) < 1 || !RoadSign.sameWay(s.bearing, bearingDegrees(a, b))) continue;
+      out.add(AheadSpot('junction:${s.id}', AheadKind.junction, p.along));
     }
     return out;
   }
