@@ -40,9 +40,10 @@ class RouteSpeedLimits {
     for (final chunk in chunks) {
       if (_cancelled) return;
       try {
-        _index.addAll(await _service.waysAlong(chunk));
+        _index.addAll(await _service.waysAlong(chunk, cancelled: () => _cancelled));
         loaded++;
       } on OverpassException catch (e) {
+        _index.addAll(e.found); // what is known is used all the same
         if (e.rateLimited) break;
       } catch (_) {
         // Keep going: the stretch stays unknown.

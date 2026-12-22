@@ -113,7 +113,7 @@ class NaviController extends ChangeNotifier {
       onUnfollow: () => _follow = false,
     );
     reporter = RoadReporter(
-      exits: ExitService(overpass ??= OverpassService()), say: ahead.warn,
+      exits: ExitService(overpass ??= OverpassService.onDisk()), say: ahead.warn,
       routing: _router,
       storage: _storage,
       now: _now,

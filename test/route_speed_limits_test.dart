@@ -22,7 +22,7 @@ void main() {
       );
 
   // About 150 km on a straight line: needs several pieces.
-  final longRoute = [for (var i = 0; i <= 150; i++) LatLng(50, 8 + i * 0.0105)];
+  final longRoute = [for (var i = 0; i <= 150; i++) LatLng(50.005, 8 + i * 0.0105)];
 
   setUp(() => requests = 0);
 
@@ -42,7 +42,7 @@ void main() {
   test('a long route needs a few requests, not one per point', () async {
     final l = limits(longRoute, (_) => http.Response('{"elements":[]}', 200));
     await l.load();
-    expect(requests, inInclusiveRange(3, 6));
+    expect(requests, inInclusiveRange(6, 14)); // map cells of about 1 km, 12 per request
     expect(l.status.value, SpeedLimitLoad.done);
   });
 
