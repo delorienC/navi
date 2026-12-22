@@ -1,5 +1,7 @@
 import 'logic/time_window.dart';
 import 'logic/voice_command.dart';
+import 'texts_commands_game.dart';
+import 'texts_game.dart';
 import 'texts_test_call.dart';
 import 'texts_town.dart';
 
@@ -46,6 +48,7 @@ class CommandTexts {
     'Deine Angaben gelten vor der Karte. Die Karte ändert dein Limit nicht.',
     TownTexts.tipTown,
     TownTexts.tipTownBack,
+    ...GameTexts.tips,
   ];
   static const sayLabel = 'Du sagst';
   static const alsoLabel = 'Auch möglich';
@@ -138,5 +141,6 @@ class CommandTexts {
       effect: TestCallTexts.cardEffect,
       result: TestCall(),
     ),
+    ...gameCommandEntries,
   ];
 }

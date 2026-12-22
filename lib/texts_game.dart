@@ -1,0 +1,120 @@
+/// Texts of the game mode (Diana). No spoken text may hold the word "Schild",
+/// "Spielemodus" or "Korrektur": the microphone could take it for a command.
+class GameTexts {
+  // Menu switch
+  static const switchTitle = 'Spielemodus';
+  static const switchNote = 'Schilder ansagen, Punkte sammeln';
+  static String switchSemantics(bool on) =>
+      'Spielemodus, ${on ? 'an' : 'aus'}. Du sagst Schilder an und bekommst Punkte.';
+  static const onBanner = 'Spielemodus an';
+  static const offBanner = 'Spielemodus aus';
+  static const needsMic = 'Zum Spielen muss das Mikrofon an sein.';
+
+  // Confirmation of a sign
+  static String understood(String what) => 'Verstanden: $what';
+  static String saved(List<String> names) => '${names.join(' und ')} gespeichert';
+  static const already = 'Schon gespeichert';
+  static String removed(String name) => '$name gelöscht';
+  static const nothingFound = 'Nichts gefunden';
+  static String nothingToRemove(String name) => 'Nichts gespeichert: $name';
+  static const noPosition = 'Noch keine Position';
+  static String moved(List<String> names, int meters) => '${saved(names)}, $meters Meter früher';
+  static const undoneBanner = 'Zurückgenommen, 1 Punkt weniger';
+  static const tooFarBanner = 'Mehr als 500 Meter geht nicht';
+  static const tooFarSpoken = 'Zu weit weg';
+
+  // Score
+  static String points(int n) => n == 1 ? '1 Punkt' : '$n Punkte';
+  static String scoreLine(int today) => 'Heute: ${points(today)}';
+  static String scoreSemantics(int today) => 'Heute ${points(today)}.';
+
+  // End of the drive
+  static String endSpoken(int n) => 'Du hast heute ${points(n)} gemacht';
+  static String endTitle(int n) => 'Heute ${points(n)}';
+  static const endCloseButton = 'Schließen';
+
+  // Signs on the map
+  static String signNowSemantics(String name) => '$name gilt gerade.';
+  static String signMapSemantics(String name, String dist) => 'Schild auf der Karte: $name, $dist voraus.';
+  static String signMapBehindSemantics(String name) => 'Schild auf der Karte: $name, schon passiert.';
+
+  // Page "Sprachbefehle"
+  static const pageModeTitle = 'Spielemodus an/aus';
+  static const pageModeSay = 'Spielemodus';
+  static const pageModeAlso = ['Spielemodus an', 'Spielen'];
+  static const pageModeEffect =
+      'Navi zählt Punkte für Schilder, die du ansagst. Mit „Spielemodus aus“ ist alles wie vorher.';
+  static const pageSignTitle = 'Schild merken';
+  static const pageSignSay = 'Stoppschild';
+  static const pageSignAlso = ['Schild Stopp'];
+  static const pageSignEffect = 'Navi merkt sich das Schild an dieser Stelle und gibt 1 Punkt.';
+  static const pageRemoveTitle = 'Schild löschen';
+  static const pageRemoveSay = 'Korrektur, Vorfahrt löschen';
+  static const pageRemoveAlso = ['Vorfahrtsschild löschen', 'Vorfahrtsschild weg'];
+  static const pageRemoveEffect = 'Navi löscht das nächste passende Schild in deiner Nähe und gibt 1 Punkt.';
+  static const pageMovedTitle = 'Spielschild schon vorbei?';
+  static const pageMovedSay = 'Stoppschild minus 100 Meter';
+  static const pageMovedEffect =
+      'Navi setzt das Schild so viele Meter früher, wie du sagst. Bis 500 Meter. Das geht bei jedem Schild.';
+  static const pageTrucksSay = 'Lkw Überholverbotsschild';
+  static const pageTrucksAlso = ['Schild Überholverbot Lkw', 'Lkw Überholverbot Schild'];
+  static const pageDigitalSay = 'Digitale Anzeige';
+  static const pageDigitalAlso = ['Digitale Anzeige Schild'];
+  static const pageDigitalEffect =
+      'Geht auch ohne das Wort „Schild“. Navi merkt sich nur den Ort, nie einen Wert, und gibt 1 Punkt.';
+  static const tips = [
+    'Spielemodus: Das Mikrofon muss an sein.',
+    'Ohne das Wort „Schild“ passiert nichts, nur „Digitale Anzeige“ geht ohne. '
+        'So löst Schimpfen im Auto nichts aus.',
+    'Zwei Schilder an einer Stelle: „Schild Ampel, Vorfahrtsstraße“.',
+    'Schild schon vorbei? Sag „minus“, die Zahl und „Meter“ gleich nach dem Schild.',
+  ];
+
+  // Names of the signs
+  static const noOvertakingTrucks = 'Überholverbot für Lkw';
+  static const noOvertakingTrucksSaid = 'Überholverbot Lkw';
+  static const noOvertakingTrucksRead = 'Überholverbot für Lastwagen';
+  static const noOvertakingTrucksEnd = 'Ende Überholverbot Lkw';
+  static const noOvertakingTrucksEndRead = 'Ende des Überholverbots für Lastwagen';
+  static const digitalSign = 'Digitale Anzeige';
+  static const digitalSignSaid = 'Anzeigetafel';
+  static const digitalSignRead = 'Digitale Anzeige auf der Autobahn';
+  static const priorityRoad = 'Vorfahrtsstraße';
+  static const priorityRoadEnd = 'Ende Vorfahrtsstraße';
+  static const priorityRoadEndRead = 'Ende der Vorfahrtsstraße';
+  static const priority = 'Vorfahrt';
+  static const giveWay = 'Vorfahrt gewähren';
+  static const stop = 'Stopp';
+  static const rightBeforeLeft = 'Rechts vor links';
+  static const trafficLight = 'Ampel';
+  static const roundabout = 'Kreisverkehr';
+  static const zebra = 'Zebrastreifen';
+  static const noOvertaking = 'Überholverbot';
+  static const noOvertakingEnd = 'Ende Überholverbot';
+  static const noOvertakingEndRead = 'Ende des Überholverbots';
+  static const oneWay = 'Einbahnstraße';
+  static const noEntry = 'Einfahrt verboten';
+  static const children = 'Kinder';
+  static const childrenRead = 'Achtung Kinder';
+  static const wildlife = 'Wildwechsel';
+  static const railCrossing = 'Bahnübergang';
+  static const curve = 'Kurve';
+  static const slippery = 'Glätte';
+  static const uphill = 'Steigung';
+  static const downhill = 'Gefälle';
+  static const motorway = 'Autobahn';
+  static const motorwayEnd = 'Ende Autobahn';
+  static const motorwayEndRead = 'Ende der Autobahn';
+  static const motorRoad = 'Kraftfahrstraße';
+  static const motorRoadEnd = 'Ende Kraftfahrstraße';
+  static const motorRoadEndRead = 'Ende der Kraftfahrstraße';
+  static const calmZone = 'Verkehrsberuhigter Bereich';
+  static const calmZoneEnd = 'Ende verkehrsberuhigt';
+  static const calmZoneEndRead = 'Ende des verkehrsberuhigten Bereichs';
+  static const zone30 = 'Dreißigerzone';
+  static const zone30Read = 'Tempo-30-Zone';
+  static const zone30End = 'Ende Dreißigerzone';
+  static const zone30EndRead = 'Ende der Tempo-30-Zone';
+  static const parking = 'Parkplatz';
+  static const fuel = 'Tankstelle';
+}

@@ -1,5 +1,7 @@
+import 'game/sign_kind.dart';
 import 'time_window.dart';
 
+part 'voice_command_game.dart';
 part 'voice_command_time.dart';
 
 /// What the driver can say while the microphone mode is on.
@@ -220,18 +222,23 @@ const maxBackMeters = 500;
 const _meterWords = {'meter', 'metern', 'meters', 'm'};
 
 /// "... minus 20 Meter"; the recogniser also writes "80 - 20 m".
-SetBack? _setBack(String heard) {
+VoiceCommand? _setBack(String heard) {
   final words = _words(heard.replaceAll(RegExp(r'(^|\s)[-–−]\s*(?=\d)|(?<=\d)\s*[-–−]\s*(?=\d)'), ' minus '));
   final i = words.lastIndexOf('minus');
   if (i < 0) return null;
   final n = _number(words.sublist(i + 1));
-  if (n == null || n.value < 1 || n.value > maxBackMeters) return null;
+  if (n == null || n.value < 1) return null;
   final unit = words.sublist(i + 1 + n.used);
   if (unit.isNotEmpty && !(unit.length == 1 && _meterWords.contains(unit.first))) return null;
-  if (i == 0) return unit.isEmpty ? null : SetBack(null, n.value);
+  final tooFar = n.value > maxBackMeters;
+  if (i == 0) {
+    if (unit.isEmpty) return null;
+    return tooFar ? const TooFarBack(alone: true) : SetBack(null, n.value);
+  }
   final sign = parseVoiceCommand(words.sublist(0, i).join(' '));
+  if (tooFar) return sign is ReportSigns ? const TooFarBack() : null;
   return switch (sign) {
-    SetLimit() || LiftLimit() || StartTown() || EndTown() || AddHours() => SetBack(sign, n.value),
+    SetLimit() || LiftLimit() || StartTown() || EndTown() || AddHours() || ReportSigns() => SetBack(sign, n.value),
     _ => null,
   };
 }
@@ -240,6 +247,8 @@ VoiceCommand? parseVoiceCommand(String heard) {
   final back = _setBack(heard);
   if (back != null) return back;
   final words = _words(heard);
+  final game = _gameCommand(words);
+  if (game != null) return game;
   for (var i = words.length - 1; i > 0; i--) {
     if (!_limitWords.contains(words[i]) && !_worksWords.contains(words[i])) continue;
     final c = _phrase(words.sublist(i));
@@ -270,7 +279,7 @@ bool isLimitWordAlone(String heard) {
 
 /// True if [heard] holds any command word: then the other readings of the
 /// recogniser are worth a look.
-bool hasCommandWord(String heard) => _words(heard).any((w) =>
+bool hasCommandWord(String heard) => _hasGameWord(_words(heard)) || _words(heard).any((w) =>
     _limitWords.contains(w) || _worksWords.contains(w) || _closureWords.contains(w) ||
     _undoWords.contains(w) || w == 'stau' || _testWords.contains(w) || _townStart.contains(w) ||
     _townEnd.contains(w) || w == 'minus' || w == 'uhrzeit');

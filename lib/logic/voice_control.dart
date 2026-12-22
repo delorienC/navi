@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../services/speech_listener.dart';
+import '../texts_game.dart';
 import '../texts_mic.dart';
 import '../texts_test_call.dart';
 import '../texts_timed.dart';
 import 'drive_actions.dart';
 import 'echo_guard.dart';
+import 'game/game_voice.dart';
 import 'own_limit.dart';
 import 'road_report.dart';
 import 'test_call_run.dart';
@@ -15,6 +17,8 @@ import 'time_window.dart';
 import 'voice_cue.dart';
 import '../texts_town.dart';
 import 'voice_command.dart';
+
+part 'voice_control_back.dart';
 
 /// What the microphone indicator shows.
 enum MicState { off, listening, hearing }
@@ -31,6 +35,9 @@ class VoiceControl extends ChangeNotifier {
   final void Function(String text) _say;
   final DateTime Function() _now;
   final EchoGuard? _echo;
+
+  final bool Function() _busy;
+  late final _game = GameVoice(_actions, _say, _show, _busy, _now);
 
   /// The same sentence within this time counts once.
   static const sameSentenceWithin = Duration(seconds: 3);
@@ -78,7 +85,9 @@ class VoiceControl extends ChangeNotifier {
     required void Function(String text) say,
     DateTime Function()? now,
     EchoGuard? echo,
+    bool Function()? busy,
   }) : _echo = echo, // ignore: prefer_initializing_formals
+       _busy = busy ?? (() => false),
        _listener = listener, // ignore: prefer_initializing_formals
        _actions = actions, // ignore: prefer_initializing_formals
        _say = say, // ignore: prefer_initializing_formals
@@ -248,17 +257,26 @@ class VoiceControl extends ChangeNotifier {
       case TestCall(:final clear):
         _answerTest(clear: clear);
       case SetBack(:final sign, :final meters):
-        _setBack(sign, meters);
+        await _setBack(sign, meters);
       case RejectedLimit():
         _say(MicTexts.rejectedLimit);
       case UndoLast():
+        final points = _actions.game.points;
         final done = await _actions.undo();
         _say(done ? MicTexts.undone : MicTexts.nothingToUndo);
-        if (done) _show(MicTexts.heardUndo);
+        if (done) _show(_actions.game.points < points ? GameTexts.undoneBanner : MicTexts.heardUndo);
       case TimeNotHeard():
         _announce(TimedTexts.notHeardSpoken, TimedTexts.notHeardBanner);
+      case SetGame(:final on):
+        await _game.setOn(on);
+      case ReportSigns():
+        await _game.report(command);
+      case RemoveSign():
+        await _game.remove(command);
+      case TooFarBack(:final alone):
+        await _game.tooFar(alone: alone);
       case SetLimit(:final kmh, :final window):
-        _actions.setLimit(kmh, window: window);
+        unawaited(_game.score('limit $kmh', () => _actions.setLimit(kmh, window: window)));
         _limitAt = window == null ? _now() : null;
         _cueOf(CueKind.limit, kmh);
         if (window == null) {
@@ -269,23 +287,23 @@ class VoiceControl extends ChangeNotifier {
           _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
         }
       case LiftLimit():
-        _actions.setLimit(liftSign);
+        unawaited(_game.score('limit end', () => _actions.setLimit(liftSign)));
         _cueOf(CueKind.liftLimit);
         _confirm('Tempolimit Ende');
       case StartTown():
-        _actions.startTown();
+        unawaited(_game.score('town', _actions.startTown));
         _cueOf(CueKind.town);
         _announce(TownTexts.startSpoken, TownTexts.pillStart);
       case EndTown():
-        _actions.endTown();
+        unawaited(_game.score('town end', _actions.endTown));
         _cueOf(CueKind.townEnd);
         _announce(TownTexts.endSpoken, TownTexts.pillEnd);
       case StartRoadworks(:final kmh):
-        _actions.startRoadworks(kmh);
+        unawaited(_game.score('works $kmh', () => _actions.startRoadworks(kmh)));
         _cueOf(CueKind.roadworks, kmh);
         _confirm(kmh == null ? 'Baustelle' : 'Baustelle $kmh');
       case EndRoadworks():
-        _actions.endRoadworks();
+        unawaited(_game.score('works end', _actions.endRoadworks));
         _cueOf(CueKind.roadworksEnd);
         _confirm('Baustelle Ende');
       case ReportClosure():
@@ -297,60 +315,6 @@ class VoiceControl extends ChangeNotifier {
         _cueOf(CueKind.jam);
         _confirm('Stau');
     }
-  }
-
-  /// The hours for the limit just set; nothing happens without one.
-  int? _addHours(TimeWindow window) {
-    if (!_hoursOpen) return null;
-    _hoursOpen = false;
-    return _actions.addHours(window);
-  }
-
-  void _hoursOnly(TimeWindow window) {
-    final kmh = _addHours(window);
-    if (kmh == null) return;
-    if (window.contains(_now())) {
-      _announce(TimedTexts.spoken(kmh, window), TimedTexts.banner(kmh, window));
-    } else {
-      _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
-    }
-  }
-
-  /// The sign stood [meters] before the place where the driver began to speak.
-  void _setBack(VoiceCommand? sign, int meters) {
-    final began = _speechAt;
-    final spokenAt = began != null && _now().difference(began) < numberWait ? began : null;
-    void place(void Function() set) => _actions.placedBack(meters, set, spokenAt: spokenAt);
-    final (String spoken, String shown) = switch (sign) {
-      SetLimit(:final kmh, :final window) =>
-        ('$kmh gespeichert', window == null ? 'Tempo $kmh' : 'Tempo $kmh, ${window.label} Uhr'),
-      LiftLimit() => ('Ende gespeichert', 'Tempolimit Ende'),
-      AddHours() => ('Gespeichert', 'Uhrzeit'),
-      StartTown() => ('50 gilt', 'Ortschaft'),
-      EndTown() => ('Ende gespeichert', 'Ortschaft Ende'),
-      _ => ('Gespeichert', 'Schild'),
-    };
-    switch (sign) {
-      case SetLimit(:final kmh, :final window):
-        place(() => _actions.setLimit(kmh, window: window));
-        _limitAt = window == null ? _now() : null;
-        _cueOf(CueKind.limit, kmh);
-      case LiftLimit():
-        place(() => _actions.setLimit(liftSign));
-        _cueOf(CueKind.liftLimit);
-      case StartTown():
-        place(_actions.startTown);
-        _cueOf(CueKind.town);
-      case EndTown():
-        place(_actions.endTown);
-        _cueOf(CueKind.townEnd);
-      case AddHours(:final window):
-        if (_addHours(window) == null || !_actions.moveBack(meters)) return;
-      default:
-        if (!_actions.moveBack(meters)) return;
-    }
-    _say(MicTexts.savedBack(spoken, meters));
-    _show(MicTexts.heardBack(shown, meters));
   }
 
   void _cueOf(CueKind kind, [int? kmh]) => _cue = VoiceCue(++_cueCount, kind, kmh);

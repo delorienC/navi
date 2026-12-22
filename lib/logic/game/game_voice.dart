@@ -1,0 +1,109 @@
+import '../../texts_game.dart';
+import '../../texts_mic.dart';
+import '../drive_actions.dart';
+import '../voice_command.dart';
+import 'road_sign.dart';
+
+/// What the voice commands do in the game mode: signs, corrections and the
+/// points for limits, town and roadworks. Confirmations are short and stay
+/// silent while Navi says something else, so no warning is cut off.
+class GameVoice {
+  final DriveActions _actions;
+  final void Function(String text) _say;
+  final void Function(String text) _show;
+  final bool Function() _busy;
+
+  final DateTime Function() _now;
+
+  /// Signs may be moved back this long after they were set, like a limit.
+  static const movable = Duration(minutes: 2);
+
+  GameVoice(this._actions, this._say, this._show, this._busy, this._now);
+
+  Future<void> setOn(bool on) async {
+    await _actions.game.setOn(on);
+    _show(on ? GameTexts.onBanner : GameTexts.offBanner);
+  }
+
+  void _tell(String text, {String? banner}) {
+    if (!_busy()) _say(text);
+    _show(banner ?? text);
+  }
+
+  /// Signs at the car, or [meters] before the place where the driver began to
+  /// speak ([spokenAt]). Nothing happens while the game is off.
+  Future<void> report(ReportSigns command, {int? meters, DateTime? spokenAt}) async {
+    final game = _actions.game;
+    await game.load();
+    if (!game.on) return;
+    final here = _actions.here(meters, spokenAt: spokenAt);
+    if (here == null) return _tell(GameTexts.noPosition);
+    final added = await game.add(command.kinds, here.at, here.bearing);
+    if (added.fresh.isEmpty) {
+      _actions.nothingToMove();
+      return _tell(GameTexts.already);
+    }
+    final fresh = [...added.fresh];
+    final names = [for (final s in fresh) s.kind.label];
+    final said = [for (final s in fresh) s.kind.said];
+    final set = _now();
+    _actions.remember(() async => game.takeBack(fresh),
+        moveBack: (m) => _now().difference(set) <= movable && _move(fresh, m));
+    final what = names.join(', ');
+    if (meters == null) {
+      _tell(GameTexts.saved(said), banner: GameTexts.understood(what));
+    } else {
+      _tell(GameTexts.moved(said, meters), banner: MicTexts.heardBack(what, meters));
+    }
+  }
+
+  /// "minus 20 Meter" after the signs.
+  bool _move(List<RoadSign> signs, int meters) {
+    final moved = <String>[];
+    for (var i = 0; i < signs.length; i++) {
+      final to = _actions.placeBefore(signs[i].at, meters);
+      if (to == null) return false;
+      _actions.game.move(signs[i], to);
+      signs[i] = signs[i].movedTo(to);
+      moved.add(signs[i].kind.said);
+    }
+    final shown = [for (final s in signs) s.kind.label].join(', ');
+    _tell(GameTexts.moved(moved, meters), banner: MicTexts.heardBack(shown, meters));
+    return true;
+  }
+
+  /// More than the most metres "minus" takes; silent while the game is off.
+  Future<void> tooFar({required bool alone}) async {
+    await _actions.game.load();
+    if (!_actions.game.on || (alone && !_actions.movesSigns)) return;
+    _tell(GameTexts.tooFarSpoken, banner: GameTexts.tooFarBanner);
+  }
+
+  Future<void> remove(RemoveSign command) async {
+    final game = _actions.game;
+    await game.load();
+    if (!game.on) return;
+    final here = _actions.here(null);
+    if (here == null) return _tell(GameTexts.noPosition);
+    final sign = await game.delete(command.matches, here.at, here.bearing);
+    if (sign == null) {
+      return _tell(GameTexts.nothingFound, banner: GameTexts.nothingToRemove(command.kind.label));
+    }
+    _actions.remember(() async => game.restore(sign), moveBack: (_) => false);
+    _tell(GameTexts.removed(sign.kind.said), banner: GameTexts.understood(GameTexts.removed(sign.kind.label)));
+  }
+
+  /// Runs [input] and gives a point for it under [key] in the game mode. The
+  /// point goes with "zurück", if the input can be taken back.
+  Future<void> score(String key, void Function() input, {int? meters, DateTime? spokenAt}) async {
+    final here = _actions.here(meters, spokenAt: spokenAt);
+    final before = _actions.inputs;
+    input();
+    final game = _actions.game;
+    if (here == null) return;
+    await game.load();
+    if (!game.on) return;
+    final entry = await game.count(key, here.at, here.bearing);
+    if (entry != null) _actions.alsoUndo(before, () => game.uncount(entry));
+  }
+}
