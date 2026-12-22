@@ -187,6 +187,7 @@ void main() {
     await say('zurück');
     await idle();
     expect(c.limits.marks.map((m) => m.kmh), contains(70));
+    expect((await storage.ownTrails()).where((t) => t.kmh == 70), isNotEmpty, reason: 'the saved stretch is back');
   });
 
   group('the note texts', () {
