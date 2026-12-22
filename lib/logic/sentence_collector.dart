@@ -22,7 +22,7 @@ class SentenceCollector {
   /// Words after which more is still to come: "Tempolimit" ... "50",
   /// "Tempo 80 minus" ... "20 Meter".
   static final _wantsValue = RegExp(
-      r'((tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|uhrzeit|von|bis|zwischen|'
+      r'((für|tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|uhrzeit|von|bis|zwischen|'
       r'(?:uhrzeit|von|zwischen) \S+(?: uhr)?|[-–−]|minus \S+)|'
       r'(^| )(digitale?|schild|schilder|verkehrsschild|verkehrschild|korrektur(,? (?!löschen|weg|entfernen)\S+){0,4}))$');
 
@@ -68,8 +68,12 @@ class SentenceCollector {
     if (_words == _taken || !_words.startsWith(_taken)) return false;
     final next = _words.substring(_taken.length);
     final midWord = !next.startsWith(' ');
-    return midWord || _wantsValue.hasMatch(_taken.toLowerCase()) || _continuesSigns(next);
+    return midWord || _wantsValue.hasMatch(_taken.toLowerCase()) || _continuesSigns(next) || _completesLength(next);
   }
+
+  /// "Schild Wild 800" ... "Meter": only together it is a length.
+  bool _completesLength(String next) =>
+      parseVoiceCommand(next) == null && parseVoiceCommand(_words.substring(_takenFrom)) is Lasting;
 
   /// "Schild Ampel" ... "Vorfahrtsstraße", or "rechts vor links" ... "Schild":
   /// the signs belong together.

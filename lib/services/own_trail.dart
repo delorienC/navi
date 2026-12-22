@@ -27,6 +27,10 @@ class OwnTrail {
   /// saved before there were hours).
   final TimeWindow? window;
 
+  /// How far the limit holds from [from] on ("für 2 Kilometer"); null: as far
+  /// as it was driven.
+  final int? length;
+
   const OwnTrail({
     required this.sign,
     required this.kmh,
@@ -37,9 +41,11 @@ class OwnTrail {
     required this.endedAt,
     this.path = const [],
     this.window,
+    this.length,
   });
 
-  /// The same stretch with another start, end or way.
+  /// The same stretch with another start, end or way; a length belongs to the
+  /// whole stretch and is dropped.
   OwnTrail copyWith({LatLng? from, LatLng? to, List<LatLng>? path}) => OwnTrail(
       sign: sign,
       kmh: kmh,
@@ -61,6 +67,7 @@ class OwnTrail {
         'end': endedAt.millisecondsSinceEpoch,
         if (path.isNotEmpty) 'path': [for (final p in path) _point(p)],
         if (window != null) 'win': window!.toJson(),
+        'len': ?length,
       });
 
   /// Reads a saved stretch; null if it is broken.
@@ -77,6 +84,7 @@ class OwnTrail {
         endedAt: DateTime.fromMillisecondsSinceEpoch(j['end'] as int),
         path: [for (final p in (j['path'] as List? ?? const [])) ?_read(p)],
         window: TimeWindow.fromJson(j['win']),
+        length: j['len'] as int?,
       );
     } catch (_) {
       return null;

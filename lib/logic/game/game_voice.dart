@@ -1,4 +1,5 @@
 import '../../texts_game.dart';
+import '../../texts_length.dart';
 import '../../texts_mic.dart';
 import '../drive_actions.dart';
 import '../voice_command.dart';
@@ -31,18 +32,39 @@ class GameVoice {
   }
 
   /// Signs at the car, or [meters] before the place where the driver began to
-  /// speak ([spokenAt]). Nothing happens while the game is off.
-  Future<void> report(ReportSigns command, {int? meters, DateTime? spokenAt}) async {
+  /// speak ([spokenAt]); [length] is how far the last one named holds. Returns
+  /// how to give it a length later. Nothing happens while the game is off.
+  Future<bool Function(int length)?> report(ReportSigns command,
+      {int? meters, DateTime? spokenAt, int? length}) async {
     final game = _actions.game;
     await game.load();
-    if (!game.on) return;
+    if (!game.on) return null;
     final here = _actions.here(meters, spokenAt: spokenAt);
-    if (here == null) return _tell(GameTexts.noPosition);
+    if (here == null) {
+      _tell(GameTexts.noPosition);
+      return null;
+    }
     final added = await game.add(command.kinds, here.at, here.bearing);
+    final kind = command.kinds.last;
+    RoadSign? lengthen(int m) => game.lengthen(kind, here.at, here.bearing, m);
+    bool later(int m) {
+      if (lengthen(m) == null) return false;
+      _tell(LengthTexts.said(kind.said, m), banner: LengthTexts.banner(kind.label, m));
+      return true;
+    }
+
     if (added.fresh.isEmpty) {
       _actions.nothingToMove();
-      return _tell(GameTexts.already);
+      final before = length == null ? null : lengthen(length);
+      if (before == null) {
+        _tell(GameTexts.already);
+      } else {
+        _actions.remember(() async => game.unlengthen(before), moveBack: (_) => false);
+        _tell(LengthTexts.said(kind.said, length!), banner: LengthTexts.banner(kind.label, length));
+      }
+      return later;
     }
+    if (length != null) lengthen(length);
     final fresh = [...added.fresh];
     final names = [for (final s in fresh) s.kind.label];
     final said = [for (final s in fresh) s.kind.said];
@@ -50,11 +72,15 @@ class GameVoice {
     _actions.remember(() async => game.takeBack(fresh),
         moveBack: (m) => _now().difference(set) <= movable && _move(fresh, m));
     final what = names.join(', ');
-    if (meters == null) {
-      _tell(GameTexts.saved(said), banner: GameTexts.understood(what));
+    if (meters != null) {
+      _tell(GameTexts.moved(said, meters),
+          banner: MicTexts.heardBack(length == null ? what : '$what, ${LengthTexts.shown(length)}', meters));
+    } else if (length != null) {
+      _tell(LengthTexts.said(said.join(' und '), length), banner: LengthTexts.banner(what, length));
     } else {
-      _tell(GameTexts.moved(said, meters), banner: MicTexts.heardBack(what, meters));
+      _tell(GameTexts.saved(said), banner: GameTexts.understood(what));
     }
+    return later;
   }
 
   /// "minus 20 Meter" after the signs.

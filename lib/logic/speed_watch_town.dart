@@ -40,6 +40,7 @@ extension SpeedWatchTown on SpeedWatch {
 
   void _setTown() {
     own.restore(townKmh, const SpeedLimit.kmh(townKmh));
+    _length = null;
     _fromMemory = null; // an old saved stretch must not disturb the state
     _since = _lastAlong;
     _openTrail();

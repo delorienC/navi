@@ -63,7 +63,7 @@ extension SpeedWatchFree on SpeedWatch {
     if (m != null) {
       if (!own.active) {
         _freeActive = null;
-      } else if (!_onTrail(m, pos)) {
+      } else if (m.length == null && !_onTrail(m, pos)) {
         own.clear();
         _freeActive = null;
         unawaited(_storage.clearOwnLimit());
@@ -81,6 +81,7 @@ extension SpeedWatchFree on SpeedWatch {
       _freeActive = t;
       own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
           window: t.window);
+      _takeLength(t.length);
       return true;
     }
     return false;
@@ -119,6 +120,7 @@ extension SpeedWatchFree on SpeedWatch {
       final t = s.trail;
       own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
           window: t.window);
+      _takeLength(t.length, math.max(0, along - s.start));
       return true;
     }
     return false;

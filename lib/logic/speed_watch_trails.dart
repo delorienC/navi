@@ -5,7 +5,9 @@ extension SpeedWatchTrails on SpeedWatch {
   void _openTrail({LatLng? from}) {
     final sign = own.sign, limit = own.setLimit;
     if (sign == null || limit == null) return;
-    _trail = OpenTrail(sign, limit.kmh ?? -1, _roadClass, from ?? _pos, _now(), own.window);
+    final start = from ?? _pos;
+    _limitFrom = _odometer - (start == null ? 0 : _track.drivenSince(start));
+    _trail = OpenTrail(sign, limit.kmh ?? -1, _roadClass, start, _now(), own.window)..length = _length;
     _cover.reset();
   }
 
@@ -23,7 +25,8 @@ extension SpeedWatchTrails on SpeedWatch {
         startedAt: t.startedAt,
         endedAt: _now(),
         path: t.path,
-        window: t.window);
+        window: t.window,
+        length: t.length);
     _saved = [for (final s in _saved) if (!sameStretch(s, saved)) s, saved];
     unawaited(_afterStorage(_storage.addOwnTrail(saved)));
   }
@@ -32,6 +35,7 @@ extension SpeedWatchTrails on SpeedWatch {
   void _ended(LatLng? at) {
     _since = null;
     _closeTrail(at);
+    _length = null;
     unawaited(_storage.clearOwnLimit());
   }
 }
