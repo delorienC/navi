@@ -4,6 +4,7 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/voice_control.dart';
 import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
@@ -118,5 +119,39 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     expect(c.mic.on, isFalse);
+  });
+
+  testWidgets('long banners wrap inside the screen at 360 dp and text 1.3, "2 km" stays together',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!),
+      home: Scaffold(
+        body: Stack(children: [
+          Positioned(
+              left: 12,
+              top: 8,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const SizedBox(width: 56, height: 56),
+                MicStatus(mic: c.mic),
+              ])),
+        ]),
+      ),
+    ));
+    await c.mic.enable();
+    await tester.pump();
+    for (final say in ['Baustelle in 2 Kilometern', 'Tempo 70']) {
+      speech.say(say);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    c.mic.replacedNotice(70);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('mic-pill')), findsOneWidget);
+    expect(tester.getTopRight(find.byKey(const ValueKey('mic-pill'))).dx, lessThanOrEqualTo(360 - 12 + 0.5));
+    await tester.pump(const Duration(seconds: 4));
   });
 }

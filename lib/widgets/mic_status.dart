@@ -45,18 +45,26 @@ class MicStatus extends StatelessWidget {
                   color: problem != null ? hazardRed : Colors.white, size: 22),
             ),
           ),
-          if (mic.banner != null) _pill(Icons.check, mic.banner!, navGreen, null),
-          if (problem != null) _pill(Icons.info_outline, problem, hazardRed, mic.dismissProblem),
+          if (mic.banner != null) _pill(context, Icons.check, mic.banner!, navGreen, null),
+          if (problem != null) _pill(context, Icons.info_outline, problem, hazardRed, mic.dismissProblem),
         ]);
       },
     );
   }
 
-  Widget _pill(IconData icon, String text, Color color, VoidCallback? onTap) {
+  /// Room left beside the menu button (56), the indicator (8 + 40), the pill's
+  /// own gap (8) and a margin of 12 on each side: the text wraps, never runs off.
+  static double pillWidth(BuildContext context) {
+    final m = MediaQuery.of(context);
+    final free = m.size.width - m.padding.horizontal - (12 + 56 + 8 + size + 8 + 12);
+    return free.clamp(120.0, 260.0);
+  }
+
+  Widget _pill(BuildContext context, IconData icon, String text, Color color, VoidCallback? onTap) {
     return Padding(
       padding: const EdgeInsets.only(left: 8),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 260),
+        constraints: BoxConstraints(maxWidth: pillWidth(context)),
         child: Semantics(
           liveRegion: true,
           label: text,

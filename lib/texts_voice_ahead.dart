@@ -5,7 +5,8 @@ import 'services/format.dart';
 class AheadVoiceTexts {
   /// "2 km" for the board and the banner, "2 Kilometer" for speech.
   static String shortDistance(int meters) =>
-      meters >= 1000 ? formatDistance(meters.toDouble()).replaceAll(',0 ', ' ') : '$meters m';
+      meters >= 1000 ? formatDistance(meters.toDouble()).replaceAll(',0 ', '\u00A0')
+          .replaceAll(' ', '\u00A0') : '$meters\u00A0m';
   static String spokenDistance(int meters) {
     if (meters < 1000) return '$meters Meter';
     final km = meters / 1000;
