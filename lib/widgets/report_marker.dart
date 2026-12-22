@@ -7,6 +7,7 @@ import '../texts.dart';
 import '../texts_voice_ahead.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
+import 'speed_widgets.dart';
 import 'traffic_symbols.dart';
 
 /// Size of a report on the map (Susi).
@@ -98,10 +99,9 @@ class ReportMarker extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
-                  border: Border.all(color: hazardRed, width: 2.5),
+                  border: Border.all(color: hazardRed, width: 24 * limitRingWidth),
                 ),
-                child: Text('${r.kmh}',
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: ink)),
+                child: LimitNumber(kmh: r.kmh!, size: 24),
               ),
             ),
         ]),

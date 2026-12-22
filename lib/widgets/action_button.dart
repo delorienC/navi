@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_theme.dart';
+import 'speed_widgets.dart';
 
 /// One of the four buttons at the bottom left: a rounded square with a symbol
 /// and its name below (never the symbol alone). [badge] is a small number on
@@ -106,11 +107,14 @@ class ActionButton extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFD93025), width: 3),
+                border: Border.all(color: const Color(0xFFD93025), width: 28 * limitRingWidth),
               ),
-              child: Text(badge!,
-                  style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF202124))),
+              child: switch (int.tryParse(badge!)) {
+                final kmh? => LimitNumber(kmh: kmh, size: 28),
+                null => Text(badge!,
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF202124))),
+              },
             ),
           ),
       ]),
