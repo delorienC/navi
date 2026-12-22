@@ -361,7 +361,7 @@ class _MapScreenState extends State<MapScreen> {
             icon: Icons.help_outline,
             tooltip: Texts.legendOpen,
             onTap: () => showLegend(context,
-                trafficUnavailable: _c.traffic.report.hasError),
+                trafficUnavailable: _c.traffic.report.hasError, mic: _c.mic),
           ),
           const SizedBox(height: 10),
           RoundButton(

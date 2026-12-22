@@ -1,16 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/voice_command.dart';
+import '../logic/voice_control.dart';
 import '../texts_commands.dart';
 import '../traffic_models.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/palette.dart';
+import '../widgets/test_call_panel.dart';
 import '../widgets/traffic_symbols.dart';
 
 /// The page that lists every voice command, to learn them at rest
-/// (layout by Susi, texts by Diana). Only text, no microphone.
+/// (layout by Susi, texts by Diana). With [mic] it has the test announcement.
 class VoiceCommandsScreen extends StatelessWidget {
-  const VoiceCommandsScreen({super.key});
+  final VoiceControl? mic;
+  const VoiceCommandsScreen({super.key, this.mic});
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +28,10 @@ class VoiceCommandsScreen extends StatelessWidget {
               children: [
                 const Text(CommandTexts.intro, style: TextStyle(fontSize: 16)),
                 const SizedBox(height: 12),
+                if (mic != null) ...[
+                  TestCallPanel(mic: mic!),
+                  const SizedBox(height: 12),
+                ],
                 for (var i = 0; i < CommandTexts.entries.length; i++)
                   _CommandCard(CommandTexts.entries[i], highlighted: i == 0),
                 const SizedBox(height: 4),
@@ -102,6 +109,7 @@ class _CommandCard extends StatelessWidget {
 
   Widget _symbol(VoiceCommand c) => switch (c) {
         UndoLast() => const Icon(Icons.undo),
+        TestCall() => const Icon(Icons.campaign),
         StartRoadworks() || EndRoadworks() => const TrafficSymbol(kind: TrafficKind.roadworks, size: 32),
         ReportClosure() => const TrafficSymbol(kind: TrafficKind.closure, size: 32),
         ReportJam() => const TrafficSymbol(kind: TrafficKind.jam, size: 32),

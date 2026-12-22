@@ -18,6 +18,9 @@ class MicTexts {
   static String buttonSemantics(String name, String hint) => '$name. Nur zum Sagen: $hint';
 
   static const rejectedLimit = 'Tempo nicht möglich';
+  /// A command word was heard but not the number (spoken and banner).
+  static const numberNotHeardSpoken = 'Die Zahl habe ich nicht verstanden';
+  static const numberNotHeardBanner = 'Zahl nicht verstanden';
   static const nothingToUndo = 'Nichts zum Zurücknehmen';
   static const undone = 'Zurückgenommen';
   static String saved(String what) => '$what gespeichert';

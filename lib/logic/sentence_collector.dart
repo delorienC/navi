@@ -3,12 +3,22 @@
 /// adds every new word to the same text while one listening runs. So a
 /// sentence is taken when the words stop changing for a moment ([settled]) or
 /// the listening ends ([ended]); only the words after the last taken ones count.
+///
+/// A sentence can be cut too early: "Tempolimit 5" settles, then the
+/// recogniser goes on with "Tempolimit 50"; or "Tempolimit" settles and "50"
+/// follows. Then the new sentence is the whole phrase again, not the rest.
 class SentenceCollector {
   String _words = '';
   String _taken = '';
 
+  /// Where the last taken sentence began inside the words.
+  int _takenFrom = 0;
+
   /// How long the words must stay the same to count as said.
-  static const settleAfter = Duration(milliseconds: 1200);
+  static const settleAfter = Duration(milliseconds: 1000);
+
+  /// Words after which a value is still to come: "Tempolimit" ... "50".
+  static final _wantsValue = RegExp(r'(tempolimits?|tempo|limits?|geschwindigkeit|baustelle)$');
 
   /// A result came in. Returns the new words if the recogniser says final.
   String? result(String words, {required bool isFinal}) {
@@ -16,30 +26,58 @@ class SentenceCollector {
     if (w.isNotEmpty) _words = w;
     if (!isFinal) return null;
     final fresh = _fresh();
-    _words = '';
-    _taken = '';
+    _reset();
     return fresh;
   }
 
   /// The words did not change for [settleAfter]: the new ones, once.
   String? settled() {
     final fresh = _fresh();
-    _taken = _words;
+    _remember();
     return fresh;
   }
 
   /// The listening ended: the new words not yet taken, then start over.
   String? ended() {
     final fresh = _fresh();
-    _words = '';
-    _taken = '';
+    _reset();
     return fresh;
   }
 
+  void _reset() {
+    _words = '';
+    _taken = '';
+    _takenFrom = 0;
+  }
+
+  void _remember() {
+    if (_words == _taken) return;
+    _takenFrom = _taken.isNotEmpty && _words.startsWith(_taken) && _continues() ? _takenFrom : _freshStart();
+    _taken = _words;
+  }
+
+  /// The new words continue the taken ones in the middle of a word ("5" ->
+  /// "50"), or the taken ones ended in a word that still wants a value.
+  bool _continues() {
+    if (_words == _taken || !_words.startsWith(_taken)) return false;
+    final next = _words.substring(_taken.length);
+    final midWord = !next.startsWith(' ');
+    return midWord || _wantsValue.hasMatch(_taken.toLowerCase());
+  }
+
+  int _freshStart() => _taken.isNotEmpty && _words.startsWith(_taken) ? _taken.length : 0;
+
   String? _fresh() {
-    final rest = _taken.isNotEmpty && _words.startsWith(_taken)
-        ? _words.substring(_taken.length).trim()
-        : (_words == _taken ? '' : _words);
-    return rest.isEmpty ? null : rest;
+    final String rest;
+    if (_taken.isEmpty || !_words.startsWith(_taken)) {
+      rest = _words == _taken ? '' : _words;
+    } else if (_words == _taken) {
+      rest = '';
+    } else if (_continues()) {
+      rest = _words.substring(_takenFrom); // the correction: the whole phrase again
+    } else {
+      rest = _words.substring(_taken.length).trim();
+    }
+    return rest.trim().isEmpty ? null : rest.trim();
   }
 }

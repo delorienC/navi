@@ -100,7 +100,8 @@ void main() {
     test('talk and sentences that do not begin with a keyword', () {
       for (final t in [
         '', '   ', 'hallo', 'wie geht es dir', 'ich glaube da vorne ist ein Stau',
-        'das Tempolimit ist 50', 'der Stau ist weg', 'Stau auf der A5', 'Sperre hier lang',
+        'der Stau ist weg', 'ich fuhr Tempo 40 heute', '50', 'fünfzig bitte', 'Tempolimit bitte',
+        'Geschwindigkeit', 'Stau auf der A5', 'Sperre hier lang',
         'Baustelle voraus', 'zurück zum Hotel bitte', 'fünfzig', 'Ende',
       ]) {
         expect(parseVoiceCommand(t), isNull, reason: t);
@@ -112,5 +113,36 @@ void main() {
     expect(parseVoiceCommand('Limit 50'), const SetLimit(50));
     expect(parseVoiceCommand('Limit fünfzig'), const SetLimit(50));
     expect(parseVoiceCommand('Limit Ende'), const LiftLimit());
+  });
+
+  group('usual forms and mishearings (Teil E)', () {
+    test('filler words around the value change nothing', () {
+      for (final t in [
+        'Tempolimit auf 50', 'Tempolimit ist 50', 'das Tempolimit ist 50', 'Tempolimit 50 bitte',
+        'Tempolimit auf fünfzig bitte', 'Tempolimit jetzt 50', 'bitte Tempolimit 50',
+      ]) {
+        expect(parseVoiceCommand(t), const SetLimit(50), reason: t);
+      }
+    });
+
+    test('plural, glued, "er", "Geschwindigkeit" and "Tempo-Limit"', () {
+      for (final t in [
+        'Tempolimits 50', 'Tempolimit50', 'Limit 50', 'Geschwindigkeit 50', 'Tempolimit 50er',
+        'Tempo-Limit 50', 'Tempo Limit 50', 'Limits 50',
+      ]) {
+        expect(parseVoiceCommand(t), const SetLimit(50), reason: t);
+      }
+    });
+
+    test('the end in other words', () {
+      for (final t in ['Tempolimit zu Ende', 'Tempolimit Ende bitte', 'Tempolimit ist zu Ende', 'Limit aufgehoben bitte']) {
+        expect(parseVoiceCommand(t), const LiftLimit(), reason: t);
+      }
+    });
+
+    test('roadworks with a polite word', () {
+      expect(parseVoiceCommand('Baustelle bitte'), const StartRoadworks());
+      expect(parseVoiceCommand('Baustelle auf 70'), const StartRoadworks(70));
+    });
   });
 }

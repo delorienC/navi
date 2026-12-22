@@ -26,15 +26,15 @@ void main() {
       expect(b.failed(), const Duration(seconds: 1));
     });
 
-    test('a normal end goes on soon, a failure never at the 0.4 s pace', () {
-      expect(ListenBackoff.afterNormalEnd, const Duration(milliseconds: 400));
+    test('a normal end goes on soon, a failure never at the 0.15 s pace', () {
+      expect(ListenBackoff.afterNormalEnd, const Duration(milliseconds: 150));
       expect(ListenBackoff.steps.first, greaterThan(ListenBackoff.afterNormalEnd));
     });
   });
 
   test('few gaps in the listening: long waits for words, quick restart when nobody spoke', () {
     expect(ListenBackoff.pauseFor, greaterThanOrEqualTo(const Duration(seconds: 8)));
-    expect(ListenBackoff.afterQuiet, lessThanOrEqualTo(const Duration(milliseconds: 400)));
+    expect(ListenBackoff.afterQuiet, lessThanOrEqualTo(const Duration(milliseconds: 150)));
   });
 
   group('BeepGuard', () {

@@ -203,7 +203,7 @@ void main() {
     test('talk is ignored: no change, no sound, no banner', () async {
       await drive();
       final said = voice.said.length;
-      for (final t in ['hallo wie geht es dir', 'da vorne ist ein Stau', 'das Tempolimit ist 50']) {
+      for (final t in ['hallo wie geht es dir', 'da vorne ist ein Stau', 'das Tempo ist heute hoch', 'ich fuhr Tempo 40 heute']) {
         await say(t);
       }
       expect(c.limits.own.active, isFalse);

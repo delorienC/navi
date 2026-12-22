@@ -120,7 +120,7 @@ class NavigationOverlay extends StatelessWidget {
           },
         ),
       micMenuEntry(context, c),
-      voiceCommandsMenuEntry(context),
+      voiceCommandsMenuEntry(context, c.mic),
       soundMenuEntry(context, c),
       MapMenuEntry(icon: Icons.alt_route, tooltip: 'Übersicht', onTap: onOverview),
       MapMenuEntry(icon: Icons.flip, tooltip: Texts.menuHeadUp,

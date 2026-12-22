@@ -176,9 +176,12 @@ void main() {
   test('the microphone does not take the own announcement for a command', () async {
     await start();
     expect(await c.mic.enable(), isNotNull);
-    await driveTo(50.0040);
-    expect(voice.said.where((t) => t.startsWith('Höchstens')), hasLength(1));
-    // The recogniser may hear only a part of it, a lone command word.
+    c.reports.add(ReportKind.roadworks, const LatLng(50.0050, 10.0));
+    await driveTo(50.0042);
+    await driveTo(50.0043); // one hint per fix: the limit came first
+    expect(voice.said.where((t) => t.startsWith('Baustelle in')), hasLength(1));
+    c.reports.remove(c.reports.all.single.id);
+    // The recogniser may hear only a part of it: a lone command word.
     speech.say('Baustelle');
     await settle();
     expect(c.reports.has(ReportKind.roadworks), isFalse);
@@ -194,9 +197,6 @@ void main() {
     expect(await c.mic.enable(), isNotNull);
     c.ahead.warn('Ich suche eine neue Route');
     expect(voice.said.where((t) => t.startsWith('Ich suche')), hasLength(1));
-    speech.say('Baustelle'); // heard right after Navi spoke: dropped
-    await settle();
-    expect(c.reports.has(ReportKind.roadworks), isFalse);
     c.toggleVoice();
     c.ahead.warn('Neue Route gefunden, sie umgeht die Unfallstelle');
     expect(voice.said.where((t) => t.startsWith('Neue Route')), hasLength(1)); // only warnings

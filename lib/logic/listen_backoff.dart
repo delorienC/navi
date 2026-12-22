@@ -10,7 +10,7 @@ class ListenBackoff {
   ];
 
   /// After a normal end of a listening (a sentence, a pause) it goes on soon.
-  static const afterNormalEnd = Duration(milliseconds: 400);
+  static const afterNormalEnd = Duration(milliseconds: 150);
 
   /// Nobody spoke: go on at once, else words said in the gap are lost (the
   /// beeps are muted, so this costs no sound).

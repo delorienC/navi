@@ -31,12 +31,16 @@ class TestVoice extends VoiceService {
 
   @override
   Future<void> say(String text) async {
-    if (level.saysAll) said.add(text);
+    if (!level.saysAll) return;
+    onSpoken?.call(text);
+    said.add(text);
   }
 
   @override
   Future<void> warn(String text) async {
-    if (level.saysWarnings) said.add(text);
+    if (!level.saysWarnings) return;
+    onSpoken?.call(text);
+    said.add(text);
   }
 
   @override

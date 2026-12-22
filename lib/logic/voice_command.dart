@@ -69,6 +69,19 @@ class UndoLast extends VoiceCommand {
   String toString() => 'UndoLast';
 }
 
+/// "Testansage": Navi answers that it hears and speaks. [clear] false: only
+/// heard unclearly ("Ansage", "Test an"), then the answer is negative.
+class TestCall extends VoiceCommand {
+  final bool clear;
+  const TestCall([this.clear = true]);
+  @override
+  bool operator ==(Object other) => other is TestCall && other.clear == clear;
+  @override
+  int get hashCode => Object.hash('test', clear);
+  @override
+  String toString() => 'TestCall($clear)';
+}
+
 /// Folds umlauts and "ss" so "fünf", "fuenf" and "funf" are one word.
 String _fold(String w) => w
     .replaceAll('ä', 'a').replaceAll('ö', 'o').replaceAll('ü', 'u').replaceAll('ß', 's')
@@ -120,11 +133,13 @@ int? _wordNumber(String word) {
   return v == null ? null : (value: v, used: 1);
 }
 
-const _limitWords = {'tempolimit', 'tempo', 'limit'};
+const _limitWords = {'tempolimit', 'tempolimits', 'tempo', 'limit', 'limits', 'geschwindigkeit'};
 const _worksWords = {'baustelle', 'baustellen'};
+const _testWords = {'testansage', 'testansagen', 'testdurchsage', 'testdurchsagen'};
 const _closureWords = {'sperre', 'sperrung', 'strasensperre'};
 const _undoWords = {'zuruck', 'ruckgangig', 'abbrechen', 'loschen'};
-const _filler = {'ist', 'sind'};
+/// Little words around the value that change nothing: "Tempolimit auf 50 bitte".
+const _filler = {'ist', 'sind', 'auf', 'bitte', 'jetzt', 'hier', 'nun', 'mal'};
 const _unitWords = {'kilometer', 'kilometern', 'km', 'h', 'stundenkilometer', 'pro', 'stunde'};
 const _endLimit = {'ende', 'aufgehoben', 'aufhebung', 'vorbei', 'zu ende', 'beendet', 'kein limit', 'frei'};
 const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig'};
@@ -134,10 +149,17 @@ const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig
 /// number words work, so do the usual misheard forms ("Tempo Limit").
 /// Talk before "Tempolimit …" or "Baustelle …" is skipped: the recogniser
 /// often hears the car or the radio first. The value must still end the phrase.
+List<String> _words(String heard) {
+  var text = heard.toLowerCase().replaceAll('test ansage', 'testansage').replaceAll('test durchsage', 'testdurchsage').replaceAll('km/h', ' km h ');
+  text = text.replaceAll(RegExp(r'[.,!?;:\-]'), ' ').replaceAll('tempo limit', 'tempolimit');
+  // "Tempolimit50" and "50er": the digits stand alone.
+  text = text.replaceAllMapped(RegExp(r'([a-zäöüß])(\d)'), (m) => '${m[1]} ${m[2]}');
+  text = text.replaceAllMapped(RegExp(r'(\d)er\b'), (m) => '${m[1]}');
+  return [for (final w in text.split(RegExp(r'\s+'))) if (w.isNotEmpty) _fold(w)];
+}
+
 VoiceCommand? parseVoiceCommand(String heard) {
-  var text = heard.toLowerCase().replaceAll('km/h', ' km h ').replaceAll('tempo limit', 'tempolimit');
-  text = text.replaceAll(RegExp(r'[.,!?;:\-]'), ' ');
-  final words = [for (final w in text.split(RegExp(r'\s+'))) if (w.isNotEmpty) _fold(w)];
+  final words = _words(heard);
   for (var i = words.length - 1; i > 0; i--) {
     if (!_limitWords.contains(words[i]) && !_worksWords.contains(words[i])) continue;
     final c = _phrase(words.sublist(i));
@@ -146,13 +168,35 @@ VoiceCommand? parseVoiceCommand(String heard) {
   return _phrase(words);
 }
 
+/// True if [heard] has a command word of the speed limit near its end but no
+/// number after it: "Tempolimit", "Tempolimit fümpf". Ordinary talk with
+/// "Tempo" in it does not count.
+bool limitWordWithoutValue(String heard) {
+  final words = _words(heard);
+  for (var i = words.length - 1; i >= 0; i--) {
+    if (!const {'tempolimit', 'tempolimits', 'limit', 'limits'}.contains(words[i])) continue;
+    final rest = words.sublist(i + 1);
+    return rest.length <= 2 && _number(rest) == null && parseVoiceCommand(heard) == null;
+  }
+  return false;
+}
+
+/// True if [heard] holds any command word: then the other readings of the
+/// recogniser are worth a look.
+bool hasCommandWord(String heard) => _words(heard).any((w) =>
+    _limitWords.contains(w) || _worksWords.contains(w) || _closureWords.contains(w) ||
+    _undoWords.contains(w) || w == 'stau' || _testWords.contains(w));
+
 VoiceCommand? _phrase(List<String> words) {
   if (words.isEmpty) return null;
   final head = words.first;
   final rest = words.sublist(1);
   if (_limitWords.contains(head)) return _limit(rest);
   if (_worksWords.contains(head)) return _works(rest);
-  if (rest.isNotEmpty) return null; // the single words must stand alone
+  if (head == 'test' && rest.length == 1 && rest.first == 'an') return const TestCall(false);
+  if (rest.isNotEmpty) return null;
+  if (_testWords.contains(head)) return const TestCall();
+  if (head == 'ansage') return const TestCall(false); // the single words must stand alone
   if (_closureWords.contains(head)) return const ReportClosure();
   if (head == 'stau') return const ReportJam();
   if (_undoWords.contains(head)) return const UndoLast();
@@ -163,7 +207,8 @@ bool _isEnd(List<String> rest, Set<String> ends) =>
     rest.isNotEmpty && ends.contains([for (final w in rest) if (!_filler.contains(w)) w].join(' '));
 
 /// The sign after the keyword: valid, rejected, or null if there is no number.
-VoiceCommand? _value(List<String> rest, VoiceCommand Function(int) make) {
+VoiceCommand? _value(List<String> all, VoiceCommand Function(int) make) {
+  final rest = [for (final w in all) if (!_filler.contains(w)) w];
   final n = _number(rest);
   if (n == null) return null;
   if (rest.skip(n.used).any((w) => !_unitWords.contains(w))) return null;
@@ -177,7 +222,8 @@ VoiceCommand? _limit(List<String> rest) {
   return _value(rest, SetLimit.new);
 }
 
-VoiceCommand? _works(List<String> rest) {
+VoiceCommand? _works(List<String> all) {
+  final rest = [for (final w in all) if (!_filler.contains(w)) w];
   if (rest.isEmpty) return const StartRoadworks();
   if (_isEnd(rest, _endWorks)) return const EndRoadworks();
   return _value(rest, StartRoadworks.new);

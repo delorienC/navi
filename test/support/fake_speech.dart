@@ -5,7 +5,7 @@ class FakeSpeech implements SpeechListener {
   ListenStart result = ListenStart.ok;
   bool permitted = true;
   bool listening = false;
-  void Function(String)? _sentence;
+  void Function(String, {List<String> alternates})? _sentence;
   void Function(bool)? _hearing;
   void Function()? _failure;
 
@@ -14,7 +14,7 @@ class FakeSpeech implements SpeechListener {
 
   @override
   Future<ListenStart> start({
-    required void Function(String sentence) onSentence,
+    required void Function(String sentence, {List<String> alternates}) onSentence,
     required void Function(bool hearing) onHearing,
     required void Function() onFailure,
   }) async {
@@ -28,7 +28,7 @@ class FakeSpeech implements SpeechListener {
   @override
   Future<void> stop() async => listening = false;
 
-  void say(String s) => _sentence?.call(s);
+  void say(String s, {List<String> alternates = const []}) => _sentence?.call(s, alternates: alternates);
   void hearing(bool h) => _hearing?.call(h);
   void fail() => _failure?.call();
 }

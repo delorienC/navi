@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../logic/own_marks.dart';
+import '../logic/voice_control.dart';
 import '../texts.dart';
 import '../texts_accident.dart';
 import '../texts_commands.dart';
@@ -20,6 +21,7 @@ import 'traffic_symbols.dart';
 Future<void> showLegend(
   BuildContext context, {
   required bool trafficUnavailable,
+  VoiceControl? mic,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -92,7 +94,7 @@ Future<void> showLegend(
               ),
               icon: const Icon(Icons.record_voice_over),
               label: const Text(CommandTexts.legendButton),
-              onPressed: () => openVoiceCommands(ctx),
+              onPressed: () => openVoiceCommands(ctx, mic: mic),
             ),
             const SizedBox(height: 8),
             OutlinedButton(

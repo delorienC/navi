@@ -4,10 +4,12 @@ import 'package:flutter/foundation.dart';
 
 import '../services/speech_listener.dart';
 import '../texts_mic.dart';
+import '../texts_test_call.dart';
 import 'drive_actions.dart';
 import 'echo_guard.dart';
 import 'own_limit.dart';
 import 'road_report.dart';
+import 'test_call_run.dart';
 import 'voice_cue.dart';
 import 'voice_command.dart';
 
@@ -33,6 +35,13 @@ class VoiceControl extends ChangeNotifier {
   /// How long the "understood" banner stays.
   static const bannerFor = Duration(seconds: 3);
 
+  /// The hint "number not understood" comes at most this often.
+  static const numberHintEvery = Duration(seconds: 10);
+
+  /// The test announcement of the button.
+  final testRun = TestCallRun();
+  bool _testTurnedOn = false;
+  DateTime? _lastNumberHint;
   bool _on = false;
   bool _hearing = false;
   String? _banner;
@@ -77,7 +86,7 @@ class VoiceControl extends ChangeNotifier {
 
   Future<bool> hasPermission() => _listener.hasPermission();
 
-  Future<MicResult> enable() async {
+  Future<MicResult> enable({bool announce = true}) async {
     if (_on) return MicResult.on;
     _problem = null;
     final started = await _listener.start(
@@ -96,7 +105,7 @@ class VoiceControl extends ChangeNotifier {
       return denied ? MicResult.denied : MicResult.unavailable;
     }
     _on = true;
-    _say(MicTexts.onAnnouncement);
+    if (announce) _say(MicTexts.onAnnouncement);
     _changed();
     return MicResult.on;
   }
@@ -119,12 +128,24 @@ class VoiceControl extends ChangeNotifier {
     _changed();
   }
 
-  /// A finished sentence from the recognition.
-  Future<void> handle(String sentence) async {
+  /// A finished sentence from the recognition, with what else the recogniser
+  /// thought it heard: if the sentence has a command word but is no command,
+  /// the first other reading that is one counts.
+  Future<void> handle(String sentence, {List<String> alternates = const []}) async {
     if (!_on) return;
-    if (_echo?.muted ?? false) return; // Navi's own voice, never a command
-    final command = parseVoiceCommand(sentence);
-    if (command == null) return;
+    if (_echo?.isEcho(sentence) ?? false) return; // Navi's own voice, never a command
+    var command = parseVoiceCommand(sentence);
+    if (command == null && hasCommandWord(sentence)) {
+      for (final alt in alternates) {
+        command = parseVoiceCommand(alt);
+        if (command != null) break;
+      }
+    }
+    if (testRun.waiting && command is! TestCall) return; // only the test word counts
+    if (command == null) {
+      _hintNumber(sentence);
+      return;
+    }
     final key = sentence.trim().toLowerCase();
     final at = _now();
     if (_lastText == key && _lastAt != null && at.difference(_lastAt!) < sameSentenceWithin) return;
@@ -133,8 +154,48 @@ class VoiceControl extends ChangeNotifier {
     await _run(command);
   }
 
+  /// A command word of the limit without a number: say so, once in a while.
+  void _hintNumber(String sentence) {
+    if (!limitWordWithoutValue(sentence)) return;
+    final at = _now();
+    if (_lastNumberHint != null && at.difference(_lastNumberHint!) < numberHintEvery) return;
+    _lastNumberHint = at;
+    _say(MicTexts.numberNotHeardSpoken);
+    _show(MicTexts.numberNotHeardBanner);
+  }
+
+  /// The button: Navi waits for "Testansage". A switched-off microphone is
+  /// switched on for it and off again after.
+  Future<void> startTestCall() async {
+    if (testRun.waiting) return;
+    _testTurnedOn = false;
+    if (!_on) {
+      if (await enable(announce: false) != MicResult.on) return;
+      _testTurnedOn = true;
+    }
+    testRun.begin(() => _answerTest(clear: false));
+  }
+
+  void _answerTest({required bool clear}) {
+    testRun.finish(positive: clear);
+    final text = clear ? TestCallTexts.positive : TestCallTexts.negative;
+    _say(text);
+    if (clear) {
+      _show(text);
+    } else {
+      _problem = text; // the red pill stays until tapped
+      _changed();
+    }
+    if (_testTurnedOn) {
+      _testTurnedOn = false;
+      unawaited(disable(announce: false));
+    }
+  }
+
   Future<void> _run(VoiceCommand command) async {
     switch (command) {
+      case TestCall(:final clear):
+        _answerTest(clear: clear);
       case RejectedLimit():
         _say(MicTexts.rejectedLimit);
       case UndoLast():
@@ -198,6 +259,7 @@ class VoiceControl extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _bannerTimer?.cancel();
+    testRun.dispose();
     _listener.stop();
     super.dispose();
   }

@@ -132,10 +132,6 @@ class AheadWatch {
     if (say != null) warn(say.spoken);
   }
 
-  /// Says a warning of any part of the app and keeps the microphone from
-  /// hearing it as a command.
-  void warn(String text) {
-    echo.spoke(text);
-    _say(text);
-  }
+  /// Says a warning of any part of the app.
+  void warn(String text) => _say(text);
 }

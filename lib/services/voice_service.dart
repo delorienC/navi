@@ -7,6 +7,8 @@ class VoiceService {
   final FlutterTts _tts = FlutterTts();
   /// What may be said: [say] needs [VoiceLevel.on], [warn] also works at warnings only.
   VoiceLevel level = VoiceLevel.on;
+  /// Told every text that is really spoken (the microphone must not hear it).
+  void Function(String text)? onSpoken;
   bool _ready = false;
   bool _speaking = false;
   DateTime? _since;
@@ -62,6 +64,7 @@ class VoiceService {
   }
 
   Future<void> _speak(String text) async {
+    onSpoken?.call(text);
     await init();
     try {
       await _tts.stop();

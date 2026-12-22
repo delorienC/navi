@@ -17,7 +17,7 @@ void main() {
 
   test('every kind of command appears on the page', () {
     final kinds = {for (final e in CommandTexts.entries) e.result.runtimeType};
-    expect(kinds, {UndoLast, SetLimit, LiftLimit, StartRoadworks, EndRoadworks, ReportClosure, ReportJam});
+    expect(kinds, {UndoLast, SetLimit, LiftLimit, StartRoadworks, EndRoadworks, ReportClosure, ReportJam, TestCall});
     expect(CommandTexts.entries.first.result, const UndoLast());
   });
 
@@ -25,7 +25,7 @@ void main() {
     final e = CommandTexts.entries.first;
     expect(e.semantics, contains('Du sagst: Zurück.'));
     expect(e.semantics, contains('Auch möglich: Rückgängig, Abbrechen, Löschen.'));
-    expect(CommandTexts.entries.last.semantics, isNot(contains('Auch möglich')));
+    expect(CommandTexts.entries.firstWhere((e) => e.result is ReportJam).semantics, isNot(contains('Auch möglich')));
   });
 
   Widget app(Brightness b, {double scale = 1}) => MaterialApp(

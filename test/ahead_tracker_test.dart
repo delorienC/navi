@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/logic/ahead_tracker.dart';
-import 'package:navi/logic/echo_guard.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/texts_ahead.dart';
 
@@ -131,20 +130,6 @@ void main() {
       for (final t in texts) {
         expect(parseVoiceCommand(t), isNull, reason: t);
       }
-    });
-  });
-
-  group('echo guard', () {
-    test('mutes while Navi speaks and a moment after', () {
-      var now = DateTime(2026, 12, 22, 10);
-      final g = EchoGuard(() => now);
-      expect(g.muted, isFalse);
-      g.spoke('Höchstens 50 in 200 Metern'); // 26 chars
-      expect(g.muted, isTrue);
-      now = now.add(const Duration(seconds: 4));
-      expect(g.muted, isTrue);
-      now = now.add(const Duration(seconds: 3));
-      expect(g.muted, isFalse);
     });
   });
 }

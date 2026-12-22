@@ -1,4 +1,5 @@
 import 'logic/voice_command.dart';
+import 'texts_test_call.dart';
 
 /// One voice command as the page shows it. [result] is what
 /// [parseVoiceCommand] must make of [say] and of every [alsoSay]: the test
@@ -38,6 +39,7 @@ class CommandTexts {
     'Das Tempo geht nur in Zehnerschritten, von 10 bis 130.',
     '„Sperre“, „Stau“ und „Zurück“ sagst du allein, ohne weitere Wörter.',
     'Der Befehl steht am Ende. Was du davor sagst, ist egal.',
+    'Dein Limit endet von selbst, wenn du abbiegst oder abfährst. Du musst nichts sagen.',
   ];
   static const sayLabel = 'Du sagst';
   static const alsoLabel = 'Auch möglich';
@@ -56,7 +58,7 @@ class CommandTexts {
     CommandEntry(
       title: 'Tempolimit setzen',
       say: 'Tempolimit 50',
-      alsoSay: ['Limit 50', 'Tempo 50'],
+      alsoSay: ['Limit 50', 'Tempo 50', 'Tempolimit auf 50', 'Geschwindigkeit 50'],
       effect: 'Navi merkt sich 50 als Limit an dieser Stelle.',
       result: SetLimit(50),
     ),
@@ -64,7 +66,7 @@ class CommandTexts {
       title: 'Tempolimit beenden',
       say: 'Tempolimit Ende',
       alsoSay: ['Tempolimit aufgehoben', 'Tempolimit vorbei', 'Tempolimit frei'],
-      effect: 'Navi merkt sich: Hier gilt das Limit nicht mehr.',
+      effect: 'Dein Limit verschwindet. Navi zeigt erst wieder eins, wenn du eins sagst oder die Karte ein neues kennt.',
       result: LiftLimit(),
     ),
     CommandEntry(
@@ -94,6 +96,13 @@ class CommandTexts {
       alsoSay: [],
       effect: 'Navi merkt sich: Hier ist Stau.',
       result: ReportJam(),
+    ),
+    CommandEntry(
+      title: TestCallTexts.cardTitle,
+      say: TestCallTexts.cardSay,
+      alsoSay: TestCallTexts.cardAlso,
+      effect: TestCallTexts.cardEffect,
+      result: TestCall(),
     ),
   ];
 }

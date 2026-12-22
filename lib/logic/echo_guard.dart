@@ -1,5 +1,10 @@
-/// Keeps the microphone from taking Navi's own voice for a command. While an
-/// announcement is spoken, and a moment after, sentences heard are dropped.
+import '../services/voice_service.dart';
+
+/// Keeps the microphone from taking Navi's own voice for a command. Only what
+/// Navi can just have said is dropped: a sentence heard while or shortly after
+/// an announcement, whose words all occur in that announcement. A command that
+/// uses other words ("Tempolimit 50" during a turn announcement, or another
+/// value right after "Tempolimit 50 gespeichert") counts at once.
 /// The end of the speech is estimated from the text, because the voice gives
 /// no safe signal on both platforms.
 class EchoGuard {
@@ -7,19 +12,44 @@ class EchoGuard {
   static const perChar = Duration(milliseconds: 90);
 
   /// Extra time after the speech: the recogniser delivers a sentence late.
-  static const grace = Duration(milliseconds: 2500);
+  static const grace = Duration(milliseconds: 1500);
 
   final DateTime Function() _now;
-  DateTime? _until;
+  final _recent = <({Set<String> words, DateTime until})>[];
 
-  EchoGuard([DateTime Function()? now]) : _now = now ?? DateTime.now;
+  /// With [voice] every text it speaks is noted by itself.
+  EchoGuard([DateTime Function()? now, VoiceService? voice]) : _now = now ?? DateTime.now {
+    voice?.onSpoken = spoke;
+  }
+
+  static final _other = RegExp(r'[^a-z0-9]');
+
+  static Set<String> _words(String text) {
+    final plain = text
+        .toLowerCase()
+        .replaceAll('ä', 'a')
+        .replaceAll('ö', 'o')
+        .replaceAll('ü', 'u')
+        .replaceAll('ß', 's');
+    return {
+      for (final w in plain.split(RegExp(r'\s+')))
+        if (w.replaceAll(_other, '').isNotEmpty) w.replaceAll(_other, ''),
+    };
+  }
 
   /// Navi starts to speak [text].
   void spoke(String text) {
-    final end = _now().add(perChar * text.length).add(grace);
-    if (_until == null || end.isAfter(_until!)) _until = end;
+    final now = _now();
+    _recent.removeWhere((e) => !now.isBefore(e.until));
+    _recent.add((words: _words(text), until: now.add(perChar * text.length).add(grace)));
   }
 
-  /// True while a sentence heard now may be Navi's own voice.
-  bool get muted => _until != null && _now().isBefore(_until!);
+  /// Can [sentence], heard now, be Navi's own voice?
+  bool isEcho(String sentence) {
+    final now = _now();
+    _recent.removeWhere((e) => !now.isBefore(e.until));
+    final heard = _words(sentence);
+    if (heard.isEmpty) return false;
+    return _recent.any((e) => heard.every(e.words.contains));
+  }
 }

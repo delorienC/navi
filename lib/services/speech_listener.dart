@@ -19,10 +19,10 @@ abstract class SpeechListener {
   Future<bool> hasPermission();
 
   /// Starts listening (asks for the permission if needed). [onSentence] gets
-  /// every finished sentence, [onHearing] says whether sound is being
+  /// every finished sentence (with what else the recogniser thought it heard), [onHearing] says whether sound is being
   /// recognised, [onFailure] comes when listening stops for good.
   Future<ListenStart> start({
-    required void Function(String sentence) onSentence,
+    required void Function(String sentence, {List<String> alternates}) onSentence,
     required void Function(bool hearing) onHearing,
     required void Function() onFailure,
   });
@@ -45,7 +45,8 @@ class PlatformSpeechListener implements SpeechListener {
   bool _hearing = false;
   bool _onDevice = true;
   Timer? _restart;
-  void Function(String)? _onSentence;
+  void Function(String, {List<String> alternates})? _onSentence;
+  List<String> _alternates = const [];
   void Function(bool)? _onHearing;
   void Function()? _onFailure;
 
@@ -70,7 +71,7 @@ class PlatformSpeechListener implements SpeechListener {
 
   @override
   Future<ListenStart> start({
-    required void Function(String sentence) onSentence,
+    required void Function(String sentence, {List<String> alternates}) onSentence,
     required void Function(bool hearing) onHearing,
     required void Function() onFailure,
   }) async {
@@ -100,6 +101,7 @@ class PlatformSpeechListener implements SpeechListener {
       await _beep.around(
         () => _stt.listen(
           onResult: (r) {
+            _alternates = [for (final a in r.alternates) a.recognizedWords];
             _setHearing(r.recognizedWords.isNotEmpty && !r.finalResult);
             _settle?.cancel();
             final sentence = _sentences.result(r.recognizedWords, isFinal: r.finalResult);
@@ -137,7 +139,7 @@ class PlatformSpeechListener implements SpeechListener {
   void _deliver(String? sentence) {
     if (sentence == null) return;
     _backoff.reset();
-    _onSentence?.call(sentence);
+    _onSentence?.call(sentence, alternates: _alternates);
   }
 
   void _error(SpeechRecognitionError e) {
