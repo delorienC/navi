@@ -10,6 +10,7 @@ import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:navi/widgets/speed_widgets.dart';
+import 'package:navi/widgets/sign_column.dart';
 import 'package:navi/widgets/voice_cue_overlay.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,8 +47,8 @@ void main() {
 
   tearDown(() => c.dispose());
 
-  // The button sits at (60, 700) like the first action button.
-  Widget app({double leftInset = 0}) => Builder(
+  // The limit's place in the list: its sign is centred at (60, 694).
+  Widget app({double leftInset = 0, Key place = limitSlotKey, double listOpacity = 1}) => Builder(
     builder: (_) => MaterialApp(
       home: Scaffold(
         body: Stack(
@@ -57,9 +58,10 @@ void main() {
               top: 670,
               width: 80,
               height: 60,
-              child: Container(
-                key: const ValueKey('action-speed'),
-                color: Colors.blue,
+              child: AnimatedOpacity(
+                opacity: listOpacity,
+                duration: Duration.zero,
+                child: Container(key: place, color: Colors.blue),
               ),
             ),
             Positioned.fill(
@@ -91,19 +93,19 @@ void main() {
   Finder sign() => find.byType(SpeedLimitSign);
 
   testWidgets(
-    'a limit shows in the middle, stands, flies to the button, goes',
+    'a limit shows in the middle, stands, flies to its place in the list, goes',
     (tester) async {
       await start(tester, app());
       expect(sign(), findsNothing);
       await say(tester, 'Tempolimit 50');
       await tester.pump(const Duration(milliseconds: 250));
       expect(tester.getCenter(sign()), const Offset(180, 380));
-      expect(tester.getSize(sign()).width, 144 - 6);
+      expect(tester.getSize(sign()).width, cueSize - 6);
       await tester.pump(const Duration(milliseconds: 900));
       expect(tester.getCenter(sign()), const Offset(180, 380));
       await tester.pump(const Duration(milliseconds: 380));
       expect(
-        (tester.getCenter(sign()) - const Offset(60, 700)).distance,
+        (tester.getCenter(sign()) - const Offset(60, 694)).distance,
         lessThan(40),
       );
       await tester.pump(const Duration(milliseconds: 200));
@@ -141,7 +143,7 @@ void main() {
     await say(tester, 'Tempolimit 50');
     await tester.pump(const Duration(milliseconds: 1200));
     expect(tester.getCenter(sign()), const Offset(180, 380));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 250));
     expect(sign(), findsNothing);
   });
 
@@ -156,7 +158,7 @@ void main() {
     expect(tester.getCenter(sign()), const Offset(550, 180));
   });
 
-  testWidgets('a missing button: the sign fades in place, no crash', (
+  testWidgets('a missing place: the sign fades in place, no crash', (
     tester,
   ) async {
     await start(tester, app());
@@ -164,5 +166,33 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
+  });
+
+  Future<Offset> midFlight(WidgetTester tester, Widget w, String words) async {
+    await start(tester, w);
+    await say(tester, words);
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 340));
+    final at = tester.getCenter(
+        find.descendant(of: find.byType(VoiceCueOverlay), matching: find.byType(Transform)).first);
+    await tester.pump(const Duration(seconds: 1));
+    return at;
+  }
+
+  testWidgets('Stau flies to the first free place of the list, not to a button', (tester) async {
+    final at = await midFlight(tester, app(place: freeSlotKey), 'Stau');
+    expect((at - const Offset(60, 698)).distance, lessThan(15));
+  });
+
+  testWidgets('large text: the sign still flies to the list', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    final at = await midFlight(tester, app(), 'Tempolimit 50');
+    expect((at - const Offset(60, 694)).distance, lessThan(15));
+  });
+
+  testWidgets('a hidden list is no target: the sign goes in the middle', (tester) async {
+    final at = await midFlight(tester, app(listOpacity: 0), 'Tempolimit 50');
+    expect(at, const Offset(180, 380));
   });
 }

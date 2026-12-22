@@ -4,6 +4,7 @@ import '../../texts_mic.dart';
 import '../drive_actions.dart';
 import '../voice_command.dart';
 import 'road_sign.dart';
+import 'sign_kind.dart';
 
 /// What the voice commands do in the game mode: signs, corrections and the
 /// points for limits, town and roadworks. Confirmations are short and stay
@@ -19,7 +20,10 @@ class GameVoice {
   /// Signs may be moved back this long after they were set, like a limit.
   static const movable = Duration(minutes: 2);
 
-  GameVoice(this._actions, this._say, this._show, this._busy, this._now);
+  /// Told the sign just saved, for the picture that flies to the list.
+  final void Function(SignKind sign) _saved;
+
+  GameVoice(this._actions, this._say, this._show, this._busy, this._now, this._saved);
 
   Future<void> setOn(bool on) async {
     await _actions.game.setOn(on);
@@ -72,6 +76,7 @@ class GameVoice {
     _actions.remember(() async => game.takeBack(fresh),
         moveBack: (m) => _now().difference(set) <= movable && _move(fresh, m));
     final what = names.join(', ');
+    _saved(fresh.first.kind);
     if (meters != null) {
       _tell(GameTexts.moved(said, meters),
           banner: MicTexts.heardBack(length == null ? what : '$what, ${LengthTexts.shown(length)}', meters));

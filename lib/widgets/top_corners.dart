@@ -48,3 +48,35 @@ class TopCorners extends StatelessWidget {
     );
   }
 }
+
+/// Landscape: the menu at the top right of the map, the microphone left of it,
+/// and below them, right aligned, the strips and messages. The list of signs
+/// stands at the left. The open menu lies over all of them.
+class TopRight extends StatelessWidget {
+  /// Left of the microphone (the search of the free drive).
+  final Widget? leading;
+  final Widget mic;
+  final Widget menu;
+  final List<Widget> below;
+
+  const TopRight({super.key, this.leading, required this.mic, required this.menu, required this.below});
+
+  @override
+  Widget build(BuildContext context) {
+    final first = leading;
+    return Stack(alignment: Alignment.topRight, children: [
+      Padding(
+        padding: const EdgeInsets.only(top: MapMenu.size + 4),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: below),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(right: MapMenu.size + 4),
+        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (first != null) ...[first, const SizedBox(width: 8)],
+          mic,
+        ]),
+      ),
+      menu,
+    ]);
+  }
+}

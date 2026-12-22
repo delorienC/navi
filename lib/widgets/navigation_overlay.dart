@@ -108,8 +108,10 @@ class NavigationOverlay extends StatelessWidget {
       destinationName: c.dest?.name ?? '',
     );
     // Portrait: the open menu ends above the buttons and the tap area of the map notice.
-    final menuRoom = landscape ? null : math.max(2 * MapMenu.size, height - topInset - rowBottom - 24);
-    final menuButton = MapMenu(state: menu, mirrored: !landscape, maxHeight: menuRoom, entries: [
+    // In landscape the menu ends above the end button and the map notice.
+    final menuRoom = math.max(2 * MapMenu.size,
+        landscape ? height - pad.top - 8 - rowBottom - EndButton.size - 32 : height - topInset - rowBottom - 24);
+    final menuButton = MapMenu(state: menu, mirrored: true, maxHeight: menuRoom, entries: [
       if (c.canSwitchNotes)
         MapMenuEntry(
           icon: c.sendingNotes ? Icons.cloud_upload : Icons.cloud_off,
@@ -161,7 +163,9 @@ class NavigationOverlay extends StatelessWidget {
       column: landscape,
     );
     final actions = DriveActionBar(controller: c, landscape: landscape, voiceMode: c.mic.on);
+    final signSize = listSignSizeFor(MediaQuery.sizeOf(context), pad, scaler);
     final limitSign = MapLimitSign(
+      size: signSize,
       limit: c.limits.shownLimit,
       own: c.limits.own.active,
       lifted: c.limits.showsLiftSign,
@@ -181,11 +185,11 @@ class NavigationOverlay extends StatelessWidget {
       label: const Text('Zentrieren'),
     );
     // The signs stand under the limit, above [bottom] and under [top].
-    Widget signColumn(double top, double bottom, {bool keepRoom = true}) => SignColumn(
+    Widget signColumn(double top, double bottom, int max) => SignColumn(
         controller: c,
         limit: limitSign,
-        slots: signSlots(height - top - bottom, scaler),
-        keepRoom: keepRoom);
+        size: signSize,
+        slots: signSlots(height - top - bottom, scaler, signSize, max));
     // Portrait: 8 dp above the speedometer.
     final columnBottom = rowBottom +
         barHeight +
@@ -232,33 +236,18 @@ class NavigationOverlay extends StatelessWidget {
         ),
       if (landscape)
         Positioned(
-          left: left + 12,
+          left: left + 12 + 72 + 8,
+          right: 8 + pad.right,
           top: pad.top + 8,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            menuButton,
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                MicStatus(mic: c.mic),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: (width - left) * 0.6 - MapMenu.size - 8),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    StatusStrips(controller: c, onOpen: onTraffic, capsule: true),
-                    DetourNotice(controller: c),
-                  ]),
-                ),
-              ]),
-              // The messages end before the column of signs at the right.
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                      maxWidth: width - left - 12 - MapMenu.size - 8 - rightPad - TopCorners.columnRoom),
-                  child: MicPills(mic: c.mic),
-                ),
-              ),
-            ]),
-          ]),
+          child: TopRight(
+            mic: MicStatus(mic: c.mic, mirrored: true),
+            menu: menuButton,
+            below: [
+              StatusStrips(controller: c, onOpen: onTraffic, capsule: true),
+              DetourNotice(controller: c),
+              MicPills(mic: c.mic, align: CrossAxisAlignment.end),
+            ],
+          ),
         ),
       if (!landscape) ...[
         Positioned(
@@ -278,7 +267,7 @@ class NavigationOverlay extends StatelessWidget {
           bottom: 0,
           child: MeasureHeight(onHeight: onPanelHeight, child: bar),
         ),
-        Positioned(right: rightPad, bottom: columnBottom, child: HiddenUnderMenu(menu: menu, child: signColumn(topInset, columnBottom))),
+        Positioned(right: rightPad, bottom: columnBottom, child: HiddenUnderMenu(menu: menu, child: signColumn(topInset, columnBottom, maxSlotsPortrait))),
         if (!c.follow) Positioned(left: 8, bottom: columnBottom, child: recenter),
         // Last: the open menu lies over the LED display and the buttons.
         Positioned(
@@ -311,11 +300,11 @@ class NavigationOverlay extends StatelessWidget {
       if (landscape) ...[
         Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),
         Positioned(
-          right: rightPad,
+          left: left + 12,
           top: pad.top + 8,
-          child: signColumn(pad.top + 8, rowBottom + EndButton.size + 16, keepRoom: false),
+          child: signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape),
         ),
-        if (!c.follow) Positioned(left: left + 12, bottom: rowBottom + 16, child: recenter),
+        if (!c.follow) Positioned(left: left + 12 + 72 + 8, bottom: rowBottom + 16, child: recenter),
       ],
       // Last: the sign of an understood voice command lies over everything.
       Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0)),

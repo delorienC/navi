@@ -77,9 +77,13 @@ class MapLimitSign extends StatelessWidget {
   /// The hours of the own limit shown: a board with them sits under the sign.
   final TimeWindow? window;
 
+  /// Diameter of the sign.
+  final double size;
+
   const MapLimitSign(
       {super.key,
       required this.limit,
+      this.size = 64,
       this.own = false,
       this.lifted = false,
       this.liftId = 0,
@@ -95,14 +99,14 @@ class MapLimitSign extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       child: lim == null
           ? (lifted
-              ? KeyedSubtree(key: ValueKey('lifted$liftId'), child: _LiftedSign(size: 64, label: liftLabel ?? MicTexts.limitEnded))
+              ? KeyedSubtree(key: ValueKey('lifted$liftId'), child: _LiftedSign(size: size, label: liftLabel ?? MicTexts.limitEnded))
               : const SizedBox.shrink(key: ValueKey('none')))
           : KeyedSubtree(key: ValueKey('$lim${window ?? ''}'), child: _sign(lim)),
     );
   }
 
   Widget _sign(int kmh) {
-    final sign = SpeedLimitSign(kmh: kmh, size: 64, own: own);
+    final sign = SpeedLimitSign(kmh: kmh, size: size, own: own);
     final hours = window;
     if (hours != null && !town) {
       return Semantics(
@@ -112,7 +116,7 @@ class MapLimitSign extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ExcludeSemantics(child: sign),
           const SizedBox(height: 2),
-          ExcludeSemantics(child: TimeBoard(window: hours)),
+          ExcludeSemantics(child: TimeBoard(window: hours, narrow: size < 64 ? size : null)),
         ]),
       );
     }
@@ -122,16 +126,16 @@ class MapLimitSign extends StatelessWidget {
         label: pulseId != 0 ? TownTexts.townStartedAutoSemantics : TownTexts.townSignSemantics,
         excludeSemantics: true,
         child: SizedBox(
-          width: 72,
-          height: 72,
+          width: size + 8,
+          height: size + 8,
           child: Stack(clipBehavior: Clip.none, children: [
             sign,
             Positioned(
                 right: -6,
                 bottom: -2,
                 child: pulseId == 0
-                    ? const TownSign(width: 30)
-                    : _Pulse(key: ValueKey('pulse$pulseId'), child: const TownSign(width: 30))),
+                    ? TownSign(width: size * 30 / 64)
+                    : _Pulse(key: ValueKey('pulse$pulseId'), child: TownSign(width: size * 30 / 64))),
           ]),
         ),
       );

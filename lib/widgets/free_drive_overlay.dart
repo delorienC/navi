@@ -107,12 +107,13 @@ class FreeDriveOverlay extends StatelessWidget {
     final pad = MediaQuery.of(context).padding;
     final size = MediaQuery.sizeOf(context);
     final barHeight = actionBarHeight(landscape, size.height);
-    // Portrait: the open menu ends above the map notice at the right.
+    // The open menu ends above the map notice at the right, in landscape above
+    // the end button too.
     final menuRoom = landscape
-        ? null
+        ? size.height - pad.vertical - 8 - 16 - EndButton.size - 32
         : math.max(2 * MapMenu.size,
             size.height - topInset - freeDriveNoticeBottom(size, pad) - 2 * freeDriveNoticeRoom);
-    final menuButton = MapMenu(state: menu, mirrored: !landscape, maxHeight: menuRoom, entries: [
+    final menuButton = MapMenu(state: menu, mirrored: true, maxHeight: menuRoom, entries: [
       micMenuEntry(context, c),
       gameMenuEntry(c),
       voiceCommandsMenuEntry(context, c.mic),
@@ -159,7 +160,9 @@ class FreeDriveOverlay extends StatelessWidget {
           showFine: showFine,
         );
     final actions = DriveActionBar(controller: c, landscape: landscape, voiceMode: c.mic.on);
+    final signSize = listSignSizeFor(MediaQuery.sizeOf(context), pad, scaler);
     final limitSign = MapLimitSign(
+      size: signSize,
       limit: c.limits.shownLimit,
       own: c.limits.own.active,
       lifted: c.limits.showsLiftSign,
@@ -172,11 +175,11 @@ class FreeDriveOverlay extends StatelessWidget {
     final rightPad = 12 + pad.right;
     final rowBottom = 16 + pad.bottom;
     // The signs stand under the limit, above [bottom] and under [top].
-    Widget signColumn(double top, double bottom, {bool keepRoom = true}) => SignColumn(
+    Widget signColumn(double top, double bottom, int max) => SignColumn(
         controller: c,
         limit: limitSign,
-        slots: signSlots(size.height - top - bottom, scaler),
-        keepRoom: keepRoom);
+        size: signSize,
+        slots: signSlots(size.height - top - bottom, scaler, signSize, max));
     final columnBottom = freeDriveNoticeBottom(size, pad) + freeDriveNoticeRoom + 4;
     if (landscape) {
       final left = math.min(math.min(320, size.width * 0.55), math.max(size.width * 0.36, 300)) + pad.left;
@@ -206,38 +209,25 @@ class FreeDriveOverlay extends StatelessWidget {
           ),
         ),
         Positioned(
-          left: left + 12,
+          left: left + 12 + 72 + 8,
+          right: 8 + pad.right,
           top: pad.top + 8,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            menuButton,
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                MicStatus(mic: c.mic),
-                const SizedBox(width: 8),
-                // Hints ahead as a small pill, as in the navigation.
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: (size.width - left) * 0.6 - MapMenu.size - 8),
-                  child: StatusStrips(controller: c, onOpen: (_) {}, capsule: true),
-                ),
-              ]),
-              // The messages end before the column of signs at the right.
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                      maxWidth: size.width - left - 12 - MapMenu.size - 8 - rightPad - TopCorners.columnRoom),
-                  child: MicPills(mic: c.mic),
-                ),
-              ),
-            ]),
-          ]),
+          child: TopRight(
+            leading: search,
+            mic: MicStatus(mic: c.mic, mirrored: true),
+            menu: menuButton,
+            // Hints ahead as a small pill, as in the navigation.
+            below: [
+              StatusStrips(controller: c, onOpen: (_) {}, capsule: true),
+              MicPills(mic: c.mic, align: CrossAxisAlignment.end),
+            ],
+          ),
         ),
-        Positioned(right: rightPad, top: pad.top + 8, child: search),
         Positioned(right: rightPad, bottom: rowBottom, child: end(EndButton.size)),
         Positioned(
-          right: rightPad,
-          top: pad.top + 8 + 56 + 12, // under the search
-          child: signColumn(pad.top + 76, rowBottom + EndButton.size + 16, keepRoom: false),
+          left: left + 12,
+          top: pad.top + 8,
+          child: signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape),
         ),
         Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: left)),
       ]);
@@ -249,7 +239,7 @@ class FreeDriveOverlay extends StatelessWidget {
         child: speedometer(portrait: true, width: size.width - 12 - rightPad),
       ),
       Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
-      Positioned(right: rightPad, bottom: columnBottom, child: HiddenUnderMenu(menu: menu, child: signColumn(topInset, columnBottom))),
+      Positioned(right: rightPad, bottom: columnBottom, child: HiddenUnderMenu(menu: menu, child: signColumn(topInset, columnBottom, maxSlotsPortrait))),
       Positioned(
         top: pad.top + 8,
         left: 10,
