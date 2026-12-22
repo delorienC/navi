@@ -19,6 +19,7 @@ import 'round_button.dart';
 import 'sound_entry.dart';
 import 'speed_widgets.dart';
 import 'speedometer.dart';
+import 'top_corners.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 
@@ -74,7 +75,7 @@ class FreeDriveStrip extends StatelessWidget {
 
 /// Everything on top of the map in a free drive: the drive view of the
 /// navigation without banner and arrival bar. Strip on top, search and end
-/// button at the right, speedometer, limit sign and the four buttons as usual.
+/// button beside it, speedometer, limit sign and the four buttons as usual.
 class FreeDriveOverlay extends StatelessWidget {
   final NaviController controller;
   final bool landscape;
@@ -101,7 +102,7 @@ class FreeDriveOverlay extends StatelessWidget {
     final pad = MediaQuery.of(context).padding;
     final size = MediaQuery.sizeOf(context);
     final barHeight = actionBarHeight(landscape, size.height);
-    final menuButton = MapMenu(state: menu, entries: [
+    final menuButton = MapMenu(state: menu, mirrored: !landscape, entries: [
       micMenuEntry(context, c),
       voiceCommandsMenuEntry(context, c.mic),
       soundMenuEntry(context, c),
@@ -212,15 +213,16 @@ class FreeDriveOverlay extends StatelessWidget {
         right: 10,
         child: Column(children: [
           const FreeDriveStrip(),
-          Padding(
-            padding: const EdgeInsets.only(top: 8, left: 2),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              menuWithMic,
-              const Spacer(),
-              search,
-              const SizedBox(width: 16),
+          TopCorners(
+            // End first, then the search (Susi).
+            leading: Row(mainAxisSize: MainAxisSize.min, children: [
               end(EndButton.compactSize),
+              const SizedBox(width: 12),
+              search,
             ]),
+            leadingWidth: EndButton.compactSize + 12 + 56,
+            mic: MicStatus(mic: c.mic, mirrored: true),
+            menu: menuButton,
           ),
         ]),
       ),

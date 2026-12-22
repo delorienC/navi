@@ -22,6 +22,7 @@ import 'sound_entry.dart';
 import 'speed_widgets.dart';
 import 'speedometer.dart';
 import 'status_strips.dart';
+import 'top_corners.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 
@@ -37,8 +38,9 @@ double bannerColumnWidth(double screenWidth, [double padLeft = 0]) =>
 /// Everything on top of the map while navigating. Wide screens get a column
 /// with the banner on the left, so the banner does not eat a third of the height.
 ///
-/// Left: banner, speedometer (in the gap) and the action bar. Top left of the
-/// map: the menu. Bottom right of the map: the end button.
+/// Landscape: a column with banner, speedometer and the action bar, the menu
+/// top left of the map and the end button bottom right. Portrait: the end
+/// button top left and the menu top right, under the banner.
 class NavigationOverlay extends StatelessWidget {
   final NaviController controller;
   final bool landscape;
@@ -100,7 +102,7 @@ class NavigationOverlay extends StatelessWidget {
       offline: c.rerouteFailed,
       destinationName: c.dest?.name ?? '',
     );
-    final menuButton = MapMenu(state: menu, entries: [
+    final menuButton = MapMenu(state: menu, mirrored: !landscape, entries: [
       if (c.canSwitchNotes)
         MapMenuEntry(
           icon: c.sendingNotes ? Icons.cloud_upload : Icons.cloud_off,
@@ -265,16 +267,11 @@ class NavigationOverlay extends StatelessWidget {
               banner(),
               StatusStrips(controller: c, onOpen: onTraffic),
               DetourNotice(controller: c),
-              Padding(
-                padding: const EdgeInsets.only(top: 8, left: 2),
-                child: Stack(children: [
-                  // Beside the menu button; the open menu lies over it (Susi).
-                  Positioned(
-                      right: 0,
-                      top: 0,
-                      child: EndButton(onEnd: c.stopNavigation, diameter: EndButton.compactSize)),
-                  Align(alignment: Alignment.centerLeft, child: menuWithMic),
-                ]),
+              TopCorners(
+                leading: EndButton(onEnd: c.stopNavigation, diameter: EndButton.compactSize),
+                leadingWidth: EndButton.compactSize,
+                mic: MicStatus(mic: c.mic, mirrored: true),
+                menu: menuButton,
               ),
             ]),
           ),

@@ -23,7 +23,7 @@ Future<void> _drive(WidgetTester tester, FakeGeolocator gps, Future<void> Functi
 
 void main() {
   for (final size in [const Size(360, 640), const Size(412, 915)]) {
-    testWidgets('portrait $size: menu top left, tacho and bar bottom left, end bottom right',
+    testWidgets('portrait $size: menu top right, end top left, tacho and bar bottom left',
         (tester) async {
       await runNavi(tester, size, FakeServers(), (gps, settle) async {
         await _drive(tester, gps, settle);
@@ -35,14 +35,14 @@ void main() {
         final end = tester.getRect(find.byType(EndButton));
 
         expect(menu.size, const Size(56, 56));
-        expect(menu.left, lessThan(size.width / 4));
+        expect(menu.right, size.width - 12);
         expect(menu.top, greaterThanOrEqualTo(banner.bottom));
         expect(bar.height, actionBarHeight(false, size.height));
         expect(bar.height, size.height < 700 ? 56 : 64);
         expect(end.size, const Size(48, 48));
         expect(screen.contains(end.bottomRight), isTrue);
         expect(end.top, menu.top, reason: 'the end button is next to the menu button');
-        expect(end.left, greaterThan(size.width / 2));
+        expect(end.left, 12);
         expect(end.bottom, lessThan(tacho.top));
         expect(tacho.bottom, lessThanOrEqualTo(bar.top));
         expect(tacho.left, lessThan(size.width / 4));
@@ -55,6 +55,8 @@ void main() {
           final r = tester.getRect(find.text(entry));
           expect(r.top, greaterThan(menu.bottom));
           expect(r.overlaps(banner), isFalse);
+          expect(r.right, lessThan(menu.left), reason: 'the texts stand left of the buttons');
+          expect(r.left, greaterThanOrEqualTo(0));
         }
         await tester.tap(find.byKey(const ValueKey('map-menu-toggle')));
         await settle();
