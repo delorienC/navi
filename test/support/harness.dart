@@ -40,6 +40,9 @@ class FakeServers {
   /// Overpass elements (roads) along the test route; none by default.
   List<Object> overpassWays = [];
 
+  /// The road number of the first route step; a motorway number by default.
+  String? routeRef = 'A 8';
+
   http.Response answer(http.Request request) {
     final host = request.url.host;
     if (host.startsWith('tile')) return http.Response('', 404);
@@ -78,7 +81,7 @@ class FakeServers {
           },
           'legs': [
             {
-              'steps': [step('depart', 50, 'A 8'), step('arrive', 50.01)]
+              'steps': [step('depart', 50, routeRef), step('arrive', 50.01)]
             }
           ],
         }
