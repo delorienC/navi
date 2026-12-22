@@ -21,6 +21,10 @@ class EndButton extends StatelessWidget {
   static const size = 56.0;
   static const compactSize = 48.0;
 
+  /// Room between the end button and the limit sign above it (landscape); a
+  /// board with hours under the sign needs more (Susi: at least 16 dp seen).
+  static double signGap({required bool board}) => board ? 20 : 12;
+
   Future<void> _ask(BuildContext context) async {
     final yes = await showDialog<bool>(
       context: context,
