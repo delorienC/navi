@@ -12,6 +12,7 @@ import '../services/speed_limit.dart';
 import '../services/storage_service.dart';
 import '../services/town_gate.dart';
 import 'lift_sign.dart';
+import 'ahead_tracker.dart';
 import 'limit_turn.dart';
 import 'open_trail.dart';
 import 'own_limit.dart';

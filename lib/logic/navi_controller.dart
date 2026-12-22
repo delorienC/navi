@@ -130,7 +130,7 @@ class NaviController extends ChangeNotifier {
       onOwnSet: (at, own, map) => noteCenter.ownLimitSet(at, own, map),
       onOwnCleared: () => noteCenter.ownLimitCleared(),
     );
-    free = FreeDriveControl(limits, _now, _changed, _awake.set);
+    free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); });
     session = NavigationSession(
       rerouter: _rerouter,
       plan: plan,
@@ -160,7 +160,6 @@ class NaviController extends ChangeNotifier {
   late final GpsTracker gps;
   late final Rerouter _rerouter;
 
-  /// Speed limit and the reports of the Autobahn API for the current route.
   late final SpeedWatch limits;
   late final FreeDriveControl free;
   late final TrafficWatch traffic;
@@ -177,7 +176,6 @@ class NaviController extends ChangeNotifier {
       noteCenter.setSettings(s).then((_) => _changed());
 
   late final AheadWatch ahead;
-  /// The microphone mode: spoken commands instead of the buttons.
   late final VoiceControl mic;
   void _onReportsChanged() {
     if (navigating) noteCenter.reportsChanged(reports.all);
@@ -205,7 +203,6 @@ class NaviController extends ChangeNotifier {
 
   bool get navigating => session.active;
 
-  /// Metres driven along the route; 0 before the navigation starts.
   double get along => session.along;
 
   NavigationEngine? get engine => session.engine;
@@ -223,7 +220,6 @@ class NaviController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// New reports: a closure on the route is said once.
   void _onTrafficChanged() {
     if (navigating && !session.arrivalHandled) {
       for (final _ in traffic.takeNewClosures(along)) {
@@ -307,6 +303,7 @@ class NaviController extends ChangeNotifier {
       if (st.arrived) _handleArrival();
     } else {
       free.feed(pos, heading, speed, car: mode == TravelMode.car, time: time);
+      if (free.active) ahead.feedFree(this);
       if (first && plan.dest != null && plan.routes.isEmpty && !plan.routing) plan.calculateRoute();
     }
 

@@ -138,6 +138,28 @@ class AheadWatch {
     if (say != null) warn(say.spoken);
   }
 
+  /// One fix in a free drive: only what lies reliably ahead (limits of the
+  /// driver and town borders), with the same rules as on a route.
+  void feedFree(NaviController c) {
+    final pos = c.me;
+    if (pos == null) return;
+    final speedKmh = c.speed * 3.6;
+    final spots = [
+      for (final s in c.limits.freeAhead(pos, c.speed > 1 ? c.heading : null))
+        if (_visible(s, speedKmh)) s,
+    ];
+    final u = _tracker.update(
+      along: 0, // the distance of a spot is its along
+      speedMs: c.speed,
+      spots: spots,
+      speak: (spot) => mayDo(spot, c.speed),
+      busy: _busy(),
+    );
+    _hints = u.shown;
+    final say = u.say;
+    if (say != null) warn(say.spoken);
+  }
+
   /// Says a warning of any part of the app.
   void warn(String text) => _say(text);
 }

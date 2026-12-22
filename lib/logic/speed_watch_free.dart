@@ -132,4 +132,60 @@ extension SpeedWatchFree on SpeedWatch {
     }
     return _turns.update(pos, speedMs, wayId: _limits?.wayIdAt(pos, heading));
   }
+
+  /// How far a place may lie off the line of travel, and the farthest a place
+  /// is trusted without a road that leads to it (m).
+  static const aheadCone = 25.0;
+  static const aheadStraight = 10.0;
+  static const aheadWithoutRoad = 200.0;
+
+  /// Is [target], reached in direction [there], reliably ahead of a car at
+  /// [pos] driving [heading]? Yes when the car is on the same road as the
+  /// place, or when the place lies close and straight ahead. Else it is left
+  /// out: a wrong hint is worse than none.
+  bool _reliablyAhead(LatLng pos, double heading, LatLng target, double there, double horizon) {
+    final d = distanceMeters(pos, target);
+    if (d < 15 || d > horizon) return false;
+    final gap = angleBetween(heading, bearingDegrees(pos, target));
+    if (gap > aheadCone || angleBetween(heading, there) > 45) return false;
+    final here = _limits?.wayIdAt(pos, heading), at = _limits?.wayIdAt(target, there);
+    if (here != null && here == at) return true;
+    return d <= aheadWithoutRoad && gap <= aheadStraight;
+  }
+
+  /// Free drive: own limits of earlier drives and town borders that lie ahead
+  /// in the direction of travel, with [AheadSpot.along] the distance from the
+  /// car. Limits of the map are not given: without a route the road ahead is
+  /// not known well enough.
+  List<AheadSpot> freeAhead(LatLng pos, double? heading, {double horizon = 525}) {
+    if (!_free || heading == null) return const [];
+    final current = shownLimit;
+    final out = <AheadSpot>[];
+    for (final t in _freeTrails) {
+      final from = t.from!;
+      final dir = _startBearing(t);
+      if (dir == null || _used.contains(t.encode()) || !_reliablyAhead(pos, heading, from, dir, horizon)) continue;
+      final key = 'own:${from.latitude.toStringAsFixed(4)},${from.longitude.toStringAsFixed(4)}';
+      final d = distanceMeters(pos, from);
+      if (t.kmh < 0) {
+        if (current != null) out.add(AheadSpot(key, AheadKind.limitEnds, d, own: true));
+      } else if (current == null || t.kmh < current) {
+        out.add(AheadSpot(key, AheadKind.limit, d, kmh: t.kmh, own: true));
+      }
+    }
+    for (final g in _gates) {
+      final into = angleBetween(heading, g.inward) <= 45;
+      final out_ = angleBetween(heading, (g.inward + 180) % 360) <= 45;
+      if (!into && !out_) continue;
+      final there = into ? g.inward : (g.inward + 180) % 360;
+      if (!_reliablyAhead(pos, heading, g.at, there, horizon)) continue;
+      final d = distanceMeters(pos, g.at);
+      if (into && !_town && (current == null || 50 < current)) {
+        out.add(AheadSpot('gate:${g.key}', AheadKind.limit, d, kmh: 50, own: true));
+      } else if (out_ && _town) {
+        out.add(AheadSpot('gate:${g.key}', AheadKind.limitEnds, d, own: true));
+      }
+    }
+    return out;
+  }
 }
