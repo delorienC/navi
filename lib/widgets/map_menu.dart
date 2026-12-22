@@ -22,6 +22,9 @@ class MapMenuEntry {
   /// Non-null: the entry is a switch and shows this state beside its text.
   final bool? on;
 
+  /// False: greyed out and without effect; [note] says why.
+  final bool enabled;
+
   /// A second, smaller line under the tooltip (what the switch does).
   final String? note;
 
@@ -33,6 +36,7 @@ class MapMenuEntry {
     this.keepOpen = false,
     this.on,
     this.note,
+    this.enabled = true,
   });
 }
 
@@ -48,10 +52,15 @@ class MapMenu extends StatefulWidget {
   /// buttons.
   final bool mirrored;
 
+  /// Room for the open entries, so they end above what must stay free; they
+  /// scroll in it. Null: nearly the whole screen.
+  final double? maxHeight;
+
   /// Size of the buttons in dp; 56 and more is easy to hit in the car.
   static const size = 56.0;
 
-  const MapMenu({super.key, required this.state, required this.entries, this.mirrored = false});
+  const MapMenu({super.key, required this.state, required this.entries,
+      this.mirrored = false, this.maxHeight});
 
   @override
   State<MapMenu> createState() => _MapMenuState();
@@ -110,7 +119,8 @@ class _MapMenuState extends State<MapMenu> {
               child: !open
                   ? const SizedBox(width: size)
                   : ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - 2 * size),
+                      constraints: BoxConstraints(
+                          maxHeight: widget.maxHeight ?? MediaQuery.sizeOf(context).height - 2 * size),
                       child: SingleChildScrollView(
                         child: Column(
                           crossAxisAlignment: side,
@@ -131,6 +141,7 @@ class _MapMenuState extends State<MapMenu> {
 
   Widget _entry(BuildContext context, MapMenuEntry e) {
     void tap() {
+      if (!e.enabled) return;
       if (e.keepOpen) {
         state.openNow(); // using it keeps it open for another five minutes
       } else {
@@ -145,8 +156,11 @@ class _MapMenuState extends State<MapMenu> {
         label: e.semantics ?? e.tooltip,
         excludeSemantics: true,
         button: true,
+        enabled: e.enabled,
         onTap: tap,
-        child: InkWell(
+        child: Opacity(
+          opacity: e.enabled ? 1 : 0.55,
+          child: InkWell(
           borderRadius: BorderRadius.circular(size / 2),
           onTap: tap,
           child: ConstrainedBox(
@@ -188,6 +202,7 @@ class _MapMenuState extends State<MapMenu> {
               ),
             ])),
           ),
+        ),
         ),
       ),
     );

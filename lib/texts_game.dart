@@ -28,6 +28,23 @@ class GameTexts {
   // End of the drive
   static String endSpoken(int n) => 'Du hast heute ${points(n)} gemacht';
   static String endTitle(int n) => 'Heute ${points(n)}';
+  static const today = 'Heute';
+
+  /// This trip under today's points; null if there is nothing to tell.
+  static String? tripDetail(int signs, int corrections) => _trip(signs, corrections, ', ');
+  static String? tripDetailRead(int signs, int corrections) {
+    final line = _trip(signs, corrections, ' und ');
+    return line == null ? null : '$line.';
+  }
+
+  static String? _trip(int signs, int corrections, String and) {
+    final parts = [
+      if (signs > 0) signs == 1 ? '1 Schild' : '$signs Schilder',
+      if (corrections > 0) corrections == 1 ? '1 Korrektur' : '$corrections Korrekturen',
+    ];
+    return parts.isEmpty ? null : 'Diese Fahrt: ${parts.join(and)}';
+  }
+
   static const endCloseButton = 'Schließen';
 
   // Signs on the map

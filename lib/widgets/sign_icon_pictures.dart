@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
-import 'road_sign_frames.dart';
+import 'sign_icon_frames.dart';
 
-export 'road_sign_frames.dart';
+export 'sign_icon_frames.dart';
 
 /// The pictures on the signs, in the same field of 100 x 100 units. Those of
 /// the warning triangle stand between y = 30 and y = 80.
