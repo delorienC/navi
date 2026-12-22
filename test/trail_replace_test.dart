@@ -165,6 +165,10 @@ void main() {
       expect(TrailCover.remnants(_trail(50, 100, 300), fresh), isEmpty);
     });
 
+    test('a parallel road 100 m aside is not covered', () {
+      expect(TrailCover.remnants(_trail(50, 100, 300, east: 100), [_at(0), _at(500)]), isNull);
+    });
+
     test('the other direction is not covered', () {
       expect(TrailCover.remnants(_trail(50, 100, 300, back: true), [_at(0), _at(500)]), isNull);
     });

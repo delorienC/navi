@@ -119,6 +119,13 @@ void main() {
       reports = RoadReports(storage: StorageService(), now: () => now, onChange: () => changes++);
     });
 
+    test('a roadworks ahead does not replace the open roadworks', () {
+      final open = reports.add(ReportKind.roadworks, _start);
+      reports.add(ReportKind.roadworks, _start, ahead: true);
+      expect(reports.openRoadworks?.id, open.id);
+      expect(reports.all.length, 2);
+    });
+
     test('a report is kept on the device and read again after a restart', () async {
       reports.add(ReportKind.closure, _start);
       await Future<void>.delayed(Duration.zero);
