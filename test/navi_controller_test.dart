@@ -15,6 +15,7 @@ import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
+import 'package:navi/texts_offline.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
@@ -80,6 +81,7 @@ void main() {
     c.applyPosition(_start);
     await c.selectPlace(_goal);
     c.startNavigation();
+    await idle(); // the way back is asked for once, in the background
   }
 
   /// Drives north along the route up to [metres], one fix every 100 m.
@@ -182,7 +184,7 @@ void main() {
       c.applyPosition(_lost, speed: 10, accuracy: 5);
       await idle();
       expect(primaryAsks(), greaterThan(1));
-      expect(voice.said.where((t) => t.contains('neu berechnet')), hasLength(1));
+      expect(voice.said.where((t) => t == OfflineTexts.reroutingSpoken), hasLength(1));
     });
 
     test('the wait between tries grows from 8 to 16 to 32 seconds', () async {
@@ -293,7 +295,8 @@ void main() {
     test('no connection is told as such', () async {
       searchAnswer = (_) async => throw const SocketException('no network');
       await c.search.run('Rathaus');
-      expect(c.search.error, 'Suche nicht möglich. Prüfe die Internetverbindung.');
+      expect(c.search.offline, isTrue);
+      expect(c.search.error, OfflineTexts.searchOfflineEmpty); // nothing saved fits
     });
 
     test('a server error on a sent search is not called a missing connection', () async {

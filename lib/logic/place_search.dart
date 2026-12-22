@@ -6,6 +6,8 @@ import 'package:latlong2/latlong.dart';
 import '../models.dart';
 import '../services/geocoding_service.dart';
 import '../texts.dart';
+import '../texts_offline.dart';
+import 'saved_places.dart';
 import '../services/storage_service.dart';
 
 /// The search field: what was typed, the hits, and the saved places.
@@ -77,8 +79,19 @@ class PlaceSearch extends ChangeNotifier {
     _debounce = Timer(const Duration(milliseconds: 450), () => run(text));
   }
 
+  /// No network: the hits are only the saved places.
+  bool offline = false;
+
+  /// Without network only the saved places are searched.
+  void _offlineFallback(String text) {
+    if (!offline) return;
+    results = SavedPlaces.search(text, home: home, work: work, recent: recent);
+    error = results.isEmpty ? OfflineTexts.searchOfflineEmpty : OfflineTexts.searchOfflineNote;
+  }
+
   Future<void> run(String text, {bool submitted = false}) async {
     final seq = ++_seq;
+    offline = false;
     try {
       final res = await _geocoder.search(text, near: _near(), submitted: submitted);
       if (_disposed || seq != _seq) return;
@@ -87,12 +100,13 @@ class PlaceSearch extends ChangeNotifier {
     } on SuggestionsUnavailableException catch (e) {
       if (_disposed || seq != _seq) return;
       error = e.offline ? Texts.searchErrorOffline : Texts.searchErrorSuggestions;
+      offline = e.offline;
     } catch (e) {
       if (_disposed || seq != _seq) return;
-      error = GeocodingService.isConnectionError(e)
-          ? Texts.searchErrorOffline
-          : Texts.searchErrorFailed;
+      offline = GeocodingService.isConnectionError(e);
+      error = offline ? Texts.searchErrorOffline : Texts.searchErrorFailed;
     }
+    _offlineFallback(text);
     searching = false;
     _changed();
   }

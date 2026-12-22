@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navi/texts_offline.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/models.dart';
@@ -82,7 +83,7 @@ void main() {
     expect(find.text('Kein GPS'), findsOneWidget);
     expect(find.text('300 m'), findsNothing);
     await show(tester, nav: _state(offRoute: true));
-    expect(find.text('Route wird neu berechnet …'), findsOneWidget);
+    expect(find.text(OfflineTexts.rerouting), findsOneWidget);
     await show(tester, nav: _state(arrived: true), gpsLost: true);
     expect(find.text('Ziel erreicht'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

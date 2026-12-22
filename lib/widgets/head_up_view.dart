@@ -8,6 +8,7 @@ import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../services/screen_service.dart';
 import '../texts.dart';
+import '../texts_offline.dart';
 import 'breathe.dart';
 import 'drive_hint_badge.dart';
 import 'maneuver_icon.dart';
@@ -36,6 +37,9 @@ class HeadUpView extends StatefulWidget {
   final bool brakeHint;
   final bool gpsLost;
   final bool rerouting;
+
+  /// A new route could not be fetched (no network).
+  final bool offline;
   final bool showHint;
   final VoidCallback onHintSeen;
   final VoidCallback onClose;
@@ -51,6 +55,7 @@ class HeadUpView extends StatefulWidget {
     this.brakeHint = false,
     required this.gpsLost,
     required this.rerouting,
+    this.offline = false,
     required this.showHint,
     required this.onHintSeen,
     required this.onClose,
@@ -151,7 +156,9 @@ class _HeadUpViewState extends State<HeadUpView> {
     if (widget.gpsLost) return _status(Icons.gps_off, 'Kein GPS', _warning);
     if (nav == null) return _status(Icons.gps_not_fixed, 'Warte auf GPS …', _warning);
     if (widget.rerouting || nav.offRoute) {
-      return _status(Icons.sync, 'Route wird neu berechnet …', _warning);
+      return widget.offline && !widget.rerouting
+          ? _status(Icons.cloud_off, OfflineTexts.noReroute, _warning)
+          : _status(Icons.sync, OfflineTexts.rerouting, _warning);
     }
     final guidance = _Guidance(
         nav: nav,

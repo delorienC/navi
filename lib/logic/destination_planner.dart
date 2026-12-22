@@ -1,6 +1,8 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
@@ -8,6 +10,9 @@ import '../services/geocoding_service.dart';
 import '../services/location_service.dart';
 import '../services/routing_service.dart';
 import '../services/storage_service.dart';
+import '../services/way_store.dart';
+import '../texts_offline.dart';
+import 'return_route.dart';
 import 'camera_request.dart';
 import 'place_search.dart';
 import 'traffic_watch.dart';
@@ -30,6 +35,16 @@ class DestinationPlanner {
   /// Called when choosing a place takes the map off the driver's position.
   final void Function() _onUnfollow;
 
+  /// The way back, saved on the phone for use without network.
+  final ReturnRoutes _returns;
+
+  /// Said at "An"; said at "An" and "Nur Warnungen".
+  final void Function(String) _say;
+  final void Function(String) _warn;
+
+  /// Called when a fresh route came after a wait (the saved one is replaced).
+  final void Function(List<RouteResult>) _onFresh;
+
   Place? dest;
   TravelMode mode = TravelMode.car;
   List<RouteResult> routes = [];
@@ -37,6 +52,12 @@ class DestinationPlanner {
   bool routing = false;
   String? routeError;
   bool showSteps = false;
+
+  /// The destination is set, but there was no network for the route: Navi
+  /// keeps trying by itself (5, 10, 20, then every 30 seconds).
+  bool waitingForNet = false;
+  Timer? _retry;
+  int _retries = 0;
   int _destSeq = 0;
   int _routeSeq = 0;
 
@@ -52,7 +73,14 @@ class DestinationPlanner {
     required void Function() changed,
     required void Function(CameraAction, [LatLng?]) camera,
     required void Function() onUnfollow,
-  })  : _geocoder = geocoder,
+    ReturnRoutes? returns,
+    void Function(String)? say,
+    void Function(String)? warn,
+    void Function(List<RouteResult>)? onFresh,
+  })  : _returns = returns ?? ReturnRoutes(ReturnRoutes.overrideDir ?? DiskWayDir(folder: 'return_route')),
+        _say = say ?? ((_) {}),
+        _warn = warn ?? ((_) {}),
+        _onFresh = onFresh ?? ((_) {}), _geocoder = geocoder,
         _router = router,
         _storage = storage,
         _search = search,
@@ -113,7 +141,17 @@ class DestinationPlanner {
     _routeSeq++;
     dest = null;
     routes = [];
+    _stopWaiting();
   }
+
+  void _stopWaiting() {
+    _retry?.cancel();
+    _retry = null;
+    _retries = 0;
+    waitingForNet = false;
+  }
+
+  void dispose() => _retry?.cancel();
 
   void closeDestination() {
     reset();
@@ -135,6 +173,7 @@ class DestinationPlanner {
       return;
     }
     final seq = ++_routeSeq;
+    _stopWaiting();
     routing = true;
     routeError = null;
     _changed();
@@ -150,8 +189,77 @@ class DestinationPlanner {
     } catch (e) {
       if (_disposed() || seq != _routeSeq) return;
       routing = false;
+      if (e is RoutingException && e.unreachable) {
+        await _noNetwork(from, target, seq, fit);
+        return;
+      }
       routeError = e.toString();
       _changed();
+    }
+  }
+
+  /// No network: the destination stays. A saved way back is used if it fits;
+  /// Navi tries again by itself until a route comes.
+  Future<void> _noNetwork(LatLng from, Place target, int seq, bool fit) async {
+    final saved = await _returns.pick(from, target.location, mode);
+    if (_disposed() || seq != _routeSeq) return;
+    waitingForNet = true;
+    if (saved != null) {
+      routes = [saved];
+      selected = 0;
+      if (fit) _camera(CameraAction.fitRoute);
+    }
+    _warn(OfflineTexts.noNetNewDestinationSpoken);
+    _scheduleRetry(target, seq);
+    _changed();
+  }
+
+  static const _retryWaits = [5, 10, 20, 30];
+
+  /// How long a wait of [seconds] lasts (tests make it short).
+  @visibleForTesting
+  static Duration Function(int seconds) retryDelay = (s) => Duration(seconds: s);
+
+  void _scheduleRetry(Place target, int seq) {
+    final wait = _retryWaits[_retries < _retryWaits.length ? _retries : _retryWaits.length - 1];
+    _retries++;
+    _retry?.cancel();
+    _retry = Timer(retryDelay(wait), () => _tryAgain(target, seq));
+  }
+
+  Future<void> _tryAgain(Place target, int seq) async {
+    if (_disposed() || seq != _routeSeq || dest != target || !waitingForNet) return;
+    final from = _position();
+    if (from == null) return _scheduleRetry(target, seq);
+    try {
+      final found = await _router.route(from, target.location, mode: mode);
+      if (_disposed() || seq != _routeSeq) return;
+      final hadRoute = routes.isNotEmpty;
+      _stopWaiting();
+      routes = found;
+      selected = 0;
+      _changed();
+      unawaited(_traffic.load(found.first));
+      if (!hadRoute) _say(OfflineTexts.routeArrivedSpoken);
+      _onFresh(found);
+    } catch (e) {
+      if (_disposed() || seq != _routeSeq) return;
+      if (e is RoutingException && e.unreachable) return _scheduleRetry(target, seq);
+      _stopWaiting();
+      routeError = e.toString();
+      _changed();
+    }
+  }
+
+  /// A navigation along [navigated] starts: with network the way back is
+  /// asked for once and saved (for a dead spot on the way home).
+  Future<void> saveReturnRoute(RouteResult navigated) async {
+    try {
+      final back = await _router.route(navigated.points.last, navigated.points.first,
+          mode: navigated.mode, alternatives: false);
+      await _returns.save(back.first);
+    } catch (_) {
+      // without network nothing is saved; the old one stays
     }
   }
 

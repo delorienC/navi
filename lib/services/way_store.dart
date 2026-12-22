@@ -37,12 +37,15 @@ abstract class WayDir {
 /// A folder in the app's own storage (not in Documents; Android backup is off
 /// for the app, as it holds where the driver has been).
 class DiskWayDir implements WayDir {
+  final String folder;
   Directory? _dir;
+
+  DiskWayDir({this.folder = 'road_data'});
 
   Future<Directory> _open() async {
     if (_dir != null) return _dir!;
     final base = await getApplicationSupportDirectory();
-    return _dir = await Directory('${base.path}/road_data').create(recursive: true);
+    return _dir = await Directory('${base.path}/$folder').create(recursive: true);
   }
 
   @override

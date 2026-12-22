@@ -6,6 +6,7 @@ import '../services/format.dart';
 import '../services/geo_math.dart';
 import '../services/location_service.dart';
 import '../texts.dart';
+import '../texts_offline.dart';
 import 'app_theme.dart';
 import 'palette.dart';
 
@@ -93,6 +94,17 @@ class SearchList extends StatelessWidget {
       items.add(ListTile(leading: const Icon(Icons.search_off), title: Text(s.error!)));
     } else {
       final me = controller.me;
+      if (s.offline) {
+        items.add(Semantics(
+          label: OfflineTexts.searchOfflineSemantics,
+          excludeSemantics: true,
+          child: const ListTile(
+            dense: true,
+            leading: Icon(Icons.cloud_off),
+            title: Text(OfflineTexts.searchOfflineNote),
+          ),
+        ));
+      }
       for (final p in s.results) {
         final d = me == null ? null : distanceMeters(me, p.location);
         items.add(_tile(context, p, icon: Icons.place, trailing: d == null ? null : formatDistance(d)));

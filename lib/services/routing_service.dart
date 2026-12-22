@@ -35,6 +35,19 @@ class RoutingService {
     bool alternatives = true,
     double? startBearing,
     List<LatLng> via = const [],
+  }) => routeWithin(from, to,
+      mode: mode, alternatives: alternatives, startBearing: startBearing, via: via);
+
+  /// Like [route], and the start direction may differ by [bearingRange]
+  /// degrees at most (60 for a normal reroute, less to forbid turning round).
+  Future<List<RouteResult>> routeWithin(
+    LatLng from,
+    LatLng to, {
+    TravelMode mode = TravelMode.car,
+    bool alternatives = true,
+    double? startBearing,
+    int bearingRange = 60,
+    List<LatLng> via = const [],
   }) async {
     final stops = [from, ...via, to];
     final coords = stops.map((p) => '${p.longitude},${p.latitude}').join(';');
@@ -47,7 +60,7 @@ class RoutingService {
     };
     if (startBearing != null) {
       // Bevorzugt Routen in aktueller Fahrtrichtung (wichtig beim Neuberechnen).
-      query['bearings'] = '${startBearing.round() % 360},60${';' * (stops.length - 1)}';
+      query['bearings'] = '${startBearing.round() % 360},$bearingRange${';' * (stops.length - 1)}';
     }
     final urls = [
       Uri.parse('${ApiConfig.routingBase}/${_profilePath(mode)}/route/v1/driving/$coords')

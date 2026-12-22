@@ -39,6 +39,13 @@ class NavigationEngine {
   /// Fixes in a row needed before a deviation or a jump is believed.
   static const _confirmations = 3;
 
+  /// Faster detection: faster than this (m/s), heading more than this far
+  /// (degrees) from the road and further than this share of the usual
+  /// distance from it. Two fixes then count as leaving the road.
+  static const _divergeSpeed = 3.0;
+  static const _divergeAngle = 50.0;
+  static const _divergeShare = 0.5;
+
   RouteResult route;
   final void Function(String text)? onAnnounce;
 
@@ -64,7 +71,16 @@ class NavigationEngine {
     _announced.clear();
     _stillSince = null;
     _departAnnounced = true; // nach Neuberechnung kein "Fahren Sie los"
+    _quietUTurn = true;
   }
+
+  /// After turning off the old route nothing says "wenden" for the first two
+  /// kilometres of the new one (the driver turned off on purpose).
+  bool _quietUTurn = false;
+  static const _quietFor = 2000.0;
+
+  bool _isQuiet(RouteStep? s) =>
+      _quietUTurn && s != null && s.maneuver.modifier == 'uturn' && s.alongRoute < _quietFor;
 
   bool get arrived => _arrived;
 
@@ -94,13 +110,19 @@ class NavigationEngine {
 
     // Nicht zurückspringen (GPS-Rauschen), sondern langsam korrigieren.
     // Far behind the last position means driving back the way we came.
-    final onRoute = proj.offset <= limit && proj.along >= _along - 50;
+    // Heading clearly away from the road at a distance: believed sooner.
+    final diverging = heading != null &&
+        speed > _divergeSpeed &&
+        proj.segment + 1 < pts.length &&
+        angleBetween(heading, bearingDegrees(pts[proj.segment], pts[proj.segment + 1])) > _divergeAngle;
+    final onRoute =
+        proj.offset <= (diverging ? limit * _divergeShare : limit) && proj.along >= _along - 50;
     if (onRoute) {
       _along = math.max(proj.along, _along - 5);
       _segment = proj.segment;
     }
 
-    _offRouteCount = onRoute ? 0 : _offRouteCount + 1;
+    _offRouteCount = onRoute ? 0 : _offRouteCount + (diverging ? _confirmations - 1 : 1);
     final offRoute = _offRouteCount >= _confirmations;
 
     final total = route.lineLength;
@@ -214,7 +236,7 @@ class NavigationEngine {
   bool get needsReroute => _offRouteCount >= _confirmations && !_arrived;
 
   void _announce(int idx, RouteStep? next, RouteStep? after, double dist, double speed) {
-    if (next == null) return;
+    if (next == null || _isQuiet(next)) return;
     final mode = route.mode;
     if (!_departAnnounced) {
       _departAnnounced = true;
@@ -237,7 +259,10 @@ class NavigationEngine {
         done.addAll({0, 1});
         if (isArrive) return; // "Ziel erreicht" kommt separat
         var t = text;
-        if (after != null && (after.alongRoute - next.alongRoute) < 150 && after.maneuver.type != 'arrive') {
+        if (after != null &&
+            (after.alongRoute - next.alongRoute) < 150 &&
+            after.maneuver.type != 'arrive' &&
+            !_isQuiet(after)) {
           t += ', danach ${_lower(instructionFor(after, mode: mode))}';
         }
         onAnnounce?.call(t);

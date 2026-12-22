@@ -111,6 +111,7 @@ class NaviController extends ChangeNotifier {
       changed: _changed,
       camera: _camera,
       onUnfollow: () => _follow = false,
+      say: _voice.say, warn: prefs.warn, onFresh: (r) => navigating ? session.adoptSingle(r.first) : null,
     );
     reporter = RoadReporter(
       exits: ExitService(overpass ??= OverpassService.onDisk()), say: ahead.warn,
@@ -216,10 +217,6 @@ class NaviController extends ChangeNotifier {
   bool get rerouting => session.rerouting;
   bool get rerouteFailed => _rerouter.failed; // the old route stays
   VoiceLevel get voiceLevel => prefs.voiceLevel;
-  bool get gpsLost => gps.lost;
-  bool get headUp => prefs.headUp;
-  bool get headUpHintSeen => prefs.headUpHintSeen;
-  bool get simulating => session.simulation != null;
 
   void _changed() {
     if (_disposed) return;
@@ -244,6 +241,7 @@ class NaviController extends ChangeNotifier {
     _disposed = true;
     gps.dispose();
     session.halt();
+    plan.dispose();
     noteCenter.dispose();
     _voice.stop();
     _awake.set(false);
@@ -341,6 +339,7 @@ class NaviController extends ChangeNotifier {
   void startNavigation({bool simulate = false, bool sendNotes = false}) {
     final r = route;
     if (r == null) return;
+    if (!r.stored && !simulate) unawaited(plan.saveReturnRoute(r));
     ahead.reset();
     session.begin(r, onAnnounce: (t) => _voice.say(t));
     noteCenter.startDrive(send: sendNotes && !simulate);

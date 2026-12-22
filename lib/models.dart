@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
+import 'services/geo_math.dart';
+
 /// Fortbewegungsart für die Routenberechnung.
 enum TravelMode { car, bike, foot }
 
@@ -52,6 +54,21 @@ class Maneuver {
   final LatLng location;
 
   const Maneuver({required this.type, this.modifier, this.exit, required this.location});
+
+  Map<String, dynamic> toJson() => {
+        't': type,
+        'm': modifier,
+        'e': exit,
+        'lat': location.latitude,
+        'lon': location.longitude,
+      };
+
+  factory Maneuver.fromJson(Map<String, dynamic> j) => Maneuver(
+        type: j['t'] as String,
+        modifier: j['m'] as String?,
+        exit: (j['e'] as num?)?.toInt(),
+        location: LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
+      );
 }
 
 /// Ein Routenschritt: ein Manöver und die Strecke bis zum nächsten.
@@ -76,6 +93,26 @@ class RouteStep {
     this.alongRoute = 0,
   });
 
+  Map<String, dynamic> toJson() => {
+        'man': maneuver.toJson(),
+        'name': name,
+        'ref': ref,
+        'dest': destinations,
+        'd': distance,
+        't': duration,
+        'a': alongRoute,
+      };
+
+  factory RouteStep.fromJson(Map<String, dynamic> j) => RouteStep(
+        maneuver: Maneuver.fromJson((j['man'] as Map).cast<String, dynamic>()),
+        name: j['name'] as String,
+        ref: j['ref'] as String?,
+        destinations: j['dest'] as String?,
+        distance: (j['d'] as num).toDouble(),
+        duration: (j['t'] as num).toDouble(),
+        alongRoute: (j['a'] as num).toDouble(),
+      );
+
   /// Straßenname zum Anzeigen (Name, sonst Nummer wie "A 8").
   String get roadName {
     if (name.isNotEmpty && ref != null && ref!.isNotEmpty) return '$name ($ref)';
@@ -95,6 +132,9 @@ class RouteResult {
   /// Kumulierte Distanz bis zu jedem Punkt der Linie.
   final List<double> cumulative;
 
+  /// True for a route that Navi saved on the phone earlier (no network).
+  final bool stored;
+
   RouteResult({
     required this.points,
     required this.steps,
@@ -102,7 +142,47 @@ class RouteResult {
     required this.duration,
     required this.mode,
     required this.cumulative,
+    this.stored = false,
   });
+
+  /// The same route, marked as saved on the phone.
+  RouteResult asStored() => RouteResult(
+        points: points,
+        steps: steps,
+        distance: distance,
+        duration: duration,
+        mode: mode,
+        cumulative: cumulative,
+        stored: true,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'p': [for (final q in points) ...[_r6(q.latitude), _r6(q.longitude)]],
+        's': [for (final s in steps) s.toJson()],
+        'd': distance,
+        't': duration,
+        'mode': mode.index,
+      };
+
+  /// Reads a route written by [toJson]; throws if it is broken.
+  factory RouteResult.fromJson(Map<String, dynamic> j) {
+    final flat = j['p'] as List;
+    final pts = [
+      for (var i = 0; i + 1 < flat.length; i += 2)
+        LatLng((flat[i] as num).toDouble(), (flat[i + 1] as num).toDouble()),
+    ];
+    if (pts.length < 2) throw const FormatException('route too short');
+    return RouteResult(
+      points: pts,
+      steps: [for (final s in j['s'] as List) RouteStep.fromJson((s as Map).cast<String, dynamic>())],
+      distance: (j['d'] as num).toDouble(),
+      duration: (j['t'] as num).toDouble(),
+      mode: TravelMode.values[j['mode'] as int],
+      cumulative: cumulativeDistances(pts),
+    );
+  }
+
+  static double _r6(double v) => (v * 1e6).round() / 1e6;
 
   double get lineLength => cumulative.isEmpty ? 0 : cumulative.last;
 }

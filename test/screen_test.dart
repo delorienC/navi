@@ -1,5 +1,6 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navi/texts_offline.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/services/navigation_engine.dart';
@@ -368,9 +369,19 @@ void main() {
 
     testWidgets('off the route and offline the banner does not claim to calculate', (tester) async {
       await pumpBanner(tester, state(offRoute: true), offline: true);
-      expect(find.textContaining('neu berechnet'), findsNothing);
+      expect(find.text(OfflineTexts.rerouting), findsNothing);
+      expect(find.text(OfflineTexts.noReroute), findsOneWidget);
       await pumpBanner(tester, state(offRoute: true));
-      expect(find.textContaining('neu berechnet'), findsOneWidget);
+      expect(find.text(OfflineTexts.rerouting), findsOneWidget);
+    });
+
+    testWidgets('off the route no turn of the old route is shown, also without network', (tester) async {
+      for (final offline in [false, true]) {
+        await pumpBanner(tester, state(offRoute: true), offline: offline);
+        expect(find.byIcon(Icons.turn_left), findsNothing);
+        expect(find.byIcon(Icons.turn_right), findsNothing);
+        expect(find.textContaining('abbiegen'), findsNothing);
+      }
     });
 
     testWidgets('without GPS the old instruction is dimmed', (tester) async {

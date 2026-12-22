@@ -5,8 +5,9 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/navigation_engine.dart';
-import '../texts.dart';
+import '../texts_offline.dart';
 import 'destination_planner.dart';
+import 'reroute_rules.dart';
 import 'rerouter.dart';
 import 'road_report.dart';
 import 'simulation.dart';
@@ -107,8 +108,9 @@ class NavigationSession {
         rerouting = true;
         _changed();
       },
-      announce: () => _say(Texts.rerouteAnnouncement),
+      announce: () => _say(OfflineTexts.reroutingSpoken),
       avoid: _reports().blockedPoints,
+      rules: RerouteRules(old: here.route, leaveAlong: along, heading: w.heading),
     );
     if (!attempt.started) return;
     rerouting = false;
@@ -117,6 +119,7 @@ class NavigationSession {
       _plan.routes = routes;
       _plan.selected = 0;
       adopt(routes.first, w.me!);
+      _say(OfflineTexts.reroutedSpoken);
     }
     _changed();
   }

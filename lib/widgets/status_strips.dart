@@ -7,6 +7,7 @@ import '../logic/ahead_tracker.dart';
 import '../texts.dart';
 import '../texts_accident.dart';
 import '../texts_ahead.dart';
+import '../texts_offline.dart';
 import '../traffic_models.dart';
 import 'ahead_sign.dart';
 import 'strip_capsule.dart';
@@ -95,8 +96,13 @@ class StatusStrips extends StatelessWidget {
       if (jam != null) traffic(jam, Texts.jam, hazardRed, Colors.white),
       if (ownJam != null) _ownWarning(ownJam, Texts.jam, hazardRed, Colors.white),
       if (c.rerouteFailed)
-        const _Warning(Icon(Icons.cloud_off, color: ink, size: 22), Texts.offlineBanner,
-            calmAmber, ink),
+        const _Warning(Icon(Icons.cloud_off, color: ink, size: 22), OfflineTexts.noNetTitle,
+            calmAmber, ink,
+            detail: OfflineTexts.noNetDetail, semantics: OfflineTexts.noNetSemantics),
+      if (c.engine?.route.stored ?? false)
+        const _Warning(Icon(Icons.history, color: ink, size: 22), OfflineTexts.savedTitle,
+            calmAmber, ink,
+            detail: OfflineTexts.savedDetail, semantics: OfflineTexts.savedSemantics),
       if (works != null) traffic(works, Texts.roadworks, warnAmber, ink),
       if (ownWorks != null) _ownWarning(ownWorks, Texts.roadworks, warnAmber, ink),
     ];

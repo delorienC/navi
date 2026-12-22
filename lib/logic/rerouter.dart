@@ -4,6 +4,7 @@ import '../models.dart';
 import '../services/routing_service.dart';
 import 'detour.dart';
 import 'reroute_gate.dart';
+import 'reroute_rules.dart';
 
 /// Asks for a new route after leaving the old one. Without a connection it
 /// keeps quiet, waits longer after each failure (8, 16, 32 s) and the old
@@ -33,6 +34,7 @@ class Rerouter {
     required void Function() onStart,
     required void Function() announce,
     List<LatLng> avoid = const [],
+    RerouteRules? rules,
   }) async {
     if (_busy || !_gate.allowed(_now())) return (started: false, routes: null);
     _busy = true;
@@ -40,7 +42,7 @@ class Rerouter {
     onStart();
     if (_gate.takeAnnouncement()) announce();
     try {
-      final routes = await _fetch(from, to, mode, heading, avoid);
+      final routes = await _fetch(from, to, mode, heading, avoid, rules);
       _gate.reset();
       return (started: true, routes: routes);
     } catch (_) {
@@ -53,19 +55,42 @@ class Rerouter {
 
   /// With the driving direction first; if a server refuses that, once more without.
   /// With points to [avoid] (closure, jam) alternatives are asked for and the
-  /// first that keeps clear of them comes first.
-  Future<List<RouteResult>> _fetch(
-      LatLng from, LatLng to, TravelMode mode, double? heading, List<LatLng> avoid) async {
-    final alternatives = avoid.isNotEmpty;
+  /// first that keeps clear of them comes first. With [rules] a route that
+  /// turns round or leads straight back comes last; if there is none else,
+  /// one more try asks for a narrower direction, and if that finds none either
+  /// (a dead end) the first route is taken.
+  Future<List<RouteResult>> _fetch(LatLng from, LatLng to, TravelMode mode, double? heading,
+      List<LatLng> avoid, RerouteRules? rules) async {
+    final alternatives = avoid.isNotEmpty || rules != null;
+    Future<List<RouteResult>> ask({int range = 60, bool withHeading = true}) => range == 60
+        ? _router.route(from, to,
+            mode: mode, alternatives: alternatives, startBearing: withHeading ? heading : null)
+        : _router.routeWithin(from, to,
+            mode: mode, alternatives: alternatives, startBearing: heading, bearingRange: range);
     List<RouteResult> routes;
     try {
-      routes = await _router.route(from, to,
-          mode: mode, alternatives: alternatives, startBearing: heading);
+      routes = await ask();
     } on RoutingException catch (e) {
       if (heading == null || e.unreachable) rethrow;
-      routes = await _router.route(from, to, mode: mode, alternatives: alternatives);
+      routes = await ask(withHeading: false);
     }
-    final clear = alternatives ? firstAvoiding(routes, avoid) : null;
+    routes = _clearFirst(routes, avoid);
+    if (rules == null) return routes;
+    var allowed = [for (final r in routes) if (rules.accepts(r)) r];
+    if (allowed.isEmpty && heading != null) {
+      try {
+        final narrower = _clearFirst(await ask(range: 25), avoid);
+        allowed = [for (final r in narrower) if (rules.accepts(r)) r];
+        if (allowed.isNotEmpty) routes = narrower;
+      } on RoutingException {
+        // keep the first answer
+      }
+    }
+    return [...allowed, ...routes.where((r) => !allowed.contains(r))];
+  }
+
+  List<RouteResult> _clearFirst(List<RouteResult> routes, List<LatLng> avoid) {
+    final clear = avoid.isEmpty ? null : firstAvoiding(routes, avoid);
     return clear == null ? routes : [clear, ...routes.where((r) => r != clear)];
   }
 }

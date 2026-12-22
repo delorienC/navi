@@ -20,6 +20,14 @@ extension NaviControllerShortcuts on NaviController {
   void setMode(TravelMode m) => plan.setMode(m);
   void toggleSteps() => plan.toggleSteps();
 
+  bool get gpsLost => gps.lost;
+  bool get headUp => prefs.headUp;
+  bool get headUpHintSeen => prefs.headUpHintSeen;
+  bool get simulating => session.simulation != null;
+
+  /// The destination is set but there is no network: Navi keeps trying.
+  bool get waitingForNet => plan.waitingForNet;
+
   VoiceLevel toggleVoice() => prefs.toggleVoice();
 
   /// Says a warning (also at "only warnings").

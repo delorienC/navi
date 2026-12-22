@@ -5,6 +5,7 @@ import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../texts.dart';
+import '../texts_offline.dart';
 import 'app_theme.dart';
 import 'landscape_banner.dart';
 import 'maneuver_icon.dart';
@@ -59,14 +60,24 @@ class ManeuverBanner extends StatelessWidget {
         ]),
       );
     }
-    if (rerouting || (nav.offRoute && !offline)) {
-      return _bannerShell(
-        color: const Color(0xFF5F6368),
-        child: const Row(children: [
-          SizedBox(width: 28, height: 28, child: CircularProgressIndicator(color: Colors.white)),
-          SizedBox(width: 16),
-          Text('Route wird neu berechnet …', style: TextStyle(color: Colors.white, fontSize: 18)),
-        ]),
+    // Off the old route nothing of it is shown: no turn of it may be followed.
+    if (rerouting || nav.offRoute) {
+      final noNet = offline && !rerouting;
+      final text = noNet ? OfflineTexts.noReroute : OfflineTexts.rerouting;
+      return Semantics(
+        liveRegion: true,
+        label: noNet ? OfflineTexts.noNetSemantics : OfflineTexts.reroutingSemantics,
+        excludeSemantics: true,
+        child: _bannerShell(
+          color: const Color(0xFF5F6368),
+          child: Row(children: [
+            noNet
+                ? const Icon(Icons.cloud_off, color: Colors.white, size: 28)
+                : const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(color: Colors.white)),
+            const SizedBox(width: 16),
+            Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 18))),
+          ]),
+        ),
       );
     }
     final step = nav.nextStep;

@@ -72,7 +72,9 @@ class NaviMap extends StatelessWidget {
         ));
       }
     }
-    if (r != null) {
+    // Off the route the old line is gone at once: no second line beside the new one.
+    final left = c.navigating && (c.nav?.offRoute ?? false);
+    if (r != null && !left) {
       polylines.add(Polyline(
         points: r.points,
         strokeWidth: 8,

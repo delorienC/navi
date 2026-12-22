@@ -308,6 +308,7 @@ class _MapScreenState extends State<MapScreen> {
       brakeHint: _hints.brakeHint,
       gpsLost: _c.gpsLost,
       rerouting: _c.rerouting,
+      offline: _c.rerouteFailed,
       showHint: !_c.headUpHintSeen,
       onHintSeen: _c.markHeadUpHintSeen,
       onClose: _c.closeHeadUp,
