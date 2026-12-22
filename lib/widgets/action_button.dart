@@ -71,7 +71,8 @@ class ActionButton extends StatelessWidget {
                 onTap();
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                // the ring is 3 dp wide, the texts stay clear of it
+                padding: EdgeInsets.symmetric(horizontal: active ? 5 : 2, vertical: 4),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   if (!spoken) Icon(icon, size: 24, color: iconColor ?? foreground),
                   Flexible(
