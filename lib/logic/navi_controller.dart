@@ -96,7 +96,7 @@ class NaviController extends ChangeNotifier {
     noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
     _speech = speech ?? PlatformSpeechListener(voice: _voice);
     ahead = AheadWatch(echo: EchoGuard(_now, _voice), say: prefs.warn, level: () => prefs.voiceLevel, busy: () => _voice.speaking);
-    mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: prefs.warn, now: _now, echo: ahead.echo)
+    mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: prefs.warn, now: _now, echo: ahead.echo, busy: () => _voice.speaking)
       ..addListener(_changed);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);

@@ -19,6 +19,8 @@ class GameTexts {
   static const noPosition = 'Noch keine Position';
   static String moved(List<String> names, int meters) => '${saved(names)}, $meters Meter früher';
   static const undoneBanner = 'Zurückgenommen, 1 Punkt weniger';
+  static const tooFarBanner = 'Mehr als 500 Meter geht nicht';
+  static const tooFarSpoken = 'Zu weit weg';
 
   // Score
   static String points(int n) => n == 1 ? '1 Punkt' : '$n Punkte';
@@ -49,14 +51,33 @@ class GameTexts {
   static const pageRemoveSay = 'Korrektur, Vorfahrt löschen';
   static const pageRemoveAlso = ['Vorfahrtsschild löschen', 'Vorfahrtsschild weg'];
   static const pageRemoveEffect = 'Navi löscht das nächste passende Schild in deiner Nähe und gibt 1 Punkt.';
+  static const pageMovedTitle = 'Spielschild schon vorbei?';
+  static const pageMovedSay = 'Stoppschild minus 100 Meter';
+  static const pageMovedEffect =
+      'Navi setzt das Schild so viele Meter früher, wie du sagst. Bis 500 Meter. Das geht bei jedem Schild.';
+  static const pageTrucksSay = 'Lkw Überholverbotsschild';
+  static const pageTrucksAlso = ['Schild Überholverbot Lkw', 'Lkw Überholverbot Schild'];
+  static const pageDigitalSay = 'Digitale Anzeige';
+  static const pageDigitalAlso = ['Digitale Anzeige Schild'];
+  static const pageDigitalEffect =
+      'Geht auch ohne das Wort „Schild“. Navi merkt sich nur den Ort, nie einen Wert, und gibt 1 Punkt.';
   static const tips = [
     'Spielemodus: Das Mikrofon muss an sein.',
-    'Ohne das Wort „Schild“ passiert nichts. So löst Schimpfen im Auto nichts aus.',
+    'Ohne das Wort „Schild“ passiert nichts, nur „Digitale Anzeige“ geht ohne. '
+        'So löst Schimpfen im Auto nichts aus.',
     'Zwei Schilder an einer Stelle: „Schild Ampel, Vorfahrtsstraße“.',
-    'Schild schon vorbei? Sag „minus 20 Meter“ dazu.',
+    'Schild schon vorbei? Sag „minus“, die Zahl und „Meter“ gleich nach dem Schild.',
   ];
 
   // Names of the signs
+  static const noOvertakingTrucks = 'Überholverbot für Lkw';
+  static const noOvertakingTrucksSaid = 'Überholverbot Lkw';
+  static const noOvertakingTrucksRead = 'Überholverbot für Lastwagen';
+  static const noOvertakingTrucksEnd = 'Ende Überholverbot Lkw';
+  static const noOvertakingTrucksEndRead = 'Ende des Überholverbots für Lastwagen';
+  static const digitalSign = 'Digitale Anzeige';
+  static const digitalSignSaid = 'Anzeigetafel';
+  static const digitalSignRead = 'Digitale Anzeige auf der Autobahn';
   static const priorityRoad = 'Vorfahrtsstraße';
   static const priorityRoadEnd = 'Ende Vorfahrtsstraße';
   static const priorityRoadEndRead = 'Ende der Vorfahrtsstraße';

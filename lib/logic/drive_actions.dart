@@ -1,3 +1,6 @@
+import 'package:latlong2/latlong.dart';
+
+import 'game/sign_game.dart';
 import 'limit_actions.dart';
 import 'speed_watch.dart';
 import 'navi_controller.dart';
@@ -12,6 +15,40 @@ class DriveActions {
 
   DriveActions(this._c);
 
+  /// Moves what was entered last for "minus 20 Meter"; null: a limit.
+  bool Function(int meters)? _move;
+
+  /// Counts the inputs that can be taken back.
+  int inputs = 0;
+
+  SignGame get game => _c.game;
+
+  /// "minus" after an input that cannot move must not move an older one.
+  void nothingToMove() => _move = (_) => false;
+
+  /// The last input was signs of the game.
+  bool get movesSigns => _move != null;
+
+  /// Where the car is, or where it was [meters] before the place of
+  /// [spokenAt], with the direction of travel; null without a position.
+  ({LatLng at, double? bearing})? here(int? meters, {DateTime? spokenAt}) {
+    final at = (meters == null ? null : _c.limits.placeBack(meters.toDouble(), spokenAt: spokenAt)) ?? _c.me;
+    return at == null ? null : (at: at, bearing: _c.heading);
+  }
+
+  /// The place [meters] before [from], which the car has passed.
+  LatLng? placeBefore(LatLng from, int meters) => _c.limits.placeBefore(from, meters.toDouble());
+
+  /// Does [back] too when the input made since [before] inputs is taken back.
+  void alsoUndo(int before, void Function() back) {
+    if (inputs == before || _undo.isEmpty) return;
+    final last = _undo.removeLast();
+    _undo.add(() async {
+      await last();
+      back();
+    });
+  }
+
   /// True if there is something "zurück" would take back.
   bool get canUndo => _undo.isNotEmpty;
 
@@ -20,7 +57,7 @@ class DriveActions {
     final own = _c.limits.own;
     final before = own.active ? own.sign : null;
     _limit.setLimit(sign, toggle: false);
-    _remember(() async => _restoreLimit(before));
+    remember(() async => _restoreLimit(before));
   }
 
   void _restoreLimit(int? sign) {
@@ -33,14 +70,14 @@ class DriveActions {
   void startTown() {
     final before = _c.limits.townState;
     _c.limits.startTown();
-    _remember(() async => _c.limits.restoreTown(before));
+    remember(() async => _c.limits.restoreTown(before));
   }
 
   /// "Ortschaft Ende": 50 does not apply; "zurück" brings the state before back.
   void endTown() {
     final before = _c.limits.townState;
     _c.limits.endTown();
-    _remember(() async => _c.limits.restoreTown(before));
+    remember(() async => _c.limits.restoreTown(before));
   }
 
   /// "minus 20 Meter": [set] a sign as if the car stood [meters] before the
@@ -48,8 +85,8 @@ class DriveActions {
   void placedBack(int meters, void Function() set, {DateTime? spokenAt}) =>
       _c.limits.placedBack(meters.toDouble(), set, spokenAt: spokenAt);
 
-  /// The sign just set moves back; false if there is none.
-  bool moveBack(int meters) => _c.limits.moveBack(meters.toDouble());
+  /// What was just set moves back; false if there is nothing.
+  bool moveBack(int meters) => _move?.call(meters) ?? _c.limits.moveBack(meters.toDouble());
 
   /// Roadworks at the car, with a limit or without. In running roadworks a
   /// value changes their limit.
@@ -61,7 +98,7 @@ class DriveActions {
     final ok = kmh == null ? _limit.startRoadworks() : _limit.setRoadworks(kmh);
     if (!ok) return;
     final made = _c.reports.openRoadworks;
-    _remember(() async {
+    remember(() async {
       if (open != null) {
         _c.reports.setRoadworksLimit(kmhBefore);
       } else if (made != null) {
@@ -74,7 +111,9 @@ class DriveActions {
   /// The roadworks end here: their limit ends, the stretch stays on the map.
   /// Not taken back by "zurück".
   void endRoadworks() {
-    if (_limit.endRoadworks()) _undo.clear();
+    if (!_limit.endRoadworks()) return;
+    _undo.clear();
+    _move = null;
   }
 
   /// Reports a closure or a jam ahead; one that is already made stays.
@@ -82,18 +121,22 @@ class DriveActions {
     if (_c.reports.has(kind)) return;
     _c.reporter.reportBlock(kind).then((_) {
       final made = _c.reports.ofKind(kind);
-      if (made != null) _remember(() => _c.reporter.undo(made.id));
+      if (made != null) remember(() => _c.reporter.undo(made.id));
     });
   }
 
   /// Takes back the last input; false if there was none.
   Future<bool> undo() async {
     if (_undo.isEmpty) return false;
+    _move = null;
     await _undo.removeLast()();
     return true;
   }
 
-  void _remember(Future<void> Function() back) {
+  /// Notes how to take an input back, and how to move it ([moveBack]).
+  void remember(Future<void> Function() back, {bool Function(int meters)? moveBack}) {
+    _move = moveBack;
+    inputs++;
     _undo.add(back);
     if (_undo.length > 10) _undo.removeAt(0);
   }

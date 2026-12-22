@@ -39,11 +39,21 @@ class BackTrack {
   /// How far the car has driven since it was at [from].
   double drivenSince(LatLng from) {
     if (_fixes.isEmpty) return 0;
-    var best = _fixes.first;
-    for (final f in _fixes) {
-      if (distanceMeters(f.at, from) < distanceMeters(best.at, from)) best = f;
+    var best = _fixes.first.driven;
+    var nearest = distanceMeters(_fixes.first.at, from);
+    for (var i = 1; i < _fixes.length; i++) {
+      final a = _fixes[i - 1], b = _fixes[i];
+      final length = b.driven - a.driven;
+      if (length == 0) continue;
+      // Where [from] lies between two fixes, by its distances to both.
+      final da = distanceMeters(a.at, from), db = distanceMeters(b.at, from);
+      final f = ((da * da - db * db) / (2 * length * length) + 0.5).clamp(0.0, 1.0);
+      final at = LatLng(a.at.latitude + (b.at.latitude - a.at.latitude) * f,
+          a.at.longitude + (b.at.longitude - a.at.longitude) * f);
+      final d = distanceMeters(at, from);
+      if (d < nearest) (best, nearest) = (a.driven + length * f, d);
     }
-    return _fixes.last.driven - best.driven;
+    return _fixes.last.driven - best;
   }
 
   ({LatLng at, double driven}) _place(double wanted) {

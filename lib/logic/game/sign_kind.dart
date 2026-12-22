@@ -37,14 +37,36 @@ enum SignKind {
   zone30(GameTexts.zone30, ['zone 30', 'tempo 30 zone', '30 zone', 'dreißiger zone', 'dreißigerzone'], spoken: GameTexts.zone30Read),
   zone30End(GameTexts.zone30End, ['ende zone 30', 'zone 30 ende', 'ende tempo 30 zone', 'tempo 30 zone ende', 'ende dreißigerzone'], spoken: GameTexts.zone30EndRead),
   parking(GameTexts.parking, ['parkplatz']),
-  fuel(GameTexts.fuel, ['tankstelle']);
+  fuel(GameTexts.fuel, ['tankstelle']),
+  noOvertakingTrucks(GameTexts.noOvertakingTrucks, [
+    'überholverbot lkw', 'überholverbot für lkw', 'lkw überholverbot',
+    'überholverbot lastwagen', 'überholverbot für lastwagen', 'lastwagen überholverbot',
+  ], spoken: GameTexts.noOvertakingTrucksRead, said: GameTexts.noOvertakingTrucksSaid),
+  noOvertakingTrucksEnd(GameTexts.noOvertakingTrucksEnd, [
+    'ende überholverbot lkw', 'ende überholverbot für lkw', 'ende lkw überholverbot',
+    'überholverbot lkw ende', 'lkw überholverbot ende', 'ende überholverbot lastwagen',
+    'ende lastwagen überholverbot',
+  ], spoken: GameTexts.noOvertakingTrucksEndRead),
 
-  const SignKind(this.label, this.words, {String? spoken}) : _spoken = spoken;
+  /// The gantry over the motorway; only its place is noted, never a value.
+  digitalSign(GameTexts.digitalSign, ['digitale anzeige', 'digital anzeige'],
+      spoken: GameTexts.digitalSignRead, said: GameTexts.digitalSignSaid, bare: true);
 
-  /// Name shown and said.
+  const SignKind(this.label, this.words, {String? spoken, String? said, this.bare = false})
+      : _spoken = spoken,
+        _said = said;
+
+  /// Name shown.
   final String label;
   final List<String> words;
   final String? _spoken;
+  final String? _said;
+
+  /// Counts without the word "Schild", too.
+  final bool bare;
+
+  /// Name as Navi says it: never one that is a command itself.
+  String get said => _said ?? label;
 
   /// Name for screen readers.
   String get semantics => _spoken ?? label;
