@@ -117,6 +117,7 @@ class NaviMap extends StatelessWidget {
           for (final r in c.traffic.ahead(c.along, withDismissed: true).take(maxTrafficSymbols))
             Marker(
               point: r.event.position,
+              rotate: true, // signs stay upright on a turned map
               width: 48,
               height: 48,
               child: GestureDetector(
@@ -128,6 +129,7 @@ class NaviMap extends StatelessWidget {
           for (final w in c.reports.all)
             Marker(
               point: w.position,
+              rotate: true,
               width: reportMarkerSize + 8,
               height: reportMarkerSize + 8,
               child: ReportMarker(

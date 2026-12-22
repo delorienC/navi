@@ -70,7 +70,12 @@ class OwnMarksLayer extends StatelessWidget {
     final camera = MapCamera.of(context);
     return MarkerLayer(markers: [
       for (final m in visibleMarks(marks, camera))
-        Marker(point: m.at, width: ownMarkBox, height: ownMarkBox, child: OwnMarkSign(mark: m)),
+        Marker(
+            point: m.at,
+            width: ownMarkBox,
+            height: ownMarkBox,
+            rotate: true, // readable on a turned map
+            child: OwnMarkSign(mark: m)),
     ]);
   }
 }
