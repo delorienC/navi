@@ -68,6 +68,14 @@ class MapMenu extends StatefulWidget {
 
 class _MapMenuState extends State<MapMenu> {
   static const size = MapMenu.size;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   AutoClose get state => widget.state;
   List<MapMenuEntry> get entries => widget.entries;
 
@@ -121,10 +129,18 @@ class _MapMenuState extends State<MapMenu> {
                   : ConstrainedBox(
                       constraints: BoxConstraints(
                           maxHeight: widget.maxHeight ?? MediaQuery.sizeOf(context).height - 2 * size),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: side,
-                          children: [for (final e in entries) _entry(context, e)],
+                      // Always visible while there is more than fits (Susi).
+                      child: Scrollbar(
+                        controller: _scroll,
+                        thumbVisibility: true,
+                        scrollbarOrientation:
+                            widget.mirrored ? ScrollbarOrientation.left : ScrollbarOrientation.right,
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          child: Column(
+                            crossAxisAlignment: side,
+                            children: [for (final e in entries) _entry(context, e)],
+                          ),
                         ),
                       ),
                     ),

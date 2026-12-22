@@ -224,7 +224,7 @@ class FreeDriveOverlay extends StatelessWidget {
         child: speedometer(portrait: true, width: size.width - 12 - rightPad),
       ),
       Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
-      Positioned(right: rightPad, bottom: columnBottom, child: signColumn(topInset, columnBottom)),
+      Positioned(right: rightPad, bottom: columnBottom, child: HiddenUnderMenu(menu: menu, child: signColumn(topInset, columnBottom))),
       Positioned(
         top: pad.top + 8,
         left: 10,

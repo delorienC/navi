@@ -66,6 +66,23 @@ void main() {
     });
   }
 
+  testWidgets('only the end button asks to end, no tap at the menu does', (tester) async {
+    await runNavi(tester, const Size(360, 640), FakeServers(), (gps, settle) async {
+      await _drive(tester, gps, settle);
+      final menu = tester.getCenter(find.byKey(const ValueKey('map-menu-toggle')));
+      for (final spot in [menu, menu, menu + const Offset(-26, 0), menu + const Offset(-26, 0)]) {
+        await tester.tapAt(spot);
+        await settle();
+        expect(find.text('Ja, beenden'), findsNothing);
+      }
+      await tester.tap(find.byType(EndButton));
+      await settle();
+      expect(find.text('Ja, beenden'), findsOneWidget);
+      await tester.tap(find.text('Ja, beenden'));
+      await settle();
+    });
+  });
+
   testWidgets('the menu closes by itself after five minutes while driving', (tester) async {
     await runNavi(tester, const Size(412, 915), FakeServers(), (gps, settle) async {
       await _drive(tester, gps, settle);

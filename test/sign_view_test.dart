@@ -139,6 +139,23 @@ void main() {
     }
   }
 
+  testWidgets('portrait: the open menu hides the column, closing brings it back', (tester) async {
+    await runNavi(tester, const Size(360, 640), FakeServers(), prefs: _stored(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      double shown() => tester
+          .widget<AnimatedOpacity>(
+              find.ancestor(of: find.byType(SignColumn), matching: find.byType(AnimatedOpacity)).first)
+          .opacity;
+      expect(shown(), 1);
+      await openMenu(tester, settle);
+      expect(shown(), 0);
+      expect(tester.widget<Scrollbar>(find.byType(Scrollbar)).thumbVisibility, isTrue,
+          reason: 'one sees that the menu scrolls');
+      await openMenu(tester, settle);
+      expect(shown(), 1);
+    });
+  });
+
   testWidgets('menu: the switch stands under the microphone and needs it', (tester) async {
     await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(on: false),
         (gps, settle) async {

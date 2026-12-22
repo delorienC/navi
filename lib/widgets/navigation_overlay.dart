@@ -266,7 +266,7 @@ class NavigationOverlay extends StatelessWidget {
           bottom: 0,
           child: MeasureHeight(onHeight: onPanelHeight, child: bar),
         ),
-        Positioned(right: rightPad, bottom: columnBottom, child: signColumn(topInset, columnBottom)),
+        Positioned(right: rightPad, bottom: columnBottom, child: HiddenUnderMenu(menu: menu, child: signColumn(topInset, columnBottom))),
         if (!c.follow) Positioned(left: 8, bottom: columnBottom, child: recenter),
         // Last: the open menu lies over the LED display and the buttons.
         Positioned(
