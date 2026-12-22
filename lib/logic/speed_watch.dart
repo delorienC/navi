@@ -21,10 +21,12 @@ import 'own_limit.dart';
 import 'own_marks.dart';
 import 'remembered_limits.dart';
 import 'town_gate_detector.dart';
+import 'trail_cover.dart';
 import 'turn_detector.dart';
 
 part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
+part 'speed_watch_replace.dart';
 part 'speed_watch_gates.dart';
 part 'speed_watch_town.dart';
 
@@ -45,6 +47,7 @@ class SpeedWatch {
   final void Function() _onChange;
   final void Function(LatLng at, SpeedLimit own, SpeedLimit map)? _onOwnSet;
   final void Function()? _onOwnCleared;
+  final void Function(int kmh)? _onReplaced;
   late final OwnLimit own;
 
   RouteResult? _route;
@@ -74,6 +77,9 @@ class SpeedWatch {
   double? _since; // metres along the route where the own limit began
   bool _leftRoute = false;
   final _track = BackTrack();
+  int _coverSeen = 0; // path points of the open stretch already compared
+  List<OwnTrail> _replacedOld = const []; // saved stretches the open limit replaced
+  List<OwnTrail> _replacedAdded = const []; // and the remnants made from them
   late final LiftSign _lift = LiftSign(_now);
 
   // Own limits from earlier drives on this route; each is set once per drive.
@@ -88,10 +94,12 @@ class SpeedWatch {
     void Function()? onChange,
     void Function(LatLng at, SpeedLimit own, SpeedLimit map)? onOwnSet,
     void Function()? onOwnCleared,
+    void Function(int kmh)? onReplaced,
   })  : _storage = storage ?? StorageService(),
         _now = now ?? DateTime.now,
         _onOwnSet = onOwnSet, // ignore: prefer_initializing_formals
         _onOwnCleared = onOwnCleared, // ignore: prefer_initializing_formals
+        _onReplaced = onReplaced, // ignore: prefer_initializing_formals
         _onChange = onChange ?? (() {}) {
     own = OwnLimit();
   }
@@ -208,6 +216,7 @@ class SpeedWatch {
     }
     final remembered = _free || r == null ? _applyFreeMemory(position, heading) : _applyMemory(along);
     if (own.active) _trail?.record(position);
+    _replaceOld();
     _lastAlong = along;
     final freeMode = _route == null || _leftRoute;
     final freeTurn = freeMode && _freeTurn(position, speedMs, heading);
@@ -323,6 +332,9 @@ class SpeedWatch {
     final sign = own.sign, limit = own.limit;
     if (sign == null || limit == null) return;
     _trail = OpenTrail(sign, limit.kmh ?? -1, _roadClass, from ?? _pos, _now());
+    _coverSeen = 0;
+    _replacedOld = const [];
+    _replacedAdded = const [];
   }
 
   /// Saves the stretch that ends at [at] on the device.

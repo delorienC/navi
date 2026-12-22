@@ -8,9 +8,11 @@ class AheadTexts {
 
   static String speakLimit(int kmh, int m) => 'Höchstens $kmh in ${metersSpoken(m)}';
   static String speakLimitEnds(int m) => 'In ${metersSpoken(m)} wieder freie Fahrt';
-  static String speakRoadworks(int m) => 'Baustelle in ${metersSpoken(m)}';
+  // "Baustelle in 800 Metern" is a voice command (roadworks ahead): Navi's own
+  // hint says "voraus" first, so it is never taken for one.
+  static String speakRoadworks(int m) => 'Baustelle voraus in ${metersSpoken(m)}';
   static String speakRoadworksLimit(int kmh, int m) =>
-      'Baustelle in ${metersSpoken(m)}, höchstens $kmh Stundenkilometer';
+      'Baustelle voraus in ${metersSpoken(m)}, höchstens $kmh Stundenkilometer';
   static String speakClosure(int m) => 'Sperre in ${metersSpoken(m)}';
   static String speakJam(int m) => 'Stau in ${metersSpoken(m)}';
 

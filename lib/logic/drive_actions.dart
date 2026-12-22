@@ -1,3 +1,4 @@
+import '../services/own_trail.dart';
 import 'limit_actions.dart';
 import 'speed_watch.dart';
 import 'navi_controller.dart';
@@ -24,6 +25,7 @@ class DriveActions {
   }
 
   void _restoreLimit(int? sign) {
+    _c.limits.restoreReplaced(); // what the new limit replaced comes back
     final own = _c.limits.own;
     if (own.sign == sign) return;
     sign == null ? _c.limits.release() : _c.limits.tapSign(sign);
@@ -77,6 +79,45 @@ class DriveActions {
     if (_limit.endRoadworks()) _undo.clear();
   }
 
+  /// "Baustelle 2 Kilometer voraus": [meters] ahead of the place where the
+  /// driver spoke ([spokenAt]). On a route the mark is set at once, else the
+  /// roadworks are noted until the way has been driven. [AheadResult.none]
+  /// when the position is not known.
+  AheadResult roadworksAhead(int meters, {DateTime? spokenAt}) {
+    final me = _c.me;
+    if (me == null) return AheadResult.none;
+    final works = _c.reporter.works;
+    final route = _c.engine?.route;
+    final made = works.announce(meters, _c.limits.drivenSince(spokenAt),
+        route: route, along: _c.along, here: me);
+    if (made == null) {
+      _remember(() async => works.cancelNote());
+      return AheadResult.noted;
+    }
+    _remember(() async => _c.reports.remove(made.id));
+    return AheadResult.marked;
+  }
+
+  /// "Baustelle weg": the nearest remembered roadworks at the car, with the
+  /// limit they were saved with, disappear. False if there are none.
+  bool roadworksGone() {
+    final me = _c.me;
+    if (me == null) return false;
+    final r = _c.reports.nearestWorks(me, _c.speed > 1 ? _c.heading : null);
+    if (r == null) return false;
+    final own = _c.limits.own;
+    final releaseSign = r.open && r.kmh != null && own.active && own.sign == r.kmh ? own.sign : null;
+    _c.reports.remove(r.id);
+    final trails = r.kmh == null ? <OwnTrail>[] : _c.limits.forgetStretches(r.position, r.kmh!);
+    if (releaseSign != null) _c.limits.release();
+    _remember(() async {
+      _c.reports.restore(r);
+      _c.limits.restoreStretches(trails);
+      if (releaseSign != null) _c.limits.tapSign(releaseSign);
+    });
+    return true;
+  }
+
   /// Reports a closure or a jam ahead; one that is already made stays.
   void block(ReportKind kind) {
     if (_c.reports.has(kind)) return;
@@ -98,3 +139,7 @@ class DriveActions {
     if (_undo.length > 10) _undo.removeAt(0);
   }
 }
+
+/// What "Baustelle voraus" did: [marked] on the route, [noted] until driven,
+/// [none] without a position.
+enum AheadResult { marked, noted, none }

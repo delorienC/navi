@@ -137,6 +137,7 @@ void main() {
       expect(find.text(OfflineTexts.keepGoing), findsOneWidget);
       expect(find.textContaining('Wenden'), findsNothing);
       expect(find.byIcon(Icons.straight), findsWidgets);
+      expect(find.text('200 m'), findsNothing, reason: 'no distance to the held turn');
     });
 
     testWidgets('banner: "Dann" shows no turn round either', (tester) async {
@@ -153,6 +154,7 @@ void main() {
       await banner(tester, _nav(next: true), maxHeight: 160);
       expect(find.text(OfflineTexts.keepGoing), findsOneWidget);
       expect(find.textContaining('Wenden'), findsNothing);
+      expect(find.text('200 m'), findsNothing);
     });
 
     testWidgets('head-up view: drive on', (tester) async {
@@ -171,6 +173,12 @@ void main() {
       ));
       expect(find.text(OfflineTexts.keepGoing), findsOneWidget);
       expect(find.textContaining('Wenden'), findsNothing);
+      expect(find.text('200 m'), findsNothing);
+    });
+
+    testWidgets('a turn round that is not held keeps its distance', (tester) async {
+      await banner(tester, _nav());
+      expect(find.text('200 m'), findsOneWidget);
     });
   });
 }

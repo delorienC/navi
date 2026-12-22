@@ -33,6 +33,17 @@ class OwnTrail {
     this.path = const [],
   });
 
+  /// The same stretch with another start, end or way.
+  OwnTrail copyWith({LatLng? from, LatLng? to, List<LatLng>? path}) => OwnTrail(
+      sign: sign,
+      kmh: kmh,
+      roadClass: roadClass,
+      from: from ?? this.from,
+      to: to ?? this.to,
+      startedAt: startedAt,
+      endedAt: endedAt,
+      path: path ?? this.path);
+
   String encode() => jsonEncode({
         'sign': sign,
         'kmh': kmh,

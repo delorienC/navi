@@ -74,9 +74,10 @@ class LandscapeBanner extends StatelessWidget {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(step == null || nav.quietNext ? Icons.straight : maneuverIcon(step.maneuver),
                       color: Colors.white, size: 40),
-                  Text(formatDistance(nav.distanceToNext),
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                  if (!nav.quietNext) // no distance to a turn that is not shown
+                    Text(formatDistance(nav.distanceToNext),
+                        style: const TextStyle(
+                            color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
                 ]),
               ),
               const SizedBox(width: 10),

@@ -190,7 +190,7 @@ void main() {
     c.reports.add(ReportKind.roadworks, const LatLng(50.0075, 10.0));
     await driveTo(50.0068);
     await driveTo(50.0069);
-    expect(voice.said.where((t) => t.startsWith('Baustelle in')), isEmpty);
+    expect(voice.said.where((t) => t.startsWith('Baustelle voraus in')), isEmpty);
   });
 
   test('the microphone does not take the own announcement for a command', () async {
@@ -199,7 +199,7 @@ void main() {
     c.reports.add(ReportKind.roadworks, const LatLng(50.0050, 10.0));
     await driveTo(50.0042);
     await driveTo(50.0043); // one hint per fix: the limit came first
-    expect(voice.said.where((t) => t.startsWith('Baustelle in')), hasLength(1));
+    expect(voice.said.where((t) => t.startsWith('Baustelle voraus in')), hasLength(1));
     c.reports.remove(c.reports.all.single.id);
     // The recogniser may hear only a part of it: a lone command word.
     speech.say('Baustelle');

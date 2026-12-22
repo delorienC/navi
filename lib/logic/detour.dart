@@ -99,6 +99,7 @@ List<LatLng> routeSlice(RouteResult route, double from, double to) {
 /// route nothing: a straight line would cut across the map, the sign at the
 /// mark is enough.
 List<LatLng> roadworksLine(RoadReport w, RouteResult? route) {
+  if (w.ahead) return const []; // announced, not reached: no stretch yet
   final end = w.end;
   if (route != null) {
     final a = projectOnLine(w.position, route.points, route.cumulative);

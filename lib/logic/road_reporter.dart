@@ -12,6 +12,7 @@ import '../texts.dart';
 import 'detour.dart';
 import 'exit_detour.dart';
 import 'road_report.dart';
+import 'works_ahead.dart';
 
 /// What the reporter needs to know of the navigation, and how it hands over a
 /// new route.
@@ -37,6 +38,9 @@ class RoadReporter {
   final void Function(String text)? _say;
   late final RoadReports reports;
 
+  /// Roadworks announced ahead ("Baustelle 2 Kilometer voraus").
+  late final WorksAhead works;
+
   /// Takes a jam with an accident ahead and goes around it.
   late final AccidentAvoider accidents;
 
@@ -58,6 +62,7 @@ class RoadReporter {
        _host = navigation,
        _onChange = onChange {
     reports = RoadReports(storage: storage, now: now, onChange: onChange, onRemoved: onRemoved);
+    works = WorksAhead(reports, onChange);
     accidents = AccidentAvoider(routing, navigation, (t) => say?.call(t), (n) {
       notice = n;
       onChange();

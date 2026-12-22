@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../services/speech_listener.dart';
 import '../texts_mic.dart';
+import '../texts_voice_ahead.dart';
 import '../texts_test_call.dart';
 import 'drive_actions.dart';
 import 'echo_guard.dart';
@@ -275,8 +276,35 @@ class VoiceControl extends ChangeNotifier {
         _actions.block(ReportKind.jam);
         _cueOf(CueKind.jam);
         _confirm('Stau');
+      case RoadworksAhead(:final meters, :final tooFar):
+        _worksAhead(meters, tooFar);
+      case RoadworksGone():
+        if (_actions.roadworksGone()) {
+          _show(AheadVoiceTexts.roadworksGoneBanner);
+        } else {
+          _announce(AheadVoiceTexts.roadworksNoneSpoken, AheadVoiceTexts.roadworksNoneBanner);
+        }
     }
   }
+
+  void _worksAhead(int meters, bool tooFar) {
+    if (tooFar) return _announce(AheadVoiceTexts.roadworksAheadTooFarSpoken, AheadVoiceTexts.roadworksAheadTooFar);
+    final spokenAt = _speechAt != null && _now().difference(_speechAt!) < numberWait ? _speechAt : null;
+    switch (_actions.roadworksAhead(meters, spokenAt: spokenAt)) {
+      case AheadResult.marked:
+        _cueOf(CueKind.roadworks);
+        _announce(AheadVoiceTexts.roadworksAheadSpoken(meters), AheadVoiceTexts.roadworksAheadBanner(meters));
+      case AheadResult.noted:
+        _cueOf(CueKind.roadworks);
+        _announce(AheadVoiceTexts.roadworksAheadNoRouteSpoken, AheadVoiceTexts.roadworksAheadNoRouteBanner(meters));
+      case AheadResult.none:
+        break;
+    }
+  }
+
+  /// The driver set a limit and drove on: old remembered values on the stretch
+  /// driven were removed. The notice comes only when something was removed.
+  void replacedNotice(int kmh) => !_on ? null : _announce(AheadVoiceTexts.limitChangedSpoken(kmh), AheadVoiceTexts.limitChangedBanner(kmh));
 
   /// The sign stood [meters] before the place where the driver began to speak.
   void _setBack(VoiceCommand? sign, int meters) {

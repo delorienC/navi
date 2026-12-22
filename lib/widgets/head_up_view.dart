@@ -267,7 +267,9 @@ class _Guidance extends StatelessWidget {
     final lines = [
       Expanded(
         flex: 20,
-        child: _Line(formatDistance(nav.distanceToNext), size: landscape ? 88 : 96, bold: true),
+        child: nav.quietNext
+            ? const SizedBox.shrink() // no distance to a turn that is not shown
+            : _Line(formatDistance(nav.distanceToNext), size: landscape ? 88 : 96, bold: true),
       ),
       Expanded(
         flex: 15,

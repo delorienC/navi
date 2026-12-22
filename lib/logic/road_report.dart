@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'dart:math' as math;
+
 import 'package:latlong2/latlong.dart';
 
+import '../services/geo_math.dart';
 import '../services/storage_service.dart';
 
 /// What the driver reports on the road.
@@ -20,6 +23,10 @@ class RoadReport {
   /// Where the driver ended the roadworks; null while they go on.
   final LatLng? end;
 
+  /// Roadworks the driver announced ("Baustelle 2 Kilometer voraus") that the
+  /// car has not reached yet: no limit, not open, until the car is there.
+  final bool ahead;
+
   const RoadReport({
     required this.id,
     required this.kind,
@@ -27,18 +34,20 @@ class RoadReport {
     required this.madeAt,
     this.kmh,
     this.end,
+    this.ahead = false,
   });
 
   /// Roadworks the driver is still in.
-  bool get open => kind == ReportKind.roadworks && end == null;
+  bool get open => kind == ReportKind.roadworks && end == null && !ahead;
 
-  RoadReport copyWith({int? kmh, bool clearKmh = false, LatLng? end}) => RoadReport(
+  RoadReport copyWith({int? kmh, bool clearKmh = false, LatLng? end, bool? ahead}) => RoadReport(
       id: id,
       kind: kind,
       position: position,
       madeAt: madeAt,
       kmh: clearKmh ? null : kmh ?? this.kmh,
-      end: end ?? this.end);
+      end: end ?? this.end,
+      ahead: ahead ?? this.ahead);
 
   /// Closure and jam: the new route has to avoid them.
   bool get blocks => kind != ReportKind.roadworks;
@@ -50,6 +59,7 @@ class RoadReport {
         'lon': position.longitude,
         'kmh': ?kmh,
         't': madeAt.millisecondsSinceEpoch,
+        if (ahead) 'ah': true,
         if (end != null) 'elat': end!.latitude,
         if (end != null) 'elon': end!.longitude,
       });
@@ -65,6 +75,7 @@ class RoadReport {
         position: LatLng((m['lat'] as num).toDouble(), (m['lon'] as num).toDouble()),
         kmh: m['kmh'] as int?,
         madeAt: DateTime.fromMillisecondsSinceEpoch(m['t'] as int),
+        ahead: m['ah'] == true,
         end: m['elat'] == null
             ? null
             : LatLng((m['elat'] as num).toDouble(), (m['elon'] as num).toDouble()),
@@ -148,7 +159,7 @@ class RoadReports {
     return true;
   }
 
-  RoadReport add(ReportKind kind, LatLng position, {int? kmh}) {
+  RoadReport add(ReportKind kind, LatLng position, {int? kmh, bool ahead = false}) {
     final now = _now();
     final report = RoadReport(
       id: '${now.microsecondsSinceEpoch}-${_counter++}',
@@ -156,12 +167,73 @@ class RoadReports {
       position: position,
       madeAt: now,
       kmh: kmh,
+      ahead: ahead,
     );
-    if (kind == ReportKind.roadworks) _list.removeWhere((r) => r.open); // one open at a time
+    if (kind == ReportKind.roadworks && !ahead) _list.removeWhere((r) => r.open); // one open at a time
     _list.add(report);
     _save();
     _onChange();
     return report;
+  }
+
+  /// The car has reached the announced roadworks [id]: they are open now.
+  bool reach(String id) {
+    final i = _list.indexWhere((r) => r.id == id && r.ahead);
+    if (i < 0) return false;
+    final r = _list[i].copyWith(ahead: false);
+    _list.removeWhere((x) => x.open); // one open at a time
+    _list[_list.indexWhere((x) => x.id == id)] = r;
+    _save();
+    _onChange();
+    return true;
+  }
+
+  /// The roadworks the driver means by "Baustelle weg": the nearest one at the
+  /// car, a little ahead (up to [lookAhead] m, in the driving direction) or
+  /// behind ([lookBehind] m), also anywhere along stretches that go on or
+  /// were ended here. Null if there is none.
+  RoadReport? nearestWorks(LatLng pos, double? heading,
+      {double lookAhead = 400, double lookBehind = 150, double side = 100}) {
+    RoadReport? best;
+    var bestScore = double.infinity;
+    for (final r in _list) {
+      if (r.kind != ReportKind.roadworks) continue;
+      var score = double.infinity;
+      final end = r.end;
+      if (r.open) {
+        final d = distanceMeters(pos, r.position);
+        if (d <= 3000) score = 0; // the car is in them
+      } else if (end != null) {
+        final line = [r.position, end];
+        if (projectOnLine(pos, line, cumulativeDistances(line)).offset <= side) score = 0;
+      }
+      for (final p in [r.position, ?end]) {
+        final d = distanceMeters(pos, p);
+        if (heading == null) {
+          if (d <= lookAhead) score = score < d ? score : d;
+          continue;
+        }
+        final gap = angleBetween(heading, bearingDegrees(pos, p)) * math.pi / 180;
+        final forward = d * math.cos(gap), across = d * math.sin(gap);
+        if (forward >= -lookBehind && forward <= lookAhead && across.abs() <= side) {
+          score = score < d ? score : d;
+        }
+      }
+      if (score < bestScore) {
+        best = r;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+
+  /// Puts a lifted report back ("zurück"); false if it is there already.
+  bool restore(RoadReport r) {
+    if (_list.any((x) => x.id == r.id)) return false;
+    _list.add(r);
+    _save();
+    _onChange();
+    return true;
   }
 
   /// Lifts one report. Returns true if it existed.
