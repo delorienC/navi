@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/logic/trail_cover.dart';
 import 'package:navi/models.dart';
+import 'package:navi/services/town_gate.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/own_trail.dart';
@@ -40,8 +41,8 @@ void main() {
   late DateTime now;
   var replaced = <int>[];
 
-  Future<void> start(List<OwnTrail> trails) async {
-    SharedPreferences.setMockInitialValues({});
+  Future<void> start(List<OwnTrail> trails, {bool keepPrefs = false}) async {
+    if (!keepPrefs) SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     for (final t in trails) {
       await storage.addOwnTrail(t);
@@ -149,6 +150,25 @@ void main() {
       watch.tapSign(70);
       await drive(450, 1250);
       expect(watch.remembered, isEmpty, reason: 'nothing left to hint or to switch to');
+    });
+
+    test('nothing remembered on the stretch: nothing is replaced and nothing is announced', () async {
+      await start([_trail(50, 2000, 2300)]);
+      await drive(300, 450);
+      watch.tapSign(70);
+      await drive(450, 800);
+      expect(replaced, isEmpty);
+      expect((await stored()).where((t) => t.kmh == 50), hasLength(1));
+    });
+
+    test('a town stretch (50 from a saved town border) is not replaced', () async {
+      SharedPreferences.setMockInitialValues({});
+      await StorageService().setTownGates([TownGate(_at(500), 0)]);
+      await start([_trail(50, 500, 800)], keepPrefs: true);
+      await drive(300, 450);
+      watch.tapSign(70);
+      await drive(450, 1000);
+      expect((await stored()).where((t) => t.kmh == 50), hasLength(1));
     });
 
     test('a limit that came from memory replaces nothing', () async {

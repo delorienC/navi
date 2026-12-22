@@ -114,8 +114,8 @@ class DriveActions {
     final releaseSign = r.open && r.kmh != null && own.active && own.sign == r.kmh ? own.sign : null;
     _c.noteCenter.roadworksGone(r);
     _c.reports.remove(r.id);
+    if (releaseSign != null) _c.limits.release(); // closes and saves its stretch: then that goes too
     final trails = r.kmh == null ? <OwnTrail>[] : _c.limits.forgetStretches(r.position, r.kmh!);
-    if (releaseSign != null) _c.limits.release();
     _remember(() async {
       _c.noteCenter.roadworksGoneUndone(r.id);
       _c.reports.restore(r);

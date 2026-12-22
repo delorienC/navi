@@ -153,6 +153,42 @@ void main() {
     expect(c.noteCenter.notes.list.last.replaced, isTrue);
   });
 
+  test('"zurück" after the replacing brings the old stretches back', () async {
+    await navigate();
+    await c.mic.enable();
+    await drive(0, 300);
+    await say('Tempo 50');
+    await drive(300, 300);
+    await say('Tempo 70');
+    await drive(600, 100);
+    c.stopNavigation();
+    now = now.add(const Duration(hours: 1));
+    await navigate();
+    await c.mic.enable();
+    await drive(0, 300);
+    await say('Tempo 70');
+    await drive(300, 300);
+    expect((await storage.ownTrails()).where((t) => t.kmh == 50), isEmpty);
+    now = now.add(const Duration(seconds: 5));
+    await say('zurück');
+    expect((await storage.ownTrails()).where((t) => t.kmh == 50), isNotEmpty);
+  });
+
+  test('"Baustelle weg" takes the saved limit stretch away, "zurück" brings it back', () async {
+    await navigate();
+    await c.mic.enable();
+    await drive(0, 300);
+    await say('Baustelle 70');
+    await drive(300, 280);
+    expect(c.limits.marks.map((m) => m.kmh), contains(70));
+    await say('Baustelle weg');
+    await idle();
+    expect(c.limits.marks.map((m) => m.kmh), isNot(contains(70)));
+    await say('zurück');
+    await idle();
+    expect(c.limits.marks.map((m) => m.kmh), contains(70));
+  });
+
   group('the note texts', () {
     final t = DateTime(2026, 12, 22, 10, 5);
     const at = LatLng(50, 10);
