@@ -7,7 +7,7 @@ const String trafficAttribution = 'Verkehrsdaten: Die Autobahn GmbH des Bundes';
 enum TrafficFeed { warning, roadworks, closure }
 
 /// What a report means for the driver.
-enum TrafficKind { jam, roadworks, closure, hazard }
+enum TrafficKind { jam, roadworks, closure, hazard, accident }
 
 /// One report of the Autobahn API.
 class TrafficEvent {
@@ -38,6 +38,11 @@ class TrafficEvent {
   /// Travel time loss named in the text, in minutes.
   final int? delayMinutes;
 
+  /// The text names an accident ("- Unfall" under "Ereignismeldung"). With
+  /// [kind] jam this is a jam with an accident; an accident alone has the
+  /// kind [TrafficKind.accident].
+  final bool accident;
+
   const TrafficEvent({
     required this.id,
     required this.road,
@@ -51,6 +56,7 @@ class TrafficEvent {
     required this.future,
     this.start,
     this.delayMinutes,
+    this.accident = false,
   });
 }
 

@@ -17,7 +17,19 @@ final RegExp _jamText = RegExp(
   r'\bStau\b|Stillstand|stockender Verkehr',
   caseSensitive: false,
 );
+/// A line that names an accident: "- Unfall", "- Unfall mit mehreren
+/// Fahrzeugen", "Unfall, seit ...". Words that only continue it (Unfallstelle,
+/// Unfallaufnahme), a negation ("kein Unfall") and a line saying it is over do
+/// not count.
+final RegExp _accidentLine = RegExp(r'^(?:-\s*)?Unfall(?![A-Za-zÄÖÜäöüß])', caseSensitive: false);
+final RegExp _accidentOver = RegExp(r'beseitigt|geräumt|aufgehoben|beendet|vorbei', caseSensitive: false);
 final RegExp _delayText = RegExp(r'Reisezeitverlust:\s*(\d+)\s*Minute');
+
+/// Does the text of a report name an accident?
+bool namesAccident(String description) => [
+      for (final line in description.split('\n').map((l) => l.trim()))
+        if (_accidentLine.hasMatch(line) && !_accidentOver.hasMatch(line)) line,
+    ].isNotEmpty;
 
 /// All motorway numbers in a road reference like "A 66 / E 35 / A 5",
 /// written without space ("A66").
@@ -89,6 +101,7 @@ TrafficEvent? _parseEvent(
     future: j['future'] == true,
     start: DateTime.tryParse('${j['startTimestamp']}'),
     delayMinutes: delay == null ? null : int.parse(delay),
+    accident: feed == TrafficFeed.warning && namesAccident(description),
   );
 }
 
@@ -105,7 +118,8 @@ TrafficKind _kind(
     case TrafficFeed.warning:
       final jam =
           j['abnormalTrafficType'] != null || _jamText.hasMatch(description);
-      return jam ? TrafficKind.jam : TrafficKind.hazard;
+      if (jam) return TrafficKind.jam;
+      return namesAccident(description) ? TrafficKind.accident : TrafficKind.hazard;
   }
 }
 
