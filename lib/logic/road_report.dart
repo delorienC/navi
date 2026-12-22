@@ -27,6 +27,10 @@ class RoadReport {
   /// car has not reached yet: no limit, not open, until the car is there.
   final bool ahead;
 
+  /// The spot was announced, not seen: the driver gave it from afar. It stays
+  /// so after the car has reached it, and never goes to OpenStreetMap.
+  final bool announced;
+
   const RoadReport({
     required this.id,
     required this.kind,
@@ -35,6 +39,7 @@ class RoadReport {
     this.kmh,
     this.end,
     this.ahead = false,
+    this.announced = false,
   });
 
   /// Roadworks the driver is still in.
@@ -47,7 +52,8 @@ class RoadReport {
       madeAt: madeAt,
       kmh: clearKmh ? null : kmh ?? this.kmh,
       end: end ?? this.end,
-      ahead: ahead ?? this.ahead);
+      ahead: ahead ?? this.ahead,
+      announced: announced);
 
   /// Closure and jam: the new route has to avoid them.
   bool get blocks => kind != ReportKind.roadworks;
@@ -60,6 +66,7 @@ class RoadReport {
         'kmh': ?kmh,
         't': madeAt.millisecondsSinceEpoch,
         if (ahead) 'ah': true,
+        if (announced) 'an': true,
         if (end != null) 'elat': end!.latitude,
         if (end != null) 'elon': end!.longitude,
       });
@@ -76,6 +83,7 @@ class RoadReport {
         kmh: m['kmh'] as int?,
         madeAt: DateTime.fromMillisecondsSinceEpoch(m['t'] as int),
         ahead: m['ah'] == true,
+        announced: m['an'] == true,
         end: m['elat'] == null
             ? null
             : LatLng((m['elat'] as num).toDouble(), (m['elon'] as num).toDouble()),
@@ -159,7 +167,7 @@ class RoadReports {
     return true;
   }
 
-  RoadReport add(ReportKind kind, LatLng position, {int? kmh, bool ahead = false}) {
+  RoadReport add(ReportKind kind, LatLng position, {int? kmh, bool ahead = false, bool announced = false}) {
     final now = _now();
     final report = RoadReport(
       id: '${now.microsecondsSinceEpoch}-${_counter++}',
@@ -168,6 +176,7 @@ class RoadReports {
       madeAt: now,
       kmh: kmh,
       ahead: ahead,
+      announced: ahead || announced,
     );
     if (kind == ReportKind.roadworks && !ahead) _list.removeWhere((r) => r.open); // one open at a time
     _list.add(report);

@@ -130,7 +130,7 @@ class NaviController extends ChangeNotifier {
       onChange: _changed,
       onOwnSet: (at, own, map, win) => noteCenter.ownLimitSet(at, own, map, win),
       onOwnCleared: () => noteCenter.ownLimitCleared(),
-      onReplaced: (kmh) => mic.replacedNotice(kmh),
+      onReplaced: (kmh) { noteCenter.limitReplaced(kmh); mic.replacedNotice(kmh); },
     );
     free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); });
     session = NavigationSession(

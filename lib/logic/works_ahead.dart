@@ -85,7 +85,7 @@ class WorksAhead {
     }
     if (n.driven >= n.meters) {
       _note = null;
-      _reports.add(ReportKind.roadworks, pos);
+      _reports.add(ReportKind.roadworks, pos, announced: true);
     }
   }
 }

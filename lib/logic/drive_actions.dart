@@ -112,10 +112,12 @@ class DriveActions {
     if (r == null) return false;
     final own = _c.limits.own;
     final releaseSign = r.open && r.kmh != null && own.active && own.sign == r.kmh ? own.sign : null;
+    _c.noteCenter.roadworksGone(r);
     _c.reports.remove(r.id);
     final trails = r.kmh == null ? <OwnTrail>[] : _c.limits.forgetStretches(r.position, r.kmh!);
     if (releaseSign != null) _c.limits.release();
     _remember(() async {
+      _c.noteCenter.roadworksGoneUndone(r.id);
       _c.reports.restore(r);
       _c.limits.restoreStretches(trails);
       if (releaseSign != null) _c.limits.tapSign(releaseSign);

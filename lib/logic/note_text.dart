@@ -16,8 +16,10 @@ String noteBody(DriveNote n) {
       final map = n.mapKmh == null ? Texts.osmNoteMapNone : '${n.mapKmh}';
       final w = n.window;
       return w == null
-          ? Texts.osmNoteSpeed(n.ownKmh!, map, time)
+          ? (n.replaced ? Texts.osmNoteSpeedChanged(n.ownKmh!, map, time) : Texts.osmNoteSpeed(n.ownKmh!, map, time))
           : Texts.osmNoteSpeedTimed(n.ownKmh!, map, TimeWindow.hm(w.from), TimeWindow.hm(w.to), time);
+    case NoteKind.roadworksGone:
+      return Texts.osmNoteRoadworksGone(time);
     case NoteKind.closure:
       return Texts.osmNoteClosure(time);
     case NoteKind.roadworks:

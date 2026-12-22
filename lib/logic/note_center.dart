@@ -79,6 +79,24 @@ class NoteCenter {
     dispatcher.sync(notes.list);
   }
 
+  /// The driver said the roadworks [r] are gone.
+  void roadworksGone(RoadReport r) {
+    notes.addGone(r.id, r.announced, r.position, _now());
+    dispatcher.sync(notes.list);
+  }
+
+  /// The driver took "Baustelle weg" back.
+  void roadworksGoneUndone(String id) {
+    notes.forgetGone(id);
+    dispatcher.sync(notes.list);
+  }
+
+  /// Driving the new limit [kmh] replaced older entries.
+  void limitReplaced(int kmh) {
+    notes.markReplaced(kmh);
+    dispatcher.sync(notes.list);
+  }
+
   void reportRemoved(String id) {
     notes.forgetReport(id);
     dispatcher.sync(notes.list);
