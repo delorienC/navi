@@ -6,7 +6,7 @@ import 'package:navi/texts_game.dart';
 
 void main() {
   test('a sign counts only with the word "Schild"', () {
-    for (final t in ['hier ist rechts vor links', 'Ampel', 'Stopp', 'Vorfahrtsstraße', 'Kinder', 'Kurve',
+    for (final t in ['hier ist rechts vor links', 'da ist eine Ampel', 'Stopp', 'Vorfahrtsstraße', 'Kinder', 'Kurve',
       'Vorfahrt gewähren', 'warum steht hier kein Stoppschild', 'das Schild ist blöd', 'Schild', 'Korrektur Vorfahrt',
       'Vorfahrt weg', 'blödes Schild', 'Stopp mit dem Schild Unsinn']) {
       expect(parseVoiceCommand(t), isNull, reason: t);
@@ -17,6 +17,7 @@ void main() {
 
   test('every kind of sign is recognised, as compound and after "Schild"', () {
     for (final kind in SignKind.values) {
+      if (kind == SignKind.trafficLightHere) continue; // "Ampel" with "Schild" is the warning, see lights_test
       for (final word in kind.words) {
         expect(parseVoiceCommand('$word Schild minus 40 Meter'), SetBack(ReportSigns([kind]), 40), reason: word);
         expect(parseVoiceCommand('Schild $word'), ReportSigns([kind]), reason: 'Schild $word');
@@ -64,6 +65,7 @@ void main() {
 
   test('every sign in the main form: "Schild" or "Verkehrsschild" first, then the name', () {
     for (final kind in SignKind.values) {
+      if (kind == SignKind.trafficLightHere) continue;
       final name = kind.words.first;
       for (final mark in ['Schild', 'Verkehrsschild', 'Verkehrs Schild', 'Schild –', 'Verkehrsschild -']) {
         expect(parseVoiceCommand('$mark $name'), ReportSigns([kind]), reason: '$mark $name');

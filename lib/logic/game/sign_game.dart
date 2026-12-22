@@ -191,11 +191,11 @@ class SignGame extends ChangeNotifier {
   }
 
   /// "minus 20 Meter": [sign] stood elsewhere.
-  void move(RoadSign sign, LatLng to) {
+  void move(RoadSign sign, LatLng to, [double? bearing]) {
     final i = _signs.indexWhere((s) => s.id == sign.id);
     if (i < 0) return;
     _runs.movedBack(sign.id, distanceMeters(_signs[i].at, to));
-    _signs[i] = _signs[i].movedTo(to);
+    _signs[i] = _signs[i].movedTo(to, bearing);
     _changed();
     _save();
   }

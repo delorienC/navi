@@ -23,6 +23,9 @@ class GameVoice {
   /// Told the sign just saved, for the picture that flies to the list.
   final void Function(SignKind sign) _saved;
 
+  /// Told when signs lie behind the car after "minus ... Meter".
+  void Function(List<RoadSign> signs, int meters)? onPlaced;
+
   GameVoice(this._actions, this._say, this._show, this._busy, this._now, this._saved);
 
   Future<void> setOn(bool on) async {
@@ -77,6 +80,7 @@ class GameVoice {
         moveBack: (m) => _now().difference(set) <= movable && _move(fresh, m));
     final what = names.join(', ');
     _saved(fresh.first.kind);
+    if (meters != null) onPlaced?.call(fresh, meters);
     if (meters != null) {
       _tell(GameTexts.moved(said, meters),
           banner: MicTexts.heardBack(length == null ? what : '$what, ${LengthTexts.shown(length)}', meters));
@@ -94,12 +98,14 @@ class GameVoice {
     for (var i = 0; i < signs.length; i++) {
       final to = _actions.placeBefore(signs[i].at, meters);
       if (to == null) return false;
-      _actions.game.move(signs[i], to);
-      signs[i] = signs[i].movedTo(to);
+      final bearing = _actions.bearingAt(to);
+      _actions.game.move(signs[i], to, bearing);
+      signs[i] = signs[i].movedTo(to, bearing);
       moved.add(signs[i].kind.said);
     }
     final shown = [for (final s in signs) s.kind.label].join(', ');
     _tell(GameTexts.moved(moved, meters), banner: MicTexts.heardBack(shown, meters));
+    onPlaced?.call(signs, meters);
     return true;
   }
 
@@ -116,11 +122,16 @@ class GameVoice {
     if (!game.on) return;
     final here = _actions.here(null);
     if (here == null) return _tell(GameTexts.noPosition);
-    final sign = await game.delete(command.matches, here.at, here.bearing);
+    final sign = await game.delete(command.matches, here.at, here.bearing) ??
+        (command.otherwise.isEmpty ? null : await game.delete(command.otherwise, here.at, here.bearing));
     if (sign == null) {
       return _tell(GameTexts.nothingFound, banner: GameTexts.nothingToRemove(command.kind.label));
     }
     _actions.remember(() async => game.restore(sign), moveBack: (_) => false);
+    if (sign.kind == SignKind.trafficLight || sign.kind == SignKind.trafficLightHere) {
+      final name = sign.kind == SignKind.trafficLight ? sign.kind.said : sign.kind.label;
+      return _tell(GameTexts.lightRemovedSpoken, banner: GameTexts.lightRemoved(name));
+    }
     _tell(GameTexts.removed(sign.kind.said), banner: GameTexts.understood(GameTexts.removed(sign.kind.label)));
   }
 

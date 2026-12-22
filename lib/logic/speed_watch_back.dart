@@ -10,6 +10,12 @@ extension SpeedWatchBack on SpeedWatch {
   /// null if the way is not known.
   LatLng? placeBack(double meters, {DateTime? spokenAt}) => _track.back(meters, time: spokenAt)?.at;
 
+  /// The direction driven at [at], behind the car.
+  double? bearingBack(LatLng at) => _track.bearingAt(at);
+
+  /// Where the own limit in force began, null if unknown.
+  LatLng? get ownStart => own.active ? _trail?.from : null;
+
   /// The place [meters] before [from], which the car has passed.
   LatLng? placeBefore(LatLng from, double meters) => _track.before(from, meters)?.at;
 

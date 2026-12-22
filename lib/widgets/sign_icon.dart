@@ -67,6 +67,7 @@ class SignIconPainter extends CustomPainter {
     SignKind.priorityRoadEnd: (c) => paintDiamond(c, ended: true),
     SignKind.giveWay: paintGiveWay,
     SignKind.stop: paintStop,
+    SignKind.trafficLightHere: paintLightItself,
     SignKind.roundabout: paintRoundabout,
     SignKind.zebra: paintCrossing,
     SignKind.noOvertaking: (c) => paintOvertaking(c, ended: false),

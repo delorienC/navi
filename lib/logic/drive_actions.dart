@@ -36,9 +36,23 @@ class DriveActions {
   /// Where the car is, or where it was [meters] before the place of
   /// [spokenAt], with the direction of travel; null without a position.
   ({LatLng at, double? bearing})? here(int? meters, {DateTime? spokenAt}) {
-    final at = (meters == null ? null : _c.limits.placeBack(meters.toDouble(), spokenAt: spokenAt)) ?? _c.me;
-    return at == null ? null : (at: at, bearing: _c.heading);
+    final back = meters == null ? null : wayBack(meters, spokenAt: spokenAt);
+    final at = back ?? _c.me;
+    // On a curve the way there ran in another direction than now.
+    final bearing = back == null ? null : _c.limits.bearingBack(back);
+    return at == null ? null : (at: at, bearing: bearing ?? _c.heading);
   }
+
+  /// The place [meters] before the one at [spokenAt], null if unknown.
+  LatLng? wayBack(int meters, {DateTime? spokenAt}) =>
+      _c.limits.placeBack(meters.toDouble(), spokenAt: spokenAt);
+
+  /// The direction driven at [at], a place behind the car.
+  double? bearingAt(LatLng at) => _c.limits.bearingBack(at);
+
+  /// The own limit in force and where it began, for "minus" after it.
+  int? get limitKmh => _c.limits.own.setLimit?.kmh;
+  LatLng? get limitStart => _c.limits.ownStart;
 
   /// The place [meters] before [from], which the car has passed.
   LatLng? placeBefore(LatLng from, int meters) => _c.limits.placeBefore(from, meters.toDouble());

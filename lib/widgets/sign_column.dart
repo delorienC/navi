@@ -1,16 +1,22 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/auto_close.dart';
 import '../logic/game/road_sign.dart';
+import '../logic/game/sign_kind.dart';
 import '../logic/navi_controller.dart';
+import '../logic/placed_entry.dart';
 import '../services/format.dart';
+import '../services/geo_math.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
 import 'app_theme.dart';
 import 'sign_icon.dart';
+import 'speed_widgets.dart';
 import 'time_board.dart';
 
 /// Every sign of the list has the same size, the speed limit too: the large
@@ -64,9 +70,12 @@ int signSlots(double room, TextScaler scaler, double size, int max, {bool twoBoa
 
 /// The list of signs: the speed limit at the top, below it the signs of the
 /// game that are coming up, nearest first. It is not operated.
-class SignColumn extends StatelessWidget {
+class SignColumn extends StatefulWidget {
   final NaviController controller;
-  final Widget limit;
+  final MapLimitSign limit;
+
+  /// How long an entry said with "minus" is shown behind the car (Susi).
+  static const placedFor = Duration(seconds: 8);
 
   /// Places for signs that fit on this screen.
   final int slots;
@@ -78,13 +87,60 @@ class SignColumn extends StatelessWidget {
       {super.key, required this.controller, required this.limit, required this.slots, required this.size});
 
   @override
-  Widget build(BuildContext context) {
-    final c = controller;
+  State<SignColumn> createState() => _SignColumnState();
+}
+
+class _SignColumnState extends State<SignColumn> {
+  int _seen = 0; // the last entry put behind the car
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// The entry put behind the car, for [SignColumn.placedFor] after it came.
+  PlacedEntry? get _placed {
+    final entry = widget.controller.mic.placed;
+    if (entry == null) return null;
+    if (entry.id != _seen) {
+      _seen = entry.id;
+      _timer?.cancel();
+      _timer = Timer(SignColumn.placedFor, () {
+        if (mounted) setState(() {});
+      });
+    }
+    return _timer!.isActive ? entry : null;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: widget.controller.mic, builder: (context, _) => _list(context));
+
+  Widget _list(BuildContext context) {
+    final c = widget.controller;
+    final slots = widget.slots, size = widget.size;
     final me = c.me;
+    final placed = _placed;
+    // In steps of 10 m, growing while the car drives on.
+    final behind = placed == null
+        ? 0
+        : ((me == null ? placed.meters : placed.behind(me)) / 10).round() * 10;
     final places = c.game.on ? slots : 0;
-    final spots = me == null || places == 0
+    var spots = me == null || places == 0
         ? const <SignSpot>[]
         : c.game.spotsNear(me, c.heading, inTown: c.limits.inTown, max: places);
+    // Signs just put behind the car stand in the first free place, the lowest
+    // one if all are taken, and not a second time among the others.
+    final put = placed != null && placed.kinds.isNotEmpty && places > 0 ? placed : null;
+    if (put != null) {
+      spots = [
+        for (final s in spots)
+          if (!s.signs.any((sign) => put.kinds.contains(sign.kind) && _near(sign.at, put.at))) s
+      ].take(places - 1).toList();
+    }
+    final count = spots.length + (put == null ? 0 : 1);
     final height = signSlotHeight(MediaQuery.textScalerOf(context), size);
     return SizedBox(
       width: 72,
@@ -92,27 +148,38 @@ class SignColumn extends StatelessWidget {
         ConstrainedBox(
           key: limitSlotKey,
           constraints: BoxConstraints(minHeight: limitRoom(size)),
-          child: Align(alignment: Alignment.topCenter, heightFactor: 1, child: limit),
+          child: Align(
+              alignment: Alignment.topCenter,
+              heightFactor: 1,
+              child: placed != null && placed.kinds.isEmpty ? widget.limit.putBehind(behind) : widget.limit),
         ),
         // Without places a new sign still flies to where the list goes on.
         if (places == 0) SizedBox(key: freeSlotKey, width: size),
         for (var i = 0; i < places; i++)
           IgnorePointer(
             child: SizedBox(
-              key: i == spots.length ? freeSlotKey : null,
+              key: i == count ? freeSlotKey : null,
               width: size,
-              // A place with a board of what is left is as high as the board.
-              height: i < spots.length && spots[i].left != null
+              // A place with a board is as high as the board.
+              height: (i < spots.length && spots[i].left != null) || (put != null && i == spots.length)
                   ? math.max(height, slotGap + size + restBoardHeight)
                   : height,
+              // A leaving sign with a board may be higher than its place gets.
               child: OverflowBox(
+                alignment: Alignment.topCenter,
                 maxWidth: 72,
+                minHeight: 0,
+                maxHeight: slotGap + size + 2 * restBoardHeight,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 150),
-                  reverseDuration: const Duration(milliseconds: 300),
+                  reverseDuration: const Duration(milliseconds: 200),
+                  layoutBuilder: (current, previous) =>
+                      Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
                   child: i < spots.length
                       ? _Spot(key: ValueKey(spots[i].signs.first.id), spot: spots[i], size: size)
-                      : const SizedBox.shrink(),
+                      : put != null && i == spots.length
+                          ? _Put(key: ValueKey('put${put.id}'), entry: put, behind: behind, size: size)
+                          : const SizedBox.shrink(),
                 ),
               ),
             ),
@@ -120,6 +187,39 @@ class SignColumn extends StatelessWidget {
       ]),
     );
   }
+}
+
+bool _near(LatLng a, LatLng b) => distanceMeters(a, b) <= 30;
+
+/// The sign, a second one of the same place small on its corner.
+Widget _signs(List<SignKind> kinds, double size) => SizedBox.square(
+      dimension: size,
+      child: Stack(clipBehavior: Clip.none, children: [
+        SignIcon(kind: kinds.first, size: size),
+        if (kinds.length > 1)
+          Positioned(right: -6, bottom: -4, child: SignIcon(kind: kinds[1], size: _badgeSize)),
+      ]),
+    );
+
+/// The place of signs just put behind the car.
+class _Put extends StatelessWidget {
+  final PlacedEntry entry;
+  final int behind;
+  final double size;
+
+  const _Put({super.key, required this.entry, required this.behind, required this.size});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        label: GameTexts.behindBoardDetail(entry.name, behind),
+        excludeSemantics: true,
+        child: Column(children: [
+          const SizedBox(height: slotGap),
+          _signs(entry.kinds, size),
+          BehindBoard(meters: behind, signSize: size),
+        ]),
+      );
 }
 
 /// One place: the sign, a second one of the same place small on its corner,
@@ -147,17 +247,7 @@ class _Spot extends StatelessWidget {
       excludeSemantics: true,
       child: Column(children: [
         const SizedBox(height: slotGap),
-        SizedBox.square(
-          dimension: size,
-          child: Stack(clipBehavior: Clip.none, children: [
-            SignIcon(kind: spot.signs.first.kind, size: size),
-            if (spot.signs.length > 1)
-              Positioned(
-                  right: -6,
-                  bottom: -4,
-                  child: SignIcon(kind: spot.signs[1].kind, size: _badgeSize)),
-          ]),
-        ),
+        _signs([for (final sign in spot.signs) sign.kind], size),
         // A sign that holds now counts down; one ahead shows the way to it.
         if (spot.left case final left?)
           RestBoard(left: left)

@@ -40,7 +40,7 @@ List<SignSpot> signSpotsNear(List<RoadSign> signs, LatLng me, double? heading,
     final i = spots.indexWhere((p) => p.left == null && distanceMeters(p.signs.first.at, n.sign.at) <= _samePlace);
     if (i < 0) {
       spots.add((signs: [n.sign], meters: n.meters, behind: n.behind, left: null));
-    } else if (n.sign.kind == SignKind.trafficLight) {
+    } else if (n.sign.kind == SignKind.trafficLight || n.sign.kind == SignKind.trafficLightHere) {
       spots[i].signs.insert(0, n.sign);
     } else {
       spots[i].signs.add(n.sign);

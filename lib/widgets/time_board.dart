@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/time_window.dart';
+import '../texts_game.dart';
 import '../texts_length.dart';
 import '../texts_timed.dart';
 import 'palette.dart';
@@ -103,5 +104,52 @@ class RestBoard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The widest "150 m hinter dir" gets.
+const behindBoardMaxWidth = 120.0;
+
+/// Where "minus ... Meter" has put an entry: how far behind the car it lies.
+/// It begins at the edge of the sign above, [signSize] dp wide, that is away
+/// from the screen's edge, and reaches as far as its text needs (Susi): from
+/// the left edge in landscape (list at the left), from the right in portrait.
+class BehindBoard extends StatelessWidget {
+  final int meters;
+  final double signSize;
+
+  const BehindBoard({super.key, required this.meters, required this.signSize});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: signSize,
+        height: restBoardHeight,
+        child: OverflowBox(
+          alignment: MediaQuery.orientationOf(context) == Orientation.landscape
+              ? Alignment.centerLeft
+              : Alignment.centerRight,
+          minWidth: 0,
+          maxWidth: behindBoardMaxWidth,
+          child: Semantics(
+            label: GameTexts.behindSemantics(meters),
+            excludeSemantics: true,
+            child: Container(
+              height: restBoardHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(3),
+                border: Border.all(color: ink, width: 2),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(GameTexts.behindShown(meters),
+                    maxLines: 1,
+                    textScaler: TextScaler.noScaling,
+                    style: const TextStyle(fontSize: 14, height: 1, fontWeight: FontWeight.w800, color: ink)),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 

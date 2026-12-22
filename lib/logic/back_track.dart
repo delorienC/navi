@@ -56,6 +56,21 @@ class BackTrack {
     return _fixes.last.driven - best;
   }
 
+  /// The way driven since [from], oldest first, without [from] itself.
+  List<LatLng> since(LatLng from) {
+    if (_fixes.isEmpty) return const [];
+    final start = _fixes.last.driven - drivenSince(from);
+    return [for (final f in _fixes) if (f.driven > start + 1) f.at];
+  }
+
+  /// The direction driven at [at], null if the way there is not known.
+  double? bearingAt(LatLng at) {
+    if (_fixes.isEmpty) return null;
+    final there = _fixes.last.driven - drivenSince(at);
+    final a = _place(there - 10).at, b = _place(there + 10).at;
+    return distanceMeters(a, b) < 3 ? null : bearingDegrees(a, b);
+  }
+
   ({LatLng at, double driven}) _place(double wanted) {
     final end = _fixes.last.driven;
     if (wanted <= _fixes.first.driven) return (at: _fixes.first.at, driven: end - _fixes.first.driven);

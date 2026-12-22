@@ -8,6 +8,8 @@ extension SpeedWatchTrails on SpeedWatch {
     final start = from ?? _pos;
     _limitFrom = _odometer - (start == null ? 0 : _track.drivenSince(start));
     _trail = OpenTrail(sign, limit.kmh ?? -1, _roadClass, start, _now(), own.window)..length = _length;
+    // Begun behind the car ("minus"): the way since then belongs to it.
+    if (start != null) _track.since(start).forEach(_trail!.record);
     _cover.reset();
   }
 

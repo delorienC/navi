@@ -134,11 +134,16 @@ class MapLimitSign extends StatelessWidget {
   /// Metres the limit still holds, null without a length.
   final double? left;
 
+  /// Metres behind the car where "minus" has just put this limit; shown in the
+  /// place of the board of what is left.
+  final int? behind;
+
   const MapLimitSign(
       {super.key,
       required this.limit,
       this.size = 64,
       this.left,
+      this.behind,
       this.own = false,
       this.lifted = false,
       this.liftId = 0,
@@ -146,6 +151,20 @@ class MapLimitSign extends StatelessWidget {
       this.pulseId = 0,
       this.liftLabel,
       this.window});
+
+  /// This sign with the board of where it has just been put.
+  MapLimitSign putBehind(int meters) => MapLimitSign(
+      limit: limit,
+      size: size,
+      left: left,
+      behind: meters,
+      own: own,
+      lifted: lifted,
+      liftId: liftId,
+      town: town,
+      pulseId: pulseId,
+      liftLabel: liftLabel,
+      window: window);
 
   @override
   Widget build(BuildContext context) {
@@ -163,9 +182,16 @@ class MapLimitSign extends StatelessWidget {
   Widget _sign(int kmh) {
     // How far the limit still holds stands right below the sign, above the
     // hours.
-    final rest = left;
+    final rest = behind == null ? left : null;
     final disc = SpeedLimitSign(kmh: kmh, size: size, own: own);
-    final Widget sign = rest == null
+    final back = behind;
+    final Widget sign = back != null
+        ? Column(mainAxisSize: MainAxisSize.min, children: [
+            disc,
+            const SizedBox(height: 2),
+            BehindBoard(meters: back, signSize: size),
+          ])
+        : rest == null
         ? disc
         : Column(mainAxisSize: MainAxisSize.min, children: [
             disc,
@@ -183,7 +209,7 @@ class MapLimitSign extends StatelessWidget {
         label: TimedTexts.semantics(kmh, hours),
         excludeSemantics: true,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          rest == null ? ExcludeSemantics(child: sign) : sign,
+          rest == null && back == null ? ExcludeSemantics(child: sign) : sign,
           const SizedBox(height: 4),
           ExcludeSemantics(child: TimeBoard(window: hours, narrow: size < 64 ? size : null)),
         ]),

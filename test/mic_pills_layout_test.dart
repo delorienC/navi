@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navi/logic/voice_control.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
@@ -165,7 +166,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         await tester.pump(const Duration(milliseconds: 50));
         expectReadable(tester, size, sentence);
-        await tester.pump(const Duration(seconds: 4));
+        await tester.pump(VoiceControl.placedFor); // the banner and the board go
       }
     });
 
@@ -233,7 +234,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         await tester.pump(const Duration(milliseconds: 50));
         expectReadable(tester, size, sentence);
-        await tester.pump(const Duration(seconds: 4));
+        await tester.pump(VoiceControl.placedFor); // the banner and the board go
       }
     });
   }

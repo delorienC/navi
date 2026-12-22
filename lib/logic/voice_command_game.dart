@@ -40,6 +40,9 @@ class RemoveSign extends VoiceCommand {
 
   /// "Vorfahrt" may also mean the priority road.
   Set<SignKind> get matches => kind == SignKind.priority ? {kind, SignKind.priorityRoad} : {kind};
+
+  /// Meant if none of [matches] is there: "Ampel weg" takes the warning sign.
+  Set<SignKind> get otherwise => kind == SignKind.trafficLightHere ? {SignKind.trafficLight} : const {};
   @override
   bool operator ==(Object other) => other is RemoveSign && other.kind == kind;
   @override
@@ -50,7 +53,12 @@ class RemoveSign extends VoiceCommand {
 
 /// The words that mark a sign, folded like the heard words
 /// ("Verkehrsschild" becomes "verkehrschild").
-const _signMarks = {'schild', 'schilder', 'verkehrschild', 'verkehrschilder'};
+/// A mark with a dot came from a compound ("Stoppschild"): it belongs to the
+/// name before it only.
+const _signMarks = {'schild', 'schilder', 'verkehrschild', 'verkehrschilder', 'schild.'};
+
+/// Little words that may stand beside "Ampel" alone; more is talk.
+const _lightFiller = {'hier', 'bitte', 'jetzt', 'und'};
 const _removeWords = {'loschen', 'weg', 'entfernen'};
 const _signFiller = {..._filler, 'ein', 'eine', 'das', 'da', 'und', 'noch', 'auch'};
 const _gameWords = {'spielemodus', 'spiele modus', 'spielmodus', 'spiel modus'};
@@ -75,7 +83,7 @@ List<String> _splitSigns(List<String> words) => [
             i + 1 < words.length &&
             _signMarks.contains(words[i + 1])))
           ...switch (RegExp(r'^(.{3,}?)(schild|schilder)$').firstMatch(words[i])) {
-            final m? when !_signMarks.contains(words[i]) => [m[1]!, m[2]!],
+            final m? when !_signMarks.contains(words[i]) => [m[1]!, 'schild.'],
             _ => [words[i]],
           },
     ];
@@ -107,10 +115,40 @@ List<SignKind>? _signList(List<String> words) {
   return kinds.isEmpty ? null : kinds;
 }
 
+/// "ampel" is the warning sign when "Schild" stands before it ("Schild
+/// Ampel") or behind it for nothing else ("Ampelschild"); else the lights
+/// themselves ("Ampel, Schild Vorfahrt achten").
+List<String> _markLights(List<String> words) {
+  String? beside(int from, int step) {
+    var i = from + step;
+    while (i >= 0 && i < words.length && _signFiller.contains(words[i])) {
+      i += step;
+    }
+    return i >= 0 && i < words.length ? words[i] : null;
+  }
+
+  bool warning(int i) {
+    final before = beside(i, -1);
+    if (before != 'schild.' && _signMarks.contains(before)) return true;
+    var next = i + 1;
+    while (next < words.length && _signFiller.contains(words[next])) {
+      next++;
+    }
+    if (next >= words.length || !_signMarks.contains(words[next])) return false;
+    final after = beside(next, 1);
+    return words[next] == 'schild.' || after == null || !_signNames.any((n) => _isWord(after, n.words.first));
+  }
+
+  return [
+    for (var i = 0; i < words.length; i++)
+      (words[i] == 'ampel' || words[i] == 'ampeln') && warning(i) ? 'ampelwarnung' : words[i],
+  ];
+}
+
 VoiceCommand? _gameCommand(List<String> heard) {
   final mode = _gameMode(heard);
   if (mode != null) return mode;
-  var words = _splitSigns(heard);
+  var words = _markLights(_splitSigns(heard));
   final marked = words.any(_signMarks.contains);
   final correction = words.isNotEmpty && words.first == 'korrektur';
   words = [for (final w in words) if (!_signMarks.contains(w)) w];
@@ -125,7 +163,11 @@ VoiceCommand? _gameCommand(List<String> heard) {
   }
   if (!correction && _isDisplayWithValue(words)) return const ReportSigns([SignKind.digitalSign]);
   final kinds = _signList(words);
-  if (kinds == null || (correction && !marked)) return null;
+  if (kinds == null || (correction && !marked && !kinds.every((k) => k.bare))) return null;
+  if (!marked && kinds.contains(SignKind.trafficLightHere)) {
+    final talk = words.where((w) => w != 'ampel' && _signFiller.contains(w) && !_lightFiller.contains(w));
+    if (talk.isNotEmpty) return null;
+  }
   return marked || kinds.every((k) => k.bare) ? ReportSigns(kinds) : null;
 }
 

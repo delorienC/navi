@@ -21,6 +21,13 @@ const gameCommandEntries = <CommandEntry>[
     result: ReportSigns([SignKind.priority]),
   ),
   CommandEntry(
+    title: GameTexts.trafficLightHere,
+    say: GameTexts.pageLightSay,
+    alsoSay: GameTexts.pageLightAlso,
+    effect: GameTexts.pageLightEffect,
+    result: ReportSigns([SignKind.trafficLightHere]),
+  ),
+  CommandEntry(
     title: GameTexts.noOvertakingTrucks,
     say: GameTexts.pageTrucksSay,
     alsoSay: GameTexts.pageTrucksAlso,

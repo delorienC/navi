@@ -28,6 +28,16 @@ void paintLights(Canvas canvas) {
   canvas.drawCircle(const Offset(50, 72), 6, fill(const Color(0xFF34C759)));
 }
 
+/// The traffic light itself, not the warning of one: an upright dark housing
+/// with a white rim and no triangle, over the whole height of the sign.
+void paintLightItself(Canvas canvas) {
+  canvas.drawRRect(rounded(25, 0, 50, 100, 14), fill(Colors.white));
+  canvas.drawRRect(rounded(28, 3, 44, 94, 11), fill(ink));
+  canvas.drawCircle(const Offset(50, 20), 13, fill(const Color(0xFFFF3B30)));
+  canvas.drawCircle(const Offset(50, 50), 13, fill(const Color(0xFFFFCC00)));
+  canvas.drawCircle(const Offset(50, 80), 13, fill(const Color(0xFF34C759)));
+}
+
 void paintRoundabout(Canvas canvas) {
   paintBlueDisc(canvas);
   const c = Offset(50, 50);

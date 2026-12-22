@@ -83,7 +83,8 @@ class SentenceCollector {
     if (command == null) return isSignWordAlone(next);
     if (command is! ReportSigns) return false;
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
-    return whole is ReportSigns && whole != command;
+    // "Ampel" ... "Schild Vorfahrt": the lights stay what they were, no more.
+    return whole is ReportSigns && whole != command && command.kinds.every(whole.kinds.contains);
   }
 
   int _freshStart() => _taken.isNotEmpty && _words.startsWith(_taken) ? _taken.length : 0;
