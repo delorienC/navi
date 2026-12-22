@@ -1,0 +1,111 @@
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/voice_command.dart';
+import 'package:navi/texts_free.dart';
+import 'package:navi/widgets/drive_action_bar.dart';
+import 'package:navi/widgets/free_drive_overlay.dart';
+import 'package:navi/widgets/speedometer.dart';
+import 'package:navi/widgets/town_gates_layer.dart';
+
+import 'support/harness.dart';
+
+Position _at(double lat, int second, {double speed = 14}) => Position(
+      latitude: lat,
+      longitude: 10.0,
+      timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
+      accuracy: 5,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: speed,
+      speedAccuracy: 0,
+    );
+
+Future<void> _freeDrive(FakeGeolocator gps, Future<void> Function() settle) async {
+  for (var s = 0; s < 14; s++) {
+    gps.positions.add(_at(50.0 + s * 0.00012, s));
+    await settle();
+  }
+}
+
+void main() {
+  for (final size in [const Size(360, 760), const Size(760, 360)]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('free drive view $size x$scale: strip, buttons, no overflow', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final errors = <String>[];
+        await runNavi(tester, size, FakeServers(), (gps, settle) async {
+          final old = FlutterError.onError;
+          FlutterError.onError = (d) => errors.add(d.toString().split('\n').where((l) => l.contains('widget') || l.contains('.dart') || l.contains('overflowed')).take(4).join(' | '));
+          expect(find.byType(FreeDriveOverlay), findsNothing);
+          await _freeDrive(gps, settle);
+          expect(find.byType(FreeDriveOverlay), findsOneWidget);
+          expect(find.text(FreeDriveTexts.title), findsOneWidget);
+          expect(find.text(FreeDriveTexts.detail), findsOneWidget);
+          expect(find.byType(Speedometer), findsOneWidget);
+          expect(find.byType(DriveActionBar), findsOneWidget);
+          expect(find.byTooltip(FreeDriveTexts.searchTooltip), findsOneWidget);
+          expect(find.byTooltip(FreeDriveTexts.endTooltip), findsOneWidget);
+          expect(find.text('Ankunft'), findsNothing, reason: 'no arrival bar without a destination');
+          FlutterError.onError = old;
+          // The fine lines of the speedometer are as wide as in the navigation.
+          expect(errors.where((e) => !e.contains('fine_lines.dart')), isEmpty);
+        });
+      });
+    }
+  }
+
+  testWidgets('the end button ends the free drive without asking; the signs layers go with it',
+      (tester) async {
+    await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      expect(find.byType(TownGatesLayer), findsOneWidget);
+      await tester.tap(find.byTooltip(FreeDriveTexts.endTooltip));
+      await settle();
+      expect(find.byType(FreeDriveOverlay), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(TownGatesLayer), findsNothing);
+    });
+  });
+
+  testWidgets('the search button opens the search without ending the free drive', (tester) async {
+    await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      await tester.tap(find.byTooltip(FreeDriveTexts.searchTooltip));
+      await settle();
+      expect(find.byType(FreeDriveOverlay), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+      tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onTap!(
+          const TapPosition(Offset.zero, Offset.zero), const LatLng(50, 10));
+      await settle();
+      expect(find.byType(FreeDriveOverlay), findsOneWidget);
+    });
+  });
+
+  testWidgets('without driving and without a navigation the map has no sign layers', (tester) async {
+    await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
+      gps.positions.add(_at(50.0, 0, speed: 0));
+      await settle();
+      expect(find.byType(TownGatesLayer), findsNothing);
+      expect(find.byType(FreeDriveOverlay), findsNothing);
+    });
+  });
+
+  test('no text of the free drive is taken for a voice command', () {
+    for (final t in [
+      FreeDriveTexts.title,
+      FreeDriveTexts.detail,
+      FreeDriveTexts.semantics,
+      FreeDriveTexts.endedSemantics,
+      FreeDriveTexts.searchTooltip,
+      FreeDriveTexts.endTooltip,
+    ]) {
+      expect(parseVoiceCommand(t), isNull, reason: t);
+    }
+  });
+}

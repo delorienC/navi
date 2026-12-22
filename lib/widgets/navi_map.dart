@@ -114,8 +114,11 @@ class NaviMap extends StatelessWidget {
       children: [
         _tiles(),
         PolylineLayer(polylines: polylines),
-        TownGatesLayer(gates: c.limits.townGates, heading: c.heading),
-        OwnMarksLayer(marks: c.limits.marks),
+        // Signs only while navigating or driving: nothing is computed otherwise.
+        if (c.navigating || c.free.active) ...[
+          TownGatesLayer(gates: c.limits.townGates, heading: c.heading),
+          OwnMarksLayer(marks: c.limits.marks),
+        ],
         MarkerLayer(markers: [
           for (final r in c.traffic.ahead(c.along, withDismissed: true).take(maxTrafficSymbols))
             Marker(

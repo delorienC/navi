@@ -10,7 +10,6 @@ import '../logic/auto_close.dart';
 import '../logic/camera_request.dart';
 import '../logic/drive_hints.dart';
 import '../logic/drive_hints_feed.dart';
-import '../logic/drive_notes.dart';
 import '../logic/map_view.dart';
 import '../logic/navi_controller.dart';
 import '../services/location_service.dart';
@@ -25,9 +24,11 @@ import '../widgets/map_view_sheet.dart';
 import '../widgets/measure_height.dart';
 import '../widgets/placed_notice.dart';
 import '../widgets/traffic_sheet.dart';
-import '../widgets/head_up_view.dart';
+import '../widgets/free_drive_overlay.dart';
+import '../widgets/head_up_builder.dart';
 import '../widgets/navi_map.dart';
 import '../widgets/navigation_overlay.dart';
+import '../widgets/note_snack.dart';
 import '../widgets/palette.dart';
 import '../widgets/round_button.dart';
 import '../widgets/search_panel.dart';
@@ -58,6 +59,7 @@ class _MapScreenState extends State<MapScreen> {
   late final NaviController _c;
   late final bool _ownsController;
   bool _mapReady = false;
+  bool _searching = false; // free drive: the search is open
   double _mapRotation = 0;
   double _panelHeight = 0;
   double _topInset = 0;
@@ -79,7 +81,9 @@ class _MapScreenState extends State<MapScreen> {
     _hints.onBrake = () => _c.warn(Texts.brakeAnnouncement);
     _hints.addListener(_onHints);
     _c.addListener(_feedHints);
-    _c.noteCenter.dispatcher.onScheduled = _noteScheduled;
+    _c.noteCenter.dispatcher.onScheduled = (n) {
+      if (mounted) showNoteScheduled(context, _c, n);
+    };
     _menu = widget.menu ?? AutoClose();
     _searchFocus.addListener(() => setState(() {}));
     _c.loadStored();
@@ -106,24 +110,15 @@ class _MapScreenState extends State<MapScreen> {
     super.dispose();
   }
 
-  void _feedHints() {
-    feedDriveHints(_c, _hints);
-    if (!_c.navigating) _menu.close(); // a new drive starts with a closed menu
+  void _mapTapped() {
+    _searchFocus.unfocus();
+    if (_searching && _c.search.query.isEmpty && _c.dest == null) setState(() => _searching = false);
   }
 
-  /// A note will go to OpenStreetMap in 30 seconds; "undo" holds it back.
-  void _noteScheduled(DriveNote note) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: const Text(Texts.osmPendingHint),
-        duration: const Duration(seconds: 6),
-        behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.of(context).size.height * 0.25),
-        action: SnackBarAction(
-            label: Texts.detourUndo, onPressed: () => _c.noteCenter.undo(note.id)),
-      ));
+  void _feedHints() {
+    feedDriveHints(_c, _hints);
+    if (_searching && !_c.free.active) _searching = false;
+    if (!_c.navigating) _menu.close(); // a new drive starts with a closed menu
   }
 
   void _onHints() {
@@ -139,8 +134,6 @@ class _MapScreenState extends State<MapScreen> {
     _searchText.text = query;
     if (query.isEmpty) _searchFocus.unfocus();
   }
-
-  // ───────────────────────── Camera ─────────────────────────
 
   void _onCamera(CameraRequest r) {
     if (!_mapReady) return;
@@ -215,8 +208,6 @@ class _MapScreenState extends State<MapScreen> {
     if (byGesture) _c.stopFollowing();
   }
 
-  // ───────────────────────── UI ─────────────────────────
-
   void _openTraffic(RouteTrafficEvent r) => showTrafficSheet(context, r,
       along: _c.along, updated: _c.traffic.report.updated);
 
@@ -244,7 +235,7 @@ class _MapScreenState extends State<MapScreen> {
                   mapController: _map,
                   onReady: _onMapReady,
                   onMoved: _onMapMoved,
-                  onTap: _searchFocus.unfocus,
+                  onTap: _mapTapped,
                   onTrafficTap: _openTraffic,
                   style: _view.style,
                 ),
@@ -269,9 +260,24 @@ class _MapScreenState extends State<MapScreen> {
                     showFine: _view.showFine,
                   ),
                 )
+              else if (!_c.navigating && _c.free.active && !_searching && _c.dest == null)
+                Positioned.fill(
+                  child: FreeDriveOverlay(
+                    controller: _c,
+                    landscape: landscape,
+                    menu: _menu,
+                    onSearch: () => setState(() {
+                      _searching = true;
+                      _searchFocus.requestFocus();
+                    }),
+                    onMapView: _openMapView,
+                    driveHint: driveHintOf(curve: _hints.curveHint, brake: _hints.brakeHint),
+                    showFine: _view.showFine,
+                  ),
+                )
               else if (!_c.navigating)
                 Positioned.fill(child: _browseUi(context, sideSheet)),
-              if (_c.navigating && _c.headUp) Positioned.fill(child: _headUpView()),
+              if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
               _attribution(context, column, landscape),
             ],
           ),
@@ -298,20 +304,6 @@ class _MapScreenState extends State<MapScreen> {
         panelHeight: !landscape && (_c.navigating || _c.dest != null) ? _panelHeight : null,
         withTraffic: _c.traffic.report.events.isNotEmpty,
       );
-
-  Widget _headUpView() => HeadUpView(
-      nav: _c.nav,
-      mode: _c.engine!.route.mode,
-      speed: _c.speed,
-      limit: _c.limits.shownLimit,
-      over: _c.limits.over,
-      brakeHint: _hints.brakeHint,
-      gpsLost: _c.gpsLost,
-      rerouting: _c.rerouting,
-      showHint: !_c.headUpHintSeen,
-      onHintSeen: _c.markHeadUpHintSeen,
-      onClose: _c.closeHeadUp,
-    );
 
   Widget _browseUi(BuildContext context, bool sideSheet) {
     final pad = MediaQuery.of(context).padding;

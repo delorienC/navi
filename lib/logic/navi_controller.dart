@@ -36,6 +36,7 @@ import 'road_report.dart';
 import 'road_reporter.dart';
 import 'gps_tracker.dart';
 import 'limit_ranking.dart';
+import 'free_drive_control.dart';
 import 'navigation_session.dart';
 import 'speed_watch.dart';
 import 'traffic_watch.dart';
@@ -129,6 +130,7 @@ class NaviController extends ChangeNotifier {
       onOwnSet: (at, own, map) => noteCenter.ownLimitSet(at, own, map),
       onOwnCleared: () => noteCenter.ownLimitCleared(),
     );
+    free = FreeDriveControl(limits, _now, _changed, _awake.set);
     session = NavigationSession(
       rerouter: _rerouter,
       plan: plan,
@@ -154,30 +156,26 @@ class NaviController extends ChangeNotifier {
   double _accuracy = 20;
   bool _follow = true;
 
-  /// The search field and the saved places.
   late final PlaceSearch search;
   late final GpsTracker gps;
   late final Rerouter _rerouter;
 
   /// Speed limit and the reports of the Autobahn API for the current route.
   late final SpeedWatch limits;
+  late final FreeDriveControl free;
   late final TrafficWatch traffic;
 
-  /// Roadworks, closures and jams the driver reported.
   late final RoadReporter reporter;
   RoadReports get reports => reporter.reports;
 
-  /// What the driver enters during the drive and what goes to OpenStreetMap.
   late final NoteCenter noteCenter;
 
-  /// How often each speed value was picked; the order is frozen per drive.
   final limitRanking = LimitRanking();
   late final DrivePrefs prefs;
   NoteSettings get noteSettings => noteCenter.settings;
   Future<void> setNoteSettings(NoteSettings s) =>
       noteCenter.setSettings(s).then((_) => _changed());
 
-  /// The hint "ahead": limits, roadworks, closures and jams on the route.
   late final AheadWatch ahead;
   /// The microphone mode: spoken commands instead of the buttons.
   late final VoiceControl mic;
@@ -186,7 +184,6 @@ class NaviController extends ChangeNotifier {
     _changed();
   }
 
-  /// Destination, routes and travel mode.
   late final DestinationPlanner plan;
 
   late final NavigationSession session;
@@ -308,8 +305,9 @@ class NaviController extends ChangeNotifier {
       reporter.dropPassed(engine.route, along);
       if (engine.needsReroute) session.reroute();
       if (st.arrived) _handleArrival();
-    } else if (first && plan.dest != null && plan.routes.isEmpty && !plan.routing) {
-      plan.calculateRoute(); // the route was waiting for the first fix
+    } else {
+      free.feed(pos, heading, speed, car: mode == TravelMode.car, time: time);
+      if (first && plan.dest != null && plan.routes.isEmpty && !plan.routing) plan.calculateRoute();
     }
 
     _changed();
@@ -342,6 +340,7 @@ class NaviController extends ChangeNotifier {
     final r = route;
     if (r == null) return;
     ahead.reset();
+    free.navigationStarted();
     session.begin(r, onAnnounce: (t) => _voice.say(t));
     noteCenter.startDrive(send: sendNotes && !simulate);
     unawaited(limitRanking.beginDrive());
@@ -368,6 +367,7 @@ class NaviController extends ChangeNotifier {
 
   void stopNavigation() {
     noteCenter.endDrive();
+    free.navigationEnded();
     session.end();
     reporter.accidents.reset();
     gps.stopWatching();
