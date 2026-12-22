@@ -4,7 +4,6 @@ import '../models.dart';
 import '../services/exit_service.dart';
 import '../services/overpass_service.dart';
 import '../services/routing_service.dart';
-import 'detour.dart';
 import 'exit_detour.dart';
 
 /// The exit must lie at least this far before the start of the jam (m).
