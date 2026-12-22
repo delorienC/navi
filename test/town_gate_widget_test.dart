@@ -28,8 +28,12 @@ void main() {
       expect(tester.widget<TownSign>(find.byType(TownSign)).ended, isFalse);
     });
 
-    testWidgets('two borders closer than 36 dp: only the newest shows', (tester) async {
+    testWidgets('two borders closer than 40 dp: only the newest shows, 36 dp wide', (tester) async {
       await tester.pumpWidget(_map(const [TownGate(LatLng(50, 10), 0), TownGate(LatLng(50.00005, 10), 0)], 0));
+      expect(find.byType(TownSign), findsOneWidget);
+      expect(tester.getSize(find.byType(TownSign)).width, 36);
+      // about 38 dp apart
+      await tester.pumpWidget(_map(const [TownGate(LatLng(50, 10), 0), TownGate(LatLng(50.000525, 10), 0)], 0));
       expect(find.byType(TownSign), findsOneWidget);
       await tester.pumpWidget(_map(const [TownGate(LatLng(50, 10), 0), TownGate(LatLng(50.01, 10), 0)], 0));
       expect(find.byType(TownSign), findsNWidgets(1)); // the second lies off the screen

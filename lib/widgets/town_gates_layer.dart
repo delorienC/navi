@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/town_gate.dart';
 import '../texts_town.dart';
-import 'own_mark.dart';
 import 'town_sign.dart';
 
 /// Width of a border sign on the map (Susi); the height is three quarters.
-const double townGateWidth = 30;
+const double townGateWidth = 36;
+
+/// Closer than this on the screen, only the newer of two borders shows.
+const double townGateGap = 40;
 
 /// The borders that fit on the screen without overlapping; [gates] come
 /// oldest first and the newest of two close ones stays.
@@ -16,7 +18,7 @@ List<TownGate> visibleGates(List<TownGate> gates, MapCamera camera) {
   final spots = <Offset>[];
   for (final g in gates.reversed) {
     final p = camera.latLngToScreenOffset(g.at);
-    if (spots.any((q) => (q - p).distance < ownMarkGap)) continue;
+    if (spots.any((q) => (q - p).distance < townGateGap)) continue;
     kept.add(g);
     spots.add(p);
   }
