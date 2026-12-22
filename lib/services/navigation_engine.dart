@@ -20,6 +20,11 @@ class NavState {
   final bool offRoute;
   final bool arrived;
 
+  /// The next / the following step is a U-turn that is not shown for now (the
+  /// first two kilometres after turning off): the screens say to drive on.
+  final bool quietNext;
+  final bool quietAfter;
+
   const NavState({
     required this.nextStep,
     required this.stepAfter,
@@ -30,6 +35,8 @@ class NavState {
     required this.routeBearing,
     required this.offRoute,
     required this.arrived,
+    this.quietNext = false,
+    this.quietAfter = false,
   });
 }
 
@@ -162,6 +169,8 @@ class NavigationEngine {
       routeBearing: bearing,
       offRoute: offRoute,
       arrived: _arrived,
+      quietNext: _isQuiet(next),
+      quietAfter: _isQuiet(after),
     );
   }
 

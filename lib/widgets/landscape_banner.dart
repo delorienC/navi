@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
+import '../texts_offline.dart';
 import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
@@ -48,7 +49,7 @@ class LandscapeBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final step = nav.nextStep;
     final after = nav.stepAfter;
-    final text = nextInstruction(step, mode: mode);
+    final text = nav.quietNext ? OfflineTexts.keepGoing : nextInstruction(step, mode: mode);
     final showThen = maxHeight >= thenMinHeight &&
         after != null &&
         step != null &&
@@ -71,7 +72,7 @@ class LandscapeBanner extends StatelessWidget {
               SizedBox(
                 width: 64,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(step == null ? Icons.straight : maneuverIcon(step.maneuver),
+                  Icon(step == null || nav.quietNext ? Icons.straight : maneuverIcon(step.maneuver),
                       color: Colors.white, size: 40),
                   Text(formatDistance(nav.distanceToNext),
                       style: const TextStyle(
@@ -96,7 +97,7 @@ class LandscapeBanner extends StatelessWidget {
                       child: Row(children: [
                         const Text('Dann ',
                             style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
-                        Icon(maneuverIcon(after.maneuver),
+                        Icon(nav.quietAfter ? Icons.straight : maneuverIcon(after.maneuver),
                             color: const Color(0xCCFFFFFF), size: 20),
                       ]),
                     ),

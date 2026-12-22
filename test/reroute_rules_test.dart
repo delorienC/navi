@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/reroute_rules.dart';
 import 'package:navi/logic/rerouter.dart';
+import 'package:navi/logic/via_ahead.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/navigation_engine.dart';
@@ -116,19 +117,83 @@ void main() {
       expect(asked.single.queryParameters['alternatives'], 'true');
     });
 
-    test('if none is fine, one more try with a narrower direction', () async {
-      answer = (u) => u.queryParameters['bearings']?.endsWith(',25') ?? false ? [good] : [turnRound];
+    test('if none is fine, one more try with a stop ahead in the driving direction', () async {
+      answer = (u) => u.queryParameters['via'] == '1' ? [good] : [turnRound];
       final routes = await run(rerouter());
       expect(routes!.first, good);
       expect(asked, hasLength(2));
-      expect(asked.last.queryParameters['bearings'], '90,25');
+      expect(asked.last.queryParameters['alternatives'], 'false');
+      expect(asked.last.queryParameters['bearings'], '90,60');
     });
 
-    test('a dead end: the first route is taken after one more try, no third', () async {
+    test('the stop lies 700 m to 1.5 km ahead in the driving direction', () {
+      final stops = ViaAhead.candidates(_p(1000, 0), _p(4000, 1500), 90);
+      expect(stops, isNotEmpty);
+      final d = distanceMeters(_p(1000, 0), stops.first);
+      expect(d, inInclusiveRange(700, 1500));
+      expect(angleBetween(bearingDegrees(_p(1000, 0), stops.first), 90), lessThan(2));
+    });
+
+    test('the second stop is turned a little towards the goal', () {
+      final stops = ViaAhead.candidates(_p(1000, 0), _p(4000, 1500), 90);
+      expect(stops, hasLength(2));
+      final turned = bearingDegrees(_p(1000, 0), stops.last);
+      expect(turned, lessThan(90));
+      expect(turned, greaterThan(40));
+    });
+
+    test('no stop if the goal is near or the direction unknown', () {
+      expect(ViaAhead.candidates(_p(1000, 0), _p(1500, 300), 90), isEmpty);
+      expect(ViaAhead.candidates(_p(1000, 0), _p(4000, 1500), null), isEmpty);
+    });
+
+    test('a way that turns round at the stop does not count', () async {
+      final back = _route([_p(1000, 0), _p(1000, 1000), _p(1000, 0), _p(1000, -1500), _p(4000, -1500)]);
+      expect(ViaAhead.fits(back, turnRound, _p(1000, 1000)), isFalse);
+      expect(ViaAhead.fits(good, turnRound, _p(1000, 1000)), isTrue);
+    });
+
+    test('a way with too long a detour does not count', () {
+      final far = _route([_p(1000, 0), _p(1000, 1500), _p(20000, 1500)]);
+      expect(ViaAhead.fits(far, turnRound, _p(1000, 1000)), isFalse);
+    });
+
+    test('the second stop is tried if the first gives nothing, never a third', () async {
+      var n = 0;
+      final second = ViaAhead.candidates(_p(1000, 0), _p(4000, 1500), 90).last;
+      final viaRoute = _route([_p(1000, 0), second, _p(4000, 1500)]);
+      answer = (u) => u.queryParameters['via'] == '1' && ++n == 2 ? [viaRoute] : [turnRound];
+      final routes = await run(rerouter());
+      expect(routes!.first, viaRoute);
+      expect(asked, hasLength(3));
+      answer = (_) => [turnRound];
+      asked.clear();
+      await run(rerouter());
+      expect(asked, hasLength(3), reason: 'one answer and two stops at most');
+    });
+
+    test('not again while the same time off the route lasts, again after it', () async {
+      answer = (_) => [turnRound];
+      var now = DateTime(2026);
+      final r = Rerouter(_Router((u) => answer(u), asked), () => now);
+      await run(r);
+      expect(asked, hasLength(3));
+      asked.clear();
+      now = now.add(const Duration(minutes: 5));
+      await run(r); // still off the route: only the plain question
+      expect(asked, hasLength(1));
+      asked.clear();
+      r.reset(); // back on a route: the next time off the route may ask again
+      now = now.add(const Duration(minutes: 5));
+      await run(r);
+      expect(asked, hasLength(3));
+    });
+
+    test('a dead end: the first route is taken after the stops, no more', () async {
       answer = (_) => [turnRound];
       final routes = await run(rerouter());
       expect(routes!.first, turnRound);
-      expect(asked, hasLength(2));
+      expect(asked, hasLength(3));
     });
 
     test('without a known direction there is no second try', () async {
@@ -227,6 +292,7 @@ class _Router extends RoutingService {
     final url = Uri.parse('https://x/route').replace(queryParameters: {
       'alternatives': '$alternatives',
       if (startBearing != null) 'bearings': '${startBearing.round()},60',
+      if (via.isNotEmpty) 'via': '${via.length}',
     });
     _asked.add(url);
     return _answer(url);

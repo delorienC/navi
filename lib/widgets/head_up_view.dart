@@ -261,7 +261,8 @@ class _Guidance extends StatelessWidget {
     final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
 
     final arrow = FittedBox(
-      child: Icon(step == null ? Icons.straight : maneuverIcon(step.maneuver), color: _bright),
+      child: Icon(step == null || nav.quietNext ? Icons.straight : maneuverIcon(step.maneuver),
+          color: _bright),
     );
     final lines = [
       Expanded(
@@ -271,7 +272,7 @@ class _Guidance extends StatelessWidget {
       Expanded(
         flex: 15,
         child: _Line(
-          nextInstruction(step, mode: mode),
+          nav.quietNext ? OfflineTexts.keepGoing : nextInstruction(step, mode: mode),
           size: landscape ? 28 : 32,
           color: _soft,
           maxLines: 2,
