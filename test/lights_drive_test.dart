@@ -98,6 +98,34 @@ void main() {
     });
   });
 
+  test('a sign lies where the driver began to speak, not where the car is by then', () {
+    run((async, driveTo, say) {
+      double north(LatLng p) => (p.latitude - 50) / _metre;
+      driveTo(700);
+      speech.hearing(true);
+      driveTo(760);
+      speech.say('Schild Ampel, Vorfahrtsstraße');
+      async.flushMicrotasks();
+      for (final sign in c.game.signs) {
+        expect(north(sign.at), closeTo(700, 2));
+      }
+      speech.hearing(false);
+
+      // "Schild", a pause, "Stopp": from the first word on.
+      driveTo(1000);
+      speech.hearing(true);
+      driveTo(1020);
+      speech.say('Schild');
+      speech.hearing(false);
+      driveTo(1060);
+      speech.hearing(true);
+      speech.say('Stopp');
+      async.flushMicrotasks();
+      expect(c.game.signs.last.kind, SignKind.stop);
+      expect(north(c.game.signs.last.at), closeTo(1000, 2));
+    });
+  });
+
   test('"Ampel weg" takes the lights, without them the warning sign', () {
     run((async, driveTo, say) {
       say('Schild Ampel');

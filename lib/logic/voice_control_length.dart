@@ -25,7 +25,7 @@ extension VoiceControlLength on VoiceControl {
   void _badLength() => _announce(LengthTexts.badSpoken, LengthTexts.badBanner);
 
   Future<void> _signsInput(ReportSigns command, {int? meters, DateTime? spokenAt, int? length}) async {
-    final set = await _game.report(command, meters: meters, spokenAt: spokenAt, length: length);
+    final set = await _game.report(command, meters: meters, spokenAt: spokenAt ?? _spokenAt, length: length);
     if (set != null) _lengthTarget = (at: _now(), limit: false, set: set);
   }
 

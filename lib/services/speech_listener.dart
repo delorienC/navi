@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../logic/hearing_gate.dart';
 import '../logic/listen_backoff.dart';
 import '../logic/listen_choice.dart';
 import '../logic/sentence_collector.dart';
@@ -40,6 +41,7 @@ class PlatformSpeechListener implements SpeechListener {
   final SpeechToText _stt = SpeechToText();
   final ListenBackoff _backoff = ListenBackoff();
   final SentenceCollector _sentences = SentenceCollector();
+  final HearingGate _gate = HearingGate();
   Timer? _settle;
   final BeepGuard _beep;
   bool _active = false;
@@ -100,13 +102,13 @@ class PlatformSpeechListener implements SpeechListener {
         () => _stt.listen(
           onResult: (r) {
             _alternates = [for (final a in r.alternates) a.recognizedWords];
-            _setHearing(r.recognizedWords.isNotEmpty && !r.finalResult);
+            _setHearing(_gate.heard(r.recognizedWords.trim(), isFinal: r.finalResult));
             _settle?.cancel();
             final sentence = _sentences.result(r.recognizedWords, isFinal: r.finalResult);
             if (sentence != null) {
               _deliver(sentence);
             } else if (!r.finalResult) {
-              _settle = Timer(SentenceCollector.settleAfter, () => _deliver(_sentences.settled()));
+              _settle = Timer(SentenceCollector.settleAfter, _settled);
             }
           },
           listenOptions: SpeechListenOptions(
@@ -130,8 +132,15 @@ class PlatformSpeechListener implements SpeechListener {
       _setHearing(false);
       _settle?.cancel();
       _deliver(_sentences.ended());
+      _gate.reset();
       _scheduleRestart(ListenBackoff.afterNormalEnd);
     }
+  }
+
+  void _settled() {
+    final sentence = _sentences.settled();
+    _deliver(sentence);
+    if (_gate.taken(sentence)) _setHearing(false);
   }
 
   void _deliver(String? sentence) {

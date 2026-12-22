@@ -46,7 +46,8 @@ class GameVoice {
     final game = _actions.game;
     await game.load();
     if (!game.on) return null;
-    final here = _actions.here(meters, spokenAt: spokenAt);
+    // Without "minus", too, the sign is where the driver began to speak.
+    final here = _actions.here(meters ?? (spokenAt == null ? null : 0), spokenAt: spokenAt);
     if (here == null) {
       _tell(GameTexts.noPosition);
       return null;

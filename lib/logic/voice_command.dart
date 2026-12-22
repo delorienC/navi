@@ -218,6 +218,9 @@ List<String> _words(String heard) {
   // "Tempolimit50" and "50er": the digits stand alone.
   text = text.replaceAllMapped(RegExp(r'([a-zäöüß])(\d)'), (m) => '${m[1]} ${m[2]}');
   text = text.replaceAllMapped(RegExp(r'(\d)er\b'), (m) => '${m[1]}');
+  // "50m", "2km" as the recogniser writes them.
+  text = text.replaceAllMapped(RegExp(r'(\d)(k?m)\b'), (m) => '${m[1]} ${m[2]}');
+  text = text.replaceAll(RegExp(r'\bvor ?fahrts? ?stra(ß|ss)e'), 'vorfahrtsstraße');
   return [for (final w in text.split(RegExp(r'\s+'))) if (w.isNotEmpty) _fold(w)];
 }
 

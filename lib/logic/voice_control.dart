@@ -84,6 +84,7 @@ class VoiceControl extends ChangeNotifier {
 
   /// When the driver began to speak; the car has driven on since.
   DateTime? _speechAt;
+  DateTime? _firstSpokenAt; // when the word of [_firstWord] began
   String? _banner;
   String? _problem;
   VoiceCue? _cue;
@@ -205,6 +206,7 @@ class VoiceControl extends ChangeNotifier {
         final whole = parseVoiceCommand('$_firstWord $s');
         if (whole == null) continue;
         command = whole;
+        _speechAt = _firstSpokenAt ?? _speechAt; // "Schild" was the beginning
         break;
       }
     }

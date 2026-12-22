@@ -20,10 +20,15 @@ extension VoiceControlInputs on VoiceControl {
     }
   }
 
+  /// When the sentence began, null if that is too long ago to belong to it.
+  DateTime? get _spokenAt {
+    final began = _speechAt;
+    return began != null && _now().difference(began) < VoiceControl.numberWait ? began : null;
+  }
+
   /// The sign stood [meters] before the place where the driver began to speak.
   Future<void> _setBack(VoiceCommand? sign, int meters) async {
-    final began = _speechAt;
-    final spokenAt = began != null && _now().difference(began) < VoiceControl.numberWait ? began : null;
+    final spokenAt = _spokenAt;
     final lasting = sign is Lasting ? sign : null;
     if (lasting != null) sign = lasting.sign;
     final length = lasting != null && lasting.fits ? lasting.meters : null;

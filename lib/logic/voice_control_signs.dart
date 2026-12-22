@@ -4,7 +4,7 @@ part of 'voice_control.dart';
 extension VoiceControlSigns on VoiceControl {
   void _worksAhead(int meters, bool tooFar) {
     if (tooFar) return _announce(AheadVoiceTexts.roadworksAheadTooFarSpoken, AheadVoiceTexts.roadworksAheadTooFar);
-    final spokenAt = _speechAt != null && _now().difference(_speechAt!) < VoiceControl.numberWait ? _speechAt : null;
+    final spokenAt = _spokenAt;
     AheadResult? result; // the input runs at once, the point of the game follows
     unawaited(_game.score('works ahead', () => result = _actions.roadworksAhead(meters, spokenAt: spokenAt),
         spokenAt: spokenAt));

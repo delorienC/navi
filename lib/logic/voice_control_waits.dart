@@ -7,6 +7,7 @@ extension VoiceControlWaits on VoiceControl {
   /// the hint comes; a missing sign is not worth a word.
   void _awaitRest(String word) {
     _firstWord = word;
+    _firstSpokenAt = _spokenAt;
     _waitTimer?.cancel();
     _waitTimer = Timer(VoiceControl.numberWait, () {
       _stopWait();
