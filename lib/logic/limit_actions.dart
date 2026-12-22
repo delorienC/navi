@@ -1,5 +1,6 @@
 import 'navi_controller.dart';
 import 'own_limit.dart';
+import 'time_window.dart';
 import 'road_report.dart';
 
 /// Sets a speed limit or roadworks without any screen: used by the picker, by
@@ -12,11 +13,11 @@ class LimitActions {
   /// A limit ([liftSign] lifts). [toggle]: tapping the value in force switches
   /// it off, as a tap on the sign does; by voice it stays on. Returns false if
   /// nothing could be set.
-  bool setLimit(int sign, {bool toggle = true}) {
+  bool setLimit(int sign, {bool toggle = true, TimeWindow? window}) {
     final own = _c.limits.own;
-    if (!toggle && own.active && own.sign == sign) return true;
+    if (!toggle && own.active && own.sign == sign && own.window == window) return true;
     _c.limitRanking.count(sign);
-    _c.limits.tapSign(sign);
+    _c.limits.tapSign(sign, window: window);
     return true;
   }
 

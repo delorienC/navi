@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../logic/own_marks.dart';
+import '../logic/time_window.dart';
 import '../logic/voice_control.dart';
 import '../texts.dart';
 import '../texts_accident.dart';
@@ -54,6 +55,8 @@ Future<void> showLegend(
             _row(_limitSign(), Texts.legendSpeedLimit),
             _row(_manualSign(), Texts.legendManualSigns),
             _row(_ownSign(), OwnMarkTexts.legend),
+            _row(_timedSign(off: false), OwnMarkTexts.legendTimed),
+            _row(_timedSign(off: true), OwnMarkTexts.legendTimedOff),
             _row(_endedSign(), OwnMarkTexts.legendEnded),
             _row(const TownSign(width: 32), TownTexts.legendTown),
             _row(const TownSign(width: 32, ended: true), TownTexts.legendTownEnded),
@@ -170,6 +173,17 @@ Widget _manualSign() => Container(
 /// The sign of an own limit on the map, as an example.
 Widget _ownSign() =>
     const ExcludeSemantics(child: OwnMarkSign(mark: OwnMark(LatLng(0, 0), 50)));
+
+/// An own limit with hours as an example; [off]: its hours are not now.
+Widget _timedSign({required bool off}) => ExcludeSemantics(
+    child: SizedBox(
+        height: 56,
+        child: OverflowBox(
+            maxHeight: 76,
+            child: OwnMarkSign(
+                // 0:00 to 23:59 holds all day, 0:00 to 0:01 almost never.
+                mark: OwnMark(const LatLng(0, 0), 50,
+                    window: off ? const TimeWindow(0, 1) : const TimeWindow(0, 1439))))));
 
 /// The grey lifting sign that stands briefly after the own limit ended.
 Widget _endedSign() => const ExcludeSemantics(

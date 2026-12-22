@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'game/sign_game.dart';
 import 'limit_actions.dart';
 import 'speed_watch.dart';
+import 'time_window.dart';
 import 'navi_controller.dart';
 import 'road_report.dart';
 
@@ -53,18 +54,22 @@ class DriveActions {
   bool get canUndo => _undo.isNotEmpty;
 
   /// Sets the own limit. The value already in force stays.
-  void setLimit(int sign) {
+  void setLimit(int sign, {TimeWindow? window}) {
     final own = _c.limits.own;
-    final before = own.active ? own.sign : null;
-    _limit.setLimit(sign, toggle: false);
-    remember(() async => _restoreLimit(before));
+    final before = own.active ? own.sign : null, hours = own.window;
+    _limit.setLimit(sign, toggle: false, window: window);
+    remember(() async => _restoreLimit(before, hours));
   }
 
-  void _restoreLimit(int? sign) {
+  void _restoreLimit(int? sign, [TimeWindow? window]) {
     final own = _c.limits.own;
-    if (own.sign == sign) return;
-    sign == null ? _c.limits.release() : _c.limits.tapSign(sign);
+    if (own.sign == sign && own.window == window) return;
+    sign == null ? _c.limits.release() : _c.limits.tapSign(sign, window: window);
   }
+
+  /// Hours for the limit just set; the value, null if there is none. "zurück"
+  /// takes back the limit and its hours together.
+  int? addHours(TimeWindow window) => _c.limits.setHours(window);
 
   /// "Ortschaft": 50 applies; "zurück" brings the state before back.
   void startTown() {

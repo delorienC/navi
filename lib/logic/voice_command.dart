@@ -1,22 +1,46 @@
 import 'game/sign_kind.dart';
+import 'time_window.dart';
 
 part 'voice_command_game.dart';
+part 'voice_command_time.dart';
 
 /// What the driver can say while the microphone mode is on.
 sealed class VoiceCommand {
   const VoiceCommand();
 }
 
-/// "Tempolimit 50": own speed limit.
+/// "Tempolimit 50": own speed limit; with [window] ("Tempo 80, Uhrzeit 6 bis
+/// 22") it holds only in those hours.
 class SetLimit extends VoiceCommand {
   final int kmh;
-  const SetLimit(this.kmh);
+  final TimeWindow? window;
+  const SetLimit(this.kmh, [this.window]);
   @override
-  bool operator ==(Object other) => other is SetLimit && other.kmh == kmh;
+  bool operator ==(Object other) => other is SetLimit && other.kmh == kmh && other.window == window;
   @override
-  int get hashCode => Object.hash('limit', kmh);
+  int get hashCode => Object.hash('limit', kmh, window);
   @override
-  String toString() => 'SetLimit($kmh)';
+  String toString() => window == null ? 'SetLimit($kmh)' : 'SetLimit($kmh, $window)';
+}
+
+/// "Uhrzeit 6 bis 22" alone: the hours for the limit just said.
+class AddHours extends VoiceCommand {
+  final TimeWindow window;
+  const AddHours(this.window);
+  @override
+  bool operator ==(Object other) => other is AddHours && other.window == window;
+  @override
+  int get hashCode => Object.hash('hours', window);
+  @override
+  String toString() => 'AddHours($window)';
+}
+
+/// "Tempo 80, Uhrzeit ..." with hours that could not be read: nothing is
+/// saved, the driver is told.
+class TimeNotHeard extends VoiceCommand {
+  const TimeNotHeard();
+  @override
+  String toString() => 'TimeNotHeard';
 }
 
 /// "Tempolimit Ende" / "Tempolimit aufgehoben".
@@ -186,7 +210,7 @@ const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig
 /// often hears the car or the radio first. The value must still end the phrase.
 List<String> _words(String heard) {
   var text = heard.toLowerCase().replaceAll('test ansage', 'testansage').replaceAll('test durchsage', 'testdurchsage').replaceAll('km/h', ' km h ');
-  text = text.replaceAll(RegExp(r'[.,!?;:\-]'), ' ').replaceAll('tempo limit', 'tempolimit');
+  text = text.replaceAll(RegExp(r'[.,!?;:\-–—]'), ' ').replaceAll('tempo limit', 'tempolimit');
   // "Tempolimit50" and "50er": the digits stand alone.
   text = text.replaceAllMapped(RegExp(r'([a-zäöüß])(\d)'), (m) => '${m[1]} ${m[2]}');
   text = text.replaceAllMapped(RegExp(r'(\d)er\b'), (m) => '${m[1]}');
@@ -214,7 +238,7 @@ VoiceCommand? _setBack(String heard) {
   final sign = parseVoiceCommand(words.sublist(0, i).join(' '));
   if (tooFar) return sign is ReportSigns ? const TooFarBack() : null;
   return switch (sign) {
-    SetLimit() || LiftLimit() || StartTown() || EndTown() || ReportSigns() => SetBack(sign, n.value),
+    SetLimit() || LiftLimit() || StartTown() || EndTown() || AddHours() || ReportSigns() => SetBack(sign, n.value),
     _ => null,
   };
 }
@@ -258,7 +282,7 @@ bool isLimitWordAlone(String heard) {
 bool hasCommandWord(String heard) => _hasGameWord(_words(heard)) || _words(heard).any((w) =>
     _limitWords.contains(w) || _worksWords.contains(w) || _closureWords.contains(w) ||
     _undoWords.contains(w) || w == 'stau' || _testWords.contains(w) || _townStart.contains(w) ||
-    _townEnd.contains(w) || w == 'minus');
+    _townEnd.contains(w) || w == 'minus' || w == 'uhrzeit');
 
 VoiceCommand? _phrase(List<String> words) {
   if (words.isEmpty) return null;
@@ -266,6 +290,7 @@ VoiceCommand? _phrase(List<String> words) {
   final rest = words.sublist(1);
   if (_limitWords.contains(head)) return _limit(rest);
   if (_worksWords.contains(head)) return _works(rest);
+  if (head == 'uhrzeit') return _hoursOnly(rest);
   if (head == 'test' && rest.length == 1 && rest.first == 'an') return const TestCall(false);
   if (_townStart.contains(head)) return _town(rest);
   if (_townEnd.contains(head)) return [for (final w in rest) if (!_filler.contains(w)) w].isEmpty ? const EndTown() : null;
@@ -294,6 +319,8 @@ VoiceCommand? _value(List<String> all, VoiceCommand Function(int) make) {
 
 VoiceCommand? _limit(List<String> rest) {
   if (_isEnd(rest, _endLimit)) return const LiftLimit();
+  final timed = _timedLimit(rest);
+  if (timed != null) return timed;
   return _value(rest, SetLimit.new);
 }
 

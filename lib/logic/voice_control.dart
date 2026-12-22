@@ -6,15 +6,20 @@ import '../services/speech_listener.dart';
 import '../texts_game.dart';
 import '../texts_mic.dart';
 import '../texts_test_call.dart';
+import '../texts_timed.dart';
 import 'drive_actions.dart';
 import 'echo_guard.dart';
 import 'game/game_voice.dart';
 import 'own_limit.dart';
 import 'road_report.dart';
 import 'test_call_run.dart';
+import 'time_window.dart';
 import 'voice_cue.dart';
 import '../texts_town.dart';
 import 'voice_command.dart';
+
+part 'voice_control_inputs.dart';
+part 'voice_control_waits.dart';
 
 /// What the microphone indicator shows.
 enum MicState { off, listening, hearing }
@@ -44,13 +49,18 @@ class VoiceControl extends ChangeNotifier {
   /// The hint "number not understood" comes at most this often.
   static const numberHintEvery = Duration(seconds: 10);
 
-  /// How long the number may come after the word: "Tempo" ... "80". Many
+  /// How long the rest may come after the first word: "Tempo" ... "80". Many
   /// drivers wait until the microphone turns green before they go on.
   static const numberWait = Duration(seconds: 6);
 
-  /// Runs while the number of [_limitWord] is awaited.
-  Timer? _numberTimer;
-  String _limitWord = '';
+  /// The hours may follow the limit just said: "Tempo" - "80" - "Uhrzeit 6 bis 22".
+  static const hoursWait = Duration(seconds: 20);
+  DateTime? _limitAt; // the last input was a limit, said then
+  bool _hoursOpen = false;
+
+  /// Runs while what follows [_firstWord] is awaited.
+  Timer? _waitTimer;
+  String _firstWord = '';
 
   /// The test announcement of the button.
   final testRun = TestCallRun();
@@ -85,7 +95,7 @@ class VoiceControl extends ChangeNotifier {
        _now = now ?? DateTime.now;
 
   bool get on => _on;
-  MicState get state => !_on ? MicState.off : (_hearing || _numberTimer != null ? MicState.hearing : MicState.listening);
+  MicState get state => !_on ? MicState.off : (_hearing || _waitTimer != null ? MicState.hearing : MicState.listening);
 
   /// "Verstanden: ..." for a moment after a command, else null.
   String? get banner => _banner;
@@ -134,7 +144,7 @@ class VoiceControl extends ChangeNotifier {
     if (!_on) return;
     _on = false;
     _hearing = false;
-    _stopNumberWait();
+    _stopWait();
     _clearBanner();
     await _listener.stop();
     if (announce) _say(MicTexts.offAnnouncement);
@@ -144,7 +154,7 @@ class VoiceControl extends ChangeNotifier {
   void _fail(String text) {
     _on = false;
     _hearing = false;
-    _stopNumberWait();
+    _stopWait();
     _problem = text;
     _listener.stop();
     _changed();
@@ -164,13 +174,15 @@ class VoiceControl extends ChangeNotifier {
       }
     }
     if (testRun.waiting && command is! TestCall) return; // only the test word counts
-    if (command == null && isLimitWordAlone(sentence)) return _awaitNumber(sentence);
-    if (command == null && _numberTimer != null) {
+    if (command == null && (isLimitWordAlone(sentence) || (_actions.game.on && isSignWordAlone(sentence)))) {
+      return _awaitRest(sentence);
+    }
+    if (command == null && _waitTimer != null) {
       for (final s in [sentence, ...alternates]) {
-        if ((command = parseVoiceCommand('$_limitWord $s')) != null) break;
+        if ((command = parseVoiceCommand('$_firstWord $s')) != null) break;
       }
     }
-    if (command != null) _stopNumberWait();
+    if (command != null) _stopWait();
     if (command == null) {
       _hintNumber(sentence);
       return;
@@ -181,33 +193,6 @@ class VoiceControl extends ChangeNotifier {
     _lastText = key;
     _lastAt = at;
     await _run(command);
-  }
-
-  /// "Tempo" alone: the number may follow. If it does not, the hint comes.
-  void _awaitNumber(String word) {
-    _limitWord = word;
-    _numberTimer?.cancel();
-    _numberTimer = Timer(numberWait, () {
-      _stopNumberWait();
-      _hintNumber(word);
-      _changed();
-    });
-    _changed();
-  }
-
-  void _stopNumberWait() {
-    _numberTimer?.cancel();
-    _numberTimer = null;
-  }
-
-  /// A command word of the limit without a number: say so, once in a while.
-  void _hintNumber(String sentence) {
-    if (!limitWordWithoutValue(sentence)) return;
-    final at = _now();
-    if (_lastNumberHint != null && at.difference(_lastNumberHint!) < numberHintEvery) return;
-    _lastNumberHint = at;
-    _say(MicTexts.numberNotHeardSpoken);
-    _show(MicTexts.numberNotHeardBanner);
   }
 
   /// The button: Navi waits for "Testansage". A switched-off microphone is
@@ -239,7 +224,12 @@ class VoiceControl extends ChangeNotifier {
   }
 
   Future<void> _run(VoiceCommand command) async {
+    final at = _limitAt;
+    _hoursOpen = at != null && _now().difference(at) <= hoursWait;
+    _limitAt = null; // any other input closes the wait for hours
     switch (command) {
+      case AddHours(:final window):
+        _hoursOnly(window);
       case TestCall(:final clear):
         _answerTest(clear: clear);
       case SetBack(:final sign, :final meters):
@@ -259,10 +249,19 @@ class VoiceControl extends ChangeNotifier {
         await _game.remove(command);
       case TooFarBack(:final alone):
         await _game.tooFar(alone: alone);
-      case SetLimit(:final kmh):
-        unawaited(_game.score('limit $kmh', () => _actions.setLimit(kmh)));
+      case TimeNotHeard():
+        _announce(TimedTexts.notHeardSpoken, TimedTexts.notHeardBanner);
+      case SetLimit(:final kmh, :final window):
+        unawaited(_game.score('limit $kmh', () => _actions.setLimit(kmh, window: window)));
+        _limitAt = window == null ? _now() : null;
         _cueOf(CueKind.limit, kmh);
-        _confirm('Tempolimit $kmh');
+        if (window == null) {
+          _confirm('Tempolimit $kmh');
+        } else if (window.contains(_now())) {
+          _announce(TimedTexts.spoken(kmh, window), TimedTexts.banner(kmh, window));
+        } else {
+          _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
+        }
       case LiftLimit():
         unawaited(_game.score('limit end', () => _actions.setLimit(liftSign)));
         _cueOf(CueKind.liftLimit);
@@ -292,45 +291,6 @@ class VoiceControl extends ChangeNotifier {
         _cueOf(CueKind.jam);
         _confirm('Stau');
     }
-  }
-
-  /// The sign stood [meters] before the place where the driver began to speak.
-  Future<void> _setBack(VoiceCommand? sign, int meters) async {
-    final began = _speechAt;
-    final spokenAt = began != null && _now().difference(began) < numberWait ? began : null;
-    if (sign is ReportSigns) return _game.report(sign, meters: meters, spokenAt: spokenAt);
-    void place(String key, void Function() set) => unawaited(_game.score(
-        key, () => _actions.placedBack(meters, set, spokenAt: spokenAt), meters: meters, spokenAt: spokenAt));
-    // Signs of the game move and confirm themselves.
-    if (sign == null && _actions.movesSigns) {
-      _actions.moveBack(meters);
-      return;
-    }
-    final (String spoken, String shown) = switch (sign) {
-      SetLimit(:final kmh) => ('$kmh gespeichert', 'Tempo $kmh'),
-      LiftLimit() => ('Ende gespeichert', 'Tempolimit Ende'),
-      StartTown() => ('50 gilt', 'Ortschaft'),
-      EndTown() => ('Ende gespeichert', 'Ortschaft Ende'),
-      _ => ('Gespeichert', 'Schild'),
-    };
-    switch (sign) {
-      case SetLimit(:final kmh):
-        place('limit $kmh', () => _actions.setLimit(kmh));
-        _cueOf(CueKind.limit, kmh);
-      case LiftLimit():
-        place('limit end', () => _actions.setLimit(liftSign));
-        _cueOf(CueKind.liftLimit);
-      case StartTown():
-        place('town', _actions.startTown);
-        _cueOf(CueKind.town);
-      case EndTown():
-        place('town end', _actions.endTown);
-        _cueOf(CueKind.townEnd);
-      default:
-        if (!_actions.moveBack(meters)) return;
-    }
-    _say(MicTexts.savedBack(spoken, meters));
-    _show(MicTexts.heardBack(shown, meters));
   }
 
   void _cueOf(CueKind kind, [int? kmh]) => _cue = VoiceCue(++_cueCount, kind, kmh);
@@ -367,7 +327,7 @@ class VoiceControl extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _stopNumberWait();
+    _stopWait();
     _bannerTimer?.cancel();
     testRun.dispose();
     _listener.stop();

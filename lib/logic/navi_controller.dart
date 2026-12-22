@@ -129,7 +129,7 @@ class NaviController extends ChangeNotifier {
       storage: _storage,
       now: _now,
       onChange: _changed,
-      onOwnSet: (at, own, map) => noteCenter.ownLimitSet(at, own, map),
+      onOwnSet: (at, own, map, win) => noteCenter.ownLimitSet(at, own, map, win),
       onOwnCleared: () => noteCenter.ownLimitCleared(),
     );
     free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); }, () => game.endTrip());

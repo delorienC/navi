@@ -172,6 +172,7 @@ class NavigationOverlay extends StatelessWidget {
         own: c.limits.own.active,
         lifted: c.limits.showsLiftSign,
         liftId: c.limits.liftId,
+        window: c.limits.shownWindow,
         town: c.limits.inTown && c.limits.own.sign == 50,
         pulseId: c.limits.autoTownStartedNow ? c.limits.autoTownId : 0,
         liftLabel: c.limits.autoTownEndedNow ? TownTexts.townEndedAutoSemantics : null,
@@ -282,7 +283,7 @@ class NavigationOverlay extends StatelessWidget {
       ],
       if (landscape) ...[
         Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),
-        Positioned(right: rightPad, bottom: rowBottom + EndButton.size + 12, child: rightStack),
+        Positioned(right: rightPad, bottom: rowBottom + EndButton.size + EndButton.signGap(board: c.limits.shownWindow != null), child: rightStack),
       ],
       // Last: the sign of an understood voice command lies over everything.
       Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0)),

@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../texts.dart';
 import '../logic/own_limit.dart';
+import '../logic/time_window.dart';
+import '../texts_timed.dart';
+import 'time_board.dart';
 import '../texts_mic.dart';
 import '../texts_own_marks.dart';
 import '../texts_town.dart';
@@ -71,6 +74,9 @@ class MapLimitSign extends StatelessWidget {
   /// What a screen reader says for the lifting sign, null: the usual text.
   final String? liftLabel;
 
+  /// The hours of the own limit shown: a board with them sits under the sign.
+  final TimeWindow? window;
+
   const MapLimitSign(
       {super.key,
       required this.limit,
@@ -79,7 +85,8 @@ class MapLimitSign extends StatelessWidget {
       this.liftId = 0,
       this.town = false,
       this.pulseId = 0,
-      this.liftLabel});
+      this.liftLabel,
+      this.window});
 
   @override
   Widget build(BuildContext context) {
@@ -90,12 +97,25 @@ class MapLimitSign extends StatelessWidget {
           ? (lifted
               ? KeyedSubtree(key: ValueKey('lifted$liftId'), child: _LiftedSign(size: 64, label: liftLabel ?? MicTexts.limitEnded))
               : const SizedBox.shrink(key: ValueKey('none')))
-          : KeyedSubtree(key: ValueKey(lim), child: _sign(lim)),
+          : KeyedSubtree(key: ValueKey('$lim${window ?? ''}'), child: _sign(lim)),
     );
   }
 
   Widget _sign(int kmh) {
     final sign = SpeedLimitSign(kmh: kmh, size: 64, own: own);
+    final hours = window;
+    if (hours != null && !town) {
+      return Semantics(
+        liveRegion: true,
+        label: TimedTexts.semantics(kmh, hours),
+        excludeSemantics: true,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ExcludeSemantics(child: sign),
+          const SizedBox(height: 2),
+          ExcludeSemantics(child: TimeBoard(window: hours)),
+        ]),
+      );
+    }
     if (town) {
       return Semantics(
         liveRegion: pulseId != 0,

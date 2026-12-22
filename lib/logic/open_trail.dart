@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
 import '../services/own_trail.dart';
+import 'time_window.dart';
 import '../services/road_class.dart';
 
 /// A stretch with an own limit that has begun and not ended yet.
@@ -11,8 +12,9 @@ class OpenTrail {
   final LatLng? from;
   final DateTime startedAt;
   final path = <LatLng>[];
+  TimeWindow? window;
 
-  OpenTrail(this.sign, this.kmh, this.roadClass, this.from, this.startedAt);
+  OpenTrail(this.sign, this.kmh, this.roadClass, this.from, this.startedAt, [this.window]);
 
   void record(LatLng at) => addPathPoint(path, at);
 }

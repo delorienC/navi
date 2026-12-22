@@ -4,13 +4,18 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/own_limit.dart';
 import '../logic/own_marks.dart';
 import '../texts_own_marks.dart';
+import '../texts_timed.dart';
 import 'tempo_sign.dart';
+import 'time_board.dart';
 
 /// Size of an own limit sign on the map (Susi).
 const double ownMarkSize = 32;
 
 /// Room one mark takes on the map: the sign and its outer ring and shadow.
 const double ownMarkBox = ownMarkSize + 8;
+
+/// Extra room above and below a mark with a board (hours) under it.
+const double ownMarkBoardRoom = 18;
 
 /// Signs closer than this (dp) on the screen do not overlap: the newest stays.
 const ownMarkGap = 36.0;
@@ -27,19 +32,29 @@ class OwnMarkSign extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lifted = mark.kmh < 0;
+    final hours = mark.window;
+    // Outside its hours the sign is grey: it holds nothing now.
+    final off = hours != null && !hours.contains(DateTime.now());
+    final sign = Center(
+      child: TempoSign(
+        sign: lifted ? liftSign : mark.kmh,
+        state: off ? TempoSignState.grey : TempoSignState.active,
+        diameter: size,
+        semanticsLabel: '',
+        onTap: () {},
+      ),
+    );
+    final base = lifted ? OwnMarkTexts.liftedSemantics : OwnMarkTexts.semantics(mark.kmh);
     return Semantics(
-      label: lifted ? OwnMarkTexts.liftedSemantics : OwnMarkTexts.semantics(mark.kmh),
+      label: hours == null ? base : '$base ${TimedTexts.semantics(mark.kmh, hours)}',
       excludeSemantics: true,
       child: IgnorePointer(
-        child: Center(
-          child: TempoSign(
-            sign: lifted ? liftSign : mark.kmh,
-            state: TempoSignState.active,
-            diameter: size,
-            semanticsLabel: '',
-            onTap: () {},
-          ),
-        ),
+        child: hours == null
+            ? sign
+            : Stack(alignment: Alignment.center, children: [
+                sign,
+                Positioned(bottom: 0, child: TimeBoard(window: hours, short: true)),
+              ]),
       ),
     );
   }
@@ -73,7 +88,7 @@ class OwnMarksLayer extends StatelessWidget {
         Marker(
             point: m.at,
             width: ownMarkBox,
-            height: ownMarkBox,
+            height: m.window == null ? ownMarkBox : ownMarkBox + 2 * ownMarkBoardRoom,
             rotate: true, // readable on a turned map
             child: OwnMarkSign(mark: m)),
     ]);

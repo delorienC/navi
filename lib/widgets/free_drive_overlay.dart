@@ -154,6 +154,7 @@ class FreeDriveOverlay extends StatelessWidget {
       own: c.limits.own.active,
       lifted: c.limits.showsLiftSign,
       liftId: c.limits.liftId,
+      window: c.limits.shownWindow,
       town: c.limits.inTown && c.limits.own.sign == 50,
       pulseId: c.limits.autoTownStartedNow ? c.limits.autoTownId : 0,
       liftLabel: c.limits.autoTownEndedNow ? TownTexts.townEndedAutoSemantics : null,
@@ -190,7 +191,7 @@ class FreeDriveOverlay extends StatelessWidget {
         Positioned(left: left + 12, top: pad.top + 8, child: menuWithMic),
         Positioned(right: rightPad, top: pad.top + 8, child: search),
         Positioned(right: rightPad, bottom: rowBottom, child: end(EndButton.size)),
-        Positioned(right: rightPad, bottom: rowBottom + EndButton.size + 12, child: limitSign),
+        Positioned(right: rightPad, bottom: rowBottom + EndButton.size + EndButton.signGap(board: c.limits.shownWindow != null), child: limitSign),
         Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: left)),
       ]);
     }

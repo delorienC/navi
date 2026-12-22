@@ -79,7 +79,8 @@ extension SpeedWatchFree on SpeedWatch {
       if (b != null && angleBetween(heading, b) > memoryHeadingGap) continue;
       _used.add(key);
       _freeActive = t;
-      own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh));
+      own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
+          window: t.window);
       return true;
     }
     return false;
@@ -116,7 +117,8 @@ extension SpeedWatchFree on SpeedWatch {
       _used.add(key);
       _fromMemory = s;
       final t = s.trail;
-      own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh));
+      own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
+          window: t.window);
       return true;
     }
     return false;
@@ -164,7 +166,7 @@ extension SpeedWatchFree on SpeedWatch {
     for (final t in _freeTrails) {
       final from = t.from!;
       final dir = _startBearing(t);
-      if (dir == null || _used.contains(t.encode()) || !_reliablyAhead(pos, heading, from, dir, horizon)) continue;
+      if (dir == null || !(t.window?.contains(_now()) ?? true) || _used.contains(t.encode()) || !_reliablyAhead(pos, heading, from, dir, horizon)) continue;
       final key = 'own:${from.latitude.toStringAsFixed(4)},${from.longitude.toStringAsFixed(4)}';
       final d = distanceMeters(pos, from);
       if (t.kmh < 0) {

@@ -1,3 +1,4 @@
+import 'logic/time_window.dart';
 import 'logic/voice_command.dart';
 import 'texts_commands_game.dart';
 import 'texts_game.dart';
@@ -69,6 +70,13 @@ class CommandTexts {
       alsoSay: ['Limit 50', 'Tempo 50', 'Tempolimit auf 50', 'Geschwindigkeit 50'],
       effect: 'Navi merkt sich 50 als Limit an dieser Stelle.',
       result: SetLimit(50),
+    ),
+    CommandEntry(
+      title: 'Limit mit Uhrzeit',
+      say: 'Tempo 80 Uhrzeit 6 bis 22',
+      alsoSay: [],
+      effect: 'Das Limit gilt nur in dieser Zeit, auch über Mitternacht (22 bis 6). Auf dem Schild steht „6–22 Uhr“.',
+      result: SetLimit(80, TimeWindow(360, 1320)),
     ),
     CommandEntry(
       title: 'Tempolimit beenden',
