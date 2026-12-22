@@ -47,7 +47,7 @@ class StatusStrips extends StatelessWidget {
     this.capsule = false,
   });
 
-  List<_Warning> _warnings() {
+  List<_Warning> _warnings({bool large = false}) {
     final c = controller;
     final along = c.along;
     final ahead = c.nav?.arrived ?? false ? <RouteTrafficEvent>[] : c.traffic.ahead(along);
@@ -90,7 +90,7 @@ class StatusStrips extends StatelessWidget {
             Colors.white,
             report: accident.accident,
             along: along),
-      if (limit != null) _limitWarning(limit),
+      if (limit != null) _limitWarning(limit, large: large),
       if (jam != null) traffic(jam, Texts.jam, hazardRed, Colors.white),
       if (ownJam != null) _ownWarning(ownJam, Texts.jam, hazardRed, Colors.white),
       if (c.rerouteFailed)
@@ -119,12 +119,14 @@ class StatusStrips extends StatelessWidget {
     );
   }
 
-  _Warning _limitWarning(AheadHint h) {
+  /// [large]: big text size; the capsule then drops the word and keeps the
+  /// number and the distance, which is the important part.
+  _Warning _limitWarning(AheadHint h, {bool large = false}) {
     final ends = h.spot.kind == AheadKind.limitEnds;
     final title = ends ? AheadTexts.titleLimitEnds : AheadTexts.titleLimit(h.spot.kmh!);
     return _Warning(
       AheadSign(hint: h, size: capsule ? 24 : 28),
-      capsule ? '$title · ${h.shownMeters} m' : title,
+      capsule ? (large ? '${ends ? '' : '${h.spot.kmh} · '}${h.shownMeters} m' : '$title · ${h.shownMeters} m') : title,
       calmAmber,
       ink,
       detail: AheadTexts.detail(h.shownMeters),
@@ -134,7 +136,7 @@ class StatusStrips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final all = _warnings();
+    final all = _warnings(large: MediaQuery.textScalerOf(context).scale(10) > 11.5);
     if (all.isEmpty) return const SizedBox.shrink();
     if (capsule) return _capsule(all.first, all.length - 1);
     return Padding(

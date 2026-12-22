@@ -61,7 +61,7 @@ class RoadReporter {
     accidents = AccidentAvoider(routing, navigation, (t) => say?.call(t), (n) {
       notice = n;
       onChange();
-    });
+    }, exits: exits);
   }
 
   void dismissNotice() {

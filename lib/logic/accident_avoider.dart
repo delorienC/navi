@@ -7,7 +7,10 @@ import '../texts_accident.dart';
 import '../traffic_models.dart';
 import 'accident_jam.dart';
 import 'block_report.dart';
+import '../services/exit_service.dart';
+import 'accident_exit.dart';
 import 'detour.dart';
+import 'exit_detour.dart';
 import 'road_report.dart';
 import 'road_reporter.dart';
 
@@ -26,9 +29,16 @@ class AccidentAvoider {
   final ReporterHost _host;
   final void Function(String text) _say;
   final void Function(BlockNotice? notice) _notify;
-  final _tried = <String>{};
+  final ExitService? _exits;
+  final _done = <String>{}; // dealt with: found, none, or tried [maxFailures] times
+  final _failures = <String, int>{};
+  final _said = <String>{}; // "searching" and "offline" are said once per accident
 
-  AccidentAvoider(this._router, this._host, this._say, this._notify);
+  /// A network failure does not count as the try; it is repeated this often.
+  static const maxFailures = 3;
+
+  AccidentAvoider(this._router, this._host, this._say, this._notify, {ExitService? exits})
+      : _exits = exits; // ignore: prefer_initializing_formals
 
   /// The accidents with a jam ahead of [along] on the current route.
   List<AccidentJam> ahead(List<RouteTrafficEvent> events, double along) => [
@@ -42,7 +52,7 @@ class AccidentAvoider {
     if (engine == null || dest == null || me == null) return false;
     final along = _host.along;
     for (final a in ahead(events, along)) {
-      if (!_tried.add(a.key)) continue;
+      if (_done.contains(a.key)) continue;
       await _avoid(a, engine.route, along, dest, me);
       return true;
     }
@@ -52,22 +62,55 @@ class AccidentAvoider {
   Future<void> _avoid(AccidentJam a, RouteResult old, double along, LatLng dest, LatLng me) async {
     final engine = _host.engine;
     if (along >= a.alongStart - detourClearance) {
+      _done.add(a.key);
       _finish(BlockOutcome.noDetour, AccidentTexts.noticeNone, AccidentTexts.speakNone);
       return;
     }
-    _say(AccidentTexts.speakSearching);
+    if (_said.add('${a.key}/search')) _say(AccidentTexts.speakSearching);
+    final avoid = avoidPoints(a, old);
     final result = await findDetour(_router,
-        from: me, to: dest, mode: old.mode, avoid: avoidPoints(a, old), heading: _host.heading);
+        from: me, to: dest, mode: old.mode, avoid: avoid, heading: _host.heading);
     if (_host.disposed || _host.engine != engine) return;
-    switch (result.status) {
+    var route = result.route;
+    var status = result.status;
+    final exits = _exits;
+    if (status == DetourStatus.none && exits != null && onMotorway(old, a.alongStart)) {
+      final via = await findExitBeforeJam(
+          router: _router,
+          exits: exits,
+          route: old,
+          along: along,
+          me: me,
+          destination: dest,
+          jamStart: a.alongStart,
+          jamEnd: a.alongEnd,
+          avoid: avoid,
+          heading: _host.heading);
+      if (_host.disposed || _host.engine != engine) return;
+      switch (via.status) {
+        case ExitStatus.found:
+          route = via.route;
+          status = DetourStatus.found;
+        case ExitStatus.failed:
+          status = DetourStatus.failed;
+        case ExitStatus.noExit || ExitStatus.noRoute:
+          break;
+      }
+    }
+    switch (status) {
       case DetourStatus.found:
-        _host.adopt(result.route!);
+        _done.add(a.key);
+        _host.adopt(route!);
         _finish(BlockOutcome.rerouted, AccidentTexts.noticeFound, AccidentTexts.speakFound,
             undo: () => _undo(old));
       case DetourStatus.none:
+        _done.add(a.key);
         _finish(BlockOutcome.noDetour, AccidentTexts.noticeNone, AccidentTexts.speakNone);
       case DetourStatus.failed:
-        _finish(BlockOutcome.failed, AccidentTexts.noticeOffline, AccidentTexts.speakOffline);
+        if ((_failures[a.key] = (_failures[a.key] ?? 0) + 1) >= maxFailures) _done.add(a.key);
+        if (_said.add('${a.key}/offline')) {
+          _finish(BlockOutcome.failed, AccidentTexts.noticeOffline, AccidentTexts.speakOffline);
+        }
     }
   }
 
@@ -97,5 +140,9 @@ class AccidentAvoider {
   }
 
   /// A new navigation: the accidents may be tried again.
-  void reset() => _tried.clear();
+  void reset() {
+    _done.clear();
+    _failures.clear();
+    _said.clear();
+  }
 }
