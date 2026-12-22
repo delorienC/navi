@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/place_search.dart';
+import 'package:navi/logic/voice_command.dart';
 import 'package:navi/logic/saved_places.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
@@ -80,5 +81,16 @@ void main() {
       expect(s.offline, isFalse);
       expect(s.results, isEmpty);
     });
+  });
+
+  test('no spoken text of the dead-zone and reroute messages is a voice command', () {
+    for (final t in [
+      OfflineTexts.noNetNewDestinationSpoken,
+      OfflineTexts.routeArrivedSpoken,
+      OfflineTexts.reroutingSpoken,
+      OfflineTexts.reroutedSpoken,
+    ]) {
+      expect(parseVoiceCommand(t), isNull, reason: t);
+    }
   });
 }
