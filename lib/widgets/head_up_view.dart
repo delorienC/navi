@@ -30,7 +30,6 @@ class HeadUpView extends StatefulWidget {
 
   /// Limit in km/h to show next to the speed; null shows nothing.
   final int? limit;
-  final bool limitBlinking;
   final bool over;
 
   /// After full braking: the hazard symbol, red on black (Susi).
@@ -48,7 +47,6 @@ class HeadUpView extends StatefulWidget {
     required this.mode,
     required this.speed,
     this.limit,
-    this.limitBlinking = false,
     this.over = false,
     this.brakeHint = false,
     required this.gpsLost,
@@ -160,7 +158,6 @@ class _HeadUpViewState extends State<HeadUpView> {
         mode: widget.mode,
         speed: widget.speed,
         limit: widget.limit,
-        limitBlinking: widget.limitBlinking,
         over: widget.over);
     if (!widget.brakeHint) return guidance;
     return Stack(children: [
@@ -240,7 +237,6 @@ class _Guidance extends StatelessWidget {
   final TravelMode mode;
   final double speed;
   final int? limit;
-  final bool limitBlinking;
   final bool over;
 
   const _Guidance({
@@ -248,7 +244,6 @@ class _Guidance extends StatelessWidget {
     required this.mode,
     required this.speed,
     required this.limit,
-    required this.limitBlinking,
     required this.over,
   });
 
@@ -290,7 +285,7 @@ class _Guidance extends StatelessWidget {
             const SizedBox(width: 16),
             Flexible(
               child: FittedBox(
-                child: SpeedLimitSign(kmh: limit!, size: landscape ? 64 : 72, blinking: limitBlinking),
+                child: SpeedLimitSign(kmh: limit!, size: landscape ? 64 : 72),
               ),
             ),
           ],

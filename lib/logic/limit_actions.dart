@@ -14,7 +14,7 @@ class LimitActions {
   /// nothing could be set.
   bool setLimit(int sign, {bool toggle = true}) {
     final own = _c.limits.own;
-    if (!toggle && own.active && own.sign == sign && !own.blinking) return true;
+    if (!toggle && own.active && own.sign == sign) return true;
     _c.limitRanking.count(sign);
     _c.limits.tapSign(sign);
     return true;
@@ -29,7 +29,7 @@ class LimitActions {
   bool setRoadworks(int sign) {
     _c.limitRanking.count(sign);
     final own = _c.limits.own;
-    if (!(own.active && own.sign == sign && !own.blinking)) _c.limits.tapSign(sign);
+    if (!(own.active && own.sign == sign)) _c.limits.tapSign(sign);
     return _mark(sign == liftSign ? null : sign);
   }
 

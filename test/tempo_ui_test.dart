@@ -4,7 +4,6 @@ import 'package:navi/models.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/widgets/breathe.dart';
 import 'package:navi/widgets/palette.dart';
-import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/navigation_panels.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,20 +46,6 @@ void main() {
       expect(find.byType(Opacity), findsNothing);
       final box = tester.widget<DecoratedBox>(find.byType(DecoratedBox).first);
       expect((box.decoration as BoxDecoration).color, calmAmber);
-    });
-
-    testWidgets('the sign of the head-up view gets an amber ring', (tester) async {
-      await tester.pumpWidget(const MaterialApp(
-          home: Center(child: SpeedLimitSign(kmh: 70, blinking: true))));
-      final ring = tester
-          .widgetList<Container>(find.byType(Container))
-          .map((c) => c.decoration)
-          .whereType<BoxDecoration>()
-          .map((d) => d.border)
-          .whereType<Border>()
-          .single;
-      expect(ring.top.color, warnAmber);
-      await tester.pumpWidget(const SizedBox());
     });
   });
 }

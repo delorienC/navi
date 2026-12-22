@@ -2,18 +2,16 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/own_limit.dart';
-import 'breathe.dart';
 import 'palette.dart';
 
-enum TempoSignState { grey, active, blinking }
+enum TempoSignState { grey, active }
 
 const _greyFill = Color(0xFFF1F3F4);
 const _greyRing = Color(0xFFBDC1C6);
 const _greyText = Color(0xFF80868B);
 
 /// One tappable speed limit sign of the row at the bottom: grey while not
-/// set, white with red ring and a blue outer ring once set by the driver,
-/// amber and breathing while the map says something else.
+/// set, white with red ring and a blue outer ring once set by the driver.
 class TempoSign extends StatefulWidget {
   /// The limit on the sign, [liftSign] for the lifting sign.
   final int sign;
@@ -46,7 +44,6 @@ class _TempoSignState extends State<TempoSign> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final set = state != TempoSignState.grey;
-    final blinking = state == TempoSignState.blinking;
     return Semantics(
       button: true,
       selected: set,
@@ -66,15 +63,11 @@ class _TempoSignState extends State<TempoSign> {
           child: AnimatedScale(
             scale: _down ? 0.94 : 1,
             duration: const Duration(milliseconds: 100),
-            child: Breathe(
-              active: blinking,
-              child: AnimatedContainer(
+            child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 width: widget.diameter,
                 height: widget.diameter,
-                foregroundDecoration: set && !blinking
-                    ? const _OuterRing()
-                    : null,
+                foregroundDecoration: set ? const _OuterRing() : null,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: set ? Colors.white : _greyFill,
@@ -82,8 +75,7 @@ class _TempoSignState extends State<TempoSign> {
                       ? const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))]
                       : null,
                 ),
-                child: _face(blinking, set),
-              ),
+                child: _face(set),
             ),
           ),
         ),
@@ -91,12 +83,10 @@ class _TempoSignState extends State<TempoSign> {
     );
   }
 
-  Widget _face(bool blinking, bool set) {
-    final ring = blinking
-        ? warnAmber
-        : widget.sign == liftSign
-            ? (set ? neutralGrey : _greyRing)
-            : (set ? hazardRed : _greyRing);
+  Widget _face(bool set) {
+    final ring = widget.sign == liftSign
+        ? (set ? neutralGrey : _greyRing)
+        : (set ? hazardRed : _greyRing);
     final width = widget.diameter * (set && widget.sign != liftSign ? 0.094 : 0.078);
     if (widget.sign == liftSign) {
       return CustomPaint(

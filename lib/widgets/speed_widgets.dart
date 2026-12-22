@@ -4,7 +4,6 @@ import '../texts.dart';
 import '../logic/own_limit.dart';
 import '../texts_mic.dart';
 import '../texts_town.dart';
-import 'breathe.dart';
 import 'palette.dart';
 import 'tempo_sign.dart';
 import 'town_sign.dart';
@@ -14,17 +13,14 @@ class SpeedLimitSign extends StatelessWidget {
   final int kmh;
   final double size;
 
-  /// The own limit needs a look: the ring turns amber and breathes.
-  final bool blinking;
-
-  const SpeedLimitSign({super.key, required this.kmh, this.size = 64, this.blinking = false});
+  const SpeedLimitSign({super.key, required this.kmh, this.size = 64});
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       label: '${Texts.speedLimitLabel}: $kmh',
       excludeSemantics: true,
-      child: Breathe(active: blinking, low: 0.5, child: Material(
+      child: Material(
         elevation: 4,
         shape: const CircleBorder(),
         color: Colors.white,
@@ -34,27 +30,22 @@ class SpeedLimitSign extends StatelessWidget {
           padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: blinking ? warnAmber : hazardRed, width: 7),
+            border: Border.all(color: hazardRed, width: 7),
           ),
           child: FittedBox(
             child: Text('$kmh',
                 style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: ink)),
           ),
         ),
-      )),
+      ),
     );
   }
 }
 
-/// The limit sign from the map at the right of the map, 64 dp (Susi). While
-/// the own limit blinks, a tap on it keeps the own limit ([onKeep]), like a
-/// tap on the blinking sign in the action bar. Without a limit nothing shows.
+/// The limit sign from the map at the right of the map, 64 dp (Susi). Without
+/// a limit nothing shows.
 class MapLimitSign extends StatelessWidget {
   final int? limit;
-  final bool blinking;
-  final String? keepLabel;
-  final VoidCallback? onKeep;
-
   /// No number, but the own limit just ended: the lifting sign stands here
   /// for a few seconds, grey and not blinking.
   final bool lifted;
@@ -68,9 +59,6 @@ class MapLimitSign extends StatelessWidget {
   const MapLimitSign(
       {super.key,
       required this.limit,
-      this.blinking = false,
-      this.keepLabel,
-      this.onKeep,
       this.lifted = false,
       this.liftId = 0,
       this.town = false});
@@ -89,8 +77,8 @@ class MapLimitSign extends StatelessWidget {
   }
 
   Widget _sign(int kmh) {
-    var sign = SpeedLimitSign(kmh: kmh, size: 64, blinking: blinking);
-    if (town && !blinking) {
+    final sign = SpeedLimitSign(kmh: kmh, size: 64);
+    if (town) {
       return Semantics(
         label: TownTexts.townSignSemantics,
         excludeSemantics: true,
@@ -104,13 +92,7 @@ class MapLimitSign extends StatelessWidget {
         ),
       );
     }
-    if (!blinking || onKeep == null) return sign;
-    return Semantics(
-      button: true,
-      label: keepLabel,
-      excludeSemantics: true,
-      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onKeep, child: sign),
-    );
+    return sign;
   }
 }
 

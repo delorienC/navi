@@ -304,7 +304,6 @@ class _MapScreenState extends State<MapScreen> {
       mode: _c.engine!.route.mode,
       speed: _c.speed,
       limit: _c.limits.shownLimit,
-      limitBlinking: _c.limits.own.blinking,
       over: _c.limits.over,
       brakeHint: _hints.brakeHint,
       gpsLost: _c.gpsLost,

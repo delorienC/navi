@@ -1,29 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/logic/own_limit.dart';
-import 'package:navi/services/road_class.dart';
 import 'package:navi/services/speed_limit.dart';
 
 void main() {
-  var now = DateTime(2026, 12, 21, 9);
   late OwnLimit own;
-  const rural = RoadClass.rural;
   const k100 = SpeedLimit.kmh(100);
   const k70 = SpeedLimit.kmh(70);
   const k50 = SpeedLimit.kmh(50);
 
-  setUp(() {
-    now = DateTime(2026, 12, 21, 9);
-    own = OwnLimit(() => now, blinkFor: const Duration(seconds: 10));
-  });
+  setUp(() => own = OwnLimit());
 
   group('signs', () {
-    test('lifting shows no number on any road class', () {
-      for (final road in RoadClass.values) {
-        own.tap(liftSign, road, k100);
-        expect(own.limit, SpeedLimit.none, reason: '$road');
-        expect(own.limit!.showable && own.limit!.kmh != null, isFalse);
-        own.clear();
-      }
+    test('lifting shows no number', () {
+      own.tap(liftSign, k100);
+      expect(own.limit, SpeedLimit.none);
+      expect(own.limit!.showable && own.limit!.kmh != null, isFalse);
     });
   });
 
@@ -34,151 +25,70 @@ void main() {
     });
 
     test('a tap sets the limit from that moment on, with or without OSM data', () {
-      expect(own.tap(70, rural, SpeedLimit.unknown), isTrue);
+      expect(own.tap(70, SpeedLimit.unknown), isTrue);
       expect(own.sign, 70);
       expect(own.limit, k70);
-      expect(own.blinking, isFalse);
     });
 
     test('tapping the active sign again switches the own limit off', () {
-      own.tap(70, rural, k100);
-      expect(own.tap(70, rural, k100), isTrue);
+      own.tap(70, k100);
+      expect(own.tap(70, k100), isTrue);
       expect(own.active, isFalse);
       expect(own.limit, isNull);
     });
 
     test('a tap on another sign replaces the value', () {
-      own.tap(70, rural, k100);
-      own.tap(80, rural, k100);
+      own.tap(70, k100);
+      own.tap(80, k100);
       expect(own.limit, const SpeedLimit.kmh(80));
     });
   });
 
-  group('change of the road class', () {
-    test('leaving the town for the motorway makes the own sign blink', () {
-      own.tap(50, RoadClass.urban, SpeedLimit.unknown);
-      expect(own.observe(SpeedLimit.unknown, road: RoadClass.motorway), isTrue);
-      expect(own.blinking, isTrue);
-      expect(own.limit, k50);
+  group('the driver comes first: the map never changes a limit with a number', () {
+    test('whatever the map shows, the own value stays', () {
+      own.tap(70, k100);
+      for (final osm in [k50, k100, const SpeedLimit.kmh(30), SpeedLimit.unknown, SpeedLimit.none]) {
+        expect(own.liftOver(osm), isFalse);
+        expect(own.limit, k70);
+      }
     });
 
-    test('the same road class does not blink', () {
-      own.tap(50, RoadClass.urban, SpeedLimit.unknown);
-      own.observe(SpeedLimit.unknown, road: RoadClass.urban);
-      expect(own.blinking, isFalse);
+    test('a new map value after a long time does not end it either', () {
+      own.tap(70, k100);
+      own.liftOver(k50);
+      own.liftOver(k100);
+      expect(own.sign, 70);
     });
 
-    test('a guessed class (none passed) does not blink', () {
-      own.tap(50, RoadClass.urban, SpeedLimit.unknown);
-      own.observe(SpeedLimit.unknown);
-      expect(own.blinking, isFalse);
-    });
-
-    test('after a restore the first known class is only noted', () {
-      own.restore(50, k50);
-      own.observe(SpeedLimit.unknown, road: RoadClass.urban);
-      expect(own.blinking, isFalse);
-      own.observe(SpeedLimit.unknown, road: RoadClass.motorway);
-      expect(own.blinking, isTrue);
-    });
-
-    test('a kept value blinks again at the next change of class', () {
-      own.tap(50, RoadClass.urban, SpeedLimit.unknown);
-      own.observe(SpeedLimit.unknown, road: RoadClass.rural);
-      own.tap(50, RoadClass.rural, SpeedLimit.unknown);
-      expect(own.blinking, isFalse);
-      own.observe(SpeedLimit.unknown, road: RoadClass.motorway);
-      expect(own.blinking, isTrue);
+    test('restore brings a saved value back and the map leaves it alone', () {
+      own.restore(120, const SpeedLimit.kmh(120));
+      expect(own.liftOver(k100), isFalse);
+      expect(own.liftOver(k50), isFalse);
+      expect(own.limit, const SpeedLimit.kmh(120));
     });
   });
 
-  group('change of the OpenStreetMap value', () {
-    setUp(() {
-      own.tap(70, rural, k100);
+  group('a lifted limit gives way when the map delivers a new value', () {
+    setUp(() => own.tap(liftSign, k100));
+
+    test('the same value as when it was lifted: no', () {
+      expect(own.liftOver(k100), isFalse);
     });
 
-    test('the same value does not blink', () {
-      own.observe(k100);
-      expect(own.blinking, isFalse);
+    test('a different value: yes', () {
+      expect(own.liftOver(k50), isTrue);
     });
 
-    test('a changed value makes the sign blink and the own value stays meanwhile', () {
-      expect(own.observe(k50), isTrue);
-      expect(own.blinking, isTrue);
-      expect(own.limit, k70);
-      now = now.add(const Duration(seconds: 9));
-      own.observe(k50);
-      expect(own.limit, k70);
+    test('a gap or a conditional value counts as not read', () {
+      expect(own.liftOver(SpeedLimit.unknown), isFalse);
+      expect(own.liftOver(k50.asConditional()), isFalse);
     });
 
-    test('tapping while it blinks keeps the own value and stops the blinking', () {
-      own.observe(k50);
-      expect(own.tap(70, rural, k50), isTrue);
-      expect(own.blinking, isFalse);
-      now = now.add(const Duration(minutes: 5));
-      own.observe(k50);
-      expect(own.limit, k70);
+    test('without a value at the tap, the first one that arrives is the reference', () {
+      own.tap(liftSign, k100); // switches off
+      own.tap(liftSign, SpeedLimit.unknown);
+      expect(own.liftOver(k100), isFalse);
+      expect(own.liftOver(k50), isTrue);
     });
-
-    test('a kept value blinks again at the next change', () {
-      own.observe(k50);
-      own.tap(70, rural, k50);
-      own.observe(k100);
-      expect(own.blinking, isTrue);
-    });
-
-    test('without a reaction the OpenStreetMap value applies after the blinking time', () {
-      own.observe(k50);
-      now = now.add(const Duration(seconds: 10));
-      expect(own.observe(k50), isTrue);
-      expect(own.active, isFalse);
-      expect(own.limit, isNull);
-    });
-
-    test('the timer alone can end the blinking', () {
-      own.observe(k50);
-      now = now.add(const Duration(seconds: 11));
-      expect(own.tick(), isTrue);
-      expect(own.active, isFalse);
-    });
-
-    test('a further change while blinking does not restart the time', () {
-      own.observe(k50);
-      now = now.add(const Duration(seconds: 6));
-      own.observe(const SpeedLimit.kmh(30));
-      expect(own.blinkLeft, const Duration(seconds: 4));
-    });
-
-    test('a gap in the data neither blinks nor counts as a change', () {
-      own.observe(SpeedLimit.unknown);
-      own.observe(k100.asConditional());
-      own.observe(k100);
-      expect(own.blinking, isFalse);
-    });
-
-    test('a new value that equals the own one neither blinks nor removes it', () {
-      own.observe(k70);
-      expect(own.blinking, isFalse);
-      expect(own.limit, k70);
-      own.observe(k50);
-      expect(own.blinking, isTrue);
-    });
-  });
-
-  group('without OSM value at the tap', () {
-    test('the first value that arrives later is the reference, no blinking', () {
-      own.tap(70, rural, SpeedLimit.unknown);
-      own.observe(k100);
-      expect(own.blinking, isFalse);
-      own.observe(k50);
-      expect(own.blinking, isTrue);
-    });
-  });
-
-  test('restore brings a saved value back without blinking', () {
-    own.restore(120, const SpeedLimit.kmh(120));
-    expect(own.limit, const SpeedLimit.kmh(120));
-    own.observe(k100);
-    expect(own.blinking, isFalse);
   });
 }

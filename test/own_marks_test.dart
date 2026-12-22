@@ -64,7 +64,7 @@ void main() {
       storage = StorageService();
       changes = 0;
       watch = SpeedWatch(OverpassService(),
-          storage: storage, onChange: () => changes++, blinkFor: const Duration(milliseconds: 200));
+          storage: storage, onChange: () => changes++);
     });
 
     test('saved stretches are shown without a navigation', () async {

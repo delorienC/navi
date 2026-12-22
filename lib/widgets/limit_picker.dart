@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
 import '../logic/own_limit.dart';
-import '../services/speed_limit.dart';
 import '../texts.dart';
 import 'app_theme.dart';
 import 'palette.dart';
@@ -121,24 +120,20 @@ class _LimitPickerState extends State<LimitPicker> {
   TempoSignState _stateOf(int sign) {
     final own = widget.controller.limits.own;
     if (own.sign != sign) return TempoSignState.grey;
-    return own.blinking ? TempoSignState.blinking : TempoSignState.active;
+    return TempoSignState.active;
   }
 
   String _label(int sign, TempoSignState state) {
-    final osm = widget.controller.limits.osm;
-    final osmText = osm.kind == SpeedLimitKind.value ? '${osm.kmh}' : Texts.signNoLimit;
     if (sign == liftSign) {
       return switch (state) {
         TempoSignState.grey => Texts.speedLiftSemantics,
         TempoSignState.active => Texts.speedLiftActiveSemantics,
-        TempoSignState.blinking => Texts.signLiftBlinking(osmText),
       };
     }
     return switch (state) {
       TempoSignState.grey => Texts.pickerValueSemantics(sign, roadworks: widget.roadworks),
       TempoSignState.active when widget.roadworksRunning => Texts.speedValueRoadworksActiveSemantics(sign),
       TempoSignState.active => Texts.speedValueActiveSemantics(sign),
-      TempoSignState.blinking => Texts.signBlinking(sign, osmText),
     };
   }
 

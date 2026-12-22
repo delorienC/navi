@@ -1,24 +1,19 @@
-import '../services/road_class.dart';
 import '../services/speed_limit.dart';
 
 /// Sign value for "Aufhebung": all limits on the stretch are lifted.
 const int liftSign = 0;
 
-/// A limit the driver set by tapping a sign. It is valid from that moment
-/// until the navigation ends. If the limit read from OpenStreetMap changes
-/// afterwards, the sign blinks for [blinkFor]: tapping it keeps the own value,
-/// otherwise the OpenStreetMap value applies again.
+/// A limit the driver set by tapping a sign. The driver's word always counts
+/// more than the map: no value from OpenStreetMap or its road class changes,
+/// covers or ends it. It ends by the driver ("Ende", a new sign), at a turn or
+/// an exit, at a town border or at the end of the navigation.
+///
+/// The one thing the map may do: a lifted limit ("Ende", no number) gives way
+/// when the map delivers a new value of its own, see [liftOver].
 class OwnLimit {
-  final DateTime Function() _now;
-  final Duration blinkFor;
-
   int? _sign;
   SpeedLimit _limit = SpeedLimit.unknown;
   SpeedLimit _osmSeen = SpeedLimit.unknown;
-  RoadClass? _roadSeen;
-  DateTime? _blinkSince;
-
-  OwnLimit(this._now, {this.blinkFor = const Duration(seconds: 10)});
 
   /// The tapped sign ([liftSign] for lifting), null if none is set.
   int? get sign => _sign;
@@ -28,88 +23,43 @@ class OwnLimit {
 
   bool get active => _sign != null;
 
-  bool get blinking => _blinkSince != null;
-
-  /// Time left of the blinking, zero if it does not blink.
-  Duration get blinkLeft {
-    final since = _blinkSince;
-    if (since == null) return Duration.zero;
-    final left = blinkFor - _now().difference(since);
-    return left.isNegative ? Duration.zero : left;
-  }
-
   /// A tap on a sign. [osm] is the limit read from OpenStreetMap right now.
-  /// Tapping the active sign switches the own limit off, unless it blinks:
-  /// then the own value stays. Returns true if something changed.
-  bool tap(int sign, RoadClass roadClass, SpeedLimit osm) {
-    if (sign == _sign && !blinking) {
+  /// Tapping the active sign switches the own limit off.
+  bool tap(int sign, SpeedLimit osm) {
+    if (sign == _sign) {
       clear();
       return true;
     }
-    if (sign != _sign) {
-      _sign = sign;
-      _limit = sign == liftSign ? SpeedLimit.none : SpeedLimit.kmh(sign); // lifting shows no number
-    }
-    _blinkSince = null;
+    _sign = sign;
+    _limit = sign == liftSign ? SpeedLimit.none : SpeedLimit.kmh(sign); // lifting shows no number
     _osmSeen = _known(osm);
-    _roadSeen = roadClass;
     return true;
   }
 
   /// Looks at the current OpenStreetMap value (call it with every position
-  /// fix) and at the time. [road] is the road class when it is known from the
-  /// map or the route, null when it is only guessed from the speed: a known
-  /// change of class (town to motorway) makes the sign blink as well, even
-  /// without a limit from OpenStreetMap. Returns true if something changed.
-  bool observe(SpeedLimit osm, {RoadClass? road}) {
-    var changed = _expire();
-    if (_sign == null) return changed;
-    if (road != null) {
-      final before = _roadSeen;
-      _roadSeen = road;
-      if (before != null && before != road && _blinkSince == null) {
-        _blinkSince = _now();
-        changed = true;
-      }
-    }
+  /// fix). Returns true only for a lifted limit when the map shows a value
+  /// that differs from the one seen when it was lifted: the lifting is over.
+  /// A limit with a number is never touched.
+  bool liftOver(SpeedLimit osm) {
+    if (_sign != liftSign) return false;
     final seen = _known(osm);
-    if (seen.kind == SpeedLimitKind.unknown || seen == _osmSeen) return changed;
+    if (seen.kind == SpeedLimitKind.unknown || seen == _osmSeen) return false;
     final first = _osmSeen.kind == SpeedLimitKind.unknown;
     _osmSeen = seen;
-    if (first) return changed;
-    if (seen == _limit) return changed; // the data now agrees: nothing to correct
-    if (_blinkSince == null) {
-      _blinkSince = _now();
-      changed = true;
-    }
-    return changed;
+    return !first;
   }
-
-  /// Ends the blinking if its time is over. Returns true if the own limit went.
-  bool _expire() {
-    if (_blinkSince == null || blinkLeft > Duration.zero) return false;
-    clear();
-    return true;
-  }
-
-  /// Checks the time alone, for a timer. Returns true if something changed.
-  bool tick() => _expire();
 
   /// Sets a stored value back; the OpenStreetMap value is read afresh.
   void restore(int sign, SpeedLimit limit) {
     _sign = sign;
     _limit = limit;
     _osmSeen = SpeedLimit.unknown;
-    _roadSeen = null;
-    _blinkSince = null;
   }
 
   void clear() {
     _sign = null;
     _limit = SpeedLimit.unknown;
     _osmSeen = SpeedLimit.unknown;
-    _roadSeen = null;
-    _blinkSince = null;
   }
 
   /// A value that is not shown (conditional) counts as not read.

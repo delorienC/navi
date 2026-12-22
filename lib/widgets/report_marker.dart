@@ -4,7 +4,6 @@ import '../logic/navi_controller.dart';
 import '../logic/road_report.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
-import 'breathe.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
 
@@ -22,14 +21,12 @@ String reportSemantics(RoadReport r) => switch (r.kind) {
     };
 
 /// A report of the driver on the map: roadworks as a warning triangle (with
-/// the limit as a small sign), closure and jam as discs. [blinking] makes the
-/// roadworks breathe: the map says something else.
+/// the limit as a small sign), closure and jam as discs.
 class ReportMarker extends StatelessWidget {
   final RoadReport report;
-  final bool blinking;
   final VoidCallback onTap;
 
-  const ReportMarker({super.key, required this.report, required this.onTap, this.blinking = false});
+  const ReportMarker({super.key, required this.report, required this.onTap});
 
   Widget _disc(Color color, Widget child) => DecoratedBox(
         decoration: BoxDecoration(
@@ -77,7 +74,7 @@ class ReportMarker extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Breathe(active: blinking, low: 0.5, child: symbol),
+        child: symbol,
       ),
     );
   }

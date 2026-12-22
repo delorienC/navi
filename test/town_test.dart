@@ -235,7 +235,6 @@ void main() {
         wait: (_) async {},
       ),
       storage: storage,
-      blinkFor: const Duration(seconds: 10),
     );
 
     void drive(double m) => watch.update(_at(m), 0, 20, along: m);
@@ -310,13 +309,21 @@ void main() {
       expect(watch.own.sign, 50);
     });
 
-    test('the motorway ends the town and its 50', () async {
-      await start(_routeWith('new name', null, 'A 5'));
+    test('joining the motorway by the route ends the town and its 50', () async {
+      await start(_routeWith('on ramp', 'slight right'));
       watch.startTown();
       expect(watch.inTown, isTrue);
-      drive(1200);
+      drive(1030);
       expect(watch.inTown, isFalse);
       expect(watch.own.active, isFalse);
+    });
+
+    test('the road class of the map does not end the town', () async {
+      await start(_routeWith('new name', null, 'A 5'));
+      watch.startTown();
+      drive(1200);
+      expect(watch.inTown, isTrue);
+      expect(watch.own.sign, 50);
     });
 
     test(

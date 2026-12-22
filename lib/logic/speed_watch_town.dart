@@ -2,8 +2,8 @@ part of 'speed_watch.dart';
 
 /// "Ortschaft": the town limit of 50 as a state. Turning does not lift it; a
 /// limit set inside the town ends at a turn or at "Tempolimit Ende" and the 50
-/// comes back. It ends with "Ortschaft Ende", on the motorway, when the map
-/// disagrees and the sign is not kept, and when the navigation ends.
+/// comes back. It ends with "Ortschaft Ende", when the route joins a motorway and when
+/// the navigation ends. The map never ends it.
 extension SpeedWatchTown on SpeedWatch {
   /// The speed limit in a town.
   static const townKmh = 50;
@@ -11,14 +11,14 @@ extension SpeedWatchTown on SpeedWatch {
   /// "Ortschaft": 50 applies at once.
   void startTown() {
     _town = true;
-    if (!own.active || own.sign != townKmh || own.blinking) tapSign(townKmh);
+    if (!own.active || own.sign != townKmh) tapSign(townKmh);
     _onChange();
   }
 
   /// "Ortschaft Ende": 50 does not apply any more, no number is shown.
   void endTown() {
     _town = false;
-    if (!own.active || own.sign != liftSign || own.blinking) tapSign(liftSign);
+    if (!own.active || own.sign != liftSign) tapSign(liftSign);
     _onChange();
   }
 
@@ -36,7 +36,6 @@ extension SpeedWatchTown on SpeedWatch {
 
   void _setTown() {
     own.restore(townKmh, const SpeedLimit.kmh(townKmh));
-    _blinkPos = null;
     _since = _lastAlong;
     _openTrail();
     unawaited(_save());
@@ -71,17 +70,20 @@ extension SpeedWatchTown on SpeedWatch {
   }
 
   /// The car turned or left the route: a limit ends, but not the town's 50.
-  bool _turnEnds(LatLng? at) {
-    if (_town && own.sign == townKmh) return false;
+  /// Only joining a motorway (ramp, merge) ends the town; the road class of
+  /// the map does not. [step] is the manoeuvre passed, null when the car left
+  /// the route.
+  bool _turnEnds(LatLng? at, {Maneuver? step}) {
+    if (_town && own.sign == townKmh) {
+      if (step == null || !_leavesTown(step)) return false;
+      _town = false;
+      _endBy(at);
+      return true;
+    }
     _endBy(at);
     if (_town) _setTown();
     return true;
   }
 
-  /// The motorway ends the town.
-  void _townMotorway() {
-    if (!_town || _guessedClass || _roadClass != RoadClass.motorway) return;
-    _town = false;
-    if (own.sign == townKmh) _endBy(_pos);
-  }
+  bool _leavesTown(Maneuver m) => m.type == 'on ramp' || m.type == 'merge';
 }

@@ -122,16 +122,15 @@ void main() {
       expect(c.limits.own.active, isFalse);
     });
 
-    testWidgets('roadworks keep their limit when the same value is picked while it blinks', (tester) async {
+    testWidgets('a value from the map does not change an own limit set for roadworks', (tester) async {
       await navigate(tester);
       final a = LimitActions(c);
       a.setLimit(50);
-      // the map now says something else: the own sign blinks
-      c.limits.own.observe(const SpeedLimit.kmh(30));
-      c.limits.own.observe(const SpeedLimit.kmh(70));
-      expect(c.limits.own.blinking, isTrue);
+      c.limits.own.liftOver(const SpeedLimit.kmh(30));
+      c.limits.own.liftOver(const SpeedLimit.kmh(70));
+      expect(c.limits.own.sign, 50);
       expect(a.setRoadworks(50), isTrue);
-      expect(c.limits.own.blinking, isFalse, reason: 'the pick keeps the own value for good');
+      expect(c.limits.own.sign, 50);
       expect(c.reports.openRoadworks!.kmh, 50);
     });
 

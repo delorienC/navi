@@ -134,7 +134,6 @@ class NaviMap extends StatelessWidget {
               height: reportMarkerSize + 8,
               child: ReportMarker(
                 report: w,
-                blinking: w.kind == ReportKind.roadworks && c.limits.own.blinking,
                 onTap: () => askLiftReport(context, c, w),
               ),
             ),

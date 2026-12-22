@@ -53,8 +53,7 @@ void main() {
   SpeedWatch build({OverpassService? service}) => SpeedWatch(service ?? _overpass(),
       storage: storage,
       now: () => now.add(clock.elapsed),
-      onChange: () => changes++,
-      blinkFor: const Duration(milliseconds: 200));
+      onChange: () => changes++);
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -77,13 +76,13 @@ void main() {
     expect(watch.over, isTrue);
   });
 
-  test('release switches the own limit off, also while it blinks, and forgets the saved value', () async {
+  test('release switches the own limit off and forgets the saved value', () async {
     watch.start(route);
     await _settle();
     _drive(watch, _south);
     watch.tapSign(80);
     _drive(watch, _north);
-    expect(watch.own.blinking, isTrue);
+    expect(watch.shownLimit, 80, reason: 'the map says 70, the driver said 80');
     watch.release();
     expect(watch.own.active, isFalse);
     expect(watch.shownLimit, 70);
@@ -101,22 +100,20 @@ void main() {
     expect(watch.shownLimit, 70);
   });
 
-  test('a changed OSM value makes the own sign blink, then the OSM value applies', () async {
+  test('a changed OSM value changes nothing: the own value stays and stays saved', () async {
     watch.start(route);
     await _settle();
     _drive(watch, _south);
     watch.tapSign(80);
     _drive(watch, _north);
-    expect(watch.own.blinking, isTrue);
     expect(watch.shownLimit, 80);
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(watch.own.active, isFalse);
-    expect(watch.shownLimit, 70);
-    expect(changes, greaterThan(1));
-    expect(await storage.ownLimit(), isNull);
+    expect(watch.own.sign, 80);
+    expect(watch.shownLimit, 80);
+    expect((await storage.ownLimit())?.sign, 80);
   });
 
-  test('without OSM data, entering the motorway makes the own sign blink', () async {
+  test('entering the motorway does not touch the own limit', () async {
     final json = osrmNorth();
     final legs = ((json['routes'] as List).first as Map)['legs'] as List;
     (legs.first as Map)['steps'] = [
@@ -138,19 +135,8 @@ void main() {
     watch.tapSign(50);
     watch.update(_north, 0, 50 / 3.6, along: 1500);
     expect(watch.roadClass, RoadClass.motorway);
-    expect(watch.own.blinking, isTrue);
-  });
-
-  test('tapping again while it blinks keeps the own value', () async {
-    watch.start(route);
-    await _settle();
-    _drive(watch, _south);
-    watch.tapSign(80);
-    _drive(watch, _north);
-    watch.tapSign(80);
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(watch.own.sign, 80);
-    expect(watch.shownLimit, 80);
+    expect(watch.own.sign, 50);
+    expect(watch.shownLimit, 50);
   });
 
   test('the road class comes from the road, else from the road number', () async {
@@ -228,18 +214,27 @@ void main() {
       expect(await storage.ownLimit(), isNull);
     });
 
-    test('a fall back after the blinking ends where the blinking began', () async {
+    test('a lifted limit ends where the map delivers a new value', () async {
       watch.start(route);
       await _settle();
       _drive(watch, _south);
-      watch.tapSign(80);
-      _drive(watch, _north); // the map value changes here: blinking begins
-      watch.update(const LatLng(50.016, 10.0), 0, 20);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+      watch.tapSign(liftSign);
+      _drive(watch, _north); // the map value changes here
       expect(watch.own.active, isFalse);
       final t = await only();
       expect(t.from, _south);
       expect(t.to, _north);
+    });
+
+    test('a limit with a number is not ended by a new map value', () async {
+      watch.start(route);
+      await _settle();
+      _drive(watch, _south);
+      watch.tapSign(80);
+      _drive(watch, _north);
+      watch.update(const LatLng(50.016, 10.0), 0, 20);
+      expect(watch.own.sign, 80);
+      expect(watch.shownLimit, 80);
     });
 
     test('the end of the navigation ends it at the last position', () async {

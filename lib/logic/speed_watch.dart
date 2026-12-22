@@ -44,9 +44,7 @@ class SpeedWatch {
   bool _guessedClass = false;
   double _speedMs = 0;
   bool _over = false;
-  Timer? _blinkTimer;
   LatLng? _pos;
-  LatLng? _blinkPos; // where the blinking began
   RoadClass? _guess;
   OpenTrail? _trail;
   List<OwnTrail> _saved = const [];
@@ -68,13 +66,12 @@ class SpeedWatch {
     void Function()? onChange,
     void Function(LatLng at, SpeedLimit own, SpeedLimit map)? onOwnSet,
     void Function()? onOwnCleared,
-    Duration blinkFor = const Duration(seconds: 10),
   })  : _storage = storage ?? StorageService(),
         _now = now ?? DateTime.now,
         _onOwnSet = onOwnSet, // ignore: prefer_initializing_formals
         _onOwnCleared = onOwnCleared, // ignore: prefer_initializing_formals
         _onChange = onChange ?? (() {}) {
-    own = OwnLimit(_now, blinkFor: blinkFor);
+    own = OwnLimit();
   }
 
   /// The limit in force: the own one if set, else the one from OpenStreetMap.
@@ -192,22 +189,14 @@ class SpeedWatch {
     final known = limits.roadClass ?? roadClassFromSteps(_route!.steps, along);
     _roadClass = known ?? _guessed();
     _guessedClass = known == null;
-    final had = own.active, wasBlinking = own.blinking;
-    own.observe(_osm, road: known);
-    if (!wasBlinking && own.blinking) _blinkPos = position;
-    if (had && !own.active) {
-      _town = false; // the map disagreed and the sign was not kept
-      _ended(_blinkPos ?? position);
+    if (own.liftOver(_osm)) {
+      own.clear(); // a lifted limit holds no value: the map speaks again
+      _ended(position);
     }
     final remembered = _applyMemory(along);
     if (own.active) _trail?.record(position);
     _lastAlong = along;
     final turned = own.active && _endOnTurn(along);
-    _townMotorway();
-    if (own.active && own.sign == liftSign && own.blinking) {
-      own.clear(); // a lifted limit holds no value to keep: the map now speaks
-      _ended(position);
-    }
     _refresh();
     if (remembered || turned) _onChange();
   }
@@ -221,7 +210,7 @@ class SpeedWatch {
     final since = _since ??= along;
     final step = passedTurn(route.steps, since, along);
     if (step == null) return false;
-    return _turnEnds(step.maneuver.location);
+    return _turnEnds(step.maneuver.location, step: step.maneuver);
   }
 
   /// Ends the own limit without a tap: the stretch closes at [at].
@@ -250,8 +239,7 @@ class SpeedWatch {
   void tapSign(int sign) {
     if (_limits == null || _townTap(sign)) return;
     final before = own.sign;
-    if (!own.tap(sign, _roadClass, _osm)) return;
-    _blinkPos = null;
+    if (!own.tap(sign, _osm)) return;
     final memory = _fromMemory;
     if (memory != null && own.sign != before) {
       _fromMemory = null;
@@ -277,7 +265,7 @@ class SpeedWatch {
     _onChange();
   }
 
-  /// Switches the own limit off, whatever it shows (also while it blinks).
+  /// Switches the own limit off, whatever it shows .
   void release() {
     if (!own.active) return;
     final memory = _fromMemory;
@@ -308,22 +296,10 @@ class SpeedWatch {
     _onChange();
   }
 
-  /// Recomputes the warning and sets the timer that ends the blinking.
+  /// Recomputes the warning.
   void _refresh() {
     final shown = shownLimit;
     _over = shown != null && isOverLimit(kmh: _speedMs * 3.6, limit: shown, wasOver: _over);
-    _blinkTimer?.cancel();
-    _blinkTimer = null;
-    if (own.blinking) {
-      _blinkTimer = Timer(own.blinkLeft + const Duration(milliseconds: 50), () {
-        if (own.tick()) {
-          _town = false;
-          _ended(_blinkPos ?? _pos);
-          _refresh();
-          _onChange();
-        }
-      });
-    }
   }
 
   RoadClass _guessed() => _guess = guessRoadClass(_speedMs * 3.6, _guess);
@@ -356,13 +332,10 @@ class SpeedWatch {
   void _ended(LatLng? at) {
     _since = null;
     _closeTrail(at);
-    _blinkPos = null;
     unawaited(_storage.clearOwnLimit());
   }
 
   void _cancel() {
-    _blinkTimer?.cancel();
-    _blinkTimer = null;
     _limits?.cancel();
     _limits = null;
     _route = null;

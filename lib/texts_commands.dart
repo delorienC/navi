@@ -41,7 +41,9 @@ class CommandTexts {
     '„Sperre“, „Stau“ und „Zurück“ sagst du allein, ohne weitere Wörter.',
     'Der Befehl steht am Ende. Was du davor sagst, ist egal.',
     'Dein Limit endet von selbst, wenn du abbiegst oder abfährst. Du musst nichts sagen.',
+    'Deine Angaben gelten vor der Karte. Die Karte ändert dein Limit nicht.',
     TownTexts.tipTown,
+    TownTexts.tipTownBack,
   ];
   static const sayLabel = 'Du sagst';
   static const alsoLabel = 'Auch möglich';

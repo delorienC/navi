@@ -77,7 +77,6 @@ void main() {
     now: () => now,
     onChange: () => changes++,
     onOwnCleared: () => cleared++,
-    blinkFor: const Duration(seconds: 10),
   );
 
   void drive(double m) => watch.update(_at(m), 0, 20, along: m);
@@ -203,14 +202,13 @@ void main() {
       ('exit roundabout', 'right'),
     ]) {
       test(
-        '${turn.$1} ${turn.$2}: gone at once, no blinking, nothing said',
+        '${turn.$1} ${turn.$2}: gone at once, nothing said',
         () async {
           await limitOn(_routeWith(turn.$1, turn.$2));
           drive(990);
           expect(watch.own.active, isTrue);
           drive(1020);
           expect(watch.own.active, isFalse);
-          expect(watch.own.blinking, isFalse);
           expect(watch.shownLimit, isNull);
           expect(watch.showsLiftSign, isTrue);
           expect(cleared, 0); // not a tap of the driver
