@@ -24,6 +24,19 @@ void main() {
     expect(c.onDevice, isTrue); // and back, until one of them hears
   });
 
+  test('ending without word or error, and a crashing recogniser, count as silent', () {
+    final ends = ListenChoice()
+      ..begins()
+      ..begins();
+    expect(ends.onDevice, isTrue);
+    ends.begins();
+    expect(ends.onDevice, isFalse);
+    final crashes = ListenChoice()
+      ..failed('error_client')
+      ..failed('error_busy');
+    expect(crashes.onDevice, isFalse);
+  });
+
   test('the way that understood something is kept through long silence', () {
     final c = ListenChoice()
       ..quiet()

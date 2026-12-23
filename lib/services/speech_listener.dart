@@ -119,6 +119,7 @@ class PlatformSpeechListener implements SpeechListener {
   Future<void> _listen() async {
     if (!_active) return;
     if (_stt.isListening) return _scheduleRestart(const Duration(seconds: 2)); // never give up on it
+    _choice.begins();
     _watch?.cancel();
     _watch = Timer(hangsAfter, _unhang);
     try {

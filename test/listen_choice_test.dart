@@ -7,7 +7,8 @@ void main() {
   });
 
   test('short disturbances stay on the device', () {
-    final c = ListenChoice();
+    expect((ListenChoice()..failed('error_client')).onDevice, isTrue); // one alone
+    final c = ListenChoice()..heard(); // several, where it has worked before
     for (final e in ['error_busy', 'error_client', 'error_audio_error', 'error_unknown (5)', 'error_retry']) {
       expect(c.failed(e), ListenReaction.retry, reason: e);
       expect(c.onDevice, isTrue, reason: e);

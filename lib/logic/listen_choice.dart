@@ -19,9 +19,18 @@ class ListenChoice {
   bool _missing = false; // no language pack on the phone
   bool _netFailed = false;
   bool? _proven; // the way that understood something last
+  bool _open = false; // a listening began and nothing came of it yet
+
+  /// A listening begins. If the last one ended without a word and without an
+  /// error, it counts as silent too.
+  void begins() {
+    if (_open) quiet();
+    _open = true;
+  }
 
   /// A listening ended without a word.
   void quiet() {
+    _open = false;
     _quiet++;
     final patient = _proven == onDevice || (onDevice && _netFailed);
     if (_quiet < (patient ? quietWhenProven : quietUntilOther)) return;
@@ -32,6 +41,7 @@ class ListenChoice {
 
   /// Words came in.
   void heard() {
+    _open = false;
     _quiet = 0;
     _proven = onDevice;
     if (!onDevice) _netFailed = false;
@@ -39,6 +49,7 @@ class ListenChoice {
 
   /// [error] is the error name of the speech_to_text package.
   ListenReaction failed(String error) {
+    _open = false;
     if (error == 'error_permission') return ListenReaction.giveUp;
     if (error == 'error_language_unavailable' || error == 'error_language_not_supported') {
       if (onDevice) _missing = true;
@@ -48,6 +59,8 @@ class ListenChoice {
       _netFailed = true;
       onDevice = true;
       _quiet = 0;
+    } else {
+      quiet(); // busy, hanging, crashed: nothing was heard this way either
     }
     return ListenReaction.retry;
   }
