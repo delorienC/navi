@@ -101,7 +101,7 @@ class OverpassService {
   /// Never asks a server. Reads with a store of its own, so it does not get
   /// in the way of the loading.
   Future<({List<SpeedWay> ways, Set<String> cells})> savedAround(LatLng centre, {required double radius}) async {
-    final reader = _store.dir == null ? _store : _reader ??= WayStore(dir: _store.dir);
+    final reader = _store.dir == null ? _store : _reader ??= WayStore(dir: _store.dir, pack: _store.pack);
     final cells = WayCells.around(centre, radius);
     reader.release(_held.difference(cells));
     _held = cells;

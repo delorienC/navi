@@ -5,6 +5,8 @@ import 'dart:isolate';
 import 'package:latlong2/latlong.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'road_pack.dart';
+import 'road_pack_file.dart';
 import 'speed_way.dart';
 import 'way_cells.dart';
 
@@ -13,7 +15,10 @@ class RawWay {
   final int id;
   final List<LatLng> points;
   final Map<String, String> tags;
-  RawWay(this.id, this.points, this.tags);
+
+  /// Name and number of the road, only known from a [RoadPack].
+  final String name, ref;
+  RawWay(this.id, this.points, this.tags, {this.name = '', this.ref = ''});
 
   /// The tags the app reads; all others are not worth the space.
   static const keptTags = {
@@ -95,9 +100,13 @@ class WayStore {
   final Map<int, SpeedWay> _built = {};
 
   /// Memory only if [dir] is null (tests).
-  WayStore({this.dir, this.limit = maxBytes});
+  WayStore({this.dir, this.limit = maxBytes, this.pack});
 
-  WayStore.onDisk() : this(dir: DiskWayDir());
+  WayStore.onDisk() : this(dir: DiskWayDir(), pack: () => RoadPackFile.instance.pack);
+
+  /// The roads that came with the app: they go before saved ones, need no
+  /// server and are never asked for again.
+  final Future<RoadPack?> Function()? pack;
 
   static String _name(String cell) => 'c_$cell.json';
 
@@ -105,8 +114,16 @@ class WayStore {
   /// broken file means the cell is not saved.
   Future<void> load(Iterable<String> cells) async {
     final d = dir;
+    final packed = await pack?.call();
     for (final cell in cells) {
-      if (d == null || _ways.containsKey(cell)) continue;
+      if (_ways.containsKey(cell)) continue;
+      final known = packed?.cell(cell);
+      if (known != null) {
+        _ways[cell] = known.ways;
+        _fetched[cell] = DateTime.now().millisecondsSinceEpoch;
+        continue;
+      }
+      if (d == null) continue;
       if (_checked.contains(cell) && !_fetched.containsKey(cell)) continue;
       try {
         final text = await d.read(_name(cell));
@@ -230,7 +247,7 @@ class WayStore {
 
   /// Lets go of the roads of [cells] in memory (what was saved stays).
   void release(Iterable<String> cells) {
-    if (dir == null) return; // nothing saved to read again
+    if (dir == null && pack == null) return; // nothing saved to read again
     for (final c in cells) {
       _ways.remove(c);
     }
