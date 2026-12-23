@@ -28,7 +28,11 @@ class Graph {
   int tail(int edge) => edge.isEven ? _linkA[edge >> 1] : _linkB[edge >> 1];
   int head(int edge) => edge.isEven ? _linkB[edge >> 1] : _linkA[edge >> 1];
   double length(int edge) => _length[edge >> 1];
-  double time(int edge) => length(edge) / road(edge).type.pace;
+  double time(int edge) => length(edge) / pace(edge);
+
+  /// Metres per second on [edge]; [paces] holds those that differ from the map.
+  double pace(int edge) => paces[edge] ?? road(edge).type.pace;
+  final paces = <int, double>{};
   int keyOfNode(int node) => _nodeKeys[node];
   bool isClosed(int node) => set.closed.contains(_nodeKeys[node]);
 
@@ -169,6 +173,30 @@ class Graph {
     }
     final no = {for (final r in rules) if (!r.only && r.from == from && r.to != from) r.to};
     return no.isEmpty ? next : [for (final e in next) if (!no.contains(road(e).id)) e];
+  }
+
+  /// Takes out of the roads every link that passes within [metres] of one of
+  /// the places [at] (lat, lon in 1e-5 degrees): closed for this calculation.
+  void block(List<(int, int)> at, double metres) {
+    if (at.isEmpty) return;
+    bool near(int edge) {
+      final r = road(edge), p = points(edge).toList();
+      for (final (lat, lon) in at) {
+        for (var i = 0; i + 1 < p.length; i++) {
+          final ay = (r.lat[p[i]] - lat) * unitMetres, ax = (r.lon[p[i]] - lon) * lonMetres;
+          final by = (r.lat[p[i + 1]] - lat) * unitMetres, bx = (r.lon[p[i + 1]] - lon) * lonMetres;
+          final dy = by - ay, dx = bx - ax, len2 = dy * dy + dx * dx;
+          final t = len2 == 0 ? 0.0 : (-(ay * dy + ax * dx) / len2).clamp(0.0, 1.0);
+          final y = ay + t * dy, x = ax + t * dx;
+          if (y * y + x * x < metres * metres) return true;
+        }
+      }
+      return false;
+    }
+
+    for (final edges in out) {
+      edges.removeWhere(near);
+    }
   }
 
   /// Direction of travel (degrees, 0 = north) over the first or last

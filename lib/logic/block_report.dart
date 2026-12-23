@@ -29,6 +29,9 @@ enum BlockOutcome {
 
   /// There is no navigation.
   notNavigating,
+
+  /// Calculated anew after leaving the route: it still leads past the point.
+  noWayRound,
 }
 
 /// The driver reports a closure or a jam ahead on [route]: the point is put on

@@ -9,6 +9,7 @@ import '../services/storage_service.dart';
 import 'accident_avoider.dart';
 import 'block_report.dart';
 import '../texts.dart';
+import '../texts_local_route.dart';
 import 'detour.dart';
 import 'exit_detour.dart';
 import 'road_report.dart';
@@ -108,6 +109,19 @@ class RoadReporter {
     if (outcome == BlockOutcome.noExit) _say?.call(Texts.detourExitNoneAnnouncement);
     _onChange();
     return outcome;
+  }
+
+  /// A new route after leaving the old one: if it still leads past a reported
+  /// closure or jam, the driver is told, and true comes back.
+  bool tellIfBlocked(RouteResult route) {
+    for (final r in reports.all.reversed) {
+      if (!r.blocks || !passesNear(route, r.position)) continue;
+      notice = BlockNotice(BlockOutcome.noWayRound, r.kind);
+      _say?.call(LocalRouteTexts.noWayRoundSpoken);
+      _onChange();
+      return true;
+    }
+    return false;
   }
 
   /// "Rückgängig": the report goes and the route is asked for again with the

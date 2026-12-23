@@ -24,6 +24,9 @@ class NavigationSession {
   final TrafficWatch _traffic;
   final RoadReports Function() _reports;
   final void Function(String) _say;
+
+  /// Tells the driver if a new route still leads past a reported block.
+  final bool Function(RouteResult) _blocked;
   final void Function() _changed;
   final bool Function() _disposed;
 
@@ -37,6 +40,7 @@ class NavigationSession {
     required TrafficWatch traffic,
     required RoadReports Function() reports,
     required void Function(String) say,
+    required bool Function(RouteResult) blocked,
     required void Function() changed,
     required bool Function() disposed,
     required ({LatLng? me, double? heading, double accuracy, double speed}) Function() where,
@@ -46,6 +50,7 @@ class NavigationSession {
         _traffic = traffic,
         _reports = reports,
         _say = say,
+        _blocked = blocked,
         _changed = changed,
         _disposed = disposed,
         _where = where;
@@ -125,7 +130,8 @@ class NavigationSession {
       _plan.selected = 0;
       adopt(routes.first, w.me!);
       rerouted = true;
-      _say(OfflineTexts.reroutedSpoken);
+      // Only one of the two is said: a second sentence would cut off the first.
+      if (!_blocked(routes.first)) _say(OfflineTexts.reroutedSpoken);
     }
     _changed();
   }

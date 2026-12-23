@@ -54,11 +54,13 @@ class RoutingService {
     bool alternatives = true,
     double? startBearing,
     List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
   }) => routeWithin(from, to,
-      mode: mode, alternatives: alternatives, startBearing: startBearing, via: via);
+      mode: mode, alternatives: alternatives, startBearing: startBearing, via: via, avoid: avoid);
 
   /// Like [route], and the start direction may differ by [bearingRange]
   /// degrees at most (60 for a normal reroute, less to forbid turning round).
+  /// Only the phone can keep clear of the places [avoid]; the servers cannot.
   Future<List<RouteResult>> routeWithin(
     LatLng from,
     LatLng to, {
@@ -67,6 +69,7 @@ class RoutingService {
     double? startBearing,
     int bearingRange = 60,
     List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
   }) async {
     final server = _ask(from, to,
         mode: mode, alternatives: alternatives, startBearing: startBearing, bearingRange: bearingRange, via: via);
@@ -82,7 +85,7 @@ class RoutingService {
     var note = LocalRouteTexts.onlyCar;
     if (mode == TravelMode.car) {
       final answer =
-          await local.route(from, to, via: via, startBearing: startBearing, bearingRange: bearingRange);
+          await local.route(from, to, via: via, avoid: avoid, startBearing: startBearing, bearingRange: bearingRange);
       final route = answer.route;
       if (route != null) return [route];
       note = answer.outside ? LocalRouteTexts.onlyHessen : LocalRouteTexts.failed;

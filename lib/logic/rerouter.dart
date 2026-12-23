@@ -75,9 +75,9 @@ class Rerouter {
     final alternatives = avoid.isNotEmpty || rules != null;
     Future<List<RouteResult>> ask({int range = 60, bool withHeading = true}) => range == 60
         ? _router.route(from, to,
-            mode: mode, alternatives: alternatives, startBearing: withHeading ? heading : null)
+            mode: mode, alternatives: alternatives, startBearing: withHeading ? heading : null, avoid: avoid)
         : _router.routeWithin(from, to,
-            mode: mode, alternatives: alternatives, startBearing: heading, bearingRange: range);
+            mode: mode, alternatives: alternatives, startBearing: heading, bearingRange: range, avoid: avoid);
     List<RouteResult> routes;
     try {
       routes = await ask();
@@ -90,13 +90,14 @@ class Rerouter {
     var allowed = [for (final r in routes) if (rules.accepts(r)) r];
     if (allowed.isEmpty && !_extrasUsed) {
       _extrasUsed = true; // once per time off the route, not in a loop
-      final found = await _withStops(from, to, mode, heading, rules, routes.first);
+      final found = await _withStops(from, to, mode, heading, rules, routes.first, avoid);
       if (found != null) {
         allowed = found.fine;
         routes = found.all;
       }
     }
-    return [...allowed, ...routes.where((r) => !allowed.contains(r))];
+    // What the driver reported counts before the rules.
+    return _clearFirst([...allowed, ...routes.where((r) => !allowed.contains(r))], avoid);
   }
 
   /// The stops ahead (see [ViaAhead]) are asked for a [stagger] apart, not one
@@ -104,14 +105,16 @@ class Rerouter {
   /// route by then. The first fine answer wins; later answers change nothing.
   /// Null if none was fine (a dead end, or the servers failed).
   Future<({List<RouteResult> fine, List<RouteResult> all})?> _withStops(LatLng from, LatLng to,
-      TravelMode mode, double? heading, RerouteRules rules, RouteResult first) async {
+      TravelMode mode, double? heading, RerouteRules rules, RouteResult first, List<LatLng> avoid) async {
     final stops = ViaAhead.candidates(from, to, heading);
     final done = Completer<({List<RouteResult> fine, List<RouteResult> all})?>();
     var open = 0;
     var asking = true;
     void ask(LatLng via) {
       open++;
-      _router.route(from, to, mode: mode, alternatives: false, startBearing: heading, via: [via]).then((more) {
+      _router
+          .route(from, to, mode: mode, alternatives: false, startBearing: heading, via: [via], avoid: avoid)
+          .then((more) {
         final fine = [
           for (final r in more)
             if (rules.accepts(r) && ViaAhead.fits(r, first, via)) r

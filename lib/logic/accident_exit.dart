@@ -57,11 +57,11 @@ Future<ExitDetour> findExitBeforeJam({
   Future<RouteResult> ask(List<LatLng> via) async {
     try {
       return (await router.route(me, destination,
-              mode: route.mode, alternatives: false, startBearing: heading, via: via))
+              mode: route.mode, alternatives: false, startBearing: heading, via: via, avoid: avoid))
           .first;
     } on RoutingException catch (e) {
       if (heading == null || e.unreachable) rethrow;
-      return (await router.route(me, destination, mode: route.mode, alternatives: false, via: via))
+      return (await router.route(me, destination, mode: route.mode, alternatives: false, via: via, avoid: avoid))
           .first;
     }
   }

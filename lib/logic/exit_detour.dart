@@ -197,6 +197,7 @@ Future<ExitDetour> findExitDetour({
         alternatives: false,
         startBearing: heading,
         via: via,
+        avoid: avoid,
       )).first;
     } on RoutingException catch (e) {
       if (heading == null || e.unreachable) rethrow;
@@ -206,6 +207,7 @@ Future<ExitDetour> findExitDetour({
         mode: route.mode,
         alternatives: false,
         via: via,
+        avoid: avoid,
       )).first;
     }
   }

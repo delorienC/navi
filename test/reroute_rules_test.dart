@@ -249,6 +249,30 @@ void main() {
       expect(asked, hasLength(3));
     });
 
+    test('a route clear of what the driver reported comes before one the rules like better', () async {
+      answer = (_) => [good, turnRound];
+      final res = await rerouter().attempt(
+        from: _p(1000, 0),
+        to: _p(4000, 1500),
+        mode: TravelMode.car,
+        heading: 90,
+        onStart: () {},
+        announce: () {},
+        rules: _rules(),
+        avoid: [_p(2500, 1500)],
+      );
+      expect(res.routes!.first, turnRound);
+    });
+
+    test('every question, also with a stop, names what the driver reported', () async {
+      final router = _Router((_) => [turnRound], asked);
+      final block = [_p(2500, 0)];
+      await Rerouter(router, () => DateTime(2026), stagger: const Duration(milliseconds: 20)).attempt(
+          from: _p(1000, 0), to: _p(4000, 1500), mode: TravelMode.car, heading: 90,
+          onStart: () {}, announce: () {}, rules: _rules(), avoid: block);
+      expect(router.avoided, [block, block, block]);
+    });
+
     test('without a known direction there is no second try', () async {
       answer = (_) => [turnRound];
       await run(rerouter(), heading: null);
@@ -322,6 +346,8 @@ class _Router extends RoutingService {
   final Duration Function(Uri) latency;
   final List<int>? starts;
   final _clock = Stopwatch()..start();
+  /// The places to avoid of every question, in order.
+  final avoided = <List<LatLng>>[];
   _Router(this._answer, this._asked, {this.latency = _none, this.starts});
   static Duration _none(Uri _) => Duration.zero;
 
@@ -331,7 +357,8 @@ class _Router extends RoutingService {
       bool alternatives = true,
       double? startBearing,
       int bearingRange = 60,
-      List<LatLng> via = const []}) async {
+      List<LatLng> via = const [],
+      List<LatLng> avoid = const []}) async {
     final url = Uri.parse('https://x/route').replace(queryParameters: {
       'alternatives': '$alternatives',
       if (startBearing != null) 'bearings': '${startBearing.round()},$bearingRange',
@@ -345,13 +372,15 @@ class _Router extends RoutingService {
       {TravelMode mode = TravelMode.car,
       bool alternatives = true,
       double? startBearing,
-      List<LatLng> via = const []}) async {
+      List<LatLng> via = const [],
+      List<LatLng> avoid = const []}) async {
     final url = Uri.parse('https://x/route').replace(queryParameters: {
       'alternatives': '$alternatives',
       if (startBearing != null) 'bearings': '${startBearing.round()},60',
       if (via.isNotEmpty) 'via': '${via.length}',
       if (via.isNotEmpty) 'at': '${via.first.latitude}',
     });
+    avoided.add(avoid);
     _asked.add(url);
     if (via.isNotEmpty) starts?.add(_clock.elapsedMilliseconds);
     await Future<void>.delayed(latency(url));

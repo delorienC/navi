@@ -6,6 +6,7 @@ import '../logic/block_report.dart';
 import '../logic/navi_controller.dart';
 import '../logic/road_report.dart';
 import '../texts.dart';
+import '../texts_local_route.dart';
 import 'app_theme.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
@@ -29,6 +30,7 @@ String detourNoticeText(BlockNotice notice) => notice.accidentText ?? switch (no
   BlockOutcome.noDetour => Texts.detourNoneShort,
   BlockOutcome.failed => Texts.detourOffline,
   BlockOutcome.tooClose => Texts.detourTooClose,
+  BlockOutcome.noWayRound => LocalRouteTexts.noWayRound,
   BlockOutcome.notNavigating => '',
 };
 
@@ -45,6 +47,7 @@ String _exitText(BlockNotice n) {
 /// What a screen reader says for [notice].
 String detourNoticeLabel(BlockNotice n) {
   if (n.accident) return detourNoticeText(n);
+  if (n.outcome == BlockOutcome.noWayRound) return LocalRouteTexts.noWayRoundSemantics;
   final metres = n.exitDistance;
   if (n.outcome != BlockOutcome.exitDetour || metres == null) return detourNoticeText(n);
   return Texts.detourExitSemantics(exitDistanceText(metres), ref: n.exit?.ref, name: n.exit?.name, closure: n.kind == ReportKind.closure);

@@ -65,8 +65,16 @@ class GpsTracker {
       (p) {
         if (!simulating()) onFix(_course.check(p));
       },
-      onError: (_) => _lose(),
+      onError: _onError,
     );
+  }
+
+  Future<void> _onError(Object error) async {
+    _lose(); // the next fix takes the warning away again
+    // Android answers like this, too, when "Location Accuracy" was declined.
+    if (error is LocationServiceDisabledException && await _location.fallBackToPlainGps()) {
+      if (!_disposed) subscribe();
+    }
   }
 
   void _lose() {

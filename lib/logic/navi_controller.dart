@@ -143,6 +143,7 @@ class NaviController extends ChangeNotifier {
       traffic: this.traffic,
       reports: () => reports,
       say: _voice.say,
+      blocked: (r) => reporter.tellIfBlocked(r),
       changed: _changed,
       disposed: () => _disposed,
       where: () => (me: _me, heading: _heading, accuracy: _accuracy, speed: _speed),

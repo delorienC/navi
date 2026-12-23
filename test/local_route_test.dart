@@ -6,7 +6,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/block_report.dart';
 import 'package:navi/logic/destination_planner.dart';
+import 'package:navi/logic/detour.dart';
+import 'package:navi/logic/road_report.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/return_route.dart';
 import 'package:navi/logic/voice_command.dart';
@@ -18,6 +21,8 @@ import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:navi/texts_local_route.dart';
+import 'package:navi/texts_offline.dart';
+import 'package:navi/widgets/detour_notice.dart';
 import 'package:navi/widgets/destination_sheet.dart';
 import 'package:navi/widgets/legend_sheet.dart';
 import 'package:navi/widgets/status_strips.dart';
@@ -35,9 +40,12 @@ class _Phone extends OfflineRouter {
 
   @override
   Future<LocalAnswer> route(LatLng from, LatLng to,
-      {List<LatLng> via = const [], double? startBearing, int bearingRange = 60}) async {
+      {List<LatLng> via = const [],
+      List<LatLng> avoid = const [],
+      double? startBearing,
+      int bearingRange = 60}) async {
     asked++;
-    return OfflineRouter.calculate(file, [from, ...via, to], startBearing, bearingRange);
+    return OfflineRouter.calculate(file, [from, ...via, to], startBearing, bearingRange, avoid: avoid);
   }
 }
 
@@ -114,6 +122,7 @@ void main() {
 
   test('the spoken text holds no command', () {
     expect(parseVoiceCommand(LocalRouteTexts.spoken), isNull);
+    expect(parseVoiceCommand(LocalRouteTexts.noWayRoundSpoken), isNull);
   });
 
   group('in the app', () {
@@ -169,7 +178,7 @@ void main() {
       await tester.runAsync(() async {
         await choose(at(2000, 0));
         c.startNavigation();
-        for (var i = 0; i < 8 && !c.session.rerouted; i++) {
+        for (var i = 0; i < 30 && !c.session.rerouted; i++) {
           c.applyPosition(at(500, 300), speed: 10, heading: 90, time: DateTime(2026, 1, 1, 12, 0, i * 5));
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
@@ -179,6 +188,91 @@ void main() {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: StatusStrips(controller: c, onOpen: (_) {}))));
       expect(find.bySemanticsLabel(LocalRouteTexts.reroutedSemantics), findsOneWidget);
+      semantics.dispose();
+      await tester.runAsync(() async => c.stopNavigation());
+      c.dispose();
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    /// Drives off the route until a new one is there.
+    Future<void> leave() async {
+      for (var i = 0; i < 30 && !c.session.rerouted; i++) {
+        c.applyPosition(at(500, 300), speed: 10, heading: 90, time: DateTime(2026, 1, 1, 12, 0, i * 5));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('"Sperre" without network takes the way round it', (tester) async {
+      writePack(phone.file, const [
+        TestWay(1, [(0, 0), (150, 0)]),
+        TestWay(2, [(150, 0), (1000, 0)]),
+        TestWay(3, [(150, 0), (150, 400), (1000, 400), (1000, 0)]),
+        TestWay(4, [(1000, 0), (2000, 0)]),
+      ]);
+      await tester.runAsync(() async {
+        await choose(at(2000, 0));
+        c.startNavigation();
+        c.applyPosition(at(0, 0), speed: 10, heading: 0);
+        await c.reporter.reportBlock(ReportKind.closure);
+      });
+      expect(c.reporter.notice!.outcome, BlockOutcome.rerouted);
+      expect(passesNear(c.engine!.route, c.reports.blockedPoints.single), isFalse);
+      await tester.runAsync(() async => c.stopNavigation());
+      c.dispose();
+    });
+
+    testWidgets('"Sperre" without another way says so, the old route stays', (tester) async {
+      await tester.runAsync(() async {
+        await choose(at(2000, 0));
+        c.startNavigation();
+        c.applyPosition(at(0, 0), speed: 10, heading: 0);
+        await c.reporter.reportBlock(ReportKind.jam);
+      });
+      expect(c.reporter.notice!.outcome, BlockOutcome.noDetour);
+      await tester.runAsync(() async => c.stopNavigation());
+      c.dispose();
+    });
+
+    testWidgets('a new route after leaving keeps clear of the block', (tester) async {
+      writePack(phone.file, const [
+        TestWay(1, [(0, 0), (500, 0)]),
+        TestWay(2, [(500, 0), (1500, 0)]),
+        TestWay(3, [(1500, 0), (2000, 0)]),
+        TestWay(4, [(500, 0), (500, 300), (500, 600)]),
+        TestWay(5, [(500, 600), (1500, 600), (1500, 0)]),
+      ]);
+      await tester.runAsync(() async {
+        await choose(at(2000, 0));
+        c.startNavigation();
+        c.reports.add(ReportKind.closure, at(1000, 0));
+        await leave();
+      });
+      expect(c.session.rerouted, isTrue);
+      expect(passesNear(c.engine!.route, at(1000, 0)), isFalse);
+      expect(c.reporter.notice, isNull);
+      await tester.runAsync(() async => c.stopNavigation());
+      c.dispose();
+    });
+
+    testWidgets('a new route that must lead past the block tells the driver', (tester) async {
+      writePack(phone.file, const [
+        TestWay(1, [(0, 0), (500, 0)]),
+        TestWay(2, [(500, 0), (2000, 0)]),
+        TestWay(3, [(500, 0), (500, 600)]),
+      ]);
+      await tester.runAsync(() async {
+        await choose(at(2000, 0));
+        c.startNavigation();
+        c.reports.add(ReportKind.closure, at(1000, 0));
+        await leave();
+      });
+      expect(c.reporter.notice!.outcome, BlockOutcome.noWayRound);
+      expect(voice.said, contains(LocalRouteTexts.noWayRoundSpoken));
+      expect(voice.said, isNot(contains(OfflineTexts.reroutedSpoken)));
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: DetourNotice(controller: c))));
+      expect(find.text(LocalRouteTexts.noWayRound), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(RegExp.escape(LocalRouteTexts.noWayRoundSemantics))), findsOneWidget);
       semantics.dispose();
       await tester.runAsync(() async => c.stopNavigation());
       c.dispose();

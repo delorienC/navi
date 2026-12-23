@@ -27,7 +27,7 @@ RouteResult buildRoute(Graph g, List<int> path, LatLng to) {
       }
       if (j == 0 && points.isNotEmpty) continue;
       points.add(LatLng(road.lat[i] / 1e5, road.lon[i] / 1e5));
-      times.add(time + gone / road.type.pace);
+      times.add(time + gone / g.pace(e));
     }
     time += g.time(e);
   }

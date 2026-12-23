@@ -57,6 +57,7 @@ class _Router extends RoutingService {
     bool alternatives = true,
     double? startBearing,
     List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
   }) async {
     asked++;
     if (answer == null) throw RoutingException('offline', unreachable: true);

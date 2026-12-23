@@ -8,6 +8,11 @@ class LocalRouteTexts {
   static const reroutedSemantics = 'Neue Route steht. Auf dem Handy berechnet, ohne Verkehrslage.';
   static const legend = 'Kleines Handy im Hinweis: Navi hat die Route ohne Netz selbst berechnet, ohne Verkehrslage.';
 
+  // A new route that still leads past a place the driver reported as blocked
+  static const noWayRound = 'Kein anderer Weg. Die Stelle bleibt auf der Route.';
+  static const noWayRoundSpoken = 'Es gibt keinen anderen Weg';
+  static const noWayRoundSemantics = 'Kein anderer Weg gefunden. Die gemeldete Stelle bleibt auf der Route.';
+
   // Limits of the calculation on the phone (shown, not spoken)
   static const onlyHessen = 'Ohne Netz geht das nur in Hessen.';
   static const onlyCar = 'Ohne Netz geht das nur mit dem Auto.';

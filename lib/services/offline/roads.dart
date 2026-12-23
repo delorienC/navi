@@ -55,6 +55,13 @@ class RoadType {
 
   static const _closed = {'no', 'private', 'agricultural', 'forestry', 'delivery', 'customers'};
 
+  /// The pace on a road of [kind] with the limit [kmh].
+  static double paceFor(RoadKind kind, int kmh) =>
+      _pace(math.min(kmh * 0.9, kind.speed * 1.2));
+
+  // Lights, bends and braking: cars are slower on average than the signs.
+  static double _pace(double speed) => speed * 0.91 / 3.6;
+
   /// Null if a car may not use a road with these tags.
   static RoadType? of(Map<String, String> tags) {
     final kind = RoadKind._byTag[tags['highway']];
@@ -81,8 +88,7 @@ class RoadType {
       speed = 122;
     }
     if (access == 'destination') speed *= 0.4;
-    // Lights, bends and braking: cars are slower on average than the signs.
-    return RoadType(kind, forward, backward, roundabout, speed * 0.91 / 3.6);
+    return RoadType(kind, forward, backward, roundabout, _pace(speed));
   }
 }
 

@@ -4,7 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geo_math.dart';
+import 'package:navi/logic/time_window.dart';
 import 'package:navi/services/offline_router.dart';
+import 'package:navi/services/own_trail.dart';
+import 'package:navi/services/road_class.dart';
 
 import 'support/pack_writer.dart';
 
@@ -96,6 +99,51 @@ void main() {
     final r = route(const [a, on, east, round], at(0, 0), at(500, 500), via: [at(1000, 250)])!;
     expect(passes(r, 1000, 250), isTrue);
     expect(types(r).where((t) => t == 'arrive'), hasLength(1));
+  });
+
+  test('goes round a place to avoid; with no other way it leads past it', () {
+    RouteResult run(List<TestWay> ways) {
+      writePack('${tmp.path}/a.pack', ways);
+      return OfflineRouter.calculate('${tmp.path}/a.pack', [at(0, 0), at(500, 500)], null, 60,
+          avoid: [at(500, 250)]).route!;
+    }
+
+    expect(passes(run(const [a, on, east, round]), 1000, 500), isTrue);
+    expect(passes(run(const [a, on, east]), 500, 250), isTrue);
+  });
+
+  test("counts the driver's own limits in the time, in their direction and hours", () {
+    // Two equal ways round a block; the north one has a low own limit.
+    const ways = [
+      TestWay(1, [(0, 0), (500, 0), (500, 1000), (0, 1000)]),
+      TestWay(2, [(0, 0), (-520, 0), (-520, 1000), (0, 1000)]),
+    ];
+    OwnTrail trail(List<LatLng> path, {TimeWindow? window}) => OwnTrail(
+        sign: 10, kmh: 10, roadClass: RoadClass.rural, from: path.first, to: path.last,
+        startedAt: DateTime(2026), endedAt: DateTime(2026), path: path, window: window);
+    final east = [for (var e = 0; e <= 1000; e += 100) at(500, e)];
+    RouteResult run(List<OwnTrail> trails) {
+      writePack('${tmp.path}/a.pack', ways);
+      return OfflineRouter.calculate('${tmp.path}/a.pack', [at(0, 0), at(0, 1000)], null, 60, trails: trails).route!;
+    }
+
+    expect(passes(run(const []), 500, 500), isTrue);
+    expect(passes(run([trail(east)]), -520, 500), isTrue);
+    expect(passes(run([trail(east.reversed.toList())]), 500, 500), isTrue); // the other direction
+    final hour = DateTime.now().hour;
+    final later = TimeWindow((hour + 2) % 24 * 60, (hour + 3) % 24 * 60);
+    expect(passes(run([trail(east, window: later)]), 500, 500), isTrue);
+  });
+
+  test('reads the own limits for the calculation from where it is told', () async {
+    writePack('${tmp.path}/a.pack', const [fast]);
+    final path = [at(0, 0), at(1000, 0)];
+    final slowly = OwnTrail(
+        sign: 10, kmh: 10, roadClass: RoadClass.rural, from: path.first, to: path.last,
+        startedAt: DateTime(2026), endedAt: DateTime(2026), path: path);
+    final router = OfflineRouter(() async => '${tmp.path}/a.pack', trails: () async => [slowly]);
+    final answer = await router.route(at(0, 0), at(1000, 1000));
+    expect(answer.route!.duration, greaterThan(400));
   });
 
   test('counts the exits of a roundabout', () {

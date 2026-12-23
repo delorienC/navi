@@ -77,7 +77,8 @@ class _Router extends RoutingService {
       {TravelMode mode = TravelMode.car,
       bool alternatives = true,
       double? startBearing,
-      List<LatLng> via = const []}) async {
+      List<LatLng> via = const [],
+      List<LatLng> avoid = const []}) async {
     asked++;
     if (offline) throw RoutingException('offline', unreachable: true);
     if (via.isEmpty) return this.alternatives;

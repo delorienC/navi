@@ -68,10 +68,11 @@ Future<DetourResult> findDetour(
   List<RouteResult> routes;
   try {
     try {
-      routes = await router.route(from, to, mode: mode, alternatives: true, startBearing: heading);
+      routes = await router.route(from, to,
+          mode: mode, alternatives: true, startBearing: heading, avoid: avoid);
     } on RoutingException catch (e) {
       if (heading == null || e.unreachable) rethrow;
-      routes = await router.route(from, to, mode: mode, alternatives: true);
+      routes = await router.route(from, to, mode: mode, alternatives: true, avoid: avoid);
     }
   } catch (_) {
     return const DetourResult(DetourStatus.failed);

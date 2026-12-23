@@ -2,13 +2,44 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Ergebnis der Standortfreigabe.
 enum LocationAccess { granted, serviceOff, denied, deniedForever }
 
 /// Kapselt GPS-Zugriff und Berechtigungen.
 class LocationService {
+  static const _plainKey = 'gps_without_google';
+
+  /// Android only: the driver declined "Location Accuracy", so Google's service
+  /// gives no position and the GPS of the phone is asked directly.
+  bool _plain = false;
+
+  bool get _android => defaultTargetPlatform == TargetPlatform.android;
+
+  /// After a refused position: take the GPS of the phone from now on, also after
+  /// a restart. False if that cannot help (not Android, taken already, or
+  /// location is switched off altogether).
+  Future<bool> fallBackToPlainGps() async {
+    if (!_android || _plain) return false;
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return false;
+    } catch (_) {
+      return false;
+    }
+    _plain = true;
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_plainKey, true);
+    } catch (_) {} // then it holds until the app is closed
+    return true;
+  }
+
   Future<LocationAccess> ensureAccess() async {
+    if (_android) {
+      try {
+        _plain = _plain || ((await SharedPreferences.getInstance()).getBool(_plainKey) ?? false);
+      } catch (_) {}
+    }
     if (!await Geolocator.isLocationServiceEnabled()) return LocationAccess.serviceOff;
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
@@ -19,7 +50,7 @@ class LocationService {
 
   Future<Position?> lastKnown() async {
     try {
-      return await Geolocator.getLastKnownPosition();
+      return await Geolocator.getLastKnownPosition(forceAndroidLocationManager: _plain);
     } catch (_) {
       return null;
     }
@@ -28,8 +59,9 @@ class LocationService {
   Stream<Position> positions({required bool navigating}) {
     final distanceFilter = navigating ? 0 : 5;
     late final LocationSettings settings;
-    if (defaultTargetPlatform == TargetPlatform.android) {
+    if (_android) {
       settings = AndroidSettings(
+        forceLocationManager: _plain,
         accuracy: navigating ? LocationAccuracy.bestForNavigation : LocationAccuracy.high,
         distanceFilter: distanceFilter,
         intervalDuration: const Duration(seconds: 1),
