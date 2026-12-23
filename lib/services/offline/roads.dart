@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../road_pack.dart';
 import '../speed_limit.dart';
+import '../way_store.dart' show RawWay;
 
 /// Road classes of OpenStreetMap a car may use, the biggest first, with the
 /// usual speed in km/h.
@@ -51,7 +52,10 @@ class RoadType {
 
   /// Metres per second the route calculation counts with.
   final double pace;
-  const RoadType(this.kind, this.forward, this.backward, this.roundabout, this.pace);
+
+  /// False for a road only for those who live there ("Anlieger frei").
+  final bool through;
+  const RoadType(this.kind, this.forward, this.backward, this.roundabout, this.pace, {this.through = true});
 
   static const _closed = {'no', 'private', 'agricultural', 'forestry', 'delivery', 'customers'};
 
@@ -88,7 +92,7 @@ class RoadType {
       speed = 122;
     }
     if (access == 'destination') speed *= 0.4;
-    return RoadType(kind, forward, backward, roundabout, _pace(speed));
+    return RoadType(kind, forward, backward, roundabout, _pace(speed), through: access != 'destination');
   }
 }
 
@@ -119,6 +123,17 @@ class RoadSet {
   final _seen = <int>{};
   /// The road types of each file's tag sets (each file numbers its own).
   final _types = <RoadPack, List<RoadType?>>{};
+
+  /// Adds roads that did not come from a file; they bring no turn rules.
+  void addRaw(Iterable<RawWay> ways, bool Function(RoadKind) wanted) {
+    for (final w in ways) {
+      final type = RoadType.of(w.tags);
+      if (type == null || !wanted(type.kind) || w.points.length < 2 || !_seen.add(w.id)) continue;
+      roads.add(Road(w.id, type, w.name, w.ref,
+          Int32List.fromList([for (final p in w.points) (p.latitude * 1e5).round()]),
+          Int32List.fromList([for (final p in w.points) (p.longitude * 1e5).round()])));
+    }
+  }
 
   /// Adds the roads of one cell of [pack] (see [RoadPack.raw]) that [wanted]
   /// takes.

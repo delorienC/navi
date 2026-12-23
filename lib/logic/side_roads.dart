@@ -1,18 +1,23 @@
+import 'dart:math' as math;
+
 import 'package:latlong2/latlong.dart';
 
 import '../services/geo_math.dart';
-import '../services/speed_way.dart';
-import '../services/way_cells.dart';
+import '../services/offline/graph.dart';
+import '../services/offline/roads.dart';
+import '../services/offline/search.dart';
+import 'route_strip.dart';
 
-/// A road that leaves the route and still leads on: [line] is its beginning,
-/// [along] the metres on the route where it leaves.
+/// A road that leaves the route and is another way to the destination: [line]
+/// is its beginning, [along] the metres on the route where it leaves.
 typedef SideRoad = ({List<LatLng> line, double along});
 
-/// Finds the roads at the next junctions that are a way round: they come back
-/// to the route farther on, or lead on far enough that a new route goes there.
-/// A dead end, a one-way road against its direction and a road closed for cars
-/// are none. Pure calculation on the saved roads; where they are not known
-/// well enough there is no line, never a guess.
+/// Finds the roads at the next junctions over which the car also gets to the
+/// destination: each is followed until it meets the route again well ahead of
+/// the junction, or the destination itself. A road that is only left by turning
+/// round, that leads back behind the junction, from which going back would be
+/// the faster way on, or whose way on is not known, is none. So are detours far longer than the piece of route they replace.
+/// Pure calculation; never a guess.
 class SideRoads {
   /// The length drawn of each (m).
   static const drawn = 250.0;
@@ -20,116 +25,185 @@ class SideRoads {
   /// Most of them at one junction.
   static const mostAtOne = 3;
 
-  /// A road that leads this far away from the junction is no dead end (m).
-  static const farEnough = 700.0;
+  /// Closer to the junction than this (m) coming back is only round the block.
+  static const backAfter = 300.0;
 
-  /// Out of the known roads already this far from the junction, it leads on.
-  static const _leavesKnown = 300.0;
+  /// A way may be this many times the piece of route it replaces, plus [_spare],
+  /// and at most [_mostExtra] longer (m).
+  static const _times = 2.0, _spare = 300.0, _mostExtra = 10000.0;
 
-  /// A point of a road this close to the route lies on it (m).
-  static const _onRoute = 3.0;
+  /// Farther from the route than this (m) at least once: else it is only the
+  /// lane beside it.
+  static const _strays = 40.0;
 
-  static String _key(LatLng p) => '${(p.latitude * 1e5).round()}_${(p.longitude * 1e5).round()}';
+  /// The destination lies at a road within this distance (m).
+  static const _atDestination = 25.0;
 
-  /// The side roads between [from] and [to] metres along the route. [cells]
-  /// are the parts of the map that [ways] knows completely.
+  /// Roads that are a way for passing through.
+  static bool passable(RoadKind kind) => kind != RoadKind.service && kind != RoadKind.livingStreet;
+
+  /// The side roads between [from] and [to] metres along the route. [set] holds
+  /// the roads around; the search ends where they end.
   static List<SideRoad> find({
-    required List<SpeedWay> ways,
-    required Set<String> cells,
+    required RoadSet set,
     required List<LatLng> route,
     required List<double> cumulative,
     required double from,
     required double to,
   }) {
-    final at = <String, LatLng>{};
-    final next = <String, Set<String>>{};
-    for (final w in ways) {
-      if (!w.open) continue;
-      for (var i = 0; i < w.points.length; i++) {
-        final k = _key(w.points[i]);
-        at[k] = w.points[i];
-        if (i == 0) continue;
-        final before = _key(w.points[i - 1]);
-        if (before == k) continue;
-        if (w.direction != WayDirection.backward) (next[before] ??= {}).add(k);
-        if (w.direction != WayDirection.forward) (next[k] ??= {}).add(before);
+    if (set.roads.isEmpty || route.length < 2) return const [];
+    final g = Graph(set, route.first.latitude)..build(const []);
+    final strip = RouteStrip(route, cumulative, from - 1500, g.lonMetres);
+    final on = <int, double>{};
+    final nodes = g.out.length;
+    for (var n = 0; n < nodes; n++) {
+      final (y, x) = _place(g, n);
+      final along = strip.along(y, x, within: 3);
+      if (along != null) on[n] = along;
+    }
+    // Only junctions the route really drives through: a bridge above it has a
+    // point near the line, too, but no road along it.
+    final driven = <int, List<int>>{}; // node -> the edges of the route into it
+    final routeEdges = <int>{};
+    for (final n in on.keys) {
+      for (final e in g.out[n]) {
+        final there = on[g.head(e)];
+        if (there == null || there <= on[n]! || !_onStrip(g, e, strip)) continue;
+        routeEdges.add(e);
+        (driven[g.head(e)] ??= []).add(e);
       }
     }
-    // The points of the roads that lie on the route ahead, with their metres.
-    final piece = <LatLng>[], start = (from - 1500).clamp(0.0, double.infinity), end = to + 1500;
-    double? first;
-    for (var i = 0; i < route.length; i++) {
-      if (cumulative[i] < start || cumulative[i] > end) continue;
-      first ??= cumulative[i];
-      piece.add(route[i]);
-    }
-    if (piece.length < 2 || first == null) return const [];
-    final base = first;
-    final lengths = cumulativeDistances(piece);
-    final on = <String, double>{};
-    final near = _box(piece);
-    for (final e in at.entries) {
-      if (!near(e.value)) continue;
-      final p = projectOnLine(e.value, piece, lengths);
-      if (p.offset <= _onRoute) on[e.key] = base + p.along;
-    }
-    // Only junctions the route really drives through: a bridge above it has
-    // points near the line, too, but no road from one to the next.
-    final driven = <String, String>{}; // point -> the one before it on the route
-    for (final e in on.entries) {
-      for (final n in next[e.key] ?? const <String>{}) {
-        final there = on[n];
-        if (there != null && there > e.value && there - e.value < 1500) driven[n] = e.key;
-      }
-    }
+    final clock = _clock(g, on, routeEdges);
+    final goals = _destinationEdges(g, route.last);
     final out = <SideRoad>[];
     final junctions = [for (final k in driven.keys) if (on[k]! >= from && on[k]! <= to) k]
       ..sort((a, b) => on[a]!.compareTo(on[b]!));
     for (final j in junctions) {
       final here = <SideRoad>[];
-      final inward = bearingDegrees(at[driven[j]]!, at[j]!);
-      for (final n in next[j]!.where((n) => !on.containsKey(n))) {
-        if (angleBetween(inward, bearingDegrees(at[j]!, at[n]!)) > 150) continue; // back beside the route
-        final way = _leadsOn(j, n, at, next, on, cells);
-        if (way != null) here.add((line: _cut(way), along: on[j]!));
+      final tried = <int>{};
+      for (final into in driven[j]!) {
+        for (final e in g.after(into)) {
+          if (e == (into ^ 1) || routeEdges.contains(e) || !g.road(e).type.through || !tried.add(e)) continue;
+          if (g.turn(into, e).abs() > 150) continue; // back beside the route
+          final way = _wayRound(g, e, on[j]!, on, clock, routeEdges, goals, cumulative.last, strip);
+          if (way != null) here.add((line: _cut(_line(g, way)), along: on[j]!));
+        }
       }
       out.addAll(here.take(mostAtOne));
     }
     return out;
   }
 
-  /// The shortest way from [junction] over [first] that comes back to the
-  /// route farther on or leads far enough away; null if there is none.
-  static List<LatLng>? _leadsOn(String junction, String first, Map<String, LatLng> at, Map<String, Set<String>> next,
-      Map<String, double> on, Set<String> cells) {
-    final j = at[junction]!, along = on[junction]!;
-    final before = <String, String>{first: junction};
-    final done = <String>{junction};
-    final open = _Heap()..add(distanceMeters(j, at[first]!), first);
-    while (open.isNotEmpty) {
-      final (way, k) = open.takeFirst();
-      if (!done.add(k)) continue;
-      final p = at[k]!, away = distanceMeters(j, p);
-      final back = on[k];
-      final known = cells.contains(WayCells.keyOf(p.latitude, p.longitude));
-      if ((back != null && back > along + 30) || away >= farEnough || (!known && away >= _leavesKnown)) {
-        final line = <LatLng>[p];
-        for (String? b = before[k]; b != null; b = b == junction ? null : before[b]) {
-          line.add(at[b]!);
-        }
-        return line.reversed.toList();
+  static (int, int) _place(Graph g, int node) {
+    final k = g.keyOfNode(node);
+    return (k ~/ 100000000, k % 100000000);
+  }
+
+  static bool _onStrip(Graph g, int e, RouteStrip strip) {
+    final r = g.road(e);
+    return g.points(e).every((i) => strip.along(r.lat[i], r.lon[i], within: 6) != null);
+  }
+
+  /// The driving time (s) along the route at a number of metres. Pieces of the
+  /// route on roads that are not known count as 50 km/h.
+  static double Function(double) _clock(Graph g, Map<int, double> on, Set<int> routeEdges) {
+    const usual = 50 / 3.6;
+    final edges = routeEdges.toList()..sort((a, b) => on[g.tail(a)]!.compareTo(on[g.tail(b)]!));
+    final at = <double>[0], time = <double>[0];
+    for (final e in edges) {
+      final a = on[g.tail(e)]!, b = on[g.head(e)]!;
+      if (a < at.last - 1) continue;
+      time.add(time.last + (a - at.last) / usual);
+      at.add(a);
+      time.add(time.last + g.time(e));
+      at.add(b);
+    }
+    return (m) {
+      var lo = 0, hi = at.length - 1;
+      while (lo < hi) {
+        final mid = (lo + hi + 1) >> 1;
+        at[mid] <= m ? lo = mid : hi = mid - 1;
       }
-      for (final n in next[k] ?? const <String>{}) {
-        // Back on the route behind the junction is turning round, no way round.
-        if (done.contains(n) || (on[n] ?? double.infinity) <= along) continue;
-        final d = way + distanceMeters(p, at[n]!);
-        if (open.improves(n, d)) {
-          before[n] = k;
-          open.add(d, n);
+      if (lo == at.length - 1 || at[lo + 1] <= at[lo]) return time[lo] + (m - at[lo]) / usual;
+      return time[lo] + (time[lo + 1] - time[lo]) * (m - at[lo]) / (at[lo + 1] - at[lo]);
+    };
+  }
+
+  /// The fastest way over the edge [first] that gets back to the route or to
+  /// the destination, as edges; null if there is none worth it.
+  static List<int>? _wayRound(Graph g, int first, double along, Map<int, double> on, double Function(double) clock,
+      Set<int> routeEdges, Set<int> goals, double end, RouteStrip strip) {
+    bool worth(double way, double gap) => way <= _times * gap + _spare && way - gap <= _mostExtra;
+    final longest = math.min(_times * (end - along) + _spare, end - along + _mostExtra);
+    final start = clock(along);
+    var goingBack = double.infinity; // seconds lost by going back to the junction
+    final best = <int, double>{first: g.time(first)}, metres = <int, double>{first: g.length(first)};
+    final parent = <int, int>{};
+    final done = <int>{};
+    final open = EdgeHeap()..add(g.time(first), first);
+    List<int> path(int last) => [
+          for (int? e = last; e != null; e = parent[e]) e,
+        ].reversed.toList();
+
+    while (open.isNotEmpty) {
+      final e = open.takeFirst();
+      if (!done.add(e)) continue;
+      final time = best[e]!, way = metres[e]!;
+      if (way > longest) continue;
+      if (goals.contains(e) && worth(way, end - along)) {
+        return time - (clock(end) - start) <= goingBack ? path(e) : null;
+      }
+      final next = g.after(e);
+      final back = on[g.head(e)];
+      if (back != null) {
+        final lost = time - (clock(back) - start), gap = back - along;
+        if (gap <= 20) goingBack = math.min(goingBack, lost);
+        // On the route again: well ahead and able to drive on along it?
+        if (gap >= backAfter && worth(way, gap) && lost <= goingBack && next.any(routeEdges.contains)) {
+          final p = path(e);
+          if (_farFrom(g, p, strip)) return p;
+        }
+        continue; // never along the route or across it: that is no other way
+      }
+      for (final n in next) {
+        // Turning round at a dead end is no way.
+        if (n == (e ^ 1) || !g.road(n).type.through || done.contains(n)) continue;
+        final t = time + g.time(n) + turnCost(g, e, n);
+        if (t < (best[n] ?? double.infinity)) {
+          best[n] = t;
+          metres[n] = way + g.length(n);
+          parent[n] = e;
+          open.add(t, n);
         }
       }
     }
     return null;
+  }
+
+  static bool _farFrom(Graph g, List<int> path, RouteStrip strip) => path.any((e) {
+        final r = g.road(e);
+        return g.points(e).any((i) => strip.along(r.lat[i], r.lon[i], within: _strays) == null);
+      });
+
+  /// The edges the destination lies at.
+  static Set<int> _destinationEdges(Graph g, LatLng at) {
+    final y = (at.latitude * 1e5).round(), x = (at.longitude * 1e5).round();
+    return {
+      for (var n = 0; n < g.out.length; n++)
+        for (final e in g.out[n])
+          if (RouteStrip.passes(g, e, y, x, _atDestination)) e,
+    };
+  }
+
+  static List<LatLng> _line(Graph g, List<int> path) {
+    final line = <LatLng>[];
+    for (final e in path) {
+      final r = g.road(e);
+      for (final i in g.points(e).skip(line.isEmpty ? 0 : 1)) {
+        line.add(LatLng(r.lat[i] / 1e5, r.lon[i] / 1e5));
+      }
+    }
+    return line;
   }
 
   static List<LatLng> _cut(List<LatLng> line) {
@@ -139,58 +213,5 @@ class SideRoads {
       for (var i = 0; i < line.length; i++) if (lengths[i] < drawn) line[i],
       pointAlong(line, lengths, drawn),
     ];
-  }
-
-  /// Quick test whether a point can lie on [line] at all.
-  static bool Function(LatLng) _box(List<LatLng> line) {
-    var s = 90.0, n = -90.0, w = 180.0, e = -180.0;
-    for (final p in line) {
-      if (p.latitude < s) s = p.latitude;
-      if (p.latitude > n) n = p.latitude;
-      if (p.longitude < w) w = p.longitude;
-      if (p.longitude > e) e = p.longitude;
-    }
-    return (p) =>
-        p.latitude > s - 1e-4 && p.latitude < n + 1e-4 && p.longitude > w - 1e-4 && p.longitude < e + 1e-4;
-  }
-}
-
-/// The points still to look at, the nearest first (a binary heap).
-class _Heap {
-  final _items = <(double, String)>[];
-  final _best = <String, double>{};
-
-  bool get isNotEmpty => _items.isNotEmpty;
-
-  bool improves(String k, double d) => d < (_best[k] ?? double.infinity);
-
-  void add(double d, String k) {
-    _best[k] = d;
-    _items.add((d, k));
-    var i = _items.length - 1;
-    while (i > 0 && _items[(i - 1) >> 1].$1 > _items[i].$1) {
-      _swap(i, i = (i - 1) >> 1);
-    }
-  }
-
-  (double, String) takeFirst() {
-    final top = _items.first, last = _items.removeLast();
-    if (_items.isEmpty) return top;
-    _items[0] = last;
-    var i = 0;
-    while (true) {
-      var least = i;
-      for (final c in [2 * i + 1, 2 * i + 2]) {
-        if (c < _items.length && _items[c].$1 < _items[least].$1) least = c;
-      }
-      if (least == i) return top;
-      _swap(i, i = least);
-    }
-  }
-
-  void _swap(int a, int b) {
-    final x = _items[a];
-    _items[a] = _items[b];
-    _items[b] = x;
   }
 }

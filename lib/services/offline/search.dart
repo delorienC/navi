@@ -26,7 +26,7 @@ List<int>? search(Graph g, Iterable<int> first, int goal) {
   final best = Float64List(g.edgeCount)..fillRange(0, g.edgeCount, double.infinity);
   final parent = Int32List(g.edgeCount)..fillRange(0, g.edgeCount, -1);
   final done = Uint8List(g.edgeCount);
-  final open = _Heap();
+  final open = EdgeHeap();
   final goalKey = g.keyOfNode(goal);
   final goalLat = goalKey ~/ 100000000, goalLon = goalKey % 100000000;
 
@@ -60,7 +60,7 @@ List<int>? search(Graph g, Iterable<int> first, int goal) {
 }
 
 /// The edges still to look at, the cheapest first (a binary heap).
-class _Heap {
+class EdgeHeap {
   final _cost = <double>[];
   final _edge = <int>[];
 

@@ -34,7 +34,7 @@ void main() {
           });
         }),
         wait: (_) async {});
-    final watch = SideRoadWatch(service, () => changes++);
+    final watch = SideRoadWatch(service, () => changes++, files: () async => const []);
     final route = RouteResult(
         points: line, cumulative: cumulativeDistances(line), distance: 1000, duration: 100, steps: const [], mode: TravelMode.car);
     Future<void> fix(double along, int ways) async {
@@ -53,7 +53,7 @@ void main() {
     await fix(20, 3);
     expect(asked, before);
     expect(watch.ahead(20), hasLength(1));
-    expect(watch.ahead(20).single.first, p(300, 0));
+    expect(distanceMeters(watch.ahead(20).single.first, p(300, 0)), lessThan(1));
     expect(watch.ahead(310), isEmpty);
     expect(changes, greaterThan(0));
     watch.clear();

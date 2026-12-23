@@ -251,6 +251,10 @@ class WayStore {
     return out.values.toList();
   }
 
+  /// The same as they were sent.
+  List<RawWay> rawIn(Iterable<String> cells) =>
+      {for (final c in cells) for (final w in _ways[c] ?? const <RawWay>[]) w.id: w}.values.toList();
+
   /// Lets go of the roads of [cells] in memory (what was saved stays).
   void release(Iterable<String> cells) {
     if (dir == null && pack == null) return; // nothing saved to read again
