@@ -16,6 +16,17 @@ class SetGame extends VoiceCommand {
 class ReportSigns extends VoiceCommand {
   final List<SignKind> kinds;
   const ReportSigns(this.kinds);
+
+  /// "Vorfahrt" ... "Vorfahrt achten": the rest of the name makes it another
+  /// sign. The lights stay lights, whatever follows.
+  bool completes(ReportSigns first) {
+    final n = first.kinds.length;
+    return kinds.length == n &&
+        first.kinds.last != SignKind.trafficLightHere &&
+        first.kinds.last != kinds.last &&
+        first.kinds.take(n - 1).every(kinds.contains);
+  }
+
   @override
   bool operator ==(Object other) => other is ReportSigns && '$other' == '$this';
   @override
@@ -57,7 +68,7 @@ class RemoveSign extends VoiceCommand {
 /// name before it only.
 const _signMarks = {'schild', 'schilder', 'verkehrschild', 'verkehrschilder', 'schild.'};
 
-/// Little words that may stand beside "Ampel" or "Kreisverkehr" alone; more is
+/// Little words that may stand beside a name without "Schild"; more is
 /// talk ("da ist ein Kreisverkehr").
 const _bareFiller = {'hier', 'bitte', 'jetzt', 'und'};
 const _removeWords = {'loschen', 'weg', 'entfernen'};
@@ -96,8 +107,9 @@ bool isSignWordAlone(String heard) {
   return words.length == 1 && _signMarks.contains(words.first);
 }
 
-/// [words] as nothing but sign names, else null.
-List<SignKind>? _signList(List<String> words) {
+/// [words] as nothing but sign names, else null. [plain]: nothing said "Schild",
+/// so only a few little words may stand beside them.
+List<SignKind>? _signList(List<String> words, {bool plain = false}) {
   final kinds = <SignKind>[];
   var i = 0;
   while (i < words.length) {
@@ -107,7 +119,7 @@ List<SignKind>? _signList(List<String> words) {
     if (hit.isNotEmpty) {
       if (!kinds.contains(hit.first.kind)) kinds.add(hit.first.kind);
       i += hit.first.words.length;
-    } else if (_signFiller.contains(words[i])) {
+    } else if ((plain ? _bareFiller : _signFiller).contains(words[i])) {
       i++;
     } else {
       return null;
@@ -149,7 +161,7 @@ List<String> _markLights(List<String> words) {
 VoiceCommand? _gameCommand(List<String> heard) {
   final mode = _gameMode(heard);
   if (mode != null) return mode;
-  var words = _markLights(_splitSigns(heard));
+  var words = _plainEnds(_markLights(_splitSigns(heard)));
   final marked = words.any(_signMarks.contains);
   final correction = words.isNotEmpty && words.first == 'korrektur';
   words = [for (final w in words) if (!_signMarks.contains(w)) w];
@@ -159,19 +171,21 @@ VoiceCommand? _gameCommand(List<String> heard) {
   }
   if (words.isNotEmpty && _removeWords.contains(words.last)) {
     final kinds = _signList(words.sublist(0, words.length - 1));
-    final ok = kinds?.length == 1 && (marked || correction || kinds!.first.bare);
-    return ok ? RemoveSign(kinds!.first) : null;
+    return kinds?.length == 1 ? RemoveSign(kinds!.first) : null;
   }
   if (!correction && _isDisplayWithValue(words)) return const ReportSigns([SignKind.digitalSign]);
   final kinds = _signList(words);
   if (kinds == null || (correction && !marked && !kinds.every((k) => k.bare))) return null;
-  if (!marked && kinds.any((k) => k != SignKind.digitalSign)) {
-    if (words.any((w) => _signFiller.contains(w) && !_bareFiller.contains(w))) return null;
-  }
-  // "Ampel, Vorfahrtsstraße": the lights lead, the signs at them follow.
-  final led = kinds.first == SignKind.trafficLightHere;
-  return marked || led || kinds.every((k) => k.bare) ? ReportSigns(kinds) : null;
+  if (!marked && kinds.any((k) => k != SignKind.digitalSign) && _signList(words, plain: true) == null) return null;
+  return ReportSigns(kinds);
 }
+
+/// "Überholverbot aufgehoben", "Überholverbot zu Ende": said for "Ende".
+List<String> _plainEnds(List<String> words) => [
+      for (var i = 0; i < words.length; i++)
+        if (!(words[i] == 'zu' && i + 1 < words.length && words[i + 1] == 'ende'))
+          const {'aufgehoben', 'beendet'}.contains(words[i]) ? 'ende' : words[i],
+    ];
 
 /// "Digitale Anzeige Tempo 80": what the display shows changes, so only its
 /// place is noted and never a limit.
@@ -194,8 +208,12 @@ SetGame? _gameMode(List<String> words) {
   return null;
 }
 
+/// Names that are hardly ever talk: a sentence that begins so was meant for Navi.
+final _plainSignStart = RegExp(r'^(vorfahrt|uberholverbot|stop)');
+
 /// True if a word of [words] can belong to a command of the game.
 bool _hasGameWord(List<String> words) =>
     words.firstOrNull == 'ampel' ||
+    _plainSignStart.hasMatch(words.firstOrNull ?? '') ||
     words.any((w) =>
         w == 'korrektur' || w == 'anzeige' || w.endsWith('schild') || w.endsWith('schilder') || w.startsWith('spiel'));

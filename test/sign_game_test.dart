@@ -332,12 +332,11 @@ void main() {
         say('Tempo 60');
         expect(c.limits.own.sign, 60);
         expect(c.mic.state, MicState.listening);
-        say('Stopp');
         expect(c.game.signs, isEmpty);
       });
     });
 
-    test('after six seconds nothing is said and a bare name counts no more', () {
+    test('after six seconds nothing is said and a name counts by itself', () {
       run((async, driveTo, say) {
         final before = voice.said.length;
         say('Schild');
@@ -345,20 +344,20 @@ void main() {
         expect(c.mic.state, MicState.listening);
         say('Vorfahrt');
         expect(voice.said, hasLength(before));
-        expect(c.game.signs, isEmpty);
+        expect(c.game.signs.single.kind, SignKind.priority);
       });
     });
 
-    test('a bare name without "Schild" never counts; with the game off nothing waits', () {
+    test('a name counts without "Schild"; with the game off nothing waits', () {
       run((async, driveTo, say) {
         say('Vorfahrt');
         say('rechts vor links');
-        expect(c.game.signs, isEmpty);
+        expect([for (final s in c.game.signs) s.kind], [SignKind.priority, SignKind.rightBeforeLeft]);
         say('Spielemodus aus');
         say('Schild');
         expect(c.mic.state, MicState.listening);
-        say('Vorfahrt');
-        expect(c.game.signs, isEmpty);
+        say('Kurve');
+        expect(c.game.signs, hasLength(2));
       });
     });
   });

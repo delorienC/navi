@@ -259,9 +259,9 @@ class SpeedWatch {
   }
 
   /// Ends the own limit without a tap: the stretch closes at [at].
-  void _endBy(LatLng? at) {
+  void _endBy(LatLng? at, {bool notice = true}) {
     own.clear();
-    _lift.show();
+    if (notice) _lift.show();
     _ended(at);
   }
 

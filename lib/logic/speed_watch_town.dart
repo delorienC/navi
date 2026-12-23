@@ -103,14 +103,14 @@ extension SpeedWatchTown on SpeedWatch {
   /// Only joining a motorway (ramp, merge) ends the town; the road class of
   /// the map does not. [step] is the manoeuvre passed, null when the car left
   /// the route.
-  bool _turnEnds(LatLng? at, {Maneuver? step}) {
+  bool _turnEnds(LatLng? at, {Maneuver? step, bool notice = true}) {
     if (_town && own.sign == townKmh) {
       if (step == null || !_leavesTown(step)) return false;
       _town = false;
       _endBy(at);
       return true;
     }
-    _endBy(at);
+    _endBy(at, notice: notice);
     if (_town) _setTown();
     return true;
   }

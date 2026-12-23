@@ -1,7 +1,7 @@
 part of 'speed_watch.dart';
 
 /// "Tempo 80 für 2 Kilometer": the own limit holds only so far. The way is
-/// counted from fix to fix; at the end the limit ends like at a turn.
+/// counted from fix to fix; at the end the limit ends without any notice.
 extension SpeedWatchLength on SpeedWatch {
   /// The progress is saved this often (m), for a restart of the app.
   static const saveEvery = 50.0;
@@ -71,7 +71,7 @@ extension SpeedWatchLength on SpeedWatch {
       return false;
     }
     _forgetLength(); // the stretch keeps it for the next pass
-    _turnEnds(pos);
+    _turnEnds(pos, notice: false);
     return true;
   }
 

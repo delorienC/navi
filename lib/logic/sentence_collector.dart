@@ -90,10 +90,12 @@ class SentenceCollector {
     final command = parseVoiceCommand(taken);
     if (command == null) return isSignWordAlone(next);
     if (command is! ReportSigns) return false;
-    if (parseVoiceCommand(next) != null) return false; // "Schild Ampel" ... "Schild Stopp": the next sign
+    // "Schild Ampel" ... "Schild Stopp", "Zurück": the next one, on its own.
+    if (parseVoiceCommand(next) is! ReportSigns? || (parseVoiceCommand(next) != null && next.toLowerCase().contains('schild'))) return false;
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
     // "Ampel" ... "Schild Vorfahrt": the lights stay what they were, no more.
-    return whole is ReportSigns && whole != command && command.kinds.every(whole.kinds.contains);
+    if (whole is! ReportSigns || whole == command) return false;
+    return command.kinds.every(whole.kinds.contains) || whole.completes(command);
   }
 
   int _freshStart() => _taken.isNotEmpty && _words.startsWith(_taken) ? _taken.length : 0;

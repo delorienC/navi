@@ -13,12 +13,33 @@ extension VoiceControlAdvance on VoiceControl {
     _firstPart = null;
     if (first == null || _now().difference(first.at) > VoiceControl.numberWait) return;
     if (!sentence.trim().toLowerCase().startsWith(first.text) || _actions.inputs != first.inputs) return;
-    if (_actions.canUndo) await _actions.undo();
+    if (!_actions.canUndo) return;
+    await _actions.undo();
+    _speechAt = _lastSigns?.at ?? _speechAt; // the first word was the beginning
+    _lastSigns = null;
   }
 
-  /// Notes the input just made, for [_takeBackFirstPart].
-  void _noteFirstPart(String sentence) =>
-      _firstPart = (text: sentence.trim().toLowerCase(), at: _now(), inputs: _actions.inputs);
+  /// "Vorfahrt" ... "Vorfahrt achten": the same sign, now with its whole name.
+  bool _completesSign(VoiceCommand command) {
+    final last = _lastSigns;
+    return last != null && command is ReportSigns && command.completes(ReportSigns(last.kinds));
+  }
+
+  /// "Stopp" ... "100 Meter": such a sign has no length, it is that far ahead.
+  Future<bool> _lengthIsDistance(int meters) async {
+    final last = _lastSigns, first = _firstPart;
+    if (last == null || first == null || !last.kinds.every((k) => k.atOnePlace)) return false;
+    await _takeBackFirstPart(first.text);
+    if (_lastSigns != null) return false; // too late, or something else came
+    await _advance(Advance(ReportSigns(last.kinds), meters));
+    return true;
+  }
+
+  /// Notes the input just made, for [_takeBackFirstPart]; one that changed
+  /// nothing since [before] inputs has nothing to take back.
+  void _noteFirstPart(String sentence, int before) => _firstPart = _actions.inputs == before
+      ? null
+      : (text: sentence.trim().toLowerCase(), at: _now(), inputs: _actions.inputs);
 
   String _nameOf(VoiceCommand what) => switch (what) {
         SetLimit(:final kmh, :final window) => LengthTexts.limitName(kmh, window?.label),

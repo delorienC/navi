@@ -19,12 +19,13 @@ class Lasting extends VoiceCommand {
   String toString() => 'Lasting($sign, $meters)';
 }
 
-const _lengthLead = {'fur', 'auf', 'ca', 'circa', 'etwa', 'ungefahr'};
+const _lengthLead = {'fur', 'auf', 'ca', 'circa', 'etwa', 'ungefahr', 'noch', 'uber', 'den', 'die', 'nachste', 'nachsten'};
+const _lengthTail = {'lang', 'lange'};
 const _speedTail = {'h', 'pro', 'stunde'};
 
 /// The length in [words] and the other words; null if there is none. A
 /// distance ("in 2 Kilometern", "... voraus") and "minus 20 Meter" are none.
-({int meters, List<String> rest})? _takeLength(List<String> words) {
+({int meters, List<String> rest, bool stretch})? _takeLength(List<String> words) {
   for (var i = 0; i < words.length; i++) {
     final one = const {'ein', 'einen', 'einem'}.contains(words[i]) &&
         i + 1 < words.length &&
@@ -35,7 +36,9 @@ const _speedTail = {'h', 'pro', 'stunde'};
     if (at >= words.length) continue;
     final km = _kmUnits.contains(words[at]);
     if (!km && !_mUnits.contains(words[at])) continue;
-    final after = words.sublist(at + 1);
+    var after = words.sublist(at + 1);
+    final long = after.isNotEmpty && _lengthTail.contains(after.first);
+    if (long) after = after.sublist(1);
     if (after.isNotEmpty && (_speedTail.contains(after.first) || _distTail.contains(after.first))) return null;
     var from = i;
     while (from > 0 && _lengthLead.contains(words[from - 1])) {
@@ -43,7 +46,8 @@ const _speedTail = {'h', 'pro', 'stunde'};
     }
     if (from > 0 && (words[from - 1] == 'minus' || words[from - 1] == 'in')) continue;
     final meters = (size.value * (km || size.inKm ? 1000 : 1)).round();
-    return (meters: meters, rest: [...words.sublist(0, from), ...after]);
+    final stretch = long || words.sublist(from, i).any(const {'fur', 'auf', 'uber'}.contains);
+    return (meters: meters, rest: [...words.sublist(0, from), ...after], stretch: stretch);
   }
   return null;
 }
@@ -61,6 +65,10 @@ VoiceCommand? _lasting(String heard) {
   if (taken == null) return null;
   if (taken.rest.every(_filler.contains)) return Lasting(null, taken.meters);
   final command = parseVoiceCommand(taken.rest.join(' '));
+  // "Stopp 100 Meter": the plate says how far ahead it is.
+  if (!taken.stretch && command is ReportSigns && command.kinds.every((k) => k.atOnePlace)) {
+    return Advance(command, taken.meters);
+  }
   Lasting? wrap(VoiceCommand? c) => c is SetLimit || c is ReportSigns ? Lasting(c, taken.meters) : null;
   if (command is SetBack) {
     final sign = wrap(command.sign);

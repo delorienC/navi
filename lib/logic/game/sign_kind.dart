@@ -49,7 +49,7 @@ enum SignKind {
   ], spoken: GameTexts.noOvertakingTrucksRead),
   noOvertakingTrucksEnd(GameTexts.noOvertakingTrucksEnd, [
     'ende überholverbot lkw', 'ende überholverbot für lkw', 'ende lkw überholverbot',
-    'überholverbot lkw ende', 'lkw überholverbot ende', 'ende überholverbot lastwagen',
+    'überholverbot lkw ende', 'überholverbot für lkw ende', 'überholverbot für lastwagen ende', 'lkw überholverbot ende', 'ende überholverbot lastwagen',
     'ende lastwagen überholverbot',
   ], spoken: GameTexts.noOvertakingTrucksEndRead),
 
@@ -64,8 +64,14 @@ enum SignKind {
   final List<String> words;
   final String? _spoken;
 
-  /// Counts without the word "Schild", too.
+  /// Named by its own word in the banners, never with "Schild".
   final bool bare;
+
+  /// Stands at one place and cannot hold for a stretch: "Stopp 100 Meter" is
+  /// how far ahead it is, as the plate below the sign says.
+  bool get atOnePlace => const {
+        giveWay, stop, trafficLight, trafficLightHere, roundabout, zebra, railCrossing, parking, fuel,
+      }.contains(this);
 
   /// Name for screen readers.
   String get semantics => _spoken ?? label;

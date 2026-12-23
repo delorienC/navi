@@ -24,16 +24,20 @@ class EchoGuard {
 
   static final _other = RegExp(r'[^a-z0-9]');
 
+  /// The voice says "200 Metern", the recogniser writes "200 m".
+  static const _units = {'meter': 'm', 'metern': 'm', 'kilometer': 'km', 'kilometern': 'km'};
+
   static Set<String> _words(String text) {
     final plain = text
         .toLowerCase()
         .replaceAll('ä', 'a')
         .replaceAll('ö', 'o')
         .replaceAll('ü', 'u')
-        .replaceAll('ß', 's');
+        .replaceAll('ß', 's')
+        .replaceAllMapped(RegExp(r'(\d)(k?m)\b'), (m) => '${m[1]} ${m[2]}');
     return {
       for (final w in plain.split(RegExp(r'\s+')))
-        if (w.replaceAll(_other, '').isNotEmpty) w.replaceAll(_other, ''),
+        if (w.replaceAll(_other, '') case final word when word.isNotEmpty) _units[word] ?? word,
     };
   }
 

@@ -6,6 +6,7 @@ extension VoiceControlLength on VoiceControl {
   Future<void> _lasting(Lasting command) async {
     final sign = command.sign, meters = command.fits ? command.meters : null;
     if (sign == null) {
+      if (await _lengthIsDistance(command.meters)) return;
       final target = _lengthTarget;
       if (target == null || _now().difference(target.at) > VoiceControl.hoursWait) return;
       _limitAt = target.limit ? _now() : null;

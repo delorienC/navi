@@ -272,6 +272,7 @@ VoiceCommand? parseVoiceCommand(String heard) {
   for (var i = words.length - 1; i > 0; i--) {
     if (!_limitWords.contains(words[i]) && !_worksWords.contains(words[i])) continue;
     final c = _phrase(words.sublist(i));
+    if (c is SetLimit && i == 1 && words.first == 'ende') return const LiftLimit(); // "Ende Tempo 30"
     if (c != null) return c;
   }
   return _phrase(words);
@@ -339,6 +340,8 @@ VoiceCommand? _value(List<String> all, VoiceCommand Function(int) make) {
 
 VoiceCommand? _limit(List<String> rest) {
   if (_isEnd(rest, _endLimit)) return const LiftLimit();
+  final n = _number(rest);
+  if (n != null && _isEnd(rest.sublist(n.used), _endLimit)) return const LiftLimit(); // "Tempo 30 Ende"
   final timed = _timedLimit(rest);
   if (timed != null) return timed;
   return _value(rest, SetLimit.new);

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/logic/ahead_tracker.dart';
+import 'package:navi/logic/echo_guard.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/texts_ahead.dart';
 
@@ -117,7 +118,7 @@ void main() {
   });
 
   group('the voice never reads as a command', () {
-    test('every announcement of every kind and distance gives no command', () {
+    test('every announcement gives no command, or is known as an echo', () {
       final texts = <String>[];
       for (final m in [...List.generate(10, (i) => 10 + i * 10), 100, 150, 200, 250, 300, 350, 400, 450, 500]) {
         for (var kmh = 10; kmh <= 130; kmh += 10) {
@@ -128,7 +129,13 @@ void main() {
           ..add(AheadTexts.speakClosure(m))..add(AheadTexts.speakJam(m));
       }
       for (final t in texts) {
-        expect(parseVoiceCommand(t), isNull, reason: t);
+        // The driver may say "Baustelle voraus in 90 m", too: then the guard
+        // knows Navi's own line, also as the recogniser writes it.
+        final echo = EchoGuard(() => DateTime(2026))..spoke(t);
+        for (final heard in [t, t.replaceAll(' Metern', ' m'), t.replaceAll(' Metern', 'm')]) {
+          expect(echo.isEcho(heard), isTrue, reason: heard);
+        }
+        if (!t.startsWith('Baustelle')) expect(parseVoiceCommand(t), isNull, reason: t);
       }
     });
   });

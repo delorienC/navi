@@ -18,7 +18,7 @@ const gameCommandEntries = <CommandEntry>[
     say: GameTexts.pageSignSay,
     alsoSay: GameTexts.pageSignAlso,
     effect: GameTexts.pageSignEffect,
-    result: ReportSigns([SignKind.priority]),
+    result: ReportSigns([SignKind.giveWay]),
   ),
   CommandEntry(
     title: GameTexts.trafficLightHere,
@@ -67,6 +67,6 @@ const gameCommandEntries = <CommandEntry>[
     say: GameTexts.pageRemoveSay,
     alsoSay: GameTexts.pageRemoveAlso,
     effect: GameTexts.pageRemoveEffect,
-    result: RemoveSign(SignKind.priority),
+    result: RemoveSign(SignKind.giveWay),
   ),
 ];

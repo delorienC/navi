@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/time_window.dart';
 import 'package:navi/services/geocoding_service.dart';
@@ -98,7 +99,48 @@ void main() {
       driveTo(2440);
       expect(shown(), isNull);
       expect(left(), isNull);
-      expect(c.limits.showsLiftSign, isTrue);
+      expect(c.limits.showsLiftSign, isFalse); // no notice that the metres are over (Dimitrios)
+      expect(voice.said, hasLength(1)); // only "microphone on"
+    });
+  });
+
+  test('"Tempo 30 für 50 Meter" in a town: after it the 50 is back, without a word', () {
+    run(game: false, (async, driveTo, say) {
+      say('Ortschaft');
+      say('Tempo 30 für 50 Meter');
+      expect(shown(), 30);
+      final words = voice.said.length;
+      driveTo(at + 80);
+      expect(shown(), 50);
+      expect(c.limits.showsLiftSign, isFalse);
+      expect(c.mic.banner, isNull);
+      expect(voice.said, hasLength(words));
+    });
+  });
+
+  test('a name in two parts is one sign; the metres of a stop sign are a distance', () {
+    run((async, driveTo, say) {
+      say('Vorfahrt');
+      say('Vorfahrt achten');
+      expect(c.game.signs.single.kind, SignKind.giveWay);
+      driveTo(at + 300);
+      say('Stopp');
+      expect(c.game.signs, hasLength(2));
+      say('100 Meter');
+      expect(c.game.signs.map((s) => s.kind), isNot(contains(SignKind.stop))); // waits until it is reached
+      driveTo(at + 200);
+      final stop = c.game.signs.singleWhere((s) => s.kind == SignKind.stop);
+      expect(stop.length, isNull);
+    });
+  });
+
+  test('a sign known already: the longer name takes no older input back', () {
+    run((async, driveTo, say) {
+      say('Vorfahrt');
+      say('Kurve');
+      say('Vorfahrt'); // already there
+      say('Vorfahrt achten');
+      expect({for (final s in c.game.signs) s.kind}, {SignKind.priority, SignKind.curve, SignKind.giveWay});
     });
   });
 

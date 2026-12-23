@@ -87,6 +87,13 @@ class CommandTexts {
       result: Lasting(SetLimit(80), 2000),
     ),
     CommandEntry(
+      title: LengthTexts.shortTitle,
+      say: LengthTexts.shortSay,
+      alsoSay: LengthTexts.shortAlso,
+      effect: LengthTexts.limitEffect,
+      result: Lasting(SetLimit(30), 50),
+    ),
+    CommandEntry(
       title: 'Limit mit Uhrzeit',
       say: 'Tempo 80 Uhrzeit 6 bis 22',
       alsoSay: [],

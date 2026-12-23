@@ -240,9 +240,10 @@ class VoiceControl extends ChangeNotifier {
       return;
     }
     if (_repeated('$command', sentence)) return;
-    if (command is Advance || command is RoadworksAhead) await _takeBackFirstPart(sentence);
+    if (command is Advance || command is RoadworksAhead || _completesSign(command)) await _takeBackFirstPart(sentence);
+    final before = _actions.inputs;
     await _actions.heardFrom(sentence, () => _run(command!));
-    _noteFirstPart(sentence);
+    _noteFirstPart(sentence, before);
   }
 
   /// The same sentence with the same meaning came just now.

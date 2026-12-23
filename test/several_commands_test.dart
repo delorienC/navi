@@ -15,6 +15,7 @@ void main() {
       'Tempo 80 für 2 Kilometer Schild Überholverbot': [Lasting(SetLimit(80), 2000), _noOvertaking],
       'Tempo 30 Ortschaft': [StartTown(), SetLimit(30)],
       'Ortschaft Ende Tempo 70': [EndTown(), SetLimit(70)],
+      'Überholverbot Tempo 70': [SetLimit(70), _noOvertaking],
       'Kreisverkehr Tempo 30': [SetLimit(30), ReportSigns([SignKind.roundabout])],
     };
     forms.forEach((heard, want) => expect(severalCommands(heard), want, reason: heard));
@@ -23,7 +24,7 @@ void main() {
   test('one command, or talk, stays what it was', () {
     for (final heard in const [
       'Tempo 70', 'Schild Ampel, Vorfahrtsstraße', 'Digitale Anzeige Tempo 80', 'Schild Stopp Tempo 30 Zone', 'Tempo 70 Tempo 50',
-      'Baustelle Tempo 70', 'Überholverbot Tempo 70', 'Tempo 80 Uhrzeit 6 bis 22', 'Tempo 80 minus 20 Meter', 'Stau Tempo 30',
+      'Baustelle Tempo 70', 'Tempo 80 Uhrzeit 6 bis 22', 'Tempo 80 minus 20 Meter', 'Stau Tempo 30',
       'da ist ein Kreisverkehr mit Tempo 30', 'wir fahren durch einen Ort mit Tempo 30', 'Schild', '',
     ]) {
       expect(severalCommands(heard), isNull, reason: heard);

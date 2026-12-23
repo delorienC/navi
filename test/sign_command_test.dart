@@ -5,13 +5,12 @@ import 'package:navi/logic/voice_command.dart';
 import 'package:navi/texts_game.dart';
 
 void main() {
-  test('a sign counts only with the word "Schild"', () {
-    for (final t in ['hier ist rechts vor links', 'da ist eine Ampel', 'Stopp', 'Vorfahrtsstraße', 'Kinder', 'Kurve',
-      'Vorfahrt gewähren', 'warum steht hier kein Stoppschild', 'das Schild ist blöd', 'Schild', 'Korrektur Vorfahrt',
-      'Vorfahrt weg', 'blödes Schild', 'Stopp mit dem Schild Unsinn']) {
+  test('talk about a sign is no sign', () {
+    for (final t in ['hier ist rechts vor links', 'da ist eine Ampel', 'warum steht hier kein Stoppschild', 'das Schild ist blöd', 'Schild', 'Korrektur Vorfahrt',
+      'blödes Schild', 'Stopp mit dem Schild Unsinn']) {
       expect(parseVoiceCommand(t), isNull, reason: t);
     }
-    expect(parseVoiceCommand('Vorfahrt löschen'), isNull);
+    expect(parseVoiceCommand('Vorfahrt löschen'), const RemoveSign(SignKind.priority));
     expect(parseVoiceCommand('Löschen'), const UndoLast());
   });
 
@@ -22,7 +21,7 @@ void main() {
         expect(parseVoiceCommand('$word Schild minus 40 Meter'), SetBack(ReportSigns([kind]), 40), reason: word);
         expect(parseVoiceCommand('Schild $word'), ReportSigns([kind]), reason: 'Schild $word');
         expect(parseVoiceCommand('$word Schild'), ReportSigns([kind]), reason: '$word Schild');
-        expect(parseVoiceCommand(word), kind.bare ? ReportSigns([kind]) : isNull, reason: word);
+        expect(parseVoiceCommand(word), ReportSigns([kind]), reason: word);
       }
     }
   });
@@ -151,9 +150,9 @@ void main() {
     test('does not cut signs off the word "Schild"', () {
       expect(after('Schild', 'Schild Ampel'), 'Schild Ampel');
       expect(after('Schild Ampel', 'Schild Ampel Vorfahrtsstraße'), 'Schild Ampel Vorfahrtsstraße');
-      expect(after('Rechts vor links', 'Rechts vor links Schild'), 'Rechts vor links Schild');
+      expect(after('Rechts vor links', 'Rechts vor links Schild'), 'Schild'); // the name counted already
       expect(after('Verkehrsschild', 'Verkehrsschild Stopp'), 'Verkehrsschild Stopp');
-      expect(after('rechts vor links', 'rechts vor links Verkehrsschild'), 'rechts vor links Verkehrsschild');
+      expect(after('rechts vor links', 'rechts vor links Verkehrsschild'), 'Verkehrsschild');
       expect(after('Korrektur Vorfahrt', 'Korrektur Vorfahrt löschen'), 'Korrektur Vorfahrt löschen');
       expect(after('Digitale', 'Digitale Anzeige'), 'Digitale Anzeige');
     });

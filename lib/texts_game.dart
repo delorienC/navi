@@ -82,32 +82,32 @@ class GameTexts {
   static const pageModeEffect =
       'Navi zählt Punkte für Schilder, die du ansagst. Mit „Spielemodus aus“ ist alles wie vorher.';
   static const pageSignTitle = 'So sagst du ein Schild an';
-  static const pageSignSay = 'Schild Vorfahrt';
-  static const pageSignAlso = ['Verkehrsschild Vorfahrt', 'Vorfahrtsschild'];
+  static const pageSignSay = 'Vorfahrt achten';
+  static const pageSignAlso = ['Schild Vorfahrt achten'];
   static const pageSignEffect =
-      'Sag zuerst „Schild“ oder „Verkehrsschild“, mach eine kurze Pause und sag dann den Namen. '
+      'Sag nur den Namen, sonst nichts. „Schild“ davor ist nicht nötig. '
       'Navi merkt sich das Schild an dieser Stelle und gibt 1 Punkt.';
   static const pageSavedEffect = 'Navi merkt sich das Schild an dieser Stelle und gibt 1 Punkt.';
   static const pageRemoveTitle = 'Schild löschen';
-  static const pageRemoveSay = 'Korrektur Schild Vorfahrt löschen';
-  static const pageRemoveAlso = ['Schild Vorfahrt weg', 'Vorfahrtsschild löschen'];
+  static const pageRemoveSay = 'Korrektur Vorfahrt achten löschen';
+  static const pageRemoveAlso = ['Vorfahrt achten weg', 'Schild Vorfahrt achten löschen'];
   static const pageRemoveEffect = 'Navi löscht das nächste passende Schild in deiner Nähe und gibt 1 Punkt.';
   static const pageMovedTitle = 'Spielschild schon vorbei?';
-  static const pageMovedSay = 'Schild Stopp minus 100 Meter';
+  static const pageMovedSay = 'Stopp minus 100 Meter';
   static const pageMovedAlso = ['Stoppschild minus 100 Meter'];
   static const pageMovedEffect =
       'Navi setzt das Schild so viele Meter früher, wie du sagst. Bis 500 Meter. Das geht bei jedem Schild. '
-      'Sagst du es noch einmal, gilt die letzte Zahl.';
-  static const pageTrucksSay = 'Schild Überholverbot Lkw';
-  static const pageTrucksAlso = ['Verkehrsschild Überholverbot Lkw', 'Lkw Überholverbotsschild'];
+      'Sagst du es noch einmal, gilt die letzte Zahl. '
+      'Mit „minus“ liegt das Schild hinter dir, ohne „minus“ voraus.';
+  static const pageTrucksSay = 'Überholverbot Lkw';
+  static const pageTrucksAlso = ['Überholverbot für Lkw', 'Schild Überholverbot Lkw'];
   static const pageDigitalSay = 'Digitale Anzeige';
   static const pageDigitalAlso = ['Digitale Anzeige Schild'];
   static const pageDigitalEffect =
       'Geht auch ohne das Wort „Schild“. Navi merkt sich nur den Ort, nie einen Wert, und gibt 1 Punkt.';
   static const tips = [
     'Spielemodus: Das Mikrofon muss an sein.',
-    'Ohne „Schild“ vorweg passiert nichts. Nur diese gehen ohne: Ampel, Kreisverkehr, Zebrastreifen, '
-        'Bahnübergang und Digitale Anzeige. So löst Schimpfen im Auto nichts aus.',
+    'Sag nur den Namen und sonst nichts. In einem Satz („da ist eine Ampel“) passiert nichts.',
     'Zwei Schilder an einer Stelle: „Ampel, Vorfahrtsstraße“.',
     '„Ampel“ ist die Ampel selbst. „Schild Ampel“ ist das Warnschild „Achtung, gleich kommt eine Ampel“.',
     'Schild schon vorbei? Sag „minus“, die Zahl und „Meter“ gleich nach dem Schild.',

@@ -39,6 +39,13 @@ void main() {
     expect(g.isEcho('Ton an'), isFalse);
   });
 
+  test('the recogniser writes "200 m" for "200 Metern": still Navi', () {
+    g.spoke('Baustelle voraus in 200 Metern');
+    expect(g.isEcho('Baustelle voraus in 200 m'), isTrue);
+    expect(g.isEcho('Baustelle voraus in 200m'), isTrue);
+    expect(g.isEcho('Baustelle voraus in 90 m'), isFalse);
+  });
+
   test('nothing said, nothing is echo; an empty sentence is no echo', () {
     expect(g.isEcho('Stau'), isFalse);
     g.spoke('Stau in 100 Metern');

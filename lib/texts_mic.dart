@@ -32,7 +32,7 @@ class MicTexts {
   static const tipSilent =
       'Navi bestätigt deine Eingaben nicht mit der Stimme. Was es verstanden hat, siehst du kurz auf dem Bildschirm.';
   static const tipSeveral =
-      'Du kannst mehrere Angaben direkt nacheinander sagen, zum Beispiel „Tempo 70, Schild Überholverbot“.';
+      'Mehrere Angaben gehen direkt nacheinander: „Tempo 70, Überholverbot“.';
 
   static const permissionTitle = 'Mikrofon erlauben';
   // Diana's sentence 2 ("Navi speichert keine Aufnahmen") is true: the app

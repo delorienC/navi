@@ -64,8 +64,6 @@ VoiceCommand? _advance(String heard) {
   final words = _words(heard);
   if (words.isEmpty || words.length > 14) return null;
   final far = _aheadDistance(words);
-  // Navi's own lines read "Baustelle voraus in 300 Metern": never a command.
-  if (far != null && words.take(far.from).any(_aheadWords.contains)) return null;
   var rest = far == null
       ? [for (final w in words) w]
       : [...words.sublist(0, far.from), ...words.sublist(far.to)];

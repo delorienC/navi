@@ -36,9 +36,10 @@ void main() {
     reads('Ampel, Vorfahrtsstraße', [_here, SignKind.priorityRoad]);
     reads('Ampel Vorfahrt Straße', [_here, SignKind.priorityRoad]);
     reads('Ampel und Vorfahrt achten', [_here, SignKind.giveWay]);
+    reads('Vorfahrtsstraße Ampel', [SignKind.priorityRoad, _here]);
     expect(parseVoiceCommand('Ampel Vorfahrtsstraße minus 50m'),
         const SetBack(ReportSigns([_here, SignKind.priorityRoad]), 50));
-    for (final heard in ['Vorfahrtsstraße', 'Vorfahrtsstraße Ampel', 'da ist eine Ampel Vorfahrtsstraße', 'Ampel vor der Kurve']) {
+    for (final heard in ['da ist eine Ampel Vorfahrtsstraße', 'Ampel vor der Kurve']) {
       expect(parseVoiceCommand(heard), isNull, reason: heard);
     }
     final c = SentenceCollector();
