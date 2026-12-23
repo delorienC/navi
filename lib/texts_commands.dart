@@ -4,6 +4,7 @@ import 'texts_commands_game.dart';
 import 'texts_game.dart';
 import 'texts_mic.dart';
 import 'texts_length.dart';
+import 'texts_signs.dart';
 import 'texts_test_call.dart';
 import 'texts_town.dart';
 import 'texts_voice_ahead.dart';
@@ -92,6 +93,13 @@ class CommandTexts {
       alsoSay: LengthTexts.shortAlso,
       effect: LengthTexts.limitEffect,
       result: Lasting(SetLimit(30), 50),
+    ),
+    CommandEntry(
+      title: SignNames.exitTitle,
+      say: SignNames.exitSay,
+      alsoSay: SignNames.exitAlso,
+      effect: SignNames.exitEffect,
+      result: ExitLimit(60),
     ),
     CommandEntry(
       title: 'Limit mit Uhrzeit',

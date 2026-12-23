@@ -61,7 +61,7 @@ Path _through(Offset origin, double s, List<(double, double)> points) => Path()
   ..addPolygon([for (final (x, y) in points) origin + Offset(x * s, y * s)], false);
 
 /// A walking figure, [s] units high from the head to the feet.
-void _figure(Canvas canvas, Offset head, double s, Color color) {
+void paintFigure(Canvas canvas, Offset head, double s, Color color) {
   canvas.drawCircle(head, s * 0.11, fill(color));
   final body = stroke(color, s * 0.13);
   canvas.drawPath(_through(head, s, [(0, .2), (-.05, .52), (-.27, .88)]), body);
@@ -72,15 +72,15 @@ void _figure(Canvas canvas, Offset head, double s, Color color) {
 void paintCrossing(Canvas canvas) {
   paintBlueBoard(canvas);
   canvas.drawPath(polygon([(50, 10), (91, 84), (9, 84)]), fill(Colors.white));
-  _figure(canvas, const Offset(51, 33), 38, ink);
+  paintFigure(canvas, const Offset(51, 33), 38, ink);
   for (final x in const <double>[24, 40, 56, 72]) {
     canvas.drawPath(polygon([(x, 72), (x + 8, 72), (x + 6, 81), (x - 2, 81)]), fill(ink));
   }
 }
 
 void paintChildren(Canvas canvas) {
-  _figure(canvas, const Offset(42, 45), 36, ink);
-  _figure(canvas, const Offset(64, 56), 26, ink);
+  paintFigure(canvas, const Offset(42, 45), 36, ink);
+  paintFigure(canvas, const Offset(64, 56), 26, ink);
 }
 
 /// A leaping stag, facing left.
@@ -207,8 +207,8 @@ void paintCalmArea(Canvas canvas, {required bool ended}) {
   paintBlueBoard(canvas, const Rect.fromLTWH(1, 17, 98, 66));
   final white = fill(Colors.white);
   canvas.drawPath(polygon([(9, 41), (21, 29), (33, 41), (30, 41), (30, 54), (12, 54), (12, 41)]), white);
-  _figure(canvas, const Offset(51, 31), 37, Colors.white);
-  _figure(canvas, const Offset(73, 43), 25, Colors.white);
+  paintFigure(canvas, const Offset(51, 31), 37, Colors.white);
+  paintFigure(canvas, const Offset(73, 43), 25, Colors.white);
   canvas.drawCircle(const Offset(88, 61), 4.5, white);
   canvas.drawRRect(rounded(10, 64, 26, 9, 3), white);
   canvas.drawRect(const Rect.fromLTWH(15, 59, 14, 6), white);

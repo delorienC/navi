@@ -76,7 +76,7 @@ extension SpeedWatchFree on SpeedWatch {
     if ((own.active && !_townHolds) || heading == null) return false;
     for (final t in _freeTrails) {
       final key = t.encode();
-      if (_used.contains(key) || distanceMeters(pos, t.from!) > memoryNear) continue;
+      if (_used.contains(key) || !_atStart(t, pos)) continue;
       final b = _startBearing(t);
       if (b != null && angleBetween(heading, b) > memoryHeadingGap) continue;
       _used.add(key);
@@ -89,6 +89,21 @@ extension SpeedWatchFree on SpeedWatch {
       final ahead = angleBetween(heading, bearingDegrees(pos, t.from!)) < 90;
       _takeLength(t.length, ahead ? -early : early);
       return true;
+    }
+    return false;
+  }
+
+  /// At the beginning of [t]. One for an exit begins on the slip road only,
+  /// and there some way in: which road it is shows late.
+  bool _atStart(OwnTrail t, LatLng pos) {
+    if (!t.exit) return distanceMeters(pos, t.from!) <= memoryNear;
+    if (!(_limits?.onSlipRoad ?? false)) return false;
+    var driven = 0.0, last = t.from!;
+    for (final p in [t.from!, ...t.path]) {
+      driven += distanceMeters(last, p);
+      last = p;
+      if (driven > 200) return false;
+      if (distanceMeters(pos, p) <= memoryNear) return true;
     }
     return false;
   }
@@ -176,7 +191,7 @@ extension SpeedWatchFree on SpeedWatch {
     for (final t in _freeTrails) {
       final from = t.from!;
       final dir = _startBearing(t);
-      if (dir == null || !(t.window?.contains(_now()) ?? true) || _used.contains(t.encode()) || !_reliablyAhead(pos, heading, from, dir, horizon)) continue;
+      if (t.exit || dir == null || !(t.window?.contains(_now()) ?? true) || _used.contains(t.encode()) || !_reliablyAhead(pos, heading, from, dir, horizon)) continue;
       final key = 'own:${from.latitude.toStringAsFixed(4)},${from.longitude.toStringAsFixed(4)}';
       final d = distanceMeters(pos, from);
       if (t.kmh < 0) {

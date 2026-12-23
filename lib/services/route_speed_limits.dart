@@ -157,6 +157,9 @@ class RouteSpeedLimits {
   /// Class of the road last matched, null if no road was matched yet.
   RoadClass? get roadClass => _tracker.roadClass;
 
+  /// True while the car is on an exit or another slip road.
+  bool get onSlipRoad => _tracker.onSlipRoad;
+
   /// Stops loading (new route or navigation ended).
   void cancel() {
     _cancelled = true;

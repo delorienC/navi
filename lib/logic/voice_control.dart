@@ -10,6 +10,7 @@ import '../texts_game.dart';
 import '../texts_length.dart';
 import 'game/sign_kind.dart';
 import '../texts_mic.dart';
+import '../texts_signs.dart';
 import '../texts_voice_ahead.dart';
 import '../texts_test_call.dart';
 import '../texts_timed.dart';
@@ -240,7 +241,7 @@ class VoiceControl extends ChangeNotifier {
       return;
     }
     if (_repeated('$command', sentence)) return;
-    if (command is Advance || command is RoadworksAhead || _completesSign(command)) await _takeBackFirstPart(sentence);
+    if (command is Advance || command is RoadworksAhead || command is ExitLimit || _completesSign(command)) await _takeBackFirstPart(sentence);
     final before = _actions.inputs;
     await _actions.heardFrom(sentence, () => _run(command!));
     _noteFirstPart(sentence, before);
@@ -332,6 +333,8 @@ class VoiceControl extends ChangeNotifier {
         _actions.block(ReportKind.jam);
         _cueOf(CueKind.jam);
         _confirm('Stau');
+      case ExitLimit():
+        _exit(command);
       case Advance():
         await _advance(command);
       case RoadworksAhead(:final meters, :final tooFar, :final kmh):
@@ -351,12 +354,12 @@ class VoiceControl extends ChangeNotifier {
 
   void _confirm(String what) => _show(MicTexts.heardBanner(what));
 
-  void _show(String text, {bool unclear = false}) {
+  void _show(String text, {bool unclear = false, Duration? stays}) {
     _bannerUnclear = unclear;
     _banner = _joining && _joined != null ? MicTexts.joined(_joined!, text) : text;
     if (_joining) _joined = _banner;
     _bannerTimer?.cancel();
-    _bannerTimer = Timer(unclear ? VoiceControlAdvance.unclearFor : bannerFor, () {
+    _bannerTimer = Timer(stays ?? (unclear ? VoiceControlAdvance.unclearFor : bannerFor), () {
       _banner = null;
       _changed();
     });

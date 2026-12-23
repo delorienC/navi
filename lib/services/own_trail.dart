@@ -31,6 +31,9 @@ class OwnTrail {
   /// as it was driven.
   final int? length;
 
+  /// Set for an exit ("Tempo 60 rechts"): it does not hold on the road beside.
+  final bool exit;
+
   const OwnTrail({
     required this.sign,
     required this.kmh,
@@ -42,6 +45,7 @@ class OwnTrail {
     this.path = const [],
     this.window,
     this.length,
+    this.exit = false,
   });
 
   /// The same stretch with another start, end or way; a length belongs to the
@@ -55,7 +59,8 @@ class OwnTrail {
       startedAt: startedAt,
       endedAt: endedAt,
       path: path ?? this.path,
-      window: window);
+      window: window,
+      exit: exit);
 
   /// A 50 on a motorway that nobody drove as one, or that was over at once:
   /// the 50 of a town that once went on there, not a limit the driver gave.
@@ -81,6 +86,7 @@ class OwnTrail {
         if (path.isNotEmpty) 'path': [for (final p in path) _point(p)],
         if (window != null) 'win': window!.toJson(),
         'len': ?length,
+        if (exit) 'exit': true,
       });
 
   /// Reads a saved stretch; null if it is broken.
@@ -98,6 +104,7 @@ class OwnTrail {
         path: [for (final p in (j['path'] as List? ?? const [])) ?_read(p)],
         window: TimeWindow.fromJson(j['win']),
         length: j['len'] as int?,
+        exit: j['exit'] == true,
       );
     } catch (_) {
       return null;

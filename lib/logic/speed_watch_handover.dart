@@ -31,6 +31,13 @@ extension SpeedWatchHandover on SpeedWatch {
     _osm = kept.osm;
   }
 
+  void _feedExit(RouteSpeedLimits limits, LatLng pos, double? heading) =>
+      exitPlan.feed(pos, _speedMs, heading, slipRoad: limits.onSlipRoad, wayId: limits.wayIdAt(pos, heading));
+
+  /// The limit just set is only for the exit the car is on: later drives past
+  /// the exit do not get it.
+  void markExit() => _trail?.exit = true;
+
   /// The limit of the road under the car. On the route the place on it counts,
   /// not the GPS point beside it: the route knows whether the exit is taken.
   SpeedLimit _read(RouteSpeedLimits limits, LatLng pos, double? heading, double along) {

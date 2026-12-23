@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/game/sign_kind.dart';
+import 'sign_icon_more.dart';
 import 'sign_icon_pictures.dart';
 
 /// A sign of the game after the official German traffic sign, [size] dp wide
@@ -41,6 +42,8 @@ class SignIconPainter extends CustomPainter {
     if (warning != null) {
       paintWarningTriangle(canvas);
       warning(canvas);
+    } else if (size.width < 40 && _small[kind] != null) {
+      _small[kind]!(canvas);
     } else {
       _others[kind]!(canvas);
     }
@@ -59,6 +62,21 @@ class SignIconPainter extends CustomPainter {
     SignKind.slippery: paintSnowflake,
     SignKind.uphill: (c) => paintSlope(c, up: true),
     SignKind.downhill: (c) => paintSlope(c, up: false),
+    SignKind.skid: paintSkid,
+    SignKind.danger: paintDanger,
+    SignKind.rockfall: paintRockfall,
+    SignKind.oncoming: paintOncoming,
+    SignKind.pedestrians: paintWalker,
+    SignKind.narrow: paintNarrow,
+    SignKind.narrowRight: paintNarrowRight,
+    SignKind.narrowLeft: mirrored(paintNarrowRight),
+    SignKind.curveRight: paintBend,
+    SignKind.curveLeft: mirrored(paintBend),
+    SignKind.doubleCurveRight: paintDoubleBend,
+    SignKind.doubleCurveLeft: mirrored(paintDoubleBend),
+    SignKind.jamDanger: paintJam,
+    SignKind.unevenRoad: paintBumps,
+    SignKind.chippings: paintChippings,
   };
 
   /// All other signs.
@@ -86,6 +104,21 @@ class SignIconPainter extends CustomPainter {
     SignKind.zone30End: (c) => paintZone(c, ended: true),
     SignKind.parking: paintParking,
     SignKind.fuel: paintFuel,
+    SignKind.noUTurn: paintNoUTurn,
+    SignKind.greenArrow: paintGreenArrow,
+    SignKind.plateRight: paintPlateArrow,
+    SignKind.plateLeft: mirrored(paintPlateArrow),
+    SignKind.plateDangerRight: paintPlateBend,
+    SignKind.plateDangerLeft: mirrored(paintPlateBend),
+    SignKind.plateChippings: paintPlateChippings,
+    SignKind.parkingDisc: paintParkingDisc,
+    SignKind.parkingDisc2h: (c) => paintParkingDisc(c, hours: '2 Std.'),
+  };
+
+  /// Plates whose words are too small to read below 40 dp (Susi).
+  static final _small = <SignKind, void Function(Canvas)>{
+    SignKind.plateChippings: (c) => paintPlateChippings(c, small: true),
+    SignKind.parkingDisc2h: (c) => paintParkingDisc(c, hours: '2', small: true),
   };
 
   @override

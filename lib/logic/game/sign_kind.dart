@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
 import '../../texts_game.dart';
+import '../../texts_signs.dart';
 
 /// Every road sign the game knows: this is the only list. A new sign is one
 /// entry here and its name in [GameTexts]; the recognition, the storage and
@@ -53,6 +54,32 @@ enum SignKind {
     'ende lastwagen überholverbot',
   ], spoken: GameTexts.noOvertakingTrucksEndRead),
 
+  // Seen often by Dimitrios; "Schild Stau" is the warning, "Stau" alone the jam.
+  skid(SignNames.skid, ['rutschgefahr', 'schleudergefahr', 'schleuder oder rutschgefahr']),
+  danger(SignNames.danger, ['gefahrstelle', 'gefahrenstelle', 'achtung gefahr']),
+  rockfall(SignNames.rockfall, ['steinschlag']),
+  oncoming(SignNames.oncoming, ['gegenverkehr']),
+  pedestrians(SignNames.pedestrians, ['fußgänger', 'achtung fußgänger'], spoken: SignNames.pedestriansRead),
+  narrow(SignNames.narrow, ['engstelle', 'verengte fahrbahn', 'fahrbahnverengung', 'fahrbahn verengt']),
+  narrowRight(SignNames.narrowRight, ['engstelle rechts', 'fahrbahnverengung rechts', 'rechts verengte fahrbahn', 'verengte fahrbahn rechts', 'einseitig rechts verengte fahrbahn']),
+  narrowLeft(SignNames.narrowLeft, ['engstelle links', 'fahrbahnverengung links', 'links verengte fahrbahn', 'verengte fahrbahn links', 'einseitig links verengte fahrbahn']),
+  curveRight(SignNames.curveRight, ['kurve rechts', 'rechtskurve']),
+  curveLeft(SignNames.curveLeft, ['kurve links', 'linkskurve']),
+  doubleCurveRight(SignNames.doubleCurveRight, ['doppelkurve rechts', 'doppelkurve', 'doppelkurve zunächst rechts'], spoken: SignNames.doubleCurveRightRead),
+  doubleCurveLeft(SignNames.doubleCurveLeft, ['doppelkurve links', 'doppelkurve zunächst links'], spoken: SignNames.doubleCurveLeftRead),
+  jamDanger(SignNames.jamDanger, ['staugefahr', 'stauende', 'stauwarnung']),
+  unevenRoad(SignNames.unevenRoad, ['unebene fahrbahn', 'bodenwelle', 'bodenwellen']),
+  chippings(SignNames.chippings, ['splitt', 'schotter', 'splitt schotter']),
+  noUTurn(SignNames.noUTurn, ['wenden verboten', 'wendeverbot', 'verbot des wendens']),
+  greenArrow(SignNames.greenArrow, ['grünpfeil', 'grüner pfeil']),
+  plateLeft(SignNames.plateLeft, ['pfeil links', 'pfeil nach links', 'richtung links'], spoken: SignNames.plateLeftRead),
+  plateRight(SignNames.plateRight, ['pfeil rechts', 'pfeil nach rechts', 'richtung rechts'], spoken: SignNames.plateRightRead),
+  plateDangerLeft(SignNames.plateDangerLeft, ['gefahr links', 'gefahrstelle links', 'gefahrenstelle links'], spoken: SignNames.plateDangerLeftRead),
+  plateDangerRight(SignNames.plateDangerRight, ['gefahr rechts', 'gefahrstelle rechts', 'gefahrenstelle rechts'], spoken: SignNames.plateDangerRightRead),
+  plateChippings(SignNames.plateChippings, ['rollsplitt'], spoken: SignNames.plateChippingsRead),
+  parkingDisc(SignNames.parkingDisc, ['parkscheibe']),
+  parkingDisc2h(SignNames.parkingDisc2h, ['parkscheibe 2 stunden', 'parkscheibe zwei stunden', 'parkscheibe 2 std']),
+
   /// The gantry over the motorway; only its place is noted, never a value.
   digitalSign(GameTexts.digitalSign, ['digitale anzeige', 'digital anzeige'],
       spoken: GameTexts.digitalSignRead, bare: true);
@@ -70,7 +97,7 @@ enum SignKind {
   /// Stands at one place and cannot hold for a stretch: "Stopp 100 Meter" is
   /// how far ahead it is, as the plate below the sign says.
   bool get atOnePlace => const {
-        giveWay, stop, trafficLight, trafficLightHere, roundabout, zebra, railCrossing, parking, fuel,
+        giveWay, stop, trafficLight, trafficLightHere, roundabout, zebra, railCrossing, parking, fuel, greenArrow,
       }.contains(this);
 
   /// Name for screen readers.

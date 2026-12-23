@@ -29,7 +29,8 @@ extension SpeedWatchTrails on SpeedWatch {
         endedAt: _now(),
         path: t.path,
         window: t.window,
-        length: t.length);
+        length: t.length,
+        exit: t.exit);
     // The same value said again: a confirmation, not a second stretch.
     if (known != null) {
       final joined = _joined(known, saved);

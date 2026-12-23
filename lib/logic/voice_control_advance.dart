@@ -6,6 +6,9 @@ extension VoiceControlAdvance on VoiceControl {
   /// "Nicht verstanden" stays a little longer: the words must be read.
   static const unclearFor = Duration(seconds: 4);
 
+  /// Longer: nothing else shows that the exit is noted (Susi).
+  static const exitFor = Duration(seconds: 8);
+
   /// An input of one word may come again as the whole sentence: "Baustelle"
   /// ... "in 1500 Meter". Then the first input is taken back, once.
   Future<void> _takeBackFirstPart(String sentence) async {
@@ -49,6 +52,12 @@ extension VoiceControlAdvance on VoiceControl {
         ReportSigns(:final kinds) => kinds.map((k) => k.label).join(', '),
         _ => 'Schild',
       };
+
+  /// "Tempo 60 rechts": waits for the exit, nothing changes on the road.
+  void _exit(ExitLimit command) {
+    unawaited(_game.score('exit ${command.kmh}', () => _actions.exitLimit(command.kmh, left: command.left)));
+    _show(SignNames.exitBanner(command.kmh), stays: exitFor);
+  }
 
   Future<void> _advance(Advance command) async {
     if (command.tooFar) return _show(AheadVoiceTexts.roadworksAheadTooFar);

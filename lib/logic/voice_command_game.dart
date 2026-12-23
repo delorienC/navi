@@ -110,22 +110,21 @@ bool isSignWordAlone(String heard) {
 /// [words] as nothing but sign names, else null. [plain]: nothing said "Schild",
 /// so only a few little words may stand beside them.
 List<SignKind>? _signList(List<String> words, {bool plain = false}) {
-  final kinds = <SignKind>[];
-  var i = 0;
-  while (i < words.length) {
-    final hit = _signNames.where((n) =>
-        i + n.words.length <= words.length &&
-        [for (var j = 0; j < n.words.length; j++) _isWord(words[i + j], n.words[j])].every((e) => e));
-    if (hit.isNotEmpty) {
-      if (!kinds.contains(hit.first.kind)) kinds.add(hit.first.kind);
-      i += hit.first.words.length;
-    } else if ((plain ? _bareFiller : _signFiller).contains(words[i])) {
-      i++;
-    } else {
-      return null;
-    }
+  final kinds = _signsFrom(words, 0, plain ? _bareFiller : _signFiller);
+  return kinds == null || kinds.isEmpty ? null : {...kinds}.toList();
+}
+
+/// The longest name first; a shorter one if the rest makes no sense then:
+/// "Kurve, rechts vor links" is no "Kurve rechts".
+List<SignKind>? _signsFrom(List<String> words, int i, Set<String> filler) {
+  if (i == words.length) return const [];
+  for (final n in _signNames) {
+    if (i + n.words.length > words.length) continue;
+    if ([for (var j = 0; j < n.words.length; j++) _isWord(words[i + j], n.words[j])].contains(false)) continue;
+    final rest = _signsFrom(words, i + n.words.length, filler);
+    if (rest != null) return [n.kind, ...rest];
   }
-  return kinds.isEmpty ? null : kinds;
+  return filler.contains(words[i]) ? _signsFrom(words, i + 1, filler) : null;
 }
 
 /// "ampel" is the warning sign when "Schild" stands before it ("Schild
@@ -154,7 +153,9 @@ List<String> _markLights(List<String> words) {
 
   return [
     for (var i = 0; i < words.length; i++)
-      (words[i] == 'ampel' || words[i] == 'ampeln') && warning(i) ? 'ampelwarnung' : words[i],
+      (words[i] == 'ampel' || words[i] == 'ampeln') && warning(i)
+          ? 'ampelwarnung'
+          : words[i] == 'stau' && warning(i) ? 'staugefahr' : words[i], // "Schild Stau"
   ];
 }
 

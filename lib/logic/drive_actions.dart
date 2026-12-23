@@ -91,6 +91,27 @@ class DriveActions {
     });
   }
 
+  /// "Tempo 60 rechts": the limit for the exit, made when the car takes it.
+  void exitLimit(int kmh, {bool left = false}) {
+    final heard = _c.tripInputs.heardNow;
+    var taken = false;
+    _c.limits.exitPlan.set(kmh, left: left, onTake: (slipRoad) {
+      taken = true;
+      void set() {
+        _limit.setLimit(kmh, toggle: false);
+        if (slipRoad) _c.limits.markExit();
+      }
+
+      heard == null ? set() : unawaited(_c.tripInputs.heardFrom(heard, set));
+    });
+    remember(() async {
+      if (!taken) return _c.limits.exitPlan.cancel();
+      if (!inForce(kmh, null)) return;
+      _c.limits.dropOpenStretch();
+      _restoreLimit(null);
+    });
+  }
+
   /// "Tempo 80 für 2 Kilometer": the limit just set holds [meters] from the
   /// place of the sign; one that was in force before counts from [meters]
   /// behind the car ([back], "minus"). "Tempo 80" again keeps its beginning.

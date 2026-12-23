@@ -27,6 +27,9 @@ class SpeedLimitTracker {
   /// when a fix matches no road.
   RoadClass? get roadClass => _roadClass;
 
+  /// True on an exit or another slip road.
+  bool get onSlipRoad => _way?.kind.endsWith('_link') ?? false;
+
   /// Feeds one fix and returns the confirmed limit. [heading] is null when
   /// the device is standing still or the direction is not reliable.
   /// [margin]: how much closer another road must be to count, see

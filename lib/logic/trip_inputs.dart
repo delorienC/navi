@@ -49,6 +49,9 @@ class TripInputs extends ChangeNotifier {
   String? _hearing;
   bool _tapping = false;
 
+  /// The sentence being carried out; null after a tap.
+  String? get heardNow => _hearing;
+
   /// Inputs made while [run] runs come from the sentence [heard].
   Future<void> heardFrom(String heard, FutureOr<void> Function() run) async {
     final before = _hearing;

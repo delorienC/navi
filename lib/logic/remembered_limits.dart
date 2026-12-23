@@ -39,10 +39,22 @@ List<RememberedStretch> rememberedStretches(
         ? _endByPoint(t.to, points, cumulative)
         : _endByPath(a.along, t, points, cumulative);
     if (end == null || end - a.along < rememberNear) continue; // other way round or too short
+    if (t.exit && !_takesExit(t, points, cumulative)) continue;
     final length = t.length;
     found.add(RememberedStretch(a.along, length == null ? end : a.along + length, t));
   }
   return found;
+}
+
+/// True if the route follows the way driven down the exit, not only its
+/// beginning beside the road.
+bool _takesExit(OwnTrail t, List<LatLng> points, List<double> cumulative) {
+  var driven = 0.0;
+  for (var i = 1; i < t.path.length && driven < 400; i++) {
+    driven += distanceMeters(t.path[i - 1], t.path[i]);
+    if (projectOnLine(t.path[i], points, cumulative).offset > rememberNear) return false;
+  }
+  return true;
 }
 
 double? _endByPoint(LatLng? to, List<LatLng> points, List<double> cumulative) {

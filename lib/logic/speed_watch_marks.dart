@@ -69,6 +69,7 @@ extension SpeedWatchMarks on SpeedWatch {
         endedAt: t.endedAt,
         path: [for (var i = 0; i < line.length; i++) if (lengths[i] < start) line[i], from, ...t.path],
         window: t.window,
-        length: t.length ?? old.length);
+        length: t.length ?? old.length,
+        exit: t.exit && old.exit);
   }
 }

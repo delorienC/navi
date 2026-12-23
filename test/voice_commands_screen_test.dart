@@ -14,6 +14,8 @@ void main() {
         // "in advance" gives one example for every kind of sign
         if (e.result is Advance) {
           expect(got is Advance || got is RoadworksAhead, isTrue, reason: '"$s" in "${e.title}"');
+        } else if (got is ExitLimit) { // to the right and to the left
+          expect(e.result, ExitLimit(got.kmh), reason: '"$s" in "${e.title}"');
         } else {
           expect(got, e.result, reason: '"$s" in "${e.title}"');
         }
@@ -24,7 +26,7 @@ void main() {
 
   test('every kind of command appears on the page', () {
     final kinds = {for (final e in CommandTexts.entries) e.result.runtimeType};
-    expect(kinds, {UndoLast, SetLimit, LiftLimit, StartRoadworks, EndRoadworks, ReportClosure, ReportJam, TestCall, StartTown, EndTown, SetBack, RoadworksAhead, Advance, RoadworksGone, SetGame, ReportSigns, RemoveSign, Lasting});
+    expect(kinds, {UndoLast, SetLimit, LiftLimit, StartRoadworks, EndRoadworks, ReportClosure, ReportJam, TestCall, StartTown, EndTown, SetBack, RoadworksAhead, Advance, RoadworksGone, SetGame, ReportSigns, RemoveSign, Lasting, ExitLimit});
     expect(CommandTexts.entries.first.result, const UndoLast());
   });
 

@@ -22,7 +22,7 @@ class SentenceCollector {
   /// Words after which more is still to come: "Tempolimit" ... "50",
   /// "Tempo 80 minus" ... "20 Meter".
   static final _wantsValue = RegExp(
-      r'((für|tempolimits?|tempo|limits?|geschwindigkeit|baustelle|minus|uhrzeit|von|bis|zwischen|'
+      r'((für|tempolimits?|tempo|limits?|geschwindigkeit|baustelle|ausfahrt|abfahrt|minus|uhrzeit|von|bis|zwischen|'
       r'(?:uhrzeit|von|zwischen) \S+(?: uhr)?|[-–−]|minus \S+)|'
       r'(^| )(digitale?|schild|schilder|verkehrsschild|verkehrschild|korrektur(,? (?!löschen|weg|entfernen)\S+){0,4}))$');
 
@@ -80,7 +80,7 @@ class SentenceCollector {
   bool _completesAdvance(String next) {
     if (parseVoiceCommand(next) != null) return false;
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
-    return whole is Advance || whole is RoadworksAhead;
+    return whole is Advance || whole is RoadworksAhead || whole is ExitLimit; // "Tempo 60" ... "rechts"
   }
 
   /// "Schild Ampel" ... "Vorfahrtsstraße", or "rechts vor links" ... "Schild":

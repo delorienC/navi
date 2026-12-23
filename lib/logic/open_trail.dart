@@ -14,6 +14,7 @@ class OpenTrail {
   final path = <LatLng>[];
   TimeWindow? window;
   int? length;
+  bool exit = false; // set on an exit, for the exit only
 
   OpenTrail(this.sign, this.kmh, this.roadClass, this.from, this.startedAt, [this.window]);
 

@@ -17,6 +17,7 @@ import 'game/road_sign.dart';
 import 'game/sign_kind.dart';
 import 'lift_sign.dart';
 import 'ahead_plans.dart';
+import 'exit_plan.dart';
 import 'ahead_tracker.dart';
 import 'limit_turn.dart';
 import 'open_trail.dart';
@@ -52,6 +53,7 @@ bool isOverLimit({required double kmh, required int limit, required bool wasOver
 class SpeedWatch {
   /// Limits and signs announced ahead; they hold from their place on.
   final plans = AheadPlans();
+  final exitPlan = ExitPlan();
 
   /// A saved own limit older than this is not taken up again.
   static const restoreWindow = Duration(hours: 1);
@@ -246,6 +248,7 @@ class SpeedWatch {
     final turned = own.active && (freeMode ? freeTurn && _turnEnds(position) : _endOnTurn(along));
     _refresh();
     plans.feed(position, speedMs, heading);
+    _feedExit(limits, position, heading);
     if (remembered || turned || gated || left || hoursChanged || ran || _length != null || plans.isNotEmpty) _onChange();
   }
 
@@ -373,6 +376,7 @@ class SpeedWatch {
   /// The navigation ends: the own limit is forgotten too.
   void stop() {
     _town = _free = false;
+    exitPlan.reset();
     _leave.reset();
     _turns.reset();
     _freeActive = null;

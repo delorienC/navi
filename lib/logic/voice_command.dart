@@ -5,6 +5,7 @@ part 'voice_command_game.dart';
 part 'voice_command_time.dart';
 part 'voice_command_ahead.dart';
 part 'voice_command_advance.dart';
+part 'voice_command_exit.dart';
 part 'voice_command_hearing.dart';
 part 'voice_command_length.dart';
 part 'voice_command_several.dart';
@@ -265,6 +266,8 @@ VoiceCommand? parseVoiceCommand(String heard) {
   final back = _setBack(heard);
   if (back != null) return back;
   final words = _words(heard);
+  final exit = _exitLimit(words);
+  if (exit != null) return exit;
   final none = _noWorksLeft(words);
   if (none != null) return none;
   final game = _gameCommand(words);
