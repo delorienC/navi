@@ -22,7 +22,7 @@ void main() {
       List<(int, int, bool, (num, num))> rules = const [],
       List<(num, num)> closed = const []}) {
     writePack('${tmp.path}/a.pack', ways, rules: rules, closed: closed);
-    return OfflineRouter.calculate('${tmp.path}/a.pack', [from, ...via, to], heading, 60).route;
+    return OfflineRouter.calculate(['${tmp.path}/a.pack'], [from, ...via, to], heading, 60).route;
   }
 
   /// Does the route pass within 5 m of the place?
@@ -104,7 +104,7 @@ void main() {
   test('goes round a place to avoid; with no other way it leads past it', () {
     RouteResult run(List<TestWay> ways) {
       writePack('${tmp.path}/a.pack', ways);
-      return OfflineRouter.calculate('${tmp.path}/a.pack', [at(0, 0), at(500, 500)], null, 60,
+      return OfflineRouter.calculate(['${tmp.path}/a.pack'], [at(0, 0), at(500, 500)], null, 60,
           avoid: [at(500, 250)]).route!;
     }
 
@@ -124,7 +124,7 @@ void main() {
     final east = [for (var e = 0; e <= 1000; e += 100) at(500, e)];
     RouteResult run(List<OwnTrail> trails) {
       writePack('${tmp.path}/a.pack', ways);
-      return OfflineRouter.calculate('${tmp.path}/a.pack', [at(0, 0), at(0, 1000)], null, 60, trails: trails).route!;
+      return OfflineRouter.calculate(['${tmp.path}/a.pack'], [at(0, 0), at(0, 1000)], null, 60, trails: trails).route!;
     }
 
     expect(passes(run(const []), 500, 500), isTrue);
@@ -141,7 +141,7 @@ void main() {
     final slowly = OwnTrail(
         sign: 10, kmh: 10, roadClass: RoadClass.rural, from: path.first, to: path.last,
         startedAt: DateTime(2026), endedAt: DateTime(2026), path: path);
-    final router = OfflineRouter(() async => '${tmp.path}/a.pack', trails: () async => [slowly]);
+    final router = OfflineRouter(() async => ['${tmp.path}/a.pack'], trails: () async => [slowly]);
     final answer = await router.route(at(0, 0), at(1000, 1000));
     expect(answer.route!.duration, greaterThan(400));
   });
@@ -198,17 +198,17 @@ void main() {
 
   test('a place outside the file is said to be outside; no road there is no route', () {
     writePack('${tmp.path}/a.pack', const [fast]);
-    final far = OfflineRouter.calculate('${tmp.path}/a.pack', [at(0, 0), const LatLng(52, 13)], null, 60);
+    final far = OfflineRouter.calculate(['${tmp.path}/a.pack'], [at(0, 0), const LatLng(52, 13)], null, 60);
     expect((far.route, far.outside), (null, true));
-    final lonely = OfflineRouter.calculate('${tmp.path}/a.pack', [at(0, 0), at(-4000, -3000)], null, 60);
+    final lonely = OfflineRouter.calculate(['${tmp.path}/a.pack'], [at(0, 0), at(-4000, -3000)], null, 60);
     expect((lonely.route, lonely.outside), (null, false));
   });
 
   test('calculates in its own isolate from the path of the file', () async {
     writePack('${tmp.path}/a.pack', const [fast]);
-    final answer = await OfflineRouter(() async => '${tmp.path}/a.pack').route(at(0, 0), at(1000, 1000));
+    final answer = await OfflineRouter(() async => ['${tmp.path}/a.pack']).route(at(0, 0), at(1000, 1000));
     expect(answer.route!.distance, closeTo(2000, 15));
-    final none = await OfflineRouter(() async => null).route(at(0, 0), at(1000, 1000));
+    final none = await OfflineRouter(() async => []).route(at(0, 0), at(1000, 1000));
     expect((none.route, none.outside), (null, false));
   });
 }

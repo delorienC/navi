@@ -6,7 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'road_pack.dart';
-import 'road_pack_file.dart';
+import 'road_data/road_library.dart';
 import 'speed_way.dart';
 import 'way_cells.dart';
 
@@ -28,6 +28,12 @@ class RawWay {
   };
 
   SpeedWay toWay() => SpeedWay.fromTags(id, points, tags);
+}
+
+/// Roads that are on the phone already, one map cell at a time.
+abstract class RoadCells {
+  /// The roads of the cell [key]; null if they are not known.
+  PackCell? cell(String key);
 }
 
 /// A folder of small files, one per map cell.
@@ -102,11 +108,11 @@ class WayStore {
   /// Memory only if [dir] is null (tests).
   WayStore({this.dir, this.limit = maxBytes, this.pack});
 
-  WayStore.onDisk() : this(dir: DiskWayDir(), pack: () => RoadPackFile.instance.pack);
+  WayStore.onDisk() : this(dir: DiskWayDir(), pack: RoadLibrary.instance.cells);
 
   /// The roads that came with the app: they go before saved ones, need no
   /// server and are never asked for again.
-  final Future<RoadPack?> Function()? pack;
+  final Future<RoadCells?> Function()? pack;
 
   static String _name(String cell) => 'c_$cell.json';
 

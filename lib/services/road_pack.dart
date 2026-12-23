@@ -15,7 +15,7 @@ typedef PackCell = ({List<RawWay> ways, List<TurnRule> rules, List<LatLng> close
 /// The roads of a whole region in one file on the phone, made by
 /// tool/build_roads.py from OpenStreetMap: limits, names, turn rules. Needs no
 /// network and no server. Reads only the cells asked for.
-class RoadPack {
+class RoadPack implements RoadCells {
   final RandomAccessFile _file;
   final List<Map<String, String>> _tags;
   final List<String> _names;
@@ -92,6 +92,7 @@ class RoadPack {
   }
 
   /// The roads of the cell [key]; null if it is not in the file.
+  @override
   PackCell? cell(String key) {
     final bytes = raw(key);
     if (bytes == null) return null;

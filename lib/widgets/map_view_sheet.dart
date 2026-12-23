@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/map_view.dart';
 import '../logic/note_center.dart';
 import '../logic/note_settings.dart';
+import '../logic/road_data.dart';
 import '../texts.dart';
+import '../texts_road_data.dart';
 import 'app_theme.dart';
 import 'note_settings_group.dart';
+import 'road_data_page.dart';
 
 /// The sheet to set the map view (layout by Susi, texts by Diana): three rows
 /// of segmented buttons, every choice works at once, the map stays visible.
@@ -125,6 +128,13 @@ class _MapViewPanelState extends State<MapViewPanel> {
                   (Appearance.system, Texts.appearanceSystem, Texts.appearanceSystemLabel),
                 ], _s.appearance, (v) => _set(_s.copyWith(appearance: v))),
                 _note(Texts.appearanceNote),
+                if (RoadData.instance.enabled)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.download_for_offline_outlined),
+                    title: const Text(RoadDataTexts.title),
+                    onTap: () => RoadDataPage.open(context),
+                  ),
                 Semantics(
                   label: Texts.fineSwitchSemantics,
                   excludeSemantics: true,

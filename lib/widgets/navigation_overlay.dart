@@ -29,6 +29,7 @@ import 'top_corners.dart';
 import 'test_log_entry.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
+import 'road_data_page.dart';
 
 /// Width of the column with the banner when the screen is wide.
 ///
@@ -154,6 +155,7 @@ class NavigationOverlay extends StatelessWidget {
             tooltip: Texts.menuMapView,
             semantics: Texts.mapViewSemantics,
             onTap: onMapView!),
+      ...roadDataMenuEntries(context),
     ]);
     Widget speedometer({bool portrait = false, double width = 330, double gap = 200}) => Speedometer(
           speed: c.speed,

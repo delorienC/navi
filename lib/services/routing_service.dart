@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../models.dart';
 import 'api_config.dart';
 import '../texts_local_route.dart';
+import '../texts_road_data.dart';
 import 'geo_math.dart';
 import 'offline_router.dart';
 
@@ -88,7 +89,11 @@ class RoutingService {
           await local.route(from, to, via: via, avoid: avoid, startBearing: startBearing, bearingRange: bearingRange);
       final route = answer.route;
       if (route != null) return [route];
-      note = answer.outside ? LocalRouteTexts.onlyHessen : LocalRouteTexts.failed;
+      note = !answer.outside
+          ? LocalRouteTexts.failed
+          : ApiConfig.roadDataBase.isEmpty
+              ? LocalRouteTexts.onlyHessen
+              : '${RoadDataTexts.notOnPhone} ${RoadDataTexts.notOnPhoneHint}';
     }
     try {
       return await server;

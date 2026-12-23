@@ -1,6 +1,7 @@
 package io.github.delorienc.navi
 
 import android.media.AudioManager
+import android.net.ConnectivityManager
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -24,6 +25,18 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "mute" -> { mute(); result.success(null) }
                     "unmute" -> { unmute(); result.success(null) }
+                    else -> result.notImplemented()
+                }
+            }
+        // Road data is loaded without asking only if the connection costs nothing.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "navi/road_data")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "unmetered" -> {
+                        val net = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+                        result.success(net.activeNetworkInfo?.isConnected == true && !net.isActiveNetworkMetered)
+                    }
+                    "noBackup" -> result.success(null) // allowBackup is off
                     else -> result.notImplemented()
                 }
             }

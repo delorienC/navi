@@ -28,6 +28,7 @@ import 'top_corners.dart';
 import 'test_log_entry.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
+import 'road_data_page.dart';
 
 /// Free drive, portrait: where the "© OpenStreetMap" notice stands, right,
 /// 8 dp above the speedometer. The limit sign sits above it.
@@ -128,6 +129,7 @@ class FreeDriveOverlay extends StatelessWidget {
             tooltip: Texts.menuMapView,
             semantics: Texts.mapViewSemantics,
             onTap: onMapView!),
+      ...roadDataMenuEntries(context),
     ]);
     final search = RoundButton(
         icon: Icons.search, tooltip: FreeDriveTexts.searchTooltip, onTap: onSearch, diameter: 56);
