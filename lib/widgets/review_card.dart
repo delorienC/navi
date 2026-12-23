@@ -12,6 +12,9 @@ class ReviewCard extends StatelessWidget {
   final bool deleted;
   final VoidCallback onRight, onDelete, onMove, onWrong, onUndo;
 
+  /// The name of the road at the entry, null while unknown.
+  final String? street;
+
   const ReviewCard(
       {super.key,
       required this.item,
@@ -20,7 +23,8 @@ class ReviewCard extends StatelessWidget {
       required this.onDelete,
       required this.onMove,
       required this.onWrong,
-      required this.onUndo});
+      required this.onUndo,
+      this.street});
 
   static const _height = 56.0;
 
@@ -30,12 +34,31 @@ class ReviewCard extends StatelessWidget {
     final name = whatName(item.what, noted: item.noted);
     final heard = item.entry.heard;
     final state = deleted ? ReviewTexts.deleted : (item.checked ? ReviewTexts.checked : null);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final origin = heard != null
+        ? ReviewTexts.heard(heard)
+        : (item.entry.tapped ? ReviewTexts.tapped : ReviewTexts.automatic);
+    // The entry on top, the buttons at the bottom; both scroll if too high.
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        padding: const EdgeInsets.all(12),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight - 24),
+          child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _head(context, name, origin, state, unclear),
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _buttons(unclear)),
+              ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _head(BuildContext context, String name, String origin, String? state, bool unclear) =>
         Semantics(
           container: true,
-          label: ReviewTexts.entrySemantics(name, item.checked),
+          label: '${ReviewTexts.entrySemantics(name, item.checked)} $origin',
           excludeSemantics: true,
           child: Container(
             padding: const EdgeInsets.all(8),
@@ -55,9 +78,9 @@ class ReviewCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           decoration: deleted ? TextDecoration.lineThrough : null,
                           color: context.textColor)),
-                  if (heard != null)
-                    Text(ReviewTexts.heard(heard), style: const TextStyle(fontSize: 16, color: neutralGrey)),
-                  const Text(ReviewTexts.place, style: TextStyle(fontSize: 16, color: neutralGrey)),
+                  Text(origin, style: const TextStyle(fontSize: 16, color: neutralGrey)),
+                  if (street != null)
+                    Text(ReviewTexts.street(street!), style: const TextStyle(fontSize: 16, color: neutralGrey)),
                   if (state != null)
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(deleted ? Icons.delete : Icons.check_circle,
@@ -69,7 +92,9 @@ class ReviewCard extends StatelessWidget {
               ),
             ]),
           ),
-        ),
+        );
+
+  List<Widget> _buttons(bool unclear) => [
         const SizedBox(height: 8),
         if (deleted)
           _quiet(ReviewTexts.undo, ReviewTexts.undo, onUndo)
@@ -88,9 +113,7 @@ class ReviewCard extends StatelessWidget {
             ]),
           ],
         ],
-      ]),
-    );
-  }
+      ];
 
   static const _text = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
   static const _size = Size(0, _height);

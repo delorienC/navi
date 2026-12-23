@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -9,6 +12,7 @@ import 'package:navi/logic/trip_inputs.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/widgets/review_gate.dart';
+import 'package:navi/widgets/review_map.dart';
 import 'package:navi/widgets/review_menu_entry.dart';
 import 'package:navi/widgets/review_page.dart';
 import 'package:navi/widgets/trip_score_window.dart';
@@ -117,6 +121,52 @@ void main() {
       c.tripInputs.want(true);
       await _settle(tester);
       expect(find.byType(ReviewPage), findsNothing);
+    });
+  });
+
+  testWidgets('each entry says where it comes from, the street only if known', (tester) async {
+    await _run(tester, size: const Size(412, 915), (c) async {
+      await c.tripInputs.heardFrom('Kinder', () => c.game.add([SignKind.children], const LatLng(50.002, 10), 0));
+      final sign = c.game.insert(SignKind.parking, const LatLng(50.003, 10), 0);
+      c.tripInputs.tappedIn(() => c.tripInputs.add(TripKind.sign, sign.at, 0, ref: '${sign.id}'));
+      final navigator = Navigator.of(tester.element(find.byType(ReviewGate)));
+      unawaited(navigator.push(MaterialPageRoute<void>(
+          builder: (_) => ReviewPage(c, street: (at) async => at.latitude > 50.0025 ? 'Testweg' : null))));
+      await _settle(tester);
+      expect(find.text('Automatisch eingetragen'), findsOneWidget);
+      expect(find.textContaining('Ort:'), findsNothing);
+      await _tap(tester, 'Alle');
+      await _tap(tester, 'Kinder');
+      expect(find.text('Gehört: „Kinder“'), findsOneWidget);
+      await _tap(tester, 'Alle');
+      expect(find.text('Einzeln'), findsOneWidget);
+      await _tap(tester, 'Parkplatz');
+      expect(find.text('Eingetragen mit Fingertipp'), findsOneWidget);
+      expect(find.text('Ort: Testweg'), findsOneWidget);
+      // Nothing on this page is spoken.
+      expect((c.tripInputs.entries.length, c.game.on), (4, true));
+    });
+  });
+
+  testWidgets('upright the map takes 55 %, the buttons stand at the bottom', (tester) async {
+    await _run(tester, size: const Size(412, 915), (c) async {
+      await _end(tester, c);
+      await _tap(tester, 'Prüfen');
+      final map = tester.getRect(find.byType(ReviewMap));
+      expect(map.height, closeTo((915 - 56) * 0.55, 1));
+      final wrong = tester.getRect(find.widgetWithText(FilledButton, 'Falsch verstanden'));
+      expect(wrong.bottom, closeTo(915 - 12, 6));
+    });
+  });
+
+  testWidgets('"Alle stimmen (N)" is not cut off with very large text', (tester) async {
+    await _run(tester, size: const Size(360, 640), textScale: 2, (c) async {
+      await _end(tester, c);
+      await _tap(tester, 'Prüfen');
+      await _tap(tester, 'Alle');
+      final text = tester.renderObject<RenderParagraph>(find.text('Alle stimmen (2)'));
+      expect(text.didExceedMaxLines, isFalse);
+      expect(text.size.height, lessThanOrEqualTo(tester.getSize(find.byType(FilledButton).first).height));
     });
   });
 

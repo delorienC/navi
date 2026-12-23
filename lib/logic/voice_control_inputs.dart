@@ -11,7 +11,7 @@ extension VoiceControlInputs on VoiceControl {
     _joined = null;
     try {
       for (final c in commands) {
-        await _run(c);
+        await _actions.heardFrom(sentence, () => _run(c));
       }
     } finally {
       _joining = false;

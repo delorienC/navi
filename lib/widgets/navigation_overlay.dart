@@ -109,10 +109,16 @@ class NavigationOverlay extends StatelessWidget {
       offline: c.rerouteFailed,
       destinationName: c.dest?.name ?? '',
     );
-    // Portrait: the open menu ends above the buttons and the tap area of the map notice.
+    // Portrait: 8 dp above the speedometer.
+    final columnBottom = rowBottom +
+        barHeight +
+        12 +
+        portraitTachoHeight(MediaQuery.sizeOf(context), pad, barHeight) +
+        8;
+    // Portrait: the open menu ends above the speedometer (Susi).
     // In landscape the menu ends above the end button and the map notice.
     final menuRoom = math.max(2 * MapMenu.size,
-        landscape ? height - pad.top - 8 - MapMenu.size - rowBottom - EndButton.size - 8 : height - topInset - rowBottom - 24);
+        landscape ? height - pad.top - 8 - MapMenu.size - rowBottom - EndButton.size - 8 : height - topInset - columnBottom);
     final menuButton = MapMenu(state: menu, mirrored: true, maxHeight: menuRoom, entries: [
       if (c.canSwitchNotes)
         MapMenuEntry(
@@ -196,12 +202,6 @@ class NavigationOverlay extends StatelessWidget {
         size: signSize,
         slots: signSlots(height - top - bottom, scaler, signSize, max,
             twoBoards: c.limits.shownWindow != null && c.limits.limitLeft != null));
-    // Portrait: 8 dp above the speedometer.
-    final columnBottom = rowBottom +
-        barHeight +
-        12 +
-        portraitTachoHeight(MediaQuery.sizeOf(context), pad, barHeight) +
-        8;
     final rightPad = 12 + pad.right;
     return Stack(children: [
       if (landscape)

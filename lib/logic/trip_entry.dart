@@ -24,8 +24,11 @@ class TripEntry {
   final double? bearing;
   final DateTime when;
 
-  /// What was heard, for [TripKind.unclear].
+  /// What was heard, null if it was not spoken.
   final String? heard;
+
+  /// Put in with a tap.
+  final bool tapped;
 
   final bool checked;
 
@@ -39,6 +42,7 @@ class TripEntry {
     this.sign,
     this.townStart = false,
     this.heard,
+    this.tapped = false,
     this.checked = false,
   });
 
@@ -52,6 +56,7 @@ class TripEntry {
       sign: sign ?? this.sign,
       townStart: townStart,
       heard: heard,
+      tapped: tapped,
       checked: checked ?? this.checked);
 
   String encode() => jsonEncode({
@@ -65,6 +70,7 @@ class TripEntry {
         'sign': ?sign,
         if (townStart) 'start': true,
         'heard': ?heard,
+        if (tapped) 'tap': true,
         if (checked) 'ok': true,
       });
 
@@ -84,6 +90,7 @@ class TripEntry {
         sign: m['sign'] as int?,
         townStart: m['start'] == true,
         heard: m['heard'] as String?,
+        tapped: m['tap'] == true,
         checked: m['ok'] == true,
       );
     } catch (_) {

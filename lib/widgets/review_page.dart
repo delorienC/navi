@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/navi_controller.dart';
 import '../logic/trip_moves.dart';
 import '../logic/trip_review.dart';
+import '../services/street_name.dart';
 import '../texts_review.dart';
 import 'palette.dart';
 import 'review_card.dart';
@@ -20,7 +21,10 @@ import 'trip_score_window.dart';
 class ReviewPage extends StatefulWidget {
   final NaviController controller;
 
-  const ReviewPage(this.controller, {super.key});
+  /// The name of the road at a place.
+  final Future<String?> Function(LatLng at) street;
+
+  const ReviewPage(this.controller, {super.key, this.street = streetAt});
 
   /// The page goes this long after the car began to drive.
   static const leaveAfter = Duration(seconds: 2);
@@ -113,6 +117,19 @@ class _ReviewPageState extends State<ReviewPage> {
     _next();
   }
 
+  final _streets = <LatLng, String?>{};
+
+  /// Looked up once per place; shown when it is there.
+  String? _street(LatLng at) {
+    if (!_streets.containsKey(at)) {
+      _streets[at] = null;
+      unawaited(widget.street(at).then((name) {
+        if (mounted && name != null) setState(() => _streets[at] = name);
+      }));
+    }
+    return _streets[at];
+  }
+
   Widget _card(_Row row) => GestureDetector(
         behavior: HitTestBehavior.translucent,
         onHorizontalDragEnd: (d) => _step((d.primaryVelocity ?? 0) < 0 ? 1 : -1),
@@ -121,6 +138,7 @@ class _ReviewPageState extends State<ReviewPage> {
           child: ReviewCard(
             key: ValueKey(row.item.id),
             item: row.item,
+            street: _street(row.item.at),
             deleted: row.undo != null,
             onRight: () {
               _review.confirm(row.item);
@@ -228,11 +246,14 @@ class _ReviewPageState extends State<ReviewPage> {
 
   Widget _bar() {
     const style = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
-    Widget side(String label, VoidCallback onTap) => TextButton(
+    Widget side(String label, VoidCallback onTap, [String? semantics]) => TextButton(
         style: TextButton.styleFrom(minimumSize: const Size(88, 56)),
         onPressed: onTap,
-        child: Text(label, style: style));
-    return SizedBox(
+        child: Text(label, semanticsLabel: semantics, style: style));
+    // Large text stops growing here: the bar must stay in one line.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: SizedBox(
       height: 56,
       child: Row(children: [
         side(_rows.any((r) => r.open) ? ReviewTexts.later : ReviewTexts.done, _close),
@@ -242,9 +263,9 @@ class _ReviewPageState extends State<ReviewPage> {
         side(_list ? ReviewTexts.one : ReviewTexts.all, () => setState(() {
               _list = !_list;
               _moving = null;
-            })),
+            }), _list ? ReviewTexts.oneSemantics : ReviewTexts.allSemantics),
       ]),
-    );
+    ));
   }
 
   @override
@@ -270,8 +291,8 @@ class _ReviewPageState extends State<ReviewPage> {
                 ? _allList()
                 : Flex(direction: landscape ? Axis.horizontal : Axis.vertical, children: [
                     if (landscape) Expanded(flex: 40, child: below),
-                    Expanded(flex: landscape ? 60 : 45, child: map),
-                    if (!landscape) Expanded(flex: 55, child: below),
+                    Expanded(flex: landscape ? 60 : 55, child: map),
+                    if (!landscape) Expanded(flex: 45, child: below),
                   ]),
           ),
         ]),

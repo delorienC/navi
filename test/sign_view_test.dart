@@ -162,7 +162,7 @@ void main() {
       expect(shown(), 1);
       await openMenu(tester, settle);
       expect(shown(), 0);
-      expect(tester.widget<Scrollbar>(find.byType(Scrollbar)).thumbVisibility, isTrue,
+      expect(tester.widget<RawScrollbar>(find.byType(RawScrollbar)).thumbVisibility, isTrue,
           reason: 'one sees that the menu scrolls');
       await openMenu(tester, settle);
       expect(shown(), 1);

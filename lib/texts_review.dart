@@ -14,12 +14,16 @@ class ReviewTexts {
   // Bar
   static String progress(int n, int m) => '$n von $m';
   static const all = 'Alle';
-  static const one = 'Zurück';
+  static const one = 'Einzeln';
+  static const oneSemantics = 'Einzelne Karte anzeigen';
+  static const allSemantics = 'Alle Einträge als Liste anzeigen';
   static const done = 'Fertig';
 
   // Entry
   static String heard(String h) => 'Gehört: „$h“';
-  static const place = 'Ort: auf der Karte';
+  static String street(String name) => 'Ort: $name';
+  static const tapped = 'Eingetragen mit Fingertipp';
+  static const automatic = 'Automatisch eingetragen';
   static const checked = 'Geprüft';
   static const deleted = 'Gelöscht';
   static const unchecked = 'Noch nicht geprüft';

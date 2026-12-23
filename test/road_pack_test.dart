@@ -3,7 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:navi/services/road_pack.dart';
+import 'package:navi/services/street_name.dart';
 import 'package:navi/services/way_store.dart';
 
 List<int> _u32(int v) => (ByteData(4)..setUint32(0, v, Endian.little)).buffer.asUint8List();
@@ -83,6 +85,15 @@ void main() {
     expect(p.cell('5000_601')!.ways, isEmpty);
     expect(p.cell('5000_602'), isNull);
     expect(p.has('4999_600'), isFalse);
+  });
+
+  test('the name of the road at a place, null beside it and without a file', () async {
+    final p = RoadPack.open(path)!;
+    addTearDown(p.close);
+    Future<RoadPack?> pack() async => p;
+    expect(await streetAt(const LatLng(50.0045, 9.004), pack: pack), 'Teststraße');
+    expect(await streetAt(const LatLng(50.0095, 9.004), pack: pack), isNull);
+    expect(await streetAt(const LatLng(50.0045, 9.004), pack: () async => null), isNull);
   });
 
   test('a missing or foreign file is no pack', () {

@@ -46,6 +46,30 @@ class TripInputs extends ChangeNotifier {
     _changed();
   }
 
+  String? _hearing;
+  bool _tapping = false;
+
+  /// Inputs made while [run] runs come from the sentence [heard].
+  Future<void> heardFrom(String heard, FutureOr<void> Function() run) async {
+    final before = _hearing;
+    _hearing = heard;
+    try {
+      await run();
+    } finally {
+      _hearing = before;
+    }
+  }
+
+  /// Inputs made by [run] come from a tap.
+  T tappedIn<T>(T Function() run) {
+    _tapping = true;
+    try {
+      return run();
+    } finally {
+      _tapping = false;
+    }
+  }
+
   /// Something with a command word was heard and not understood, at [at].
   void unclear(String heard, LatLng at, double? bearing, DateTime when) =>
       add(TripKind.unclear, at, bearing, heard: heard, when: when);
@@ -61,7 +85,8 @@ class TripInputs extends ChangeNotifier {
         ref: ref,
         sign: sign,
         townStart: townStart,
-        heard: heard));
+        heard: heard ?? _hearing,
+        tapped: _tapping));
     if (_entries.length > _maxEntries) _entries.removeAt(0);
     _store();
   }

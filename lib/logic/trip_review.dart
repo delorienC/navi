@@ -285,6 +285,8 @@ class TripReview {
         ref: ref,
         sign: what.limit,
         townStart: what.townStart,
+        heard: e.heard,
+        tapped: e.tapped,
         checked: true));
   }
 

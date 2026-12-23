@@ -50,7 +50,8 @@ class _DriveActionBarState extends State<DriveActionBar> {
       controller: _c,
       roadworks: roadworks,
       roadworksRunning: running,
-      onPick: (sign) => roadworks ? _actions.setRoadworks(sign) : _actions.setLimit(sign),
+      onPick: (sign) => widget.controller.tripInputs
+          .tappedIn(() => roadworks ? _actions.setRoadworks(sign) : _actions.setLimit(sign)),
       onEnd: running ? _endRoadworks : null,
     );
   }

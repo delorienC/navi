@@ -225,6 +225,10 @@ class DriveActions {
     });
   }
 
+  /// Runs [input]; what it enters was heard as [sentence].
+  Future<void> heardFrom(String sentence, Future<void> Function() input) =>
+      _c.tripInputs.heardFrom(sentence.trim(), input);
+
   /// Told when a sentence with a command word was not understood: the text,
   /// the place where the driver began to speak and the time. The trip log
   /// takes it (TripInputs.unclear).
@@ -286,7 +290,10 @@ class DriveActions {
     if (at != null && when != null) onUnclear?.call(p.heard, at, p.saidBearing, when);
   }
 
-  void _arrived(AheadPlan p, LatLng at, double? heading) {
+  void _arrived(AheadPlan p, LatLng at, double? heading) =>
+      unawaited(_c.tripInputs.heardFrom(p.heard, () => _make(p, at, heading)));
+
+  Future<void> _make(AheadPlan p, LatLng at, double? heading) async {
     switch (p.kind) {
       case PlanKind.limit:
         _limit.setLimit(p.kmh!, toggle: false, window: p.window);
@@ -297,7 +304,7 @@ class DriveActions {
       case PlanKind.townEnd:
         _c.limits.endTown();
       case PlanKind.signs:
-        unawaited(_c.game.add(p.signs, at, heading));
+        await _c.game.add(p.signs, at, heading);
     }
   }
 

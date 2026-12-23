@@ -230,7 +230,7 @@ class VoiceControl extends ChangeNotifier {
     }
     if (_repeated('$command', sentence)) return;
     if (command is Advance || command is RoadworksAhead) await _takeBackFirstPart(sentence);
-    await _run(command);
+    await _actions.heardFrom(sentence, () => _run(command!));
     _noteFirstPart(sentence);
   }
 

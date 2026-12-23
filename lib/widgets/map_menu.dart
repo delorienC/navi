@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/auto_close.dart';
 import '../texts.dart';
 import 'app_theme.dart';
+import 'palette.dart';
 import 'round_button.dart';
 
 /// One round button in the menu on the map.
@@ -130,9 +131,12 @@ class _MapMenuState extends State<MapMenu> {
                       constraints: BoxConstraints(
                           maxHeight: widget.maxHeight ?? MediaQuery.sizeOf(context).height - 2 * size),
                       // Always visible while there is more than fits (Susi).
-                      child: Scrollbar(
+                      child: RawScrollbar(
                         controller: _scroll,
                         thumbVisibility: true,
+                        thickness: 6,
+                        radius: const Radius.circular(3),
+                        thumbColor: context.isDark ? const Color(0xFFBDC1C6) : stopButton,
                         scrollbarOrientation:
                             widget.mirrored ? ScrollbarOrientation.left : ScrollbarOrientation.right,
                         child: SingleChildScrollView(
@@ -194,7 +198,8 @@ class _MapMenuState extends State<MapMenu> {
                   borderRadius: BorderRadius.circular(20),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 40),
-                    alignment: Alignment.center,
+                    // A switch stands at the end, also beside a long note.
+                    alignment: e.on == null ? Alignment.center : Alignment.centerRight,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Flexible(

@@ -204,6 +204,26 @@ void main() {
     });
   });
 
+  test('spoken, tapped or by itself is kept; old stored entries stay readable', () {
+    _drive((c, r, to, async) {
+      c.mic.enable();
+      async.flushMicrotasks();
+      c.mic.handle('Stoppschild');
+      async.flushMicrotasks();
+      to(600);
+      c.tripInputs.tappedIn(() => LimitActions(c).setLimit(70, toggle: false));
+      to(900);
+      LimitActions(c).setLimit(100, toggle: false);
+      expect(c.tripInputs.entries.map((e) => (e.heard, e.tapped)),
+          [('Stoppschild', false), (null, true), (null, false)]);
+      final spoken = TripEntry.decode(c.tripInputs.entries.first.encode())!;
+      expect(spoken.heard, 'Stoppschild');
+      expect(TripEntry.decode(c.tripInputs.entries[1].encode())!.tapped, isTrue);
+      final old = TripEntry.decode('{"id":1,"kind":"sign","lat":50.0,"lon":10.0,"t":0,"ref":"3"}')!;
+      expect((old.heard, old.tapped, old.ref), (null, false, '3'));
+    });
+  });
+
   test('a moved start cuts the way or lengthens it backwards', () {
     OwnTrail trail() => OwnTrail(
         sign: 70,
