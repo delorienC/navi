@@ -6,6 +6,7 @@ import 'ahead_plans.dart';
 import 'ahead_scan.dart';
 import 'ahead_tracker.dart';
 import 'game/road_sign.dart';
+import 'hazard_watch.dart';
 import 'listed_limit.dart';
 import 'echo_guard.dart';
 import 'navi_controller.dart';
@@ -20,6 +21,8 @@ import 'traffic_watch.dart';
 class AheadWatch {
   final AheadScan _scan = AheadScan();
   final AheadTracker _tracker = AheadTracker();
+  final _hazards = HazardWatch();
+  bool _spoke = false;
   final EchoGuard echo;
   final void Function(String text) _say;
   final VoiceLevel Function() _level;
@@ -71,6 +74,7 @@ class AheadWatch {
 
   void reset() {
     _tracker.reset();
+    _hazards.reset();
     _hints = const [];
     _listed = null;
   }
@@ -105,9 +109,18 @@ class AheadWatch {
   void feed(NaviController c) {
     final e = c.engine;
     if (e == null) return;
+    _spoke = false;
     update(
         route: e.route, along: c.along, speedMs: c.speed, limits: c.limits,
         reports: c.reports, traffic: c.traffic, signs: c.game.signs);
+    _sayHazard(c);
+  }
+
+  /// A remembered danger sign ahead, after the other hints.
+  void _sayHazard(NaviController c) {
+    if (!_level().saysWarnings) return;
+    final text = _hazards.feed(c, busy: _spoke || _busy());
+    if (text != null) warn(text);
   }
 
   /// One fix on the route.
@@ -180,6 +193,7 @@ class AheadWatch {
   void feedFree(NaviController c) {
     final pos = c.me;
     if (pos == null) return;
+    _spoke = false;
     _listed = nextListedLimit(
       spots: c.limits.freeAhead(pos, c.speed > 1 ? c.heading : null, horizon: 700, higher: true),
       base: 0,
@@ -203,8 +217,12 @@ class AheadWatch {
     _hints = u.shown;
     final say = u.say;
     if (say != null) warn(say.spoken);
+    _sayHazard(c);
   }
 
   /// Says a warning of any part of the app.
-  void warn(String text) => _say(text);
+  void warn(String text) {
+    _spoke = true;
+    _say(text);
+  }
 }

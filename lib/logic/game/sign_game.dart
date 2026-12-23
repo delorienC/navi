@@ -37,6 +37,7 @@ class SignGame extends ChangeNotifier {
   final void Function(String text)? _say;
 
   final _runs = SignRuns();
+  final _fresh = <int>{}; // put in on this trip
   bool _on = false;
   List<RoadSign> _signs = [];
   List<String> _counted = [];
@@ -65,6 +66,12 @@ class SignGame extends ChangeNotifier {
 
   /// All saved signs, oldest first (for the map).
   List<RoadSign> get signs => List.unmodifiable(_signs);
+
+  /// The driver put [sign] in on this trip.
+  bool isFresh(RoadSign sign) => _fresh.contains(sign.id);
+
+  /// The trip is over, by the button or parked: from now on its signs are known.
+  void forgetFresh() => _fresh.clear();
 
   /// Points of today.
   int get points => _day == _today ? _points : 0;
@@ -155,6 +162,7 @@ class SignGame extends ChangeNotifier {
         final sign = RoadSign(id: _nextId++, kind: kind, at: at, bearing: bearing);
         _signs.add(sign);
         fresh.add(sign);
+        _fresh.add(sign.id);
       }
     }
     if (_signs.length > _maxEntries) _signs.removeRange(0, _signs.length - _maxEntries);

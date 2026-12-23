@@ -49,11 +49,11 @@ class RoadReport {
   /// Roadworks the driver is still in.
   bool get open => kind == ReportKind.roadworks && end == null && !ahead;
 
-  RoadReport copyWith({int? kmh, bool clearKmh = false, LatLng? end, bool? ahead}) => RoadReport(
+  RoadReport copyWith({int? kmh, bool clearKmh = false, LatLng? end, bool? ahead, DateTime? madeAt}) => RoadReport(
       id: id,
       kind: kind,
       position: position,
-      madeAt: madeAt,
+      madeAt: madeAt ?? this.madeAt,
       kmh: clearKmh ? null : kmh ?? this.kmh,
       end: end ?? this.end,
       ahead: ahead ?? this.ahead,
@@ -227,6 +227,24 @@ class RoadReports {
     final i = _list.indexWhere((x) => x.id == r.id);
     if (i < 0) return;
     _list[i] = r;
+    _save();
+    _onChange();
+  }
+
+  /// Roadworks nobody confirmed for this long are asked about.
+  static const askAfter = Duration(days: 28);
+
+  bool isStale(RoadReport r) =>
+      r.kind == ReportKind.roadworks && !r.open && !r.ahead && _now().difference(r.madeAt) >= askAfter;
+
+  /// How long ago [r] was last seen by the driver.
+  Duration unconfirmed(RoadReport r) => _now().difference(r.madeAt);
+
+  /// "Noch da" on the check page: good for another [askAfter].
+  void confirm(String id) {
+    final i = _list.indexWhere((r) => r.id == id);
+    if (i < 0) return;
+    _list[i] = _list[i].copyWith(madeAt: _now());
     _save();
     _onChange();
   }

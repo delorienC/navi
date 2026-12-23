@@ -43,6 +43,16 @@ class ReviewTexts {
   static String entrySemantics(String name, bool isChecked) =>
       '$name. ${isChecked ? '$checked.' : '$unchecked.'}';
 
+  // Roadworks not confirmed for four weeks
+  static const staleHeader = 'Länger nicht bestätigt';
+  static const staleQuestion = 'Baustelle noch da?';
+  static const staleRight = 'Noch da';
+  static const staleRightSemantics = 'Baustelle ist noch da';
+  static const staleDeleteSemantics = 'Baustelle ist weg. Eintrag löschen.';
+  static String lastSeen(int weeks) => 'Zuletzt bestätigt vor $weeks ${weeks == 1 ? 'Woche' : 'Wochen'}';
+  static String staleSemantics(int weeks) =>
+      'Baustelle, zuletzt bestätigt vor $weeks ${weeks == 1 ? 'Woche' : 'Wochen'}. Noch da?';
+
   // Move
   static const moveHint = 'Zieh das Schild an die richtige Stelle oder verschiebe die Karte.';
   static const moveHandle = 'Schild zum Verschieben';

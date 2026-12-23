@@ -8,6 +8,7 @@ part 'voice_command_advance.dart';
 part 'voice_command_exit.dart';
 part 'voice_command_hearing.dart';
 part 'voice_command_length.dart';
+part 'voice_command_remove.dart';
 part 'voice_command_several.dart';
 
 
@@ -342,6 +343,8 @@ VoiceCommand? _value(List<String> all, VoiceCommand Function(int) make) {
 }
 
 VoiceCommand? _limit(List<String> rest) {
+  final remove = _removeLimit(rest);
+  if (remove != null) return remove;
   if (_isEnd(rest, _endLimit)) return const LiftLimit();
   final n = _number(rest);
   if (n != null && _isEnd(rest.sublist(n.used), _endLimit)) return const LiftLimit(); // "Tempo 30 Ende"

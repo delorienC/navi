@@ -165,11 +165,18 @@ class CommandTexts {
       result: Advance(SetLimit(70), 300),
     ),
     CommandEntry(
-      title: 'Baustelle nicht mehr da',
-      say: 'Baustelle weg',
-      alsoSay: ['Baustelle ist nicht mehr da'],
+      title: 'Baustelle löschen',
+      say: 'Baustelle löschen',
+      alsoSay: ['Baustelle weg', 'Baustelle entfernen', 'Baustelle ist nicht mehr da'],
       effect: 'Navi löscht die gemerkte Baustelle an dieser Stelle.',
       result: RoadworksGone(),
+    ),
+    CommandEntry(
+      title: SignNames.limitRemoveTitle,
+      say: SignNames.limitRemoveSay,
+      alsoSay: SignNames.limitRemoveAlso,
+      effect: SignNames.limitRemoveEffect,
+      result: RemoveLimit(),
     ),
     CommandEntry(
       title: 'Limit hat sich geändert',

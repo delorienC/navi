@@ -88,8 +88,7 @@ class _ReviewPageState extends State<ReviewPage> {
   void _refresh() {
     for (final row in _rows) {
       if (row.undo != null) continue;
-      final entry = _c.tripInputs.entries.where((e) => e.id == row.item.id).firstOrNull;
-      final now = entry == null ? null : _review.resolve(entry);
+      final now = _review.again(row.item);
       if (now != null) row.item = now;
     }
   }
@@ -201,7 +200,7 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 
   Widget _allList() {
-    final open = _rows.where((r) => r.open && r.item.what.kind != TripKind.unclear).length;
+    final open = _rows.where((r) => r.open && !r.item.stale && r.item.what.kind != TripKind.unclear).length;
     return Column(children: [
       Padding(
         padding: const EdgeInsets.all(8),
@@ -221,7 +220,12 @@ class _ReviewPageState extends State<ReviewPage> {
       ),
       Expanded(
         child: ListView(children: [
-          for (var i = 0; i < _rows.length; i++)
+          for (var i = 0; i < _rows.length; i++) ...[
+            if (_rows[i].item.stale && (i == 0 || !_rows[i - 1].item.stale))
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Text(ReviewTexts.staleHeader, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
             ListTile(
               minTileHeight: 56,
               leading: ReviewPicture(_rows[i].item.what, size: 40),
@@ -239,6 +243,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 _list = false;
               }),
             ),
+          ],
         ]),
       ),
     ]);

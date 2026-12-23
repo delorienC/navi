@@ -55,6 +55,7 @@ class TripReview {
       }
     };
     game.onTripEnd = () {
+      game.forgetFresh();
       _c.limits.plans.endTrip(); // announcements that never came true are checked too
       if (inputs.entries.any((e) => !e.checked)) inputs.ask(true);
     };
@@ -62,7 +63,29 @@ class TripReview {
   }
 
   /// All entries whose data is still there, oldest first.
-  List<TripItem> items() => [for (final e in inputs.entries) ?resolve(e)];
+  /// Behind them the roadworks not confirmed for long.
+  List<TripItem> items() {
+    final own = [for (final e in inputs.entries) ?resolve(e)];
+    final refs = {for (final i in own) i.entry.ref};
+    return [...own, for (final r in _c.reports.all) if (_c.reports.isStale(r) && !refs.contains(r.id)) _stale(r)];
+  }
+
+  /// Its entry is not among the inputs; the id tells them apart.
+  TripItem _stale(RoadReport r) => TripItem(
+      TripEntry(id: -1 - _c.reports.all.indexWhere((x) => x.id == r.id), kind: TripKind.works, ref: r.id,
+          at: r.position, bearing: r.bearing, when: r.madeAt),
+      const TripWhat.works(), r.position, weeks: _c.reports.unconfirmed(r).inDays ~/ 7);
+
+  /// [item] as the data says now, null if it is gone.
+  TripItem? again(TripItem item) {
+    if (item.stale) {
+      final r = reportOf(item.entry.ref);
+      if (r == null) return null;
+      return TripItem(item.entry.copyWith(checked: !_c.reports.isStale(r)), item.what, r.position, weeks: item.weeks);
+    }
+    final entry = inputs.entries.where((e) => e.id == item.id).firstOrNull;
+    return entry == null ? null : resolve(entry);
+  }
 
   /// How many wait to be checked.
   int get open => items().where((i) => !i.checked).length;
@@ -131,17 +154,19 @@ class TripReview {
 
   RoadReport? reportOf(String? id) => _c.reports.all.where((r) => r.id == id).firstOrNull;
 
-  void confirm(TripItem item) => inputs.put(item.entry.copyWith(checked: true));
+  void confirm(TripItem item) =>
+      item.stale ? _c.reports.confirm(item.entry.ref!) : inputs.put(item.entry.copyWith(checked: true));
 
   void confirmAll() {
     for (final i in items()) {
-      if (!i.checked && i.what.kind != TripKind.unclear) confirm(i);
+      if (!i.checked && !i.stale && i.what.kind != TripKind.unclear) confirm(i);
     }
   }
 
   /// Deletes the data of [item] and the entry, and takes its point.
   Undo delete(TripItem item) {
-    final back = remove(item, keepPoint: false);
+    final back = remove(item, keepPoint: item.stale);
+    if (item.stale) return back;
     inputs.drop(item.id);
     return () {
       back();

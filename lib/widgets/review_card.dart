@@ -31,10 +31,13 @@ class ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unclear = item.what.kind == TripKind.unclear;
-    final name = whatName(item.what, noted: item.noted);
+    final weeks = item.weeks;
+    final name = weeks != null ? ReviewTexts.staleQuestion : whatName(item.what, noted: item.noted);
     final heard = item.entry.heard;
     final state = deleted ? ReviewTexts.deleted : (item.checked ? ReviewTexts.checked : null);
-    final origin = heard != null
+    final origin = weeks != null
+        ? ReviewTexts.lastSeen(weeks)
+        : heard != null
         ? ReviewTexts.heard(heard)
         : (item.entry.tapped ? ReviewTexts.tapped : ReviewTexts.automatic);
     // The entry on top, the buttons at the bottom; both scroll if too high.
@@ -58,7 +61,9 @@ class ReviewCard extends StatelessWidget {
   Widget _head(BuildContext context, String name, String origin, String? state, bool unclear) =>
         Semantics(
           container: true,
-          label: '${ReviewTexts.entrySemantics(name, item.checked)} $origin',
+          label: item.stale
+              ? ReviewTexts.staleSemantics(item.weeks!)
+              : '${ReviewTexts.entrySemantics(name, item.checked)} $origin',
           excludeSemantics: true,
           child: Container(
             padding: const EdgeInsets.all(8),
@@ -100,11 +105,11 @@ class ReviewCard extends StatelessWidget {
           _quiet(ReviewTexts.undo, ReviewTexts.undo, onUndo)
         else ...[
           Row(children: [
-            Expanded(flex: 6, child: unclear ? _main(ReviewTexts.pickSign, ReviewTexts.pickSign, onWrong) : _main(ReviewTexts.right, ReviewTexts.rightSemantics, onRight)),
+            Expanded(flex: 6, child: unclear ? _main(ReviewTexts.pickSign, ReviewTexts.pickSign, onWrong) : item.stale ? _main(ReviewTexts.staleRight, ReviewTexts.staleRightSemantics, onRight) : _main(ReviewTexts.right, ReviewTexts.rightSemantics, onRight)),
             const SizedBox(width: 8),
-            Expanded(flex: 4, child: _danger()),
+            Expanded(flex: item.stale ? 6 : 4, child: _danger()),
           ]),
-          if (!unclear) ...[
+          if (!unclear && !item.stale) ...[
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: _quiet(ReviewTexts.move, ReviewTexts.moveSemantics, item.movable ? onMove : null)),
@@ -135,7 +140,7 @@ class ReviewCard extends StatelessWidget {
           minimumSize: _size,
           padding: _pad),
       onPressed: onDelete,
-      child: _label(ReviewTexts.delete, ReviewTexts.deleteSemantics));
+      child: _label(ReviewTexts.delete, item.stale ? ReviewTexts.staleDeleteSemantics : ReviewTexts.deleteSemantics));
 
   Widget _quiet(String label, String semantics, VoidCallback? onTap) => FilledButton.tonal(
       style: FilledButton.styleFrom(minimumSize: _size, padding: _pad),

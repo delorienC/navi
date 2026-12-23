@@ -40,4 +40,13 @@ class SignNames {
   static const exitSay = 'Tempo 60 rechts';
   static const exitAlso = ['Tempo 60 links', 'Ausfahrt 60'];
   static const exitEffect = 'Navi merkt sich die 60 für die Ausfahrt. Fährst du ab, gilt sie. Fährst du vorbei, passiert nichts.';
+
+  // Deleting a limit
+  static const limitRemoveTitle = 'Tempolimit löschen';
+  static const limitRemoveSay = 'Tempolimit löschen';
+  static const limitRemoveAlso = ['Tempolimit weg', 'Tempolimit entfernen', 'Tempo 50 löschen'];
+  static const limitRemoveEffect = 'Navi löscht dein gemerktes Limit an dieser Stelle. Das Schild gibt es nicht mehr. '
+      'Für das Aufhebungsschild sag „Tempolimit Ende“.';
+  static const limitRemovedBanner = 'Limit gelöscht';
+  static const limitNoneBanner = 'Hier ist kein Limit von dir gemerkt';
 }

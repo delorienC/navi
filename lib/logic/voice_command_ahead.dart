@@ -24,7 +24,7 @@ class RoadworksAhead extends VoiceCommand {
   String toString() => kmh == null ? 'RoadworksAhead($meters)' : 'RoadworksAhead($meters, $kmh)';
 }
 
-/// "Baustelle weg", "Baustelle ist nicht mehr da", "keine Baustelle mehr".
+/// "Baustelle löschen", "Baustelle weg", "Baustelle ist nicht mehr da", "keine Baustelle mehr".
 class RoadworksGone extends VoiceCommand {
   const RoadworksGone();
   @override
@@ -90,7 +90,7 @@ VoiceCommand? _worksAhead(List<String> all) {
   return RoadworksAhead(metres.round());
 }
 
-const _goneRests = {'weg', 'entfernt', 'nicht mehr da', 'nicht mehr', 'gibt es nicht mehr', 'nicht mehr vorhanden'};
+const _goneRests = {'weg', 'loschen', 'entfernen', 'entfernt', 'nicht mehr da', 'nicht mehr', 'gibt es nicht mehr', 'nicht mehr vorhanden'};
 
 /// "Baustelle weg" and its forms, after the keyword.
 VoiceCommand? _worksGone(List<String> rest) =>

@@ -91,6 +91,13 @@ class DriveActions {
     });
   }
 
+  /// "Tempolimit löschen": the limit remembered here, false if there is none.
+  bool removeLimit(int? kmh) {
+    final back = _c.limits.removeHere(kmh);
+    if (back != null) remember(() async => back());
+    return back != null;
+  }
+
   /// "Tempo 60 rechts": the limit for the exit, made when the car takes it.
   void exitLimit(int kmh, {bool left = false}) {
     final heard = _c.tripInputs.heardNow;

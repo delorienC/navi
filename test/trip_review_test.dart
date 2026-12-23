@@ -6,6 +6,7 @@ import 'package:navi/logic/drive_actions.dart';
 import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/limit_actions.dart';
 import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/road_report.dart';
 import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/logic/trip_inputs.dart';
 import 'package:navi/logic/trip_moves.dart';
@@ -236,5 +237,47 @@ void main() {
         path: [_at(0), _at(40), _at(80)]);
     expect(movedStart(trail(), _at(50)).path, [_at(50), _at(80)]);
     expect(movedStart(trail(), _at(-30)).path, [_at(-30), _at(0), _at(40), _at(80)]);
+  });
+
+  test('roadworks not confirmed for four weeks are asked about, never deleted alone', () {
+    SharedPreferences.setMockInitialValues({});
+    fakeAsync((async) {
+      var now = DateTime(2026, 5, 4, 12);
+      final c = NaviController(
+          location: TestLocation(),
+          storage: StorageService(),
+          voice: TestVoice(),
+          speech: FakeSpeech(),
+          keepAwake: TestKeepAwake(),
+          now: () => now);
+      final r = TripReview(c);
+      async.flushMicrotasks();
+      c.reports.add(ReportKind.roadworks, _at(0), kmh: 50, bearing: 0);
+      c.reports.endRoadworks(_at(300));
+      now = now.add(const Duration(days: 27));
+      expect(r.items(), isEmpty);
+      now = now.add(const Duration(days: 8));
+      expect(r.open, 1);
+      final item = r.items().single;
+      expect(item.weeks, 5);
+
+      r.confirmAll(); // "all right" is for the inputs of the drive
+      expect(r.open, 1);
+
+      r.confirm(item);
+      expect(r.open, 0);
+      expect(r.again(item)!.checked, isTrue);
+      expect(c.reports.all.single.end, isNotNull);
+      now = now.add(const Duration(days: 28));
+      expect(r.open, 1);
+
+      final undo = r.delete(r.items().single);
+      expect(c.reports.all, isEmpty);
+      undo();
+      expect(c.reports.all, hasLength(1));
+      expect(c.tripInputs.entries, isEmpty);
+      c.dispose();
+      async.flushTimers();
+    });
   });
 }

@@ -59,6 +59,14 @@ extension VoiceControlAdvance on VoiceControl {
     _show(SignNames.exitBanner(command.kmh), stays: exitFor);
   }
 
+  /// "Tempolimit löschen": a correction like "Baustelle löschen".
+  void _removeLimit(int? kmh) {
+    final before = _actions.inputs;
+    if (!_actions.removeLimit(kmh)) return _show(SignNames.limitNoneBanner);
+    _show(SignNames.limitRemovedBanner);
+    unawaited(_game.correction(before));
+  }
+
   Future<void> _advance(Advance command) async {
     if (command.tooFar) return _show(AheadVoiceTexts.roadworksAheadTooFar);
     final meters = command.meters ?? _actions.defaultAhead();

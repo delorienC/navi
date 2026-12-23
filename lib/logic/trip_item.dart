@@ -60,7 +60,13 @@ class TripItem {
   /// Roadworks announced but not placed yet: they can only be deleted.
   final bool noted;
 
-  const TripItem(this.entry, this.what, this.at, {this.noted = false});
+  /// Roadworks of an earlier drive, not confirmed for this many weeks: only
+  /// asked about ("Noch da?"); null for an input of the drive.
+  final int? weeks;
+
+  const TripItem(this.entry, this.what, this.at, {this.noted = false, this.weeks});
+
+  bool get stale => weeks != null;
 
   int get id => entry.id;
   bool get checked => entry.checked;

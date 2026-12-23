@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/road_report.dart';
 import 'package:navi/logic/trip_inputs.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/storage_service.dart';
@@ -200,4 +201,29 @@ void main() {
       });
     });
   }
+
+  testWidgets('old roadworks: "Noch da?" with two buttons, confirmed or deleted', (tester) async {
+    for (final (button, left) in const [('Noch da', 1), ('Löschen', 0)]) {
+      await _run(tester, (c) async {
+        c.reports.restore(RoadReport(
+            id: 'old', kind: ReportKind.roadworks, position: _here, end: const LatLng(50.002, 10),
+            madeAt: DateTime.now().subtract(const Duration(days: 36))));
+        await _end(tester, c);
+        await _tap(tester, 'Prüfen');
+        await _tap(tester, 'Alle');
+        expect(find.text('Länger nicht bestätigt'), findsOneWidget);
+        await _tap(tester, 'Alle stimmen (2)');
+        expect(find.byType(ReviewPage), findsOneWidget);
+        await _tap(tester, 'Baustelle');
+        expect(find.text('Baustelle noch da?'), findsOneWidget);
+        expect(find.text('Zuletzt bestätigt vor 5 Wochen'), findsOneWidget);
+        expect(find.text('Verschieben'), findsNothing);
+        expect(tester.getSize(find.ancestor(of: find.text(button), matching: find.bySubtype<ButtonStyleButton>())).width,
+            greaterThanOrEqualTo(150));
+        await _tap(tester, button);
+        expect(c.reports.all, hasLength(left));
+        if (left == 1) expect(find.byType(ReviewPage), findsNothing);
+      }, size: const Size(360, 667));
+    }
+  });
 }

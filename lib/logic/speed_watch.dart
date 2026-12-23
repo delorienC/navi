@@ -33,6 +33,7 @@ import 'turn_detector.dart';
 
 part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
+part 'speed_watch_remove.dart';
 part 'speed_watch_replace.dart';
 part 'speed_watch_marks.dart';
 part 'speed_watch_review.dart';
