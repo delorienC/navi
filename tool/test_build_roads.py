@@ -75,6 +75,18 @@ class BorderTest(unittest.TestCase):
             build_roads.join(f'{tmp}/alone.roads', parts['hessen'], [])
             self.assertNotIn((5000, 600), cells(f'{tmp}/alone.roads'))
 
+            # A cell wholly in one state but only partly in the other: both
+            # files hold the whole one.
+            poly(f'{tmp}/wide.poly', 8.97, 9.02)
+            extract(f'{tmp}/wide.osm', [(10, [1, 2, 3]), (11, [2, 4])])
+            subprocess.run([sys.executable, road_extract.__file__, f'{tmp}/wide.osm', f'{tmp}/wide.poly',
+                            f'{tmp}/wide.part'], check=True)
+            extract(f'{tmp}/part.osm', WEST_WAY)
+            subprocess.run([sys.executable, road_extract.__file__, f'{tmp}/part.osm', f'{tmp}/bayern.poly',
+                            f'{tmp}/part.part'], check=True)
+            build_roads.join(f'{tmp}/part.roads', f'{tmp}/part.part', [f'{tmp}/wide.part'])
+            self.assertEqual(cells(f'{tmp}/part.roads')[5000, 600][0], 2, 'the road of the other state')
+
             import road_index
             road_index.write(tmp, tmp)
             with open(f'{tmp}/index.json') as f:

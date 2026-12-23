@@ -175,6 +175,13 @@ void main() {
     expect(statesAlong(list, [inHessen, onBorder], {'hessen'}), isEmpty);
   });
 
+  test('the list that comes with the app knows all states and their places', () {
+    final list = StateInfo.parse(File('assets/roads/states.json').readAsStringSync());
+    expect(list, hasLength(16));
+    // Frankfurt -> Wuerzburg, two public places
+    expect(statesAlong(list, const [LatLng(50.107, 8.6635), LatLng(49.7928, 9.939)], {'hessen'}), ['bayern']);
+  });
+
   test('without a base address nothing is loaded, asked or requested', () async {
     final data = build(at: '');
     await data.route([inHessen, inBayern]);

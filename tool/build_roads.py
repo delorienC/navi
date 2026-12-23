@@ -98,17 +98,24 @@ def write(target, date, cells):
 
 def join(target, own, others):
     """Writes the pack of the state of the part [own]; [others] are the parts
-    of the neighbours, of which only the border cells are read."""
+    of the neighbours, of which only the cells on the common border are used."""
     with open(own, 'rb') as f:
         head = pickle.load(f)
         cells = pickle.load(f)
-    border = [head]
+    border, whole = [head], {}
     for path in others:
         with open(path, 'rb') as f:
             border.append(pickle.load(f))
-    outlines = [p['rings'] for p in border]
-    covered = road_extract.Corners(outlines)
+            # A cell that lies wholly inside the neighbour is taken as it is.
+            inner = pickle.load(f)
+            for key in head['border'].keys() & inner.keys():
+                whole.setdefault(key, inner[key])
+            del inner
+    covered = road_extract.Corners([p['rings'] for p in border])
     for key in head['border']:
+        if key in whole:
+            cells[key] = whole[key]
+            continue
         if not covered.complete(key):
             continue  # a part of the cell is in no extract given
         ways, rules, closed = {}, set(), set()
