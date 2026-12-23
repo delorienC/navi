@@ -87,4 +87,22 @@ void main() {
       expect(c.result('Tempolimit 50', isFinal: true), 'Tempolimit 50');
     });
   });
+
+  test('a limit or a sign said first and the distance after a pause: the whole sentence comes again', () {
+    final c = SentenceCollector();
+    c.result('Tempo 70', isFinal: false);
+    expect(c.settled(), 'Tempo 70');
+    c.result('Tempo 70 in 30 Meter', isFinal: false);
+    expect(c.settled(), 'Tempo 70 in 30 Meter');
+    final d = SentenceCollector();
+    d.result('Ampel', isFinal: false);
+    expect(d.settled(), 'Ampel');
+    d.result('Ampel voraus', isFinal: false);
+    expect(d.settled(), 'Ampel voraus');
+    final e = SentenceCollector();
+    e.result('Baustelle', isFinal: false);
+    expect(e.settled(), 'Baustelle');
+    e.result('Baustelle in 1500 Meter', isFinal: false);
+    expect(e.settled(), 'Baustelle in 1500 Meter');
+  });
 }

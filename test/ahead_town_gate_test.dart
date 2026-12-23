@@ -38,4 +38,9 @@ void main() {
     expect(scan.townGates([TownGate(_at(500), 90)], route, 100, 100, inTown: false), isEmpty);
     expect(scan.townGates([const TownGate(LatLng(50.005, 10.01), 0)], route, 100, 100, inTown: false), isEmpty);
   });
+
+  test('for the list a town border is also a limit when the car drives slower already', () {
+    final spots = scan.townGates([TownGate(_at(500), 0)], route, 100, 30, inTown: false, higher: true);
+    expect(spots.single.kmh, 50);
+  });
 }

@@ -1,8 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
+import '../services/geo_math.dart';
 import '../services/own_trail.dart';
+import 'ahead_plans.dart';
+import 'game/sign_kind.dart';
+import 'own_limit.dart';
 import 'game/sign_game.dart';
 import 'limit_actions.dart';
 import 'speed_watch.dart';
@@ -160,18 +165,28 @@ class DriveActions {
   /// driver spoke ([spokenAt]). On a route the mark is set at once, else the
   /// roadworks are noted until the way has been driven. [AheadResult.none]
   /// when the position is not known.
-  AheadResult roadworksAhead(int meters, {DateTime? spokenAt}) {
+  AheadResult roadworksAhead(int meters, {DateTime? spokenAt, int? kmh, String heard = '', DateTime? when}) {
     final me = _c.me;
     if (me == null) return AheadResult.none;
     final works = _c.reporter.works;
     final route = _c.engine?.route;
     final made = works.announce(meters, _c.limits.drivenSince(spokenAt),
-        route: route, along: _c.along, here: me);
+        route: route, along: _c.along, here: me, kmh: kmh);
+    // The limit of the roadworks holds from their place on, like a limit said ahead.
+    final limit = kmh == null
+        ? null
+        : _plan(PlanKind.limit, meters, spokenAt, me, kmh: kmh, heard: heard, when: when);
     if (made == null) {
-      remember(() async => works.cancelNote());
+      remember(() async {
+        works.cancelNote();
+        if (limit != null) _c.limits.plans.remove(limit.id);
+      });
       return AheadResult.noted;
     }
-    remember(() async => _c.reports.remove(made.id));
+    remember(() async {
+      _c.reports.remove(made.id);
+      if (limit != null) _c.limits.plans.remove(limit.id);
+    });
     return AheadResult.marked;
   }
 
@@ -204,6 +219,83 @@ class DriveActions {
       final made = _c.reports.ofKind(kind);
       if (made != null) remember(() => _c.reporter.undo(made.id));
     });
+  }
+
+  /// Told when a sentence with a command word was not understood: the text,
+  /// the place where the driver began to speak and the time. The trip log
+  /// takes it (TripInputs.unclear).
+  void Function(String heard, LatLng at, double? bearing, DateTime when)? onUnclear;
+
+  void unclear(String heard, DateTime when, {DateTime? spokenAt}) {
+    final here = this.here(0, spokenAt: spokenAt);
+    if (here != null) onUnclear?.call(heard, here.at, here.bearing, when);
+  }
+
+  /// True while a route leads the car.
+  bool get hasRoute => _c.engine != null;
+
+  /// "Ampel voraus" without metres: the next junction of the route, else 100 m.
+  int defaultAhead() {
+    final j = _c.ahead.junctionHint;
+    return j == null ? 100 : j.distance.round().clamp(30, 5000);
+  }
+
+  /// The place [meters] ahead on the route, counted from where the driver
+  /// spoke; null without a route or if it ends before.
+  ({LatLng at, double? bearing})? routePointAhead(int meters, {DateTime? spokenAt}) {
+    final route = _c.engine?.route;
+    if (route == null) return null;
+    final target = math.max(_c.along - _c.limits.drivenSince(spokenAt) + meters, _c.along + 5);
+    if (target > route.lineLength - 10) return null;
+    LatLng at(double m) => pointAlong(route.points, route.cumulative, m);
+    return (at: at(target), bearing: bearingDegrees(at(target - 8), at(target + 8)));
+  }
+
+  /// A limit, the town or signs [meters] ahead: made when the car gets there,
+  /// not before ("Tempo 70 in 300 Meter"). Null without a position.
+  AheadPlan? planAhead(PlanKind kind, int meters,
+      {int? kmh, TimeWindow? window, List<SignKind> signs = const [], DateTime? spokenAt, String heard = '', DateTime? when}) {
+    final me = _c.me;
+    if (me == null) return null;
+    final plan = _plan(kind, meters, spokenAt, me,
+        kmh: kmh, window: window, signs: signs, heard: heard, when: when);
+    remember(() async => _c.limits.plans.remove(plan.id));
+    return plan;
+  }
+
+  AheadPlan _plan(PlanKind kind, int meters, DateTime? spokenAt, LatLng me,
+      {int? kmh, TimeWindow? window, List<SignKind> signs = const [], String heard = '', DateTime? when}) {
+    final plans = _c.limits.plans;
+    plans.onArrive ??= _arrived;
+    plans.onLost ??= _lost;
+    _c.game.onTripEnd ??= _c.limits.plans.endTrip;
+    final said = here(0, spokenAt: spokenAt);
+    return plans.add(kind, meters,
+        driven: _c.limits.drivenSince(spokenAt),
+        kmh: kmh, window: window, signs: signs, onRoute: _c.engine != null, at: me,
+        heard: heard, said: said?.at, saidBearing: said?.bearing, when: when);
+  }
+
+  /// An announcement that never came to its place goes to the trip log with
+  /// what was heard and where the driver began to speak.
+  void _lost(AheadPlan p) {
+    final at = p.said, when = p.when;
+    if (at != null && when != null) onUnclear?.call(p.heard, at, p.saidBearing, when);
+  }
+
+  void _arrived(AheadPlan p, LatLng at, double? heading) {
+    switch (p.kind) {
+      case PlanKind.limit:
+        _limit.setLimit(p.kmh!, toggle: false, window: p.window);
+      case PlanKind.liftLimit:
+        _limit.setLimit(liftSign, toggle: false);
+      case PlanKind.town:
+        _c.limits.startTown();
+      case PlanKind.townEnd:
+        _c.limits.endTown();
+      case PlanKind.signs:
+        unawaited(_c.game.add(p.signs, at, heading));
+    }
   }
 
   /// Takes back the last input; false if there was none.

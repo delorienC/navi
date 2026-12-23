@@ -12,6 +12,7 @@ import '../texts_mic.dart';
 import '../texts_voice_ahead.dart';
 import '../texts_test_call.dart';
 import '../texts_timed.dart';
+import 'ahead_plans.dart';
 import 'drive_actions.dart';
 import 'echo_guard.dart';
 import 'game/game_voice.dart';
@@ -24,6 +25,7 @@ import 'voice_cue.dart';
 import '../texts_town.dart';
 import 'voice_command.dart';
 
+part 'voice_control_advance.dart';
 part 'voice_control_inputs.dart';
 part 'voice_control_length.dart';
 part 'voice_control_signs.dart';
@@ -78,6 +80,7 @@ class VoiceControl extends ChangeNotifier {
   /// Runs while what follows [_firstWord] is awaited.
   Timer? _waitTimer;
   String _firstWord = '';
+  ({String text, DateTime at, int inputs})? _firstPart; // the last input, for "Baustelle" ... "in 1500 Meter"
 
   /// The test announcement of the button.
   final testRun = TestCallRun();
@@ -117,6 +120,10 @@ class VoiceControl extends ChangeNotifier {
 
   /// "Verstanden: ..." for a moment after a command, else null.
   String? get banner => _banner;
+
+  /// The banner says that a sentence was not understood: another colour.
+  bool get bannerUnclear => _banner != null && _bannerUnclear;
+  bool _bannerUnclear = false;
 
   /// The last understood command, for the picture on the map; null before.
   VoiceCue? get cue => _cue;
@@ -218,10 +225,13 @@ class VoiceControl extends ChangeNotifier {
     }
     if (command != null) _stopWait();
     if (command == null) {
-      _hintNumber(sentence);
+      _unclear(sentence, hinted: _hintNumber(sentence));
       return;
     }
-    if (!_repeated('$command', sentence)) await _run(command);
+    if (_repeated('$command', sentence)) return;
+    if (command is Advance || command is RoadworksAhead) await _takeBackFirstPart(sentence);
+    await _run(command);
+    _noteFirstPart(sentence);
   }
 
   /// The same sentence with the same meaning came just now.
@@ -326,8 +336,10 @@ class VoiceControl extends ChangeNotifier {
         _actions.block(ReportKind.jam);
         _cueOf(CueKind.jam);
         _confirm('Stau');
-      case RoadworksAhead(:final meters, :final tooFar):
-        _worksAhead(meters, tooFar);
+      case Advance():
+        await _advance(command);
+      case RoadworksAhead(:final meters, :final tooFar, :final kmh):
+        _worksAhead(meters, tooFar, kmh);
       case RoadworksGone():
         final before = _actions.inputs;
         if (_actions.roadworksGone()) {
@@ -343,11 +355,12 @@ class VoiceControl extends ChangeNotifier {
 
   void _confirm(String what) => _show(MicTexts.heardBanner(what));
 
-  void _show(String text) {
+  void _show(String text, {bool unclear = false}) {
+    _bannerUnclear = unclear;
     _banner = _joining && _joined != null ? MicTexts.joined(_joined!, text) : text;
     if (_joining) _joined = _banner;
     _bannerTimer?.cancel();
-    _bannerTimer = Timer(bannerFor, () {
+    _bannerTimer = Timer(unclear ? VoiceControlAdvance.unclearFor : bannerFor, () {
       _banner = null;
       _changed();
     });

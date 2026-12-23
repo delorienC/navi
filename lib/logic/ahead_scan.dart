@@ -48,7 +48,7 @@ class AheadScan {
     return v;
   }
 
-  /// Lower limits of the map ahead, within [horizon] metres. [current] is the
+  /// Lower limits of the map ahead (with [higher] the higher ones, too), within [horizon] metres. [current] is the
   /// limit in force (null: unknown). A change counts when the next sample
   /// agrees, so one stray road does not make a hint.
   List<AheadSpot> mapLimits({
@@ -57,6 +57,7 @@ class AheadScan {
     required double along,
     required double horizon,
     required int? current,
+    bool higher = false,
   }) {
     final out = <AheadSpot>[];
     var prev = current;
@@ -69,7 +70,7 @@ class AheadScan {
       if (_limitAt(limits, route, k + 1) != v) continue;
       // Without a known limit now the first one found is only the baseline:
       // at the start of a drive it would say a limit the car already drives.
-      final lower = prev != null && v < prev;
+      final lower = prev != null && (higher || v < prev);
       prev = v;
       if (!lower || k * step - along < minAhead) continue;
       final at = pointAlong(route.points, route.cumulative, k * step);
@@ -79,7 +80,7 @@ class AheadScan {
   }
 
   /// Own limits remembered from earlier drives that begin ahead.
-  List<AheadSpot> remembered(List<RememberedStretch> stretches, double along, int? current) {
+  List<AheadSpot> remembered(List<RememberedStretch> stretches, double along, int? current, {bool higher = false}) {
     final out = <AheadSpot>[];
     for (final s in stretches) {
       if (s.start - along < minAhead) continue;
@@ -88,7 +89,7 @@ class AheadScan {
       if (at == null) continue;
       if (kmh < 0) {
         if (current != null) out.add(AheadSpot(_key('own', at), AheadKind.limitEnds, s.start, own: true));
-      } else if (current == null || kmh < current) {
+      } else if (higher || current == null || kmh < current) {
         out.add(AheadSpot(_key('own', at), AheadKind.limit, s.start, kmh: kmh, own: true));
       }
     }
@@ -115,7 +116,7 @@ class AheadScan {
   /// a town the 50 begins; where it runs out of a town the limit ends (only
   /// when a town holds now). Borders across the route do not count.
   List<AheadSpot> townGates(List<TownGate> gates, RouteResult route, double along, int? current,
-      {required bool inTown}) {
+      {required bool inTown, bool higher = false}) {
     final out = <AheadSpot>[];
     for (final g in gates) {
       final p = projectOnLine(g.at, route.points, route.cumulative);
@@ -127,7 +128,7 @@ class AheadScan {
       final into = angleBetween(course, g.inward) <= 60;
       final out_ = angleBetween(course, (g.inward + 180) % 360) <= 60;
       final key = 'gate:${g.key}';
-      if (into && !inTown && (current == null || 50 < current)) {
+      if (into && !inTown && (higher || current == null || 50 < current)) {
         out.add(AheadSpot(key, AheadKind.limit, p.along, kmh: 50, own: true));
       } else if (out_ && inTown) {
         out.add(AheadSpot(key, AheadKind.limitEnds, p.along, own: true));

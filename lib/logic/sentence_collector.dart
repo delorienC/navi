@@ -68,12 +68,20 @@ class SentenceCollector {
     if (_words == _taken || !_words.startsWith(_taken)) return false;
     final next = _words.substring(_taken.length);
     final midWord = !next.startsWith(' ');
-    return midWord || _wantsValue.hasMatch(_taken.toLowerCase()) || _continuesSigns(next) || _completesLength(next);
+    return midWord || _wantsValue.hasMatch(_taken.toLowerCase()) || _continuesSigns(next) || _completesLength(next) ||
+        _completesAdvance(next);
   }
 
   /// "Schild Wild 800" ... "Meter": only together it is a length.
   bool _completesLength(String next) =>
       parseVoiceCommand(next) == null && parseVoiceCommand(_words.substring(_takenFrom)) is Lasting;
+
+  /// "Tempo 70" ... "in 30 Meter", "Ampel" ... "voraus": only together it is ahead.
+  bool _completesAdvance(String next) {
+    if (parseVoiceCommand(next) != null) return false;
+    final whole = parseVoiceCommand(_words.substring(_takenFrom));
+    return whole is Advance || whole is RoadworksAhead;
+  }
 
   /// "Schild Ampel" ... "Vorfahrtsstraße", or "rechts vor links" ... "Schild":
   /// the signs belong together.

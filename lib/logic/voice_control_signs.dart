@@ -2,16 +2,19 @@ part of 'voice_control.dart';
 
 /// What the signs by voice do: roadworks ahead and the notice for a replaced limit.
 extension VoiceControlSigns on VoiceControl {
-  void _worksAhead(int meters, bool tooFar) {
+  void _worksAhead(int meters, bool tooFar, [int? kmh]) {
     if (tooFar) return _show(AheadVoiceTexts.roadworksAheadTooFar);
     final spokenAt = _spokenAt;
     AheadResult? result; // the input runs at once, the point of the game follows
-    unawaited(_game.score('works ahead', () => result = _actions.roadworksAhead(meters, spokenAt: spokenAt),
+    unawaited(_game.score('works ahead', () => result = _actions.roadworksAhead(meters,
+        spokenAt: spokenAt, kmh: kmh, heard: 'Baustelle $kmh, in ${AheadVoiceTexts.shortDistance(meters)}', when: _now()),
         spokenAt: spokenAt));
     switch (result ?? AheadResult.none) {
       case AheadResult.marked:
         _cueOf(CueKind.roadworks);
-        _show(AheadVoiceTexts.roadworksAheadBanner(meters));
+        _show(kmh == null
+            ? AheadVoiceTexts.roadworksAheadBanner(meters)
+            : AheadVoiceTexts.banner('Baustelle $kmh', AheadVoiceTexts.shortDistance(meters)));
       case AheadResult.noted:
         _cueOf(CueKind.roadworks);
         _show(AheadVoiceTexts.roadworksAheadNoRouteBanner(meters));

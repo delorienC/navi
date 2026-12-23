@@ -91,8 +91,9 @@ void main() {
       expect(parseVoiceCommand(t), isNull, reason: t);
     }
     expect(parseVoiceCommand('Digitale Anzeige weg'), const RemoveSign(SignKind.digitalSign));
-    expect(parseVoiceCommand('Tempo 80 minus 900 Meter'), isNull);
-    expect(parseVoiceCommand('Stoppschild minus 900 Meter'), isA<TooFarBack>());
+    // above 500 m "minus" cannot be meant: the driver said "in"
+    expect(parseVoiceCommand('Tempo 80 minus 900 Meter'), const Advance(SetLimit(80), 900));
+    expect(parseVoiceCommand('Stoppschild minus 900 Meter'), const Advance(ReportSigns([SignKind.stop]), 900));
   });
 
   test('the display keeps only its place, never a value or a limit', () {

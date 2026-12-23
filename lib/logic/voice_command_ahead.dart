@@ -11,14 +11,17 @@ const minWorksAheadMeters = 50;
 /// limit.
 class RoadworksAhead extends VoiceCommand {
   final int meters;
-  const RoadworksAhead(this.meters);
+
+  /// "Baustelle 80 in 1000 Meter": the limit that holds from there on.
+  final int? kmh;
+  const RoadworksAhead(this.meters, [this.kmh]);
   bool get tooFar => meters > maxWorksAheadMeters;
   @override
-  bool operator ==(Object other) => other is RoadworksAhead && other.meters == meters;
+  bool operator ==(Object other) => other is RoadworksAhead && other.meters == meters && other.kmh == kmh;
   @override
-  int get hashCode => Object.hash('ahead', meters);
+  int get hashCode => Object.hash('ahead', meters, kmh);
   @override
-  String toString() => 'RoadworksAhead($meters)';
+  String toString() => kmh == null ? 'RoadworksAhead($meters)' : 'RoadworksAhead($meters, $kmh)';
 }
 
 /// "Baustelle weg", "Baustelle ist nicht mehr da", "keine Baustelle mehr".

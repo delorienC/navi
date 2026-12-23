@@ -16,6 +16,7 @@ import 'back_track.dart';
 import 'game/road_sign.dart';
 import 'game/sign_kind.dart';
 import 'lift_sign.dart';
+import 'ahead_plans.dart';
 import 'ahead_tracker.dart';
 import 'limit_turn.dart';
 import 'open_trail.dart';
@@ -45,6 +46,9 @@ bool isOverLimit({required double kmh, required int limit, required bool wasOver
 /// The speed limit of the road, for the display while driving by car: the one
 /// from OpenStreetMap, or the one the driver set with a sign ([own]).
 class SpeedWatch {
+  /// Limits and signs announced ahead; they hold from their place on.
+  final plans = AheadPlans();
+
   /// A saved own limit older than this is not taken up again.
   static const restoreWindow = Duration(hours: 1);
 
@@ -246,7 +250,8 @@ class SpeedWatch {
     final freeTurn = freeMode && _freeTurn(position, speedMs, heading);
     final turned = own.active && (freeMode ? freeTurn && _turnEnds(position) : _endOnTurn(along));
     _refresh();
-    if (remembered || turned || gated || left || hoursChanged || ran || _length != null) _onChange();
+    plans.feed(position, speedMs, heading);
+    if (remembered || turned || gated || left || hoursChanged || ran || _length != null || plans.isNotEmpty) _onChange();
   }
 
   /// The own limit ends by itself when the car has passed a turn, an exit, a

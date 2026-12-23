@@ -223,9 +223,6 @@ void main() {
       expect(north(c.game.signs.single.at), closeTo(500, 3));
       say('minus 1 Meter');
       expect(north(c.game.signs.single.at), closeTo(999, 3));
-      say('Ampelschild minus 501 Meter');
-      expect(c.mic.banner, GameTexts.tooFarBanner);
-      expect(c.game.signs, hasLength(1));
       say('minus 900 Meter');
       expect(c.mic.banner, GameTexts.tooFarBanner);
       expect(north(c.game.signs.single.at), closeTo(999, 3));

@@ -114,6 +114,7 @@ class _CommandCard extends StatelessWidget {
         EndTown() => const TownSign(width: 36, ended: true),
         TestCall() => const Icon(Icons.campaign),
         SetGame() => const Icon(Icons.emoji_events),
+        Advance() => const Icon(Icons.arrow_upward),
         ReportSigns() || RemoveSign() => const Icon(Icons.signpost),
         StartRoadworks() || EndRoadworks() => const TrafficSymbol(kind: TrafficKind.roadworks, size: 32),
         ReportClosure() => const TrafficSymbol(kind: TrafficKind.closure, size: 32),
