@@ -150,6 +150,11 @@ class SideRoads {
       if (!done.add(e)) continue;
       final time = best[e]!, way = metres[e]!;
       if (way > longest) continue;
+      final behind = _besideBehind(g, e, along, strip);
+      if (behind != null) {
+        goingBack = math.min(goingBack, time + start - clock(behind));
+        continue;
+      }
       if (goals.contains(e) && worth(way, end - along)) {
         return time - (clock(end) - start) <= goingBack ? path(e) : null;
       }
@@ -176,6 +181,17 @@ class SideRoads {
           open.add(t, n);
         }
       }
+    }
+    return null;
+  }
+
+  /// Where [e] runs beside the road the car came on, e.g. on the other
+  /// carriageway: the metres along the route, null if it does not.
+  static double? _besideBehind(Graph g, int e, double along, RouteStrip strip) {
+    final r = g.road(e);
+    for (final i in g.points(e)) {
+      final at = strip.along(r.lat[i], r.lon[i], within: _strays);
+      if (at != null && at < along - 60) return at;
     }
     return null;
   }

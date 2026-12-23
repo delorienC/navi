@@ -71,6 +71,16 @@ void main() {
     expect(find([detour, back], from: 750), isEmpty);
   });
 
+  test('turning round onto the other carriageway is none', () {
+    expect(
+        find([
+          _way([(800, 0), (800, -20)]),
+          _way([(1500, -20), (800, -20), (650, -20)], {'oneway': 'yes'}),
+          _way([(650, -20), (650, -150), (1800, -150), (1800, 0)]),
+        ], from: 700),
+        isEmpty);
+  });
+
   test('a way that reaches the destination from another side counts', () {
     expect(find([_way([(1500, 0), (1500, 200), (2000, 200), (2000, 10)])]), hasLength(1));
   });
