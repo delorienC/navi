@@ -51,6 +51,9 @@ const freeSlotKey = ValueKey('sign-slot-free');
 /// Gap above a sign in its place.
 const slotGap = 4.0;
 
+/// Gap between the limit ahead and its distance.
+const limitAheadGap = 4.0;
+
 const _badgeSize = 24.0;
 
 /// The most the distance under a sign grows with the large text setting.
@@ -167,10 +170,12 @@ class _SignColumnState extends State<SignColumn> {
               key: i == count ? freeSlotKey : null,
               width: size,
               // A place with a board is as high as the board.
-              height: (i >= off && i - off < spots.length && spots[i - off].left != null) ||
-                      (put != null && i - off == spots.length)
-                  ? math.max(height, slotGap + size + restBoardHeight)
-                  : height,
+              height: i < off
+                  ? height + limitAheadGap
+                  : (i - off < spots.length && spots[i - off].left != null) ||
+                          (put != null && i - off == spots.length)
+                      ? math.max(height, slotGap + size + restBoardHeight)
+                      : height,
               // A leaving sign with a board may be higher than its place gets.
               child: OverflowBox(
                 alignment: Alignment.topCenter,
@@ -229,6 +234,7 @@ class _LimitAhead extends StatelessWidget {
       child: Column(children: [
         const SizedBox(height: slotGap),
         SpeedLimitSign(kmh: limit.kmh, size: size, own: limit.own),
+        const SizedBox(height: limitAheadGap), // the shadow ring of the sign stays free
         DecoratedBox(
           decoration: BoxDecoration(
               color: limit.tooFast ? warnAmber : context.panelColor, borderRadius: BorderRadius.circular(6)),

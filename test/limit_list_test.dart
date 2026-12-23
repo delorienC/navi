@@ -227,6 +227,14 @@ void main() {
         final ahead = tester.getRect(find.byType(SpeedLimitSign).last);
         final other = tester.getRect(find.byType(SignIcon));
         expect(ahead.width, other.width);
+        // the row: the sign whole, 4 dp, then the distance; nothing overlaps
+        final box = tester.getRect(find
+            .ancestor(of: find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('in ')), matching: find.byType(DecoratedBox))
+            .first);
+        expect(box.top - ahead.bottom, 4);
+        expect(ahead.height, 56);
+        final next = tester.getRect(find.byType(SignIcon));
+        expect(next.top, greaterThanOrEqualTo(box.bottom), reason: 'the next sign starts below the distance');
         await shot(tester, 'seite_${name}_${b.name}');
       });
     }
