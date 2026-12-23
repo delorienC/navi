@@ -135,6 +135,9 @@ class RouteResult {
   /// True for a route that Navi saved on the phone earlier (no network).
   final bool stored;
 
+  /// True for a route the phone calculated itself (no server).
+  final bool offline;
+
   RouteResult({
     required this.points,
     required this.steps,
@@ -143,6 +146,7 @@ class RouteResult {
     required this.mode,
     required this.cumulative,
     this.stored = false,
+    this.offline = false,
   });
 
   /// The same route, marked as saved on the phone.
@@ -154,6 +158,7 @@ class RouteResult {
         mode: mode,
         cumulative: cumulative,
         stored: true,
+        offline: offline,
       );
 
   Map<String, dynamic> toJson() => {

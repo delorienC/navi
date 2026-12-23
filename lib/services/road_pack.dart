@@ -78,12 +78,24 @@ class RoadPack {
   /// True if the file knows all roads of the cell [key] (see WayCells).
   bool has(String key) => _find(key) >= 0;
 
-  /// The roads of the cell [key]; null if it is not in the file.
-  PackCell? cell(String key) {
+  /// Tag sets and names that the cells refer to by number.
+  List<Map<String, String>> get tags => _tags;
+  List<String> get names => _names;
+
+  /// The unpacked bytes of the cell [key] (layout: tool/build_roads.py), for
+  /// reading many cells fast; null if it is not in the file.
+  List<int>? raw(String key) {
     final i = _find(key);
     if (i < 0) return null;
     _file.setPositionSync(_body + _index.getUint32(i * 16 + 8, Endian.little));
-    final r = _Reader(zlib.decode(_file.readSync(_index.getUint32(i * 16 + 12, Endian.little))));
+    return zlib.decode(_file.readSync(_index.getUint32(i * 16 + 12, Endian.little)));
+  }
+
+  /// The roads of the cell [key]; null if it is not in the file.
+  PackCell? cell(String key) {
+    final bytes = raw(key);
+    if (bytes == null) return null;
+    final r = _Reader(bytes);
     return (
       ways: _ways(r),
       rules: List.generate(r.number(), (_) => (from: r.number(), to: r.number(), only: r.number() == 1, via: r.point())),

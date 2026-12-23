@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -5,14 +6,24 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import 'api_config.dart';
+import '../texts_local_route.dart';
 import 'geo_math.dart';
+import 'offline_router.dart';
 
 class RoutingException implements Exception {
   final String message;
 
   /// True when no server could be reached at all (as opposed to a refusal).
   final bool unreachable;
-  RoutingException(this.message, {this.unreachable = false});
+
+  /// True when the server does not answer properly, so the phone may calculate
+  /// the route itself.
+  final bool down;
+
+  /// For the driver: why the phone could not help, too.
+  final String? note;
+  RoutingException(this.message, {this.unreachable = false, bool down = false, this.note})
+      : down = down || unreachable;
   @override
   String toString() => message;
 }
@@ -20,7 +31,15 @@ class RoutingException implements Exception {
 /// Berechnet Routen über OSRM.
 class RoutingService {
   final http.Client _client;
-  RoutingService({http.Client? client}) : _client = client ?? http.Client();
+
+  /// Calculates on the phone when the servers do not answer; null: never.
+  final OfflineRouter? localRouter;
+
+  /// How long the servers have before the phone calculates itself.
+  final Duration patience;
+
+  RoutingService({http.Client? client, this.localRouter, this.patience = const Duration(seconds: 4)})
+      : _client = client ?? http.Client();
 
   static String _profilePath(TravelMode mode) => switch (mode) {
         TravelMode.car => 'routed-car',
@@ -48,6 +67,41 @@ class RoutingService {
     double? startBearing,
     int bearingRange = 60,
     List<LatLng> via = const [],
+  }) async {
+    final server = _ask(from, to,
+        mode: mode, alternatives: alternatives, startBearing: startBearing, bearingRange: bearingRange, via: via);
+    final local = localRouter;
+    if (local == null) return server;
+    try {
+      return await server.timeout(patience);
+    } on TimeoutException {
+      // still asked; the phone calculates meanwhile
+    } on RoutingException catch (e) {
+      if (!e.down) rethrow;
+    }
+    var note = LocalRouteTexts.onlyCar;
+    if (mode == TravelMode.car) {
+      final answer =
+          await local.route(from, to, via: via, startBearing: startBearing, bearingRange: bearingRange);
+      final route = answer.route;
+      if (route != null) return [route];
+      note = answer.outside ? LocalRouteTexts.onlyHessen : LocalRouteTexts.failed;
+    }
+    try {
+      return await server;
+    } on RoutingException catch (e) {
+      throw RoutingException(e.message, unreachable: e.unreachable, note: e.down ? note : null);
+    }
+  }
+
+  Future<List<RouteResult>> _ask(
+    LatLng from,
+    LatLng to, {
+    required TravelMode mode,
+    required bool alternatives,
+    required double? startBearing,
+    required int bearingRange,
+    required List<LatLng> via,
   }) async {
     final stops = [from, ...via, to];
     final coords = stops.map((p) => '${p.longitude},${p.latitude}').join(';');
@@ -77,7 +131,8 @@ class RoutingService {
             .get(url, headers: {'User-Agent': ApiConfig.userAgent})
             .timeout(const Duration(seconds: 15));
         if (res.statusCode != 200) {
-          lastError = RoutingException('Routing-Server antwortet mit ${res.statusCode}');
+          lastError = RoutingException('Routing-Server antwortet mit ${res.statusCode}',
+              down: res.statusCode >= 500 || res.statusCode == 429);
           continue;
         }
         return parseOsrm(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>, mode);

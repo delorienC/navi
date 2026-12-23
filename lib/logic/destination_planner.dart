@@ -11,6 +11,7 @@ import '../services/location_service.dart';
 import '../services/routing_service.dart';
 import '../services/storage_service.dart';
 import '../services/way_store.dart';
+import '../texts_local_route.dart';
 import '../texts_offline.dart';
 import 'return_route.dart';
 import 'camera_request.dart';
@@ -56,6 +57,9 @@ class DestinationPlanner {
   /// The destination is set, but there was no network for the route: Navi
   /// keeps trying by itself (5, 10, 20, then every 30 seconds).
   bool waitingForNet = false;
+
+  /// While waiting: why the phone could not calculate the route itself.
+  String? netNote;
   Timer? _retry;
   int _retries = 0;
   int _destSeq = 0;
@@ -149,6 +153,7 @@ class DestinationPlanner {
     _retry = null;
     _retries = 0;
     waitingForNet = false;
+    netNote = null;
   }
 
   void dispose() => _retry?.cancel();
@@ -184,13 +189,14 @@ class DestinationPlanner {
       selected = 0;
       routing = false;
       _changed();
+      if (found.first.offline) _warn(LocalRouteTexts.spoken);
       unawaited(_traffic.load(found.first));
       if (fit) _camera(CameraAction.fitRoute);
     } catch (e) {
       if (_disposed() || seq != _routeSeq) return;
       routing = false;
       if (e is RoutingException && e.unreachable) {
-        await _noNetwork(from, target, seq, fit);
+        await _noNetwork(from, target, seq, fit, e.note);
         return;
       }
       routeError = e.toString();
@@ -200,10 +206,11 @@ class DestinationPlanner {
 
   /// No network: the destination stays. A saved way back is used if it fits;
   /// Navi tries again by itself until a route comes.
-  Future<void> _noNetwork(LatLng from, Place target, int seq, bool fit) async {
+  Future<void> _noNetwork(LatLng from, Place target, int seq, bool fit, String? note) async {
     final saved = await _returns.pick(from, target.location, mode);
     if (_disposed() || seq != _routeSeq) return;
     waitingForNet = true;
+    netNote = note;
     if (saved != null) {
       routes = [saved];
       selected = 0;
@@ -240,7 +247,11 @@ class DestinationPlanner {
       selected = 0;
       _changed();
       unawaited(_traffic.load(found.first));
-      if (!hadRoute) _say(OfflineTexts.routeArrivedSpoken);
+      if (found.first.offline) {
+        _warn(LocalRouteTexts.spoken);
+      } else if (!hadRoute) {
+        _say(OfflineTexts.routeArrivedSpoken);
+      }
       _onFresh(found);
     } catch (e) {
       if (_disposed() || seq != _routeSeq) return;
@@ -257,7 +268,8 @@ class DestinationPlanner {
     try {
       final back = await _router.route(navigated.points.last, navigated.points.first,
           mode: navigated.mode, alternatives: false);
-      await _returns.save(back.first);
+      // A route of the phone can be calculated again; keep a saved one.
+      if (!back.first.offline) await _returns.save(back.first);
     } catch (_) {
       // without network nothing is saved; the old one stays
     }

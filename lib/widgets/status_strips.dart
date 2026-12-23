@@ -7,6 +7,7 @@ import '../logic/ahead_tracker.dart';
 import '../texts.dart';
 import '../texts_accident.dart';
 import '../texts_ahead.dart';
+import '../texts_local_route.dart';
 import '../texts_offline.dart';
 import '../traffic_models.dart';
 import '../texts_junction.dart';
@@ -107,6 +108,11 @@ class StatusStrips extends StatelessWidget {
         const _Warning(Icon(Icons.history, color: ink, size: 22), OfflineTexts.savedTitle,
             calmAmber, ink,
             detail: OfflineTexts.savedDetail, semantics: OfflineTexts.savedSemantics),
+      if (c.engine?.route.offline ?? false)
+        _Warning(const Icon(Icons.smartphone, color: ink, size: 20), LocalRouteTexts.banner,
+            calmAmber, ink,
+            detail: LocalRouteTexts.detail,
+            semantics: c.session.rerouted ? LocalRouteTexts.reroutedSemantics : LocalRouteTexts.semantics),
       if (works != null) traffic(works, Texts.roadworks, warnAmber, ink),
       if (ownWorks != null) _ownWarning(ownWorks, Texts.roadworks, warnAmber, ink),
     ];

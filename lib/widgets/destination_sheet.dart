@@ -8,6 +8,7 @@ import '../services/instructions.dart';
 import 'app_theme.dart';
 import 'maneuver_icon.dart';
 import '../texts.dart';
+import '../texts_local_route.dart';
 import '../texts_offline.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
@@ -77,12 +78,14 @@ class DestinationSheet extends StatelessWidget {
             else if (c.waitingForNet && r == null)
               Semantics(
                 liveRegion: true,
-                label: OfflineTexts.noNetSemantics,
+                label: c.netNote == null
+                    ? OfflineTexts.noNetSemantics
+                    : '${OfflineTexts.noNetTitle}. ${c.netNote}',
                 excludeSemantics: true,
-                child: const ListTile(
-                  leading: Icon(Icons.cloud_off),
-                  title: Text(OfflineTexts.noNetTitle),
-                  subtitle: Text(OfflineTexts.noNetDetail),
+                child: ListTile(
+                  leading: const Icon(Icons.cloud_off),
+                  title: const Text(OfflineTexts.noNetTitle),
+                  subtitle: Text(c.netNote ?? OfflineTexts.noNetDetail),
                 ),
               )
             else if (c.routeError != null)
@@ -101,6 +104,17 @@ class DestinationSheet extends StatelessWidget {
                     leading: Icon(Icons.history),
                     title: Text(OfflineTexts.savedTitle),
                     subtitle: Text(OfflineTexts.savedDetail),
+                  ),
+                ),
+              if (r.offline)
+                Semantics(
+                  label: LocalRouteTexts.semantics,
+                  excludeSemantics: true,
+                  child: const ListTile(
+                    dense: true,
+                    leading: Icon(Icons.smartphone, size: 20),
+                    title: Text(LocalRouteTexts.banner),
+                    subtitle: Text(LocalRouteTexts.detail),
                   ),
                 ),
               if (c.routes.length > 1) _routeChoice(),

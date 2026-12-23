@@ -8,6 +8,7 @@ import '../logic/voice_control.dart';
 import '../texts.dart';
 import '../texts_accident.dart';
 import '../texts_commands.dart';
+import '../texts_local_route.dart';
 import '../texts_mic.dart';
 import '../texts_own_marks.dart';
 import '../traffic_models.dart';
@@ -78,6 +79,7 @@ Future<void> showLegend(
               Texts.legendBrake,
             ),
             _note(ctx, Texts.legendSensorNote),
+            _row(const Icon(Icons.smartphone, size: 20), LocalRouteTexts.legend),
             _row(const Icon(Icons.speed), Texts.legendSpeedometer),
             _row(const Icon(Icons.menu), Texts.legendMenu),
             _row(const Icon(Icons.mic), MicTexts.legend),

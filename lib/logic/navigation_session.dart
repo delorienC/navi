@@ -65,7 +65,11 @@ class NavigationSession {
     return e == null || n == null ? 0 : e.route.lineLength - n.remainingDistance;
   }
 
+  /// The route driven came from calculating anew after leaving the old one.
+  bool rerouted = false;
+
   void begin(RouteResult route, {required void Function(String) onAnnounce}) {
+    rerouted = false;
     engine = NavigationEngine(route, onAnnounce: onAnnounce);
     arrivalHandled = false;
     _rerouter.reset();
@@ -80,6 +84,7 @@ class NavigationSession {
 
   /// The navigation goes on along [route] from [me].
   void adopt(RouteResult route, LatLng me) {
+    rerouted = false;
     final w = _where();
     final e = engine!;
     e.replaceRoute(route);
@@ -119,6 +124,7 @@ class NavigationSession {
       _plan.routes = routes;
       _plan.selected = 0;
       adopt(routes.first, w.me!);
+      rerouted = true;
       _say(OfflineTexts.reroutedSpoken);
     }
     _changed();

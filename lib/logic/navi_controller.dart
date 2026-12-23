@@ -33,6 +33,7 @@ import 'drive_prefs.dart';
 import 'place_search.dart';
 import 'reporter_host.dart';
 import 'rerouter.dart';
+import '../services/offline_router.dart';
 import 'road_report.dart';
 import 'road_reporter.dart';
 import 'gps_tracker.dart';
@@ -79,7 +80,7 @@ class NaviController extends ChangeNotifier {
     DateTime Function()? now,
     this.arrivalTimeout = const Duration(seconds: 20),
   }) : _geocoder = geocoder ?? GeocodingService(),
-       _router = router ?? RoutingService(),
+       _router = router ?? RoutingService(localRouter: OfflineRouter.onDevice()),
        _storage = storage ?? StorageService(),
        _voice = voice ?? VoiceService(),
        _awake = keepAwake ?? KeepAwake(),
