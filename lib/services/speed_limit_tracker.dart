@@ -13,7 +13,9 @@ class SpeedLimitTracker {
   SpeedLimit _current = SpeedLimit.unknown;
   SpeedLimit? _candidate;
   int _candidateCount = 0;
-  int? _wayId;
+  SpeedWay? _way; // the road under the car
+  SpeedWay? _valued; // the last one with a value
+  (int, SpeedLimit, bool)? _gap; // the last answer of isGap
   RoadClass? _roadClass;
 
   SpeedLimitTracker(this.index, {this.confirmations = 2});
@@ -27,11 +29,18 @@ class SpeedLimitTracker {
 
   /// Feeds one fix and returns the confirmed limit. [heading] is null when
   /// the device is standing still or the direction is not reliable.
-  SpeedLimit update(LatLng position, double? heading) {
-    final m = index.match(position, heading, preferWayId: _wayId);
-    _wayId = m?.way.id;
+  /// [margin]: how much closer another road must be to count, see
+  /// [SpeedWayIndex.match].
+  SpeedLimit update(LatLng position, double? heading, {double margin = SpeedWayIndex.stickMargin}) {
+    final m = index.match(position, heading, prefer: _way, margin: margin);
+    _way = m?.way;
     if (m != null) _roadClass = m.way.roadClass;
-    final raw = m?.limit ?? SpeedLimit.unknown;
+    var raw = m?.limit ?? SpeedLimit.unknown;
+    if (raw.kind != SpeedLimitKind.unknown) {
+      _valued = m!.way;
+    } else if (m != null && heading != null && _bridges(m)) {
+      raw = _current;
+    }
     if (raw == _current) {
       _candidate = null;
       _candidateCount = 0;
@@ -51,11 +60,31 @@ class SpeedLimitTracker {
     return _current;
   }
 
+  /// A short piece without a value, on the same road, with the same limit behind it.
+  bool _bridges(SpeedMatch m) {
+    if (m.limit != SpeedLimit.unknown || !_current.showable || _valued?.kind != m.way.kind) return false;
+    final known = _gap;
+    if (known != null && known.$1 == m.way.id && known.$2 == _current) return known.$3;
+    final gap = index.isGap(m, _current);
+    _gap = (m.way.id, _current, gap);
+    return gap;
+  }
+
+  /// Goes on where [old] was: a new route changes nothing about the road
+  /// under the car.
+  void takeOver(SpeedLimitTracker old) {
+    _current = old._current;
+    _way = old._way;
+    _valued = old._valued;
+    _roadClass = old._roadClass;
+  }
+
   void reset() {
     _current = SpeedLimit.unknown;
     _candidate = null;
     _candidateCount = 0;
-    _wayId = null;
+    _way = _valued = null;
+    _gap = null;
     _roadClass = null;
   }
 }

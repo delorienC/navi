@@ -128,7 +128,20 @@ class RouteSpeedLimits {
 
   /// Confirmed limit for a GPS fix. [heading] must be null when standing
   /// still. Unknown means: show nothing.
-  SpeedLimit update(LatLng position, double? heading) => _tracker.update(position, heading);
+  SpeedLimit update(LatLng position, double? heading, {double margin = SpeedWayIndex.stickMargin}) =>
+      _tracker.update(position, heading, margin: margin);
+
+  /// Takes the roads around [pos] and the limit in force from [old], so that
+  /// nothing is missing until the own roads are loaded.
+  void takeOver(RouteSpeedLimits old, LatLng pos) {
+    final near = [
+      for (final w in old._index.ways)
+        if (w.points.any((p) => distanceMeters(p, pos) <= areaRadius)) w,
+    ];
+    _index.addAll(near);
+    if (_prune) _lastArea = near;
+    _tracker.takeOver(old._tracker);
+  }
 
   /// Limit of the road at [position] driven towards [heading], read straight
   /// from the loaded roads (no confirmation). Unknown where nothing is loaded.

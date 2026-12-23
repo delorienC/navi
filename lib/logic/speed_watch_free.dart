@@ -18,7 +18,8 @@ extension SpeedWatchFree on SpeedWatch {
     _cancel();
     _free = true;
     _detector.reset();
-    _limits = RouteSpeedLimits.free(service: _service);
+    final limits = _limits = RouteSpeedLimits.free(service: _service);
+    _takeOver(limits);
     unawaited(_storage.townGates().then((g) {
       if (_gates.isEmpty) _gates = g;
     }));

@@ -80,9 +80,9 @@ void main() {
       ]);
     const p = LatLng(50.00007, 8.0025); // 8 m from road 1, 6 m from road 2
     expect(index.match(p, 90)!.way.id, 2);
-    expect(index.match(p, 90, preferWayId: 1)!.way.id, 1);
+    expect(index.match(p, 90, prefer: road(1, 50.0, const {'highway': 'primary'}))!.way.id, 1);
     const far = LatLng(50.0, 8.0025); // on road 1: road 2 is 13 m away, more than the margin
-    expect(index.match(far, 90, preferWayId: 2)!.way.id, 1);
+    expect(index.match(far, 90, prefer: road(2, 50.00012, const {'highway': 'primary'}))!.way.id, 1);
   });
 
   group('with real A 66 data', () {

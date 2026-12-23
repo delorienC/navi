@@ -37,6 +37,7 @@ part 'speed_watch_marks.dart';
 part 'speed_watch_review.dart';
 part 'speed_watch_trails.dart';
 part 'speed_watch_gates.dart';
+part 'speed_watch_handover.dart';
 part 'speed_watch_hours.dart';
 part 'speed_watch_length.dart';
 part 'speed_watch_town.dart';
@@ -70,6 +71,7 @@ class SpeedWatch {
 
   RouteResult? _route;
   RouteSpeedLimits? _limits;
+  KeptLimits? _kept;
   SpeedLimit _osm = SpeedLimit.unknown;
   RoadClass _roadClass = RoadClass.rural;
   bool _guessedClass = false;
@@ -204,6 +206,7 @@ class SpeedWatch {
     }));
     final limits = RouteSpeedLimits(route.points, service: _service);
     _limits = limits;
+    _takeOver(limits);
     unawaited(limits.load());
     if (!own.active) unawaited(_restore());
     unawaited(_loadRemembered(route));
@@ -215,7 +218,7 @@ class SpeedWatch {
     final limits = _limits;
     if (limits == null) return;
     _speedMs = speedMs;
-    _osm = limits.update(position, heading);
+    _osm = _read(limits, position, heading, along);
     final driven = _pos == null ? 0.0 : distanceMeters(_pos!, position);
     _pos = position;
     _track.add(position, _now());
@@ -356,6 +359,7 @@ class SpeedWatch {
   RoadClass _guessed() => _guess = guessRoadClass(_speedMs * 3.6, _guess);
 
   void _cancel() {
+    _keepLimits();
     _limits?.cancel();
     _limits = null;
     _route = null;

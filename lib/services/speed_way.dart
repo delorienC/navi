@@ -23,6 +23,9 @@ class SpeedWay {
   /// Motorway, rural road or town road, for the speed limit signs.
   final RoadClass roadClass;
 
+  /// The `highway` tag: "motorway", "motorway_link", "residential" ...
+  final String kind;
+
   /// A public road for cars: no yard, no track, not closed for cars.
   final bool open;
 
@@ -34,6 +37,7 @@ class SpeedWay {
     required this.backward,
     this.roadClass = RoadClass.rural,
     this.open = true,
+    this.kind = '',
   }) : cumulative = cumulativeDistances(points);
 
   /// Builds a way from OSM tags. A way without `maxspeed` gets unknown limits,
@@ -53,8 +57,18 @@ class SpeedWay {
       backward: read(tags['maxspeed:backward']),
       roadClass: roadClassFromTags(tags),
       open: _open(tags),
+      kind: tags['highway'] ?? '',
     );
   }
+
+  static const _ranks = {
+    'motorway': 9, 'trunk': 8, 'primary': 7, 'secondary': 6, 'tertiary': 5,
+    'unclassified': 4, 'residential': 3, 'living_street': 2, 'service': 1, 'track': 1,
+  };
+
+  /// How big the road is; exits and slip roads count below every real road
+  /// they leave, 0 is unknown.
+  int get rank => kind.endsWith('_link') ? 2 : _ranks[kind] ?? 0;
 
   static const _closed = {'no', 'private', 'agricultural', 'forestry', 'delivery', 'customers'};
 
@@ -84,7 +98,10 @@ class SpeedMatch {
   final SpeedWay way;
   final SpeedLimit limit;
   final double offset;
-  const SpeedMatch(this.way, this.limit, this.offset);
+
+  /// Driven along the geometry of [way], not against it.
+  final bool forward;
+  const SpeedMatch(this.way, this.limit, this.offset, {this.forward = true});
 }
 
 /// Pure lookup from a position and heading to the road being driven.
@@ -99,6 +116,9 @@ class SpeedWayIndex {
   static const double stickMargin = 8;
 
   final Map<int, SpeedWay> _ways = {};
+
+  /// The roads known now.
+  Iterable<SpeedWay> get ways => _ways.values;
 
   int get length => _ways.length;
 
@@ -117,19 +137,57 @@ class SpeedWayIndex {
   /// Best way for [position] driving towards [heading] degrees (null if
   /// unknown), or null if no way fits. Without a heading, a road with
   /// different limits per direction gives an unknown limit.
-  SpeedMatch? match(LatLng position, double? heading, {int? preferWayId}) {
-    SpeedMatch? best;
-    SpeedMatch? preferred;
+  ///
+  /// OpenStreetMap cuts a road into many ways. Where the way driven ([prefer])
+  /// ends, an exit or a side street often lies nearer than the next way of the
+  /// same road: the road driven keeps the match, unless the smaller one is
+  /// [margin] closer.
+  SpeedMatch? match(LatLng position, double? heading, {SpeedWay? prefer, double margin = stickMargin}) {
+    SpeedMatch? best, preferred, sameKind;
     for (final way in _ways.values) {
       final m = _matchWay(way, position, heading);
       if (m == null) continue;
-      if (way.id == preferWayId) preferred = m;
+      if (way.id == prefer?.id) preferred = m;
+      if (prefer != null && prefer.rank > 0 && way.kind == prefer.kind && m.offset < (sameKind?.offset ?? double.infinity)) sameKind = m;
       if (best == null || m.offset < best.offset) best = m;
     }
-    if (preferred != null && best != null && preferred.offset <= best.offset + stickMargin) {
-      return preferred;
-    }
+    if (best == null) return null;
+    if (preferred != null && preferred.offset <= best.offset + margin) return preferred;
+    if (sameKind != null && best.way.rank < prefer!.rank && sameKind.offset <= best.offset + margin) return sameKind;
     return best;
+  }
+
+  /// The longest stretch without a value that is bridged (m).
+  static const longestGap = 200.0;
+
+  /// True if [at] is a short piece without a value and the same road goes on
+  /// behind it with [limit]: the map forgot the piece, the limit did not end.
+  bool isGap(SpeedMatch at, SpeedLimit limit) {
+    var way = at.way, forward = at.forward, length = 0.0;
+    final seen = <int>{};
+    while (seen.add(way.id)) {
+      length += way.cumulative.last;
+      if (length > longestGap || way.points.length < 2) return false;
+      final line = forward ? way.points : way.points.reversed.toList();
+      final end = line.last, course = bearingDegrees(line[line.length - 2], end);
+      ({SpeedWay way, bool forward})? blank;
+      for (final w in _ways.values) {
+        if (w.kind != way.kind || w.points.length < 2 || seen.contains(w.id)) continue;
+        for (final along in const [true, false]) {
+          if (w.direction == (along ? WayDirection.backward : WayDirection.forward)) continue;
+          final a = along ? w.points.first : w.points.last;
+          final b = along ? w.points[1] : w.points[w.points.length - 2];
+          if (distanceMeters(a, end) > 3 || angleBetween(course, bearingDegrees(a, b)) > maxHeadingGap) continue;
+          final next = along ? w.forward : w.backward;
+          if (next == limit) return true;
+          if (next == SpeedLimit.unknown) blank = (way: w, forward: along);
+        }
+      }
+      if (blank == null) return false;
+      way = blank.way;
+      forward = blank.forward;
+    }
+    return false;
   }
 
   SpeedMatch? _matchWay(SpeedWay way, LatLng position, double? heading) {
@@ -149,7 +207,7 @@ class SpeedWayIndex {
       final p = projectOnLine(position, way.points, way.cumulative,
           heading: (heading + 180) % 360, maxHeadingGap: maxHeadingGap);
       if (p.offset <= maxOffset && (out == null || p.offset < out.offset)) {
-        out = SpeedMatch(way, way.backward, p.offset);
+        out = SpeedMatch(way, way.backward, p.offset, forward: false);
       }
     }
     return out;
