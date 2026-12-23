@@ -270,8 +270,10 @@ void main() {
       expect(voice.said, contains(LocalRouteTexts.noWayRoundSpoken));
       expect(voice.said, isNot(contains(OfflineTexts.reroutedSpoken)));
       final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: DetourNotice(controller: c))));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+          body: Column(children: [StatusStrips(controller: c, onOpen: (_) {}), DetourNotice(controller: c)]))));
       expect(find.text(LocalRouteTexts.noWayRound), findsOneWidget);
+      expect(find.text(LocalRouteTexts.banner), findsNothing); // one strip at a time, this one matters more
       expect(find.bySemanticsLabel(RegExp(RegExp.escape(LocalRouteTexts.noWayRoundSemantics))), findsOneWidget);
       semantics.dispose();
       await tester.runAsync(() async => c.stopNavigation());

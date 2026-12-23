@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/block_report.dart';
 import '../logic/navi_controller.dart';
 import '../services/format.dart';
 import '../logic/accident_jam.dart';
@@ -108,7 +109,7 @@ class StatusStrips extends StatelessWidget {
         const _Warning(Icon(Icons.history, color: ink, size: 22), OfflineTexts.savedTitle,
             calmAmber, ink,
             detail: OfflineTexts.savedDetail, semantics: OfflineTexts.savedSemantics),
-      if (c.engine?.route.offline ?? false)
+      if ((c.engine?.route.offline ?? false) && c.reporter.notice?.outcome != BlockOutcome.noWayRound)
         _Warning(const Icon(Icons.smartphone, color: ink, size: 20), LocalRouteTexts.banner,
             calmAmber, ink,
             detail: LocalRouteTexts.detail,
