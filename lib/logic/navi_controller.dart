@@ -41,6 +41,8 @@ import 'free_drive_control.dart';
 import 'navigation_session.dart';
 import 'speed_watch.dart';
 import 'traffic_watch.dart';
+import 'trip_inputs.dart';
+import 'trip_review.dart';
 
 export 'navi_controller_shortcuts.dart';
 
@@ -60,8 +62,7 @@ class NaviController extends ChangeNotifier {
   /// How long the navigation stays on after arriving before it ends itself.
   final Duration arrivalTimeout;
 
-  /// Called when the camera should move; the screen sets it.
-  void Function(CameraRequest request)? onCamera;
+  void Function(CameraRequest request)? onCamera; // the screen moves the camera
 
   NaviController({
     LocationService? location,
@@ -143,11 +144,12 @@ class NaviController extends ChangeNotifier {
       disposed: () => _disposed,
       where: () => (me: _me, heading: _heading, accuracy: _accuracy, speed: _speed),
     );
+    tripInputs = TripInputs(storage: _storage, now: _now)..addListener(_changed);
+    TripReview(this).listen();
     unawaited(limits.loadMarks());
   }
 
-  /// The centre of the map, for searching when no position is known yet.
-  LatLng? Function()? mapCenter;
+  LatLng? Function()? mapCenter; // for searching while no position is known
   bool _disposed = false;
 
   LatLng? _me;
@@ -165,9 +167,7 @@ class NaviController extends ChangeNotifier {
   late final TrafficWatch traffic;
   late final RoadReporter reporter;
   RoadReports get reports => reporter.reports;
-
   late final NoteCenter noteCenter;
-
   final limitRanking = LimitRanking();
   late final DrivePrefs prefs;
   NoteSettings get noteSettings => noteCenter.settings;
@@ -176,8 +176,8 @@ class NaviController extends ChangeNotifier {
 
   late final AheadWatch ahead;
   late final VoiceControl mic;
-
-  /// The game mode: signs by voice, for points.
+  late final TripInputs tripInputs; // to check after the drive
+  /// Signs by voice, for points.
   late final SignGame game = SignGame(storage: _storage, now: _now, say: _voice.say)..load();
   void _onReportsChanged() {
     if (navigating) noteCenter.reportsChanged(reports.all);
@@ -242,6 +242,7 @@ class NaviController extends ChangeNotifier {
     game.dispose();
     traffic.clear();
     mic.dispose();
+    tripInputs.dispose();
     super.dispose();
   }
 
@@ -395,6 +396,5 @@ class NaviController extends ChangeNotifier {
       if (!_disposed && navigating) stopNavigation();
     });
   }
-
   bool get isDisposed => _disposed;
 }

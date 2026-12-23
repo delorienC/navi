@@ -9,6 +9,7 @@ import 'speed_watch.dart';
 import 'time_window.dart';
 import 'navi_controller.dart';
 import 'road_report.dart';
+import 'trip_inputs.dart';
 
 /// The inputs of the driver without a window: the same actions the buttons
 /// make. Each one remembers how to take itself back for "zurück".
@@ -167,6 +168,7 @@ class DriveActions {
     final route = _c.engine?.route;
     final made = works.announce(meters, _c.limits.drivenSince(spokenAt),
         route: route, along: _c.along, here: me);
+    _c.tripInputs.add(TripKind.works, made?.position ?? me, _c.heading, ref: made?.id);
     if (made == null) {
       remember(() async => works.cancelNote());
       return AheadResult.noted;

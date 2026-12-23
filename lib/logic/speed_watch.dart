@@ -31,6 +31,7 @@ import 'turn_detector.dart';
 part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
 part 'speed_watch_replace.dart';
+part 'speed_watch_review.dart';
 part 'speed_watch_trails.dart';
 part 'speed_watch_gates.dart';
 part 'speed_watch_hours.dart';
@@ -56,6 +57,10 @@ class SpeedWatch {
   final void Function()? _onOwnCleared;
   final void Function(int kmh)? _onReplaced;
   late final OwnLimit own;
+
+  /// Told when the driver marked a town border, or moved one.
+  void Function(TownGate gate, bool inward)? onGate;
+  void Function(LatLng from, LatLng to)? onGateMoved;
 
   RouteResult? _route;
   RouteSpeedLimits? _limits;

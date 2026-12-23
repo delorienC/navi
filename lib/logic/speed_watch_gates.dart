@@ -38,7 +38,9 @@ extension SpeedWatchGates on SpeedWatch {
     final at = _pos;
     final bearing = _heading ?? _routeBearing();
     if (at == null || bearing == null) return;
-    _setGates(withGate(_gates, TownGate(at, inward ? bearing : (bearing + 180) % 360)));
+    final gate = TownGate(at, inward ? bearing : (bearing + 180) % 360);
+    _setGates(withGate(_gates, gate));
+    onGate?.call(gate, inward);
   }
 
   void _setGates(List<TownGate> gates) {

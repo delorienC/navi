@@ -30,6 +30,7 @@ class StorageService {
   static const _noteSettingsKey = 'note_settings';
   static const _noteQueueKey = 'note_queue';
   static const _gameKey = 'sign_game';
+  static const _tripInputsKey = 'trip_inputs';
   static const maxOwnTrails = 500;
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
@@ -188,6 +189,11 @@ class StorageService {
   Future<List<String>> noteQueue() async => (await _p).getStringList(_noteQueueKey) ?? const [];
   Future<void> setNoteQueue(List<String> encoded) async =>
       (await _p).setStringList(_noteQueueKey, encoded);
+
+  /// The inputs of a drive that are not checked yet.
+  Future<List<String>> tripInputs() async => (await _p).getStringList(_tripInputsKey) ?? const [];
+  Future<void> setTripInputs(List<String> encoded) async =>
+      (await _p).setStringList(_tripInputsKey, encoded);
 
   /// The game mode: on or off, the signs, the counted inputs and the points of [day].
   /// Before version 2 "Schild Ampel" was the only way to note the lights, so

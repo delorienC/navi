@@ -51,6 +51,7 @@ extension SpeedWatchBack on SpeedWatch {
       _openTrail();
       if (gate != null && distanceMeters(gate.at, from) <= 5) {
         _setGates(withGate(_gates, TownGate(place.at, gate.inward)));
+        onGateMoved?.call(gate.at, place.at);
       }
     });
     _keepSpoken(base);
