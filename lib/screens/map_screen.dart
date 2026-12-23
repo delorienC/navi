@@ -26,6 +26,7 @@ import '../widgets/measure_height.dart';
 import '../widgets/placed_notice.dart';
 import '../widgets/traffic_sheet.dart';
 import '../widgets/review_gate.dart';
+import '../widgets/review_menu_entry.dart';
 import '../widgets/road_data_gate.dart';
 import '../widgets/trip_score_window.dart';
 import '../widgets/free_drive_overlay.dart';
@@ -349,12 +350,9 @@ class _MapScreenState extends State<MapScreen> {
         right: 12,
         bottom: float,
         child: Column(children: [
+          ReviewButton(_c),
           if (_mapRotation.abs() > 0.5) ...[
-            RoundButton(
-              icon: Icons.explore,
-              tooltip: 'Nach Norden ausrichten',
-              onTap: () => _map.rotate(0),
-            ),
+            RoundButton(icon: Icons.explore, tooltip: 'Nach Norden ausrichten', onTap: () => _map.rotate(0)),
             const SizedBox(height: 10),
           ],
           RoundButton(icon: Icons.tune, tooltip: Texts.mapViewTooltip, onTap: _openMapView),

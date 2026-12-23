@@ -17,7 +17,10 @@ class FreeDriveControl {
   /// The driver ended the free drive with the button.
   final void Function() _ended;
 
-  FreeDriveControl(this._limits, this._now, this._changed, this._awake, this._ended);
+  /// The free drive ended by itself after a long stop.
+  final void Function()? _stood;
+
+  FreeDriveControl(this._limits, this._now, this._changed, this._awake, this._ended, [this._stood]);
 
   /// Driving by car without a destination.
   bool get active => _drive.active;
@@ -32,6 +35,7 @@ class FreeDriveControl {
     }
     if (change != null) {
       _awake(change);
+      if (!change) _stood?.call();
       _changed();
     }
     if (_drive.active) _limits.update(pos, heading, speedMs);

@@ -8,7 +8,8 @@ class ReviewTexts {
       n == 1 ? 'Fahrt beendet. 1 Eintrag prüfen.' : 'Fahrt beendet. $n Einträge prüfen.';
   static const check = 'Prüfen';
   static const later = 'Später';
-  static const keptHint = 'Prüfen bleibt gespeichert. Du findest es im Menü.';
+  static const keptHint =
+      'Prüfen bleibt gespeichert. Im Stand tippst du auf den runden Knopf „Schilder prüfen“.';
   static const standOnly = 'Prüfen geht nur im Stand.';
 
   // Bar
