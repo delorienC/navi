@@ -14,6 +14,7 @@ import 'speed_watch.dart';
 import 'time_window.dart';
 import 'navi_controller.dart';
 import 'road_report.dart';
+import 'trip_inputs.dart';
 
 /// The inputs of the driver without a window: the same actions the buttons
 /// make. Each one remembers how to take itself back for "zurück".
@@ -22,7 +23,9 @@ class DriveActions {
   final _undo = <Future<void> Function()>[];
   late final LimitActions _limit = LimitActions(_c);
 
-  DriveActions(this._c);
+  DriveActions(this._c) {
+    onUnclear = (heard, at, bearing, when) => _c.tripInputs.unclear(heard, at, bearing, when);
+  }
 
   /// Moves what was entered last for "minus 20 Meter"; null: a limit.
   bool Function(int meters)? _move;
@@ -176,6 +179,7 @@ class DriveActions {
     final limit = kmh == null
         ? null
         : _plan(PlanKind.limit, meters, spokenAt, me, kmh: kmh, heard: heard, when: when);
+    _c.tripInputs.add(TripKind.works, made?.position ?? me, _c.heading, ref: made?.id);
     if (made == null) {
       remember(() async {
         works.cancelNote();
@@ -268,7 +272,6 @@ class DriveActions {
     final plans = _c.limits.plans;
     plans.onArrive ??= _arrived;
     plans.onLost ??= _lost;
-    _c.game.onTripEnd ??= _c.limits.plans.endTrip;
     final said = here(0, spokenAt: spokenAt);
     return plans.add(kind, meters,
         driven: _c.limits.drivenSince(spokenAt),

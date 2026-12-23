@@ -14,6 +14,7 @@ import 'drive_action_bar.dart';
 import 'drive_hint_badge.dart';
 import 'end_button.dart';
 import 'game_menu_entry.dart';
+import 'review_menu_entry.dart';
 import 'map_menu.dart';
 import 'measure_height.dart';
 import 'mic_status.dart';
@@ -133,6 +134,7 @@ class NavigationOverlay extends StatelessWidget {
         ),
       micMenuEntry(context, c),
       gameMenuEntry(c),
+      ...reviewMenuEntries(c),
       voiceCommandsMenuEntry(context, c.mic),
       ...testLogMenuEntries(context),
       soundMenuEntry(context, c),

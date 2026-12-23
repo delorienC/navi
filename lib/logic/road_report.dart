@@ -185,6 +185,17 @@ class RoadReports {
     return report;
   }
 
+  /// The mark [id] stands elsewhere (check page).
+  void move(String id, LatLng to) {
+    final i = _list.indexWhere((r) => r.id == id);
+    if (i < 0) return;
+    final r = _list[i];
+    _list[i] = RoadReport(
+        id: r.id, kind: r.kind, position: to, madeAt: r.madeAt, kmh: r.kmh, end: r.end, ahead: r.ahead, announced: r.announced);
+    _save();
+    _onChange();
+  }
+
   /// The car has reached the announced roadworks [id]: they are open now.
   bool reach(String id) {
     final i = _list.indexWhere((r) => r.id == id && r.ahead);

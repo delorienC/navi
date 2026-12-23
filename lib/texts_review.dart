@@ -1,0 +1,59 @@
+/// The words of the page "Schilder prüfen" (Diana). Nothing here is spoken.
+class ReviewTexts {
+  static const title = 'Schilder prüfen';
+  static String menuLine(int open) => '$open noch ungeprüft';
+
+  // Mini window after the drive
+  static String finished(int n) =>
+      n == 1 ? 'Fahrt beendet. 1 Eintrag prüfen.' : 'Fahrt beendet. $n Einträge prüfen.';
+  static const check = 'Prüfen';
+  static const later = 'Später';
+  static const keptHint = 'Prüfen bleibt gespeichert. Du findest es im Menü.';
+  static const standOnly = 'Prüfen geht nur im Stand.';
+
+  // Bar
+  static String progress(int n, int m) => '$n von $m';
+  static const all = 'Alle';
+  static const one = 'Zurück';
+  static const done = 'Fertig';
+
+  // Entry
+  static String heard(String h) => 'Gehört: „$h“';
+  static const place = 'Ort: auf der Karte';
+  static const checked = 'Geprüft';
+  static const deleted = 'Gelöscht';
+  static const unchecked = 'Noch nicht geprüft';
+  static const undo = 'Rückgängig';
+  static const right = 'Stimmt';
+  static const delete = 'Löschen';
+  static const move = 'Verschieben';
+  static const wrong = 'Falsch verstanden';
+  static const pickSign = 'Schild wählen';
+  static const rightSemantics = 'Stimmt. Der Eintrag bleibt.';
+  static const deleteSemantics = 'Eintrag löschen.';
+  static const moveSemantics = 'Eintrag auf der Karte verschieben.';
+  static const wrongSemantics =
+      'Falsch verstanden. Du wählst das richtige Schild oder die richtige Zahl.';
+  static String allRight(int n) => 'Alle stimmen ($n)';
+  static String entrySemantics(String name, bool isChecked) =>
+      '$name. ${isChecked ? '$checked.' : '$unchecked.'}';
+
+  // Move
+  static const moveHint = 'Zieh das Schild an die richtige Stelle oder verschiebe die Karte.';
+  static const moveHandle = 'Schild zum Verschieben';
+  static const here = 'Hier';
+  static const cancel = 'Abbrechen';
+  static const back10 = '10 m zurück';
+  static const forward10 = '10 m vor';
+
+  // Choose again
+  static const chooseTitle = 'Was war es?';
+
+  // Names
+  static String limit(int sign) => sign == 0 ? 'Tempolimit Ende' : 'Tempo $sign';
+  static const town = 'Ortschaft';
+  static const townEnd = 'Ortschaft Ende';
+  static const works = 'Baustelle';
+  static const worksNoted = 'Baustelle (vorgemerkt)';
+  static const unclear = 'Unklar gehört';
+}

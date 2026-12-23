@@ -32,6 +32,7 @@ import 'turn_detector.dart';
 part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
 part 'speed_watch_replace.dart';
+part 'speed_watch_review.dart';
 part 'speed_watch_trails.dart';
 part 'speed_watch_gates.dart';
 part 'speed_watch_hours.dart';
@@ -61,6 +62,10 @@ class SpeedWatch {
   final void Function(int kmh)? _onReplaced;
   late final OwnLimit own;
 
+  /// Told when the driver marked a town border, or moved one.
+  void Function(TownGate gate, bool inward)? onGate;
+  void Function(LatLng from, LatLng to)? onGateMoved;
+
   RouteResult? _route;
   RouteSpeedLimits? _limits;
   SpeedLimit _osm = SpeedLimit.unknown;
@@ -73,8 +78,7 @@ class SpeedWatch {
   OpenTrail? _trail;
   List<OwnTrail> _saved = const [];
   double _lastAlong = 0;
-  bool _town = false;
-  bool _free = false;
+  bool _town = false, _free = false;
   final _turns = TurnDetector();
   int? _turnSign;
   List<OwnTrail> _freeTrails = const [];
@@ -372,16 +376,13 @@ class SpeedWatch {
   }
 
   /// Leaves the app: nothing is forgotten, a saved own limit stays.
-  void dispose() {
-    _cancel();
-  }
+  void dispose() => _cancel();
 
   /// The navigation ends: the own limit is forgotten too.
   void stop() {
-    _town = false;
+    _town = _free = false;
     _leave.reset();
     _turns.reset();
-    _free = false;
     _freeActive = null;
     _detector.reset();
     final had = own.active;
@@ -389,8 +390,7 @@ class SpeedWatch {
     _cancel();
     own.clear();
     if (had) _ended(at);
-    _pos = null;
-    _lastFix = null;
+    _pos = _lastFix = null;
     _length = null;
     _guess = null;
     _remembered = const [];

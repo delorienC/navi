@@ -32,12 +32,16 @@ class TripScoreWindow extends StatefulWidget {
   static const keptFor = Duration(minutes: 10);
 
   const TripScoreWindow(
-      {super.key, required this.game, required this.drive, required this.state});
+      {super.key, required this.game, required this.drive, required this.state, this.blocked});
+
+  /// True while the inputs are checked first: the points wait.
+  final bool Function()? blocked;
 
   TripScoreWindow.of(NaviController c, {super.key})
       : game = c.game,
         drive = c,
-        state = (() => (navigating: c.navigating, free: c.free.active, speed: c.speed));
+        state = (() => (navigating: c.navigating, free: c.free.active, speed: c.speed)),
+        blocked = (() => c.tripInputs.asking);
 
   @override
   State<TripScoreWindow> createState() => _TripScoreWindowState();
@@ -49,7 +53,7 @@ class _TripScoreWindowState extends State<TripScoreWindow> {
   Timer? _timer; // closes the window
   Timer? _standing, _expiry; // while the points wait for the car to stand
   bool _held = false;
-  late DriveState _before;
+  DriveState _before = (navigating: false, free: false, speed: 0);
 
   @override
   void initState() {
@@ -78,6 +82,10 @@ class _TripScoreWindowState extends State<TripScoreWindow> {
   void _check() {
     if (widget.game.tripScore == null) return _close();
     if (_waiting || _held || _route != null) return;
+    if (widget.blocked?.call() ?? false) {
+      _before = widget.state();
+      return;
+    }
     _waiting = true;
     WidgetsBinding.instance
       ..addPostFrameCallback((_) => _ended())
@@ -94,7 +102,15 @@ class _TripScoreWindowState extends State<TripScoreWindow> {
   }
 
   void _onDrive() {
-    if (_route == null && !_held) return;
+    if (_route == null && !_held) {
+      if (widget.game.tripScore == null) return;
+      if (!(widget.blocked?.call() ?? false)) return _check();
+      final now = widget.state();
+      final started = (now.navigating && !_before.navigating) || (now.free && !_before.free);
+      _before = now;
+      if (started) widget.game.dismissTripScore();
+      return;
+    }
     final now = widget.state();
     final started = (now.navigating && !_before.navigating) || (now.free && !_before.free);
     _before = now;

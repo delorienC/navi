@@ -9,7 +9,7 @@ class OpenTrail {
   final int sign;
   final int kmh;
   final RoadClass roadClass;
-  final LatLng? from;
+  LatLng? from; // moved on the check page
   final DateTime startedAt;
   final path = <LatLng>[];
   TimeWindow? window;

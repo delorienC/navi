@@ -25,6 +25,7 @@ import '../widgets/map_view_sheet.dart';
 import '../widgets/measure_height.dart';
 import '../widgets/placed_notice.dart';
 import '../widgets/traffic_sheet.dart';
+import '../widgets/review_gate.dart';
 import '../widgets/trip_score_window.dart';
 import '../widgets/free_drive_overlay.dart';
 import '../widgets/head_up_builder.dart';
@@ -59,9 +60,8 @@ class _MapScreenState extends State<MapScreen> {
   final _searchFocus = FocusNode();
   late final NaviController _c;
   late final bool _ownsController;
-  bool _mapReady = false;
+  bool _mapReady = false, _hadDest = false;
   bool _searching = false; // free drive: the search is open
-  bool _hadDest = false;
   double _mapRotation = 0;
   double _panelHeight = 0;
   double _topInset = 0;
@@ -281,7 +281,7 @@ class _MapScreenState extends State<MapScreen> {
               else if (!_c.navigating)
                 Positioned.fill(child: _browseUi(context, sideSheet)),
               if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
-              TripScoreWindow.of(_c),
+              TripScoreWindow.of(_c), ReviewGate(_c), // check first, then points
               _attribution(context, column, landscape),
             ],
           ),

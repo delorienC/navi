@@ -1,4 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -53,6 +55,11 @@ class SignGame extends ChangeNotifier {
         _say = say;
 
   bool get on => _on;
+
+  /// Told of every new sign the driver reported, and of the end of a
+  /// trip, whether the game is on or not.
+  void Function(List<RoadSign> fresh)? onAdded;
+  void Function()? onTripEnd;
 
   /// All saved signs, oldest first (for the map).
   List<RoadSign> get signs => List.unmodifiable(_signs);
@@ -148,7 +155,10 @@ class SignGame extends ChangeNotifier {
       }
     }
     if (_signs.length > _maxEntries) _signs.removeRange(0, _signs.length - _maxEntries);
-    if (fresh.isNotEmpty) _score(signs: fresh.length);
+    if (fresh.isNotEmpty) {
+      _score(signs: fresh.length);
+      onAdded?.call(fresh);
+    }
     return (fresh: fresh, known: known);
   }
 
@@ -190,6 +200,73 @@ class SignGame extends ChangeNotifier {
     _score(corrections: -1);
   }
 
+  /// A sign put down on the check page; points are [grant]ed apart.
+  RoadSign insert(SignKind kind, LatLng at, double? bearing) {
+    final sign = RoadSign(id: _nextId++, kind: kind, at: at, bearing: bearing);
+    reinstate(sign);
+    return sign;
+  }
+
+  /// Takes a sign away without touching the points.
+  void discard(RoadSign sign) {
+    _signs.removeWhere((s) => s.id == sign.id);
+    _runs.remove(sign.id);
+    _changed();
+    _save();
+  }
+
+  void reinstate(RoadSign sign) {
+    _signs.add(sign);
+    _changed();
+    _save();
+  }
+
+  /// "Falsch verstanden": the same place, another sign; the point stays.
+  void relabel(RoadSign sign, SignKind kind) {
+    final i = _signs.indexWhere((s) => s.id == sign.id);
+    if (i < 0) return;
+    _signs[i] = RoadSign(id: sign.id, kind: kind, at: _signs[i].at, bearing: _signs[i].bearing, length: _signs[i].length);
+    _runs.remove(sign.id);
+    _changed();
+    _save();
+  }
+
+  /// One point more or less after the trip, from the check page.
+  void grant([int by = 1]) {
+    final today = _day == _today;
+    if ((today ? _points : 0) + by < 0) return;
+    if (!today) {
+      _day = _today;
+      _points = 0;
+    }
+    _points += by;
+    final s = _tripScore;
+    if (s != null) _tripScore = (signs: math.max(0, s.signs + by), corrections: s.corrections, today: _points);
+    _changed();
+    _save();
+  }
+
+  /// Takes the point of the input [key] near [at] away; returns how to give
+  /// it back, null if it had none.
+  void Function()? revokeCounted(String key, LatLng at) {
+    String? best;
+    var nearest = deleteWithin * 3;
+    for (final c in _counted) {
+      final p = c.split('|');
+      if (p.length != 4 || p[0] != key) continue;
+      final d = distanceMeters(LatLng(double.parse(p[1]), double.parse(p[2])), at);
+      if (d <= nearest) (best, nearest) = (c, d);
+    }
+    if (best == null) return null;
+    final entry = best;
+    _counted.remove(entry);
+    grant(-1);
+    return () {
+      _counted.add(entry);
+      grant();
+    };
+  }
+
   /// "minus 20 Meter": [sign] stood elsewhere.
   void move(RoadSign sign, LatLng to, [double? bearing]) {
     final i = _signs.indexWhere((s) => s.id == sign.id);
@@ -224,13 +301,10 @@ class SignGame extends ChangeNotifier {
     if (_counted.remove(entry)) _score(signs: -1);
   }
 
-  /// Told when a trip ends, whether the game is on or not.
-  void Function()? onTripEnd;
-
   /// The driver ended the trip: keeps the score for the window and says it,
   /// if this trip brought points.
   void endTrip() {
-    onTripEnd?.call();
+    onTripEnd?.call(); // first: what is checked before the points
     _runs.clear();
     final gained = _tripSigns + _tripCorrections;
     if (_on && gained > 0 && points > 0) {
