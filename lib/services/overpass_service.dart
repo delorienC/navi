@@ -94,6 +94,22 @@ class OverpassService {
     return _ensure(cells, cancelled, (all) => all.toList());
   }
 
+  WayStore? _reader;
+  Set<String> _held = const {};
+
+  /// The saved roads around [centre] and the cells they are complete for.
+  /// Never asks a server. Reads with a store of its own, so it does not get
+  /// in the way of the loading.
+  Future<({List<SpeedWay> ways, Set<String> cells})> savedAround(LatLng centre, {required double radius}) async {
+    final reader = _store.dir == null ? _store : _reader ??= WayStore(dir: _store.dir);
+    final cells = WayCells.around(centre, radius);
+    reader.release(_held.difference(cells));
+    _held = cells;
+    reader.recheck();
+    await reader.load(cells);
+    return (ways: reader.waysIn(cells), cells: {for (final c in cells) if (reader.fetchedAt(c) != null) c});
+  }
+
   Future<List<SpeedWay>> _ensure(List<String> cells, bool Function()? cancelled,
       List<SpeedWay> Function(Iterable<SpeedWay>) pick) async {
     await _store.load(cells);

@@ -80,6 +80,20 @@ class NaviMap extends StatelessWidget {
     // Off the route the old line is gone at once: no second line beside the new one.
     final left = c.navigating && (c.nav?.offRoute ?? false);
     if (r != null && !left) {
+      // The ways round at the next junctions, under the route: thinner and
+      // lighter. No line there means: no way round (colours by Susi).
+      if (c.navigating) {
+        final dark = style == MapStyle.night;
+        for (final line in c.sideRoads.ahead(c.along)) {
+          polylines.add(Polyline(
+            points: line,
+            strokeWidth: 5,
+            color: dark ? const Color(0xFFA6C8FF) : const Color(0xFF8AB4F8),
+            borderStrokeWidth: 1.5,
+            borderColor: dark ? const Color(0xFF2F5FA8) : const Color(0xFF4A86D8),
+          ));
+        }
+      }
       polylines.add(Polyline(
         points: r.points,
         strokeWidth: 8,

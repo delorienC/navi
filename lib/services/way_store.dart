@@ -19,6 +19,7 @@ class RawWay {
   static const keptTags = {
     'highway', 'maxspeed', 'maxspeed:forward', 'maxspeed:backward',
     'maxspeed:conditional', 'oneway', 'junction', 'zone:traffic',
+    'access', 'vehicle', 'motor_vehicle',
   };
 
   SpeedWay toWay() => SpeedWay.fromTags(id, points, tags);
@@ -127,6 +128,9 @@ class WayStore {
       _checked.add(cell);
     }
   }
+
+  /// Cells that were missing may have been saved by now: look again.
+  void recheck() => _checked.removeWhere((c) => !_fetched.containsKey(c));
 
   DateTime? fetchedAt(String cell) {
     final t = _fetched[cell];

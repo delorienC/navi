@@ -39,6 +39,7 @@ import 'gps_tracker.dart';
 import 'limit_ranking.dart';
 import 'free_drive_control.dart';
 import 'navigation_session.dart';
+import 'side_road_watch.dart';
 import 'speed_watch.dart';
 import 'traffic_watch.dart';
 
@@ -131,6 +132,7 @@ class NaviController extends ChangeNotifier {
       onOwnCleared: () => noteCenter.ownLimitCleared(),
       onReplaced: (kmh) { noteCenter.limitReplaced(kmh); mic.replacedNotice(kmh); },
     );
+    sideRoads = SideRoadWatch(overpass, _changed);
     free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); }, () => game.endTrip());
     session = NavigationSession(
       rerouter: _rerouter,
@@ -161,6 +163,7 @@ class NaviController extends ChangeNotifier {
   late final Rerouter _rerouter;
 
   late final SpeedWatch limits;
+  late final SideRoadWatch sideRoads;
   late final FreeDriveControl free;
   late final TrafficWatch traffic;
   late final RoadReporter reporter;
@@ -298,6 +301,7 @@ class NaviController extends ChangeNotifier {
       limits.onRouteState(offRoute: st.offRoute);
       limits.update(pos, heading, speed, along: along);
       if (!st.arrived) ahead.feed(this);
+      sideRoads.drive(this);
       reporter.dropPassed(engine.route, along);
       if (engine.needsReroute) session.reroute();
       if (st.arrived) _handleArrival();
@@ -368,6 +372,7 @@ class NaviController extends ChangeNotifier {
     noteCenter.endDrive();
     free.navigationEnded();
     session.end();
+    sideRoads.clear();
     reporter.accidents.reset();
     gps.stopWatching();
     prefs.headUp = false;

@@ -23,6 +23,9 @@ class SpeedWay {
   /// Motorway, rural road or town road, for the speed limit signs.
   final RoadClass roadClass;
 
+  /// A public road for cars: no yard, no track, not closed for cars.
+  final bool open;
+
   SpeedWay({
     required this.id,
     required this.points,
@@ -30,6 +33,7 @@ class SpeedWay {
     required this.forward,
     required this.backward,
     this.roadClass = RoadClass.rural,
+    this.open = true,
   }) : cumulative = cumulativeDistances(points);
 
   /// Builds a way from OSM tags. A way without `maxspeed` gets unknown limits,
@@ -48,8 +52,15 @@ class SpeedWay {
       forward: read(tags['maxspeed:forward']),
       backward: read(tags['maxspeed:backward']),
       roadClass: roadClassFromTags(tags),
+      open: _open(tags),
     );
   }
+
+  static const _closed = {'no', 'private', 'agricultural', 'forestry', 'delivery', 'customers'};
+
+  static bool _open(Map<String, String> tags) =>
+      !const {'service', 'track', 'busway', 'escape', 'rest_area', 'services'}.contains(tags['highway']) &&
+      !_closed.contains(tags['motor_vehicle'] ?? tags['vehicle'] ?? tags['access']);
 
   static WayDirection _direction(Map<String, String> tags) {
     switch (tags['oneway']) {
