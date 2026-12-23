@@ -168,6 +168,23 @@ void main() {
     });
   });
 
+  test('a 50 of the town once saved on the motorway does not come back, a real one does', () {
+    OwnTrail fifty(double a, double b, int seconds) => OwnTrail(
+        sign: 50, kmh: 50, roadClass: RoadClass.motorway, from: _at(a), to: _at(b),
+        startedAt: DateTime(2026, 12, 23, 7), endedAt: DateTime(2026, 12, 23, 7, 0, seconds),
+        path: [for (var m = a; m <= b; m += 20) _at(m)]);
+    // Driven at 90 km/h, over at once, and at 48 km/h through road works.
+    run([_way(1, -500, 9000, 'motorway', '120')], saved: [fifty(600, 1600, 40), fifty(1800, 1800, 1), fifty(2400, 3000, 45)],
+        (async, driveTo, say) {
+      final seen = <int?>[];
+      for (var m = 330.0; m < 3300; m += 15) {
+        driveTo(m);
+        if (seen.isEmpty || seen.last != c.limits.shownLimit) seen.add(c.limits.shownLimit);
+      }
+      expect(seen, [120, 50, 120]);
+    });
+  });
+
   test('limits remembered inside the town hold there, are kept, and the 50 comes back after them', () {
     run(const [], saved: [own(70, 600, 1000), own(30, 1300, 1500)], (async, driveTo, say) {
       say('Ortschaft');

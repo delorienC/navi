@@ -57,6 +57,19 @@ class OwnTrail {
       path: path ?? this.path,
       window: window);
 
+  /// A 50 on a motorway that nobody drove as one, or that was over at once:
+  /// the 50 of a town that once went on there, not a limit the driver gave.
+  bool get isTownLeftover {
+    if (kmh != 50 || roadClass != RoadClass.motorway) return false;
+    final way = path.length >= 2 ? path : [?from, ?to];
+    var metres = 0.0;
+    for (var i = 1; i < way.length; i++) {
+      metres += distanceMeters(way[i - 1], way[i]);
+    }
+    final hours = endedAt.difference(startedAt).inMilliseconds / 3600000;
+    return metres < 100 || metres / 1000 > 65 * hours;
+  }
+
   String encode() => jsonEncode({
         'sign': sign,
         'kmh': kmh,

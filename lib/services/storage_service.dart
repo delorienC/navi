@@ -129,7 +129,10 @@ class StorageService {
   /// the same stretch the limit is set again.
   Future<List<OwnTrail>> ownTrails() async {
     final raw = (await _p).getStringList(_ownTrailsKey) ?? const [];
-    return [for (final r in raw) ?OwnTrail.decode(r)];
+    return [
+      for (final r in raw)
+        if (OwnTrail.decode(r) case final t? when !t.isTownLeftover) t,
+    ];
   }
 
   /// Adds a stretch, replacing the same stretch saved before, and keeps only
