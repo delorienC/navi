@@ -27,7 +27,7 @@ class RoadPack {
 
   RoadPack._(this._file, this._tags, this._names, this._index, this._count, this._body, this.date);
 
-  static const _magic = 'NAVIRD01';
+  static const _magic = 'NAVIRD02';
 
   /// Null if there is no such file or it is not one of ours.
   static RoadPack? open(String path) {
@@ -85,19 +85,24 @@ class RoadPack {
     _file.setPositionSync(_body + _index.getUint32(i * 16 + 8, Endian.little));
     final r = _Reader(zlib.decode(_file.readSync(_index.getUint32(i * 16 + 12, Endian.little))));
     return (
-      ways: List.generate(r.number(), (_) => _way(r)),
+      ways: _ways(r),
       rules: List.generate(r.number(), (_) => (from: r.number(), to: r.number(), only: r.number() == 1, via: r.point())),
       closed: List.generate(r.number(), (_) => r.point()),
     );
   }
 
-  RawWay _way(_Reader r) {
-    final id = r.number(), tags = _tags[r.number()], name = _names[r.number()], ref = _names[r.number()];
+  List<RawWay> _ways(_Reader r) {
+    var id = 0;
+    return List.generate(r.number(), (_) => _way(r, id += r.number()));
+  }
+
+  RawWay _way(_Reader r, int id) {
+    final tags = _tags[r.number()], name = _names[r.number()], ref = _names[r.number()];
     var lat = 0, lon = 0;
     final points = List.generate(r.number(), (_) {
       lat += r.signed();
       lon += r.signed();
-      return LatLng(lat / 1e6, lon / 1e6);
+      return LatLng(lat / 1e5, lon / 1e5);
     });
     return RawWay(id, points, tags, name: name, ref: ref);
   }
@@ -125,6 +130,6 @@ class _Reader {
 
   LatLng point() {
     final lat = number(), lon = number();
-    return LatLng(lat / 1e6, lon / 1e6);
+    return LatLng(lat / 1e5, lon / 1e5);
   }
 }

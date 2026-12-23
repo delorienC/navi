@@ -12,7 +12,7 @@ class RoadPackFile {
   static const asset = 'assets/roads/hessen.roads';
 
   /// Changes with every new pack, so an old copy is replaced.
-  static const version = '2026-12-23';
+  static const version = '2026-12-23b';
 
   Future<String?>? _path;
   Future<RoadPack?>? _pack;
