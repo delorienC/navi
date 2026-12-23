@@ -12,6 +12,7 @@ import '../logic/drive_hints.dart';
 import '../logic/drive_hints_feed.dart';
 import '../logic/map_view.dart';
 import '../logic/navi_controller.dart';
+import '../logic/test_log_feed.dart';
 import '../services/location_service.dart';
 import '../services/storage_service.dart';
 import '../texts.dart';
@@ -74,7 +75,7 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
-    _c = widget.controller ?? NaviController();
+    _c = widget.controller ?? loggedController();
     _c.onCamera = _onCamera;
     _c.mapCenter = () => _mapReady ? _map.camera.center : null;
     _c.addListener(_syncSearchText);

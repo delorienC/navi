@@ -7,6 +7,8 @@ import '../logic/hearing_gate.dart';
 import '../logic/listen_backoff.dart';
 import '../logic/listen_choice.dart';
 import '../logic/sentence_collector.dart';
+import '../logic/test_log.dart';
+import '../logic/voice_command.dart';
 import 'beep_guard.dart';
 import 'voice_service.dart';
 
@@ -95,6 +97,10 @@ class PlatformSpeechListener implements SpeechListener {
     return ListenStart.ok;
   }
 
+  /// For the test mode: the gaps between two listenings show what was missed.
+  void _trace(String event, Map<String, Object?> data) =>
+      TestLog.instance.add(event, {...data, 'phone': _choice.onDevice});
+
   Future<void> _listen() async {
     if (!_active || _stt.isListening) return;
     try {
@@ -102,6 +108,7 @@ class PlatformSpeechListener implements SpeechListener {
         () => _stt.listen(
           onResult: (r) {
             _alternates = [for (final a in r.alternates) a.recognizedWords];
+            _trace('words', {'text': r.recognizedWords, 'final': r.finalResult});
             _setHearing(_gate.heard(r.recognizedWords.trim(), isFinal: r.finalResult));
             _settle?.cancel();
             final sentence = _sentences.result(r.recognizedWords, isFinal: r.finalResult);
@@ -128,6 +135,7 @@ class PlatformSpeechListener implements SpeechListener {
   }
 
   void _status(String status) {
+    _trace('mic', {'status': status});
     if (status == 'done' || status == 'notListening') {
       _setHearing(false);
       _settle?.cancel();
@@ -145,11 +153,17 @@ class PlatformSpeechListener implements SpeechListener {
 
   void _deliver(String? sentence) {
     if (sentence == null) return;
+    _trace('sentence', {
+      'text': sentence,
+      'other': _alternates.skip(1).toList(),
+      'command': '${severalCommands(sentence) ?? parseVoiceCommand(sentence)}',
+    });
     _backoff.reset();
     _onSentence?.call(sentence, alternates: _alternates);
   }
 
   void _error(SpeechRecognitionError e) {
+    _trace('mic error', {'error': e.errorMsg, 'permanent': e.permanent});
     // Nobody talking is no failure: go on after a second, not at once.
     final quiet =
         e.errorMsg == 'error_no_match' || e.errorMsg == 'error_speech_timeout';
