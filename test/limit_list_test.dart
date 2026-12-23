@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:navi/widgets/mic_status.dart';
 import 'package:navi/widgets/palette.dart';
 import 'package:navi/widgets/sign_column.dart';
+import 'package:navi/widgets/sign_icon.dart';
 import 'package:navi/widgets/speed_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -180,5 +181,54 @@ void main() {
       await tester.runAsync(() => say('Stau'));
       expect(c.mic.bannerUnclear, isFalse);
     });
+  }
+
+  for (final b in Brightness.values) {
+    for (final (name, size) in [('hoch', const Size(360, 760)), ('quer', const Size(760, 360))]) {
+      testWidgets('whole page $name $b: limit, limit ahead, one more sign, and the pill under the banner',
+          (tester) async {
+        await tester.runAsync(() async {
+          await drive();
+          await c.game.setOn(true);
+          await say('Tempo 50');
+          await say('Ampel voraus');
+          await say('Tempo 70 in 300 Meter');
+          await say('Baustelle blubb');
+          await driveTo(0.1);
+        });
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MediaQuery(
+          data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.3)),
+          child: MaterialApp(
+            theme: ThemeData(brightness: b),
+            home: Scaffold(
+              body: RepaintBoundary(
+                key: const ValueKey('shot'),
+                child: Stack(children: [
+                  Positioned(left: 12, top: 8, width: 336, child: MicPills(mic: c.mic)),
+                  Positioned(
+                    right: 12,
+                    top: size.height > size.width ? 150 : 8,
+                    child: SignColumn(
+                        controller: c, limit: const MapLimitSign(limit: 50, size: 56), slots: 2, size: 56),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ));
+        expect(find.byType(SpeedLimitSign), findsNWidgets(2));
+        expect(find.byType(SignIcon), findsOneWidget);
+        // same width and the same 4 dp gap above every sign as the other signs of the list
+        final column = tester.getRect(find.byType(SignColumn));
+        expect(column.width, 72);
+        final ahead = tester.getRect(find.byType(SpeedLimitSign).last);
+        final other = tester.getRect(find.byType(SignIcon));
+        expect(ahead.width, other.width);
+        await shot(tester, 'seite_${name}_${b.name}');
+      });
+    }
   }
 }
