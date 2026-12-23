@@ -60,6 +60,15 @@ class NaviMap extends StatelessWidget {
     return ColorFiltered(colorFilter: ColorFilter.matrix(matrix), child: tiles);
   }
 
+  /// While driving only the reports on the way; roadworks the car is in always.
+  bool _concerns(RoadReport w) {
+    final c = controller;
+    if (!c.navigating && !c.free.active || w.open || w.ahead) return true;
+    final end = w.end;
+    return c.way.ahead(w.position, w.bearing, within: 40) != null ||
+        (end != null && c.way.ahead(end, w.bearing, within: 40) != null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = controller;
@@ -105,7 +114,8 @@ class NaviMap extends StatelessWidget {
 
     // Roadworks of the driver: a dashed amber line up to the mark while they
     // go on, from the mark to their end once ended; only along the route.
-    for (final w in c.reports.all.where((x) => x.kind == ReportKind.roadworks)) {
+    final reports = [for (final w in c.reports.all) if (_concerns(w)) w];
+    for (final w in reports.where((x) => x.kind == ReportKind.roadworks)) {
       final line = roadworksLine(w, r);
       if (line.length < 2) continue;
       polylines.add(Polyline(
@@ -137,9 +147,13 @@ class NaviMap extends StatelessWidget {
         PolylineLayer(polylines: polylines),
         // Signs only while navigating or driving: nothing is computed otherwise.
         if (c.navigating || c.free.active) ...[
-          TownGatesLayer(gates: c.limits.townGates, heading: c.heading),
-          if (c.game.on) SignMarksLayer(signs: c.game.signs),
-          OwnMarksLayer(marks: c.limits.marks),
+          // Only what stands on the way of the car, in its direction.
+          TownGatesLayer(gates: [
+            for (final g in c.limits.townGates)
+              if (c.way.holds(g.at, g.inward) || c.way.holds(g.at, (g.inward + 180) % 360)) g
+          ], heading: c.heading),
+          if (c.game.on) SignMarksLayer(signs: [for (final s in c.game.signs) if (c.way.holds(s.at, s.bearing)) s]),
+          OwnMarksLayer(marks: [for (final m in c.limits.marks) if (m.current || c.way.holds(m.at, m.bearing)) m]),
         ],
         MarkerLayer(markers: [
           for (final r in c.traffic.ahead(c.along, withDismissed: true).take(maxTrafficSymbols))
@@ -154,7 +168,7 @@ class NaviMap extends StatelessWidget {
                 child: Center(child: TrafficSymbol(kind: r.event.accident ? TrafficKind.accident : r.event.kind, size: 44)),
               ),
             ),
-          for (final w in c.reports.all)
+          for (final w in reports)
             Marker(
               point: w.position,
               rotate: true,

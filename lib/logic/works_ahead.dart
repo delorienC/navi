@@ -41,8 +41,13 @@ class WorksAhead {
       final target = (along - driven + meters).clamp(along + minAhead, double.infinity);
       if (target <= route.lineLength - minAhead) {
         _note = null;
-        return _reports.add(ReportKind.roadworks, pointAlong(route.points, route.cumulative, target),
-            kmh: kmh, ahead: true);
+        LatLng at(double m) => pointAlong(route.points, route.cumulative, m);
+        final bearing = bearingDegrees(at(target - 8), at(target + 8));
+        // Marked there before: a confirmation. The distance said is a guess.
+        final known = _reports.knownWorks(at(target), bearing, (meters * 0.15).clamp(60, 300).toDouble());
+        if (known != null && !known.open) return _reports.expect(known, kmh);
+        return _reports.add(ReportKind.roadworks, at(target),
+            kmh: kmh, ahead: true, bearing: bearing);
       }
     }
     _turns.reset();

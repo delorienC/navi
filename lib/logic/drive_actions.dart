@@ -143,12 +143,15 @@ class DriveActions {
     final limitBefore = own.active ? own.sign : null;
     final open = _c.reports.openRoadworks;
     final kmhBefore = open?.kmh;
+    final before = _c.reports.all;
     final ok = kmh == null ? _limit.startRoadworks() : _limit.setRoadworks(kmh);
     if (!ok) return;
     final made = _c.reports.openRoadworks;
     remember(() async {
       if (open != null) {
         _c.reports.setRoadworksLimit(kmhBefore);
+      } else if (before.where((r) => r.id == made?.id).firstOrNull case final known?) {
+        _c.reports.revert(known);
       } else if (made != null) {
         _c.reports.remove(made.id);
       }
@@ -173,13 +176,15 @@ class DriveActions {
     if (me == null) return AheadResult.none;
     final works = _c.reporter.works;
     final route = _c.engine?.route;
+    final before = _c.reports.all;
     final made = works.announce(meters, _c.limits.drivenSince(spokenAt),
         route: route, along: _c.along, here: me, kmh: kmh);
     // The limit of the roadworks holds from their place on, like a limit said ahead.
     final limit = kmh == null
         ? null
         : _plan(PlanKind.limit, meters, spokenAt, me, kmh: kmh, heard: heard, when: when);
-    _c.tripInputs.add(TripKind.works, made?.position ?? me, _c.heading, ref: made?.id);
+    final known = before.where((r) => r.id == made?.id).firstOrNull;
+    if (known == null) _c.tripInputs.add(TripKind.works, made?.position ?? me, _c.heading, ref: made?.id);
     if (made == null) {
       remember(() async {
         works.cancelNote();
@@ -188,7 +193,7 @@ class DriveActions {
       return AheadResult.noted;
     }
     remember(() async {
-      _c.reports.remove(made.id);
+      known == null ? _c.reports.remove(made.id) : _c.reports.revert(known);
       if (limit != null) _c.limits.plans.remove(limit.id);
     });
     return AheadResult.marked;

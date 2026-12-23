@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/logic/back_track.dart';
 import 'package:navi/logic/game/sign_game.dart';
 import 'package:navi/logic/game/sign_kind.dart';

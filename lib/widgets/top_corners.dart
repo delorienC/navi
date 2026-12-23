@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'map_menu.dart';
 
 /// The row under the banner in portrait: [leading] at the top left, the menu
-/// at the top right and the microphone left of it, its messages in a line of
-/// their own below. The open menu lies over all of them.
+/// at the top right and the microphone left of it, below them the signs and
+/// under these the messages of the microphone. The open menu lies over all of them.
 class TopCorners extends StatelessWidget {
   final Widget leading;
 
@@ -16,8 +16,12 @@ class TopCorners extends StatelessWidget {
   /// The messages of the microphone.
   final Widget pills;
 
-  /// Room at the right the messages keep free, for the column of signs.
-  static const columnRoom = 72.0 + 8;
+  /// The row of signs under the buttons, at the left; the messages follow
+  /// below it.
+  final Widget signs;
+
+  /// Little room above the speedometer: the messages stand beside the signs.
+  final bool tight;
 
   const TopCorners({
     super.key,
@@ -26,6 +30,8 @@ class TopCorners extends StatelessWidget {
     required this.mic,
     required this.menu,
     required this.pills,
+    required this.signs,
+    this.tight = false,
   });
 
   @override
@@ -39,9 +45,17 @@ class TopCorners extends StatelessWidget {
           child: Align(alignment: Alignment.topRight, child: mic),
         ),
         Padding(
-          // The pill brings 8 dp of its own.
-          padding: const EdgeInsets.only(top: MapMenu.size - 8, right: columnRoom),
-          child: Align(alignment: Alignment.topRight, child: pills),
+          padding: const EdgeInsets.only(top: MapMenu.size + 4),
+          child: tight
+              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  signs,
+                  const SizedBox(width: 8),
+                  Expanded(child: Align(alignment: Alignment.topRight, child: pills)),
+                ])
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                  Align(alignment: Alignment.topLeft, child: signs),
+                  Align(alignment: Alignment.topRight, child: pills),
+                ]),
         ),
         Align(alignment: Alignment.topRight, child: menu),
       ]),

@@ -12,6 +12,7 @@ import 'game/road_sign.dart';
 import 'game/sign_kind.dart';
 import 'remembered_limits.dart';
 import 'road_report.dart';
+import 'way_ahead.dart';
 
 /// Finds the places ahead on the route that are worth a hint.
 class AheadScan {
@@ -103,7 +104,7 @@ class AheadScan {
     for (final s in signs) {
       if (s.kind != SignKind.priority) continue;
       final p = projectOnLine(s.at, route.points, route.cumulative);
-      if (p.offset > nearRoute || p.along - along < minAhead) continue;
+      if (p.offset > WayAhead.beside || p.along - along < minAhead) continue;
       final a = pointAlong(route.points, route.cumulative, p.along);
       final b = pointAlong(route.points, route.cumulative, p.along + 15);
       if (distanceMeters(a, b) < 1 || !RoadSign.sameWay(s.bearing, bearingDegrees(a, b))) continue;
@@ -143,6 +144,12 @@ class AheadScan {
     for (final r in reports) {
       final p = projectOnLine(r.position, route.points, route.cumulative);
       if (p.offset > nearRoute || p.along - along < minAhead) continue;
+      final b = r.bearing;
+      if (b != null) {
+        final here = pointAlong(route.points, route.cumulative, p.along);
+        final next = pointAlong(route.points, route.cumulative, p.along + 15);
+        if (distanceMeters(here, next) > 1 && angleBetween(b, bearingDegrees(here, next)) > 60) continue;
+      }
       final kind = switch (r.kind) {
         ReportKind.roadworks => AheadKind.roadworks,
         ReportKind.closure => AheadKind.closure,

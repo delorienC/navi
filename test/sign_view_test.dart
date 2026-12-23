@@ -79,26 +79,29 @@ void main() {
     expect(listSignSizeFor(const Size(760, 360), none, plain), 56);
     expect(listSignSizeFor(const Size(760, 360), none, big), 48);
     expect(listSignSizeFor(const Size(640, 340), none, plain), 48);
-    expect(listSignSizeFor(const Size(412, 915), none, plain), 56);
+    expect(listSignSizeFor(const Size(412, 915), none, plain), 48, reason: 'upright a low row');
     expect(listSignSizeFor(const Size(360, 640), none, plain), 48);
   });
 
 
-  testWidgets('portrait: the signs stand under the limit, above the speedometer', (tester) async {
+  testWidgets('portrait: the signs stand in a row at the top, beside the limit', (tester) async {
     final handle = tester.ensureSemantics();
     await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(), (gps, settle) async {
       await _freeDrive(gps, settle);
       final column = tester.getRect(find.byType(SignColumn));
       final limit = tester.getRect(find.byType(MapLimitSign));
-      expect(column.right, 412 - 12);
-      expect(column.bottom, lessThanOrEqualTo(tester.getRect(find.byType(Speedometer)).top));
+      final menu = tester.getRect(find.byKey(const ValueKey('map-menu-toggle')));
+      expect(column.left, 12);
+      expect(column.top, inInclusiveRange(menu.bottom, menu.bottom + 8));
+      expect(column.bottom, lessThan(915 / 4), reason: 'the map below stays free');
       // Two places: the light with the priority road on its corner, then the stop.
       expect(tester.widgetList<SignIcon>(_inColumn).map((s) => (s.kind, s.size)), [
-        (SignKind.trafficLight, 56.0),
+        (SignKind.trafficLight, 48.0),
         (SignKind.priorityRoad, 24.0),
-        (SignKind.stop, 56.0),
+        (SignKind.stop, 48.0),
       ]);
-      expect(tester.getRect(_inColumn.first).top, greaterThanOrEqualTo(limit.top + limitRoom(48)));
+      expect(tester.getRect(_inColumn.first).left, greaterThan(limit.right));
+      expect(tester.getRect(_inColumn.first).top, closeTo(limit.top, 1));
       expect(find.descendant(of: find.byType(SignColumn), matching: find.text('200 m')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Schild auf der Karte: Warnschild: gleich kommt eine Ampel und Vorfahrtsstraße, 200 m')),
           findsOneWidget);

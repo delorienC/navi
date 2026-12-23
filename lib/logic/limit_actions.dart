@@ -4,6 +4,7 @@ import 'time_window.dart';
 import 'road_report.dart';
 import 'speed_watch.dart';
 import 'trip_inputs.dart';
+import 'way_ahead.dart';
 
 /// Sets a speed limit or roadworks without any screen: used by the picker, by
 /// the voice commands and by the tests. Every pick is counted for the order of
@@ -21,7 +22,7 @@ class LimitActions {
     _c.limitRanking.count(sign);
     _c.limits.tapSign(sign, window: window);
     final me = _c.me;
-    if (me != null && _c.limits.own.active && _c.limits.own.sign == sign) {
+    if (me != null && !_c.limits.repeats && _c.limits.own.active && _c.limits.own.sign == sign) {
       _c.tripInputs.add(TripKind.limit, _c.limits.ownStart ?? me, _c.heading, sign: sign);
     }
     return true;
@@ -50,7 +51,12 @@ class LimitActions {
       return true;
     }
     if (me == null) return false;
-    final made = _c.reports.add(ReportKind.roadworks, me, kmh: kmh);
+    final known = _c.reports.knownWorks(me, _c.heading, repeatWithin(_c.speed));
+    if (known != null) {
+      _c.reports.reopen(known, kmh); // confirmed: the mark stays where it was
+      return true;
+    }
+    final made = _c.reports.add(ReportKind.roadworks, me, kmh: kmh, bearing: _c.heading);
     _c.tripInputs.add(TripKind.works, me, _c.heading, ref: made.id);
     return true;
   }

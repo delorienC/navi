@@ -207,7 +207,7 @@ class SideRoads {
     return {
       for (var n = 0; n < g.out.length; n++)
         for (final e in g.out[n])
-          if (RouteStrip.passes(g, e, y, x, _atDestination)) e,
+          if (RouteStrip.beside(g, e, y, x).$1 <= _atDestination) e,
     };
   }
 

@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/speed_watch.dart';
+import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/road_report.dart';
 import 'package:navi/logic/voice_command.dart';
@@ -80,6 +82,15 @@ void main() {
 
   RoadReport? works() => c.reports.ofKind(ReportKind.roadworks);
 
+  test('on the Autobahn a sign said again 100 m later is the same one, in town it is another', () async {
+    for (final (speed, start, count) in [(33.0, 0.0, 1), (12.0, 2000.0, 3)]) {
+      c.applyPosition(_at(start), speed: speed, accuracy: 5, heading: 0, time: now);
+      await c.game.add([SignKind.stop], _at(start), 0);
+      await c.game.add([SignKind.stop], _at(start + 100), 0);
+      expect(c.game.signs, hasLength(count), reason: '$speed m/s');
+    }
+  });
+
   group('on a route', () {
     setUp(() async {
       await navigate();
@@ -112,6 +123,42 @@ void main() {
       await drive(at, 940);
       expect(c.ahead.ownHints.map((h) => h.spot.kind.name), contains('roadworks'));
     });
+
+    test('said again on the way, or announced again: the same roadworks, one mark', () async {
+      final at = await drive(0, 300);
+      await say('Baustelle 70');
+      final first = works()!;
+      await say('Baustelle Ende');
+      await drive(at, 28);
+      await say('Baustelle 70');
+      expect(c.reports.all, hasLength(1));
+      expect(works()!.id, first.id);
+      expect(works()!.position, first.position);
+    });
+
+    test('announced where roadworks are known: a confirmation, "zurück" keeps the old mark', () async {
+      final known = c.reports.add(ReportKind.roadworks, _at(1500), bearing: 0);
+      c.reports.endRoadworks(_at(1600));
+      final other = c.reports.add(ReportKind.roadworks, _at(1500, east: -10), bearing: 180);
+      c.reports.endRoadworks(_at(1400, east: -10));
+      await drive(0, 300);
+      await say('Baustelle in 1100 Metern');
+      expect({for (final r in c.reports.all) r.id}, {known.id, other.id});
+      expect(c.reports.all.firstWhere((r) => r.id == known.id).ahead, isTrue);
+      await say('zurück');
+      expect(c.reports.all.firstWhere((r) => r.id == known.id).end, isNotNull);
+      expect(c.reports.all, hasLength(2));
+    });
+
+    for (final (bearing, told) in [(0.0, true), (180.0, false)]) {
+      test('roadworks seen when driving $bearing degrees: ${told ? 'a hint' : 'no hint, the other side of the road'}', () async {
+        c.reports.add(ReportKind.roadworks, _at(1300, east: -10), bearing: bearing);
+        c.reports.endRoadworks(_at(1290, east: -10));
+        final at = await drive(0, 300);
+        await drive(at, 940);
+        expect(c.ahead.ownHints.any((h) => h.spot.kind.name == 'roadworks'), told);
+      });
+    }
 
     test('"zurück" takes it away again', () async {
       await drive(0, 300);

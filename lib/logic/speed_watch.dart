@@ -27,11 +27,13 @@ import 'time_window.dart';
 import 'town_gate_detector.dart';
 import 'town_leave.dart';
 import 'trail_cover.dart';
+import 'way_ahead.dart' show repeatWithin;
 import 'turn_detector.dart';
 
 part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
 part 'speed_watch_replace.dart';
+part 'speed_watch_marks.dart';
 part 'speed_watch_review.dart';
 part 'speed_watch_trails.dart';
 part 'speed_watch_gates.dart';
@@ -144,20 +146,6 @@ class SpeedWatch {
 
   /// Own limits of earlier drives on this route.
   List<RememberedStretch> get remembered => _remembered;
-
-  /// The own limits to show as signs on the map: the saved stretches and the
-  /// one in force now, each at its start.
-  List<OwnMark> get marks {
-    final t = _trail;
-    final marks = ownMarks(_saved, currentFrom: t?.from, currentKmh: own.active ? t?.kmh : null, currentWindow: t?.window);
-    // The town's 50 and its end are shown by the town sign at the border.
-    return [
-      for (final m in marks)
-        if (!((m.kmh == SpeedWatchTown.townKmh || m.kmh < 0) &&
-            _gates.any((g) => distanceMeters(g.at, m.at) <= SpeedWatchGates.markHides)))
-          m,
-    ];
-  }
 
   /// Reads the saved stretches from the device, e.g. when the app starts.
   Future<void> loadMarks() async {

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/logic/note_center.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/road_report.dart';

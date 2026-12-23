@@ -14,6 +14,7 @@ import 'drive_hint_badge.dart';
 import 'end_button.dart';
 import 'game_menu_entry.dart';
 import 'review_menu_entry.dart';
+import 'hidden_under_menu.dart';
 import 'map_menu.dart';
 import 'measure_height.dart';
 import 'mic_status.dart';
@@ -189,6 +190,8 @@ class FreeDriveOverlay extends StatelessWidget {
         slots: signSlots(size.height - top - bottom, scaler, signSize, max,
             twoBoards: c.limits.shownWindow != null && c.limits.limitLeft != null));
     final columnBottom = freeDriveNoticeBottom(size, pad) + freeDriveNoticeRoom + 4;
+    final roomBelow = size.height - topInset - columnBottom;
+    final places = rowSlots(roomBelow), tight = roomBelow < roomForMessages;
     if (landscape) {
       final left = math.min(math.min(320, size.width * 0.55), math.max(size.width * 0.36, 300)) + pad.left;
       return Stack(children: [
@@ -247,7 +250,6 @@ class FreeDriveOverlay extends StatelessWidget {
         child: speedometer(portrait: true, width: size.width - 12 - rightPad),
       ),
       Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
-      Positioned(right: rightPad, bottom: columnBottom, child: HiddenUnderMenu(menu: menu, child: signColumn(topInset, columnBottom, maxSlotsPortrait))),
       Positioned(
         top: pad.top + 8,
         left: 10,
@@ -272,6 +274,16 @@ class FreeDriveOverlay extends StatelessWidget {
             mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
             pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
             menu: menuButton,
+            tight: tight,
+            signs: HiddenUnderMenu(
+                menu: menu,
+                child: SignColumn(
+                    controller: c,
+                    limit: limitSign,
+                    size: signSize,
+                    slots: places,
+                        tight: tight,
+                    row: true)),
           ),
         ]),
       ),

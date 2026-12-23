@@ -17,7 +17,10 @@ class OwnMark {
   /// The hours in which the limit holds; null: at all times.
   final TimeWindow? window;
 
-  const OwnMark(this.at, this.kmh, {this.current = false, this.window});
+  /// The direction in which it was driven, null if unknown.
+  final double? bearing;
+
+  const OwnMark(this.at, this.kmh, {this.current = false, this.window, this.bearing});
 }
 
 /// The marks for the saved [trails] and the limit in force now, if it began at
@@ -32,7 +35,14 @@ List<OwnMark> ownMarks(List<OwnTrail> trails, {LatLng? currentFrom, int? current
     final from = t.from;
     if (from == null) continue;
     final twin = marks.any((m) => m.kmh == t.kmh && distanceMeters(m.at, from) <= markSameSpot);
-    if (!twin) marks.add(OwnMark(from, t.kmh, window: t.window));
+    if (!twin) marks.add(OwnMark(from, t.kmh, window: t.window, bearing: _bearing(t)));
   }
   return marks;
+}
+
+double? _bearing(OwnTrail t) {
+  for (final p in [...t.path, ?t.to]) {
+    if (distanceMeters(t.from!, p) >= 20) return bearingDegrees(t.from!, p);
+  }
+  return null;
 }

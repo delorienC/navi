@@ -31,6 +31,9 @@ class RoadReport {
   /// so after the car has reached it, and never goes to OpenStreetMap.
   final bool announced;
 
+  /// The direction of travel when it was made, null if unknown.
+  final double? bearing;
+
   const RoadReport({
     required this.id,
     required this.kind,
@@ -40,6 +43,7 @@ class RoadReport {
     this.end,
     this.ahead = false,
     this.announced = false,
+    this.bearing,
   });
 
   /// Roadworks the driver is still in.
@@ -53,7 +57,8 @@ class RoadReport {
       kmh: clearKmh ? null : kmh ?? this.kmh,
       end: end ?? this.end,
       ahead: ahead ?? this.ahead,
-      announced: announced);
+      announced: announced,
+      bearing: bearing);
 
   /// Closure and jam: the new route has to avoid them.
   bool get blocks => kind != ReportKind.roadworks;
@@ -67,6 +72,7 @@ class RoadReport {
         't': madeAt.millisecondsSinceEpoch,
         if (ahead) 'ah': true,
         if (announced) 'an': true,
+        'b': ?bearing,
         if (end != null) 'elat': end!.latitude,
         if (end != null) 'elon': end!.longitude,
       });
@@ -84,6 +90,7 @@ class RoadReport {
         madeAt: DateTime.fromMillisecondsSinceEpoch(m['t'] as int),
         ahead: m['ah'] == true,
         announced: m['an'] == true,
+        bearing: (m['b'] as num?)?.toDouble(),
         end: m['elat'] == null
             ? null
             : LatLng((m['elat'] as num).toDouble(), (m['elon'] as num).toDouble()),
@@ -167,7 +174,7 @@ class RoadReports {
     return true;
   }
 
-  RoadReport add(ReportKind kind, LatLng position, {int? kmh, bool ahead = false, bool announced = false}) {
+  RoadReport add(ReportKind kind, LatLng position, {int? kmh, bool ahead = false, bool announced = false, double? bearing}) {
     final now = _now();
     final report = RoadReport(
       id: '${now.microsecondsSinceEpoch}-${_counter++}',
@@ -177,6 +184,7 @@ class RoadReports {
       kmh: kmh,
       ahead: ahead,
       announced: ahead || announced,
+      bearing: bearing,
     );
     if (kind == ReportKind.roadworks && !ahead) _list.removeWhere((r) => r.open); // one open at a time
     _list.add(report);
@@ -185,13 +193,51 @@ class RoadReports {
     return report;
   }
 
+  /// The roadworks saved at [at] in this direction, null if there are none.
+  RoadReport? knownWorks(LatLng at, double? heading, double within) {
+    for (final r in _list.reversed) {
+      if (r.kind != ReportKind.roadworks || distanceMeters(r.position, at) > within) continue;
+      if (heading == null || r.bearing == null || angleBetween(heading, r.bearing!) <= 60) return r;
+    }
+    return null;
+  }
+
+  /// The driver is in the known roadworks [r] again: they go on.
+  void reopen(RoadReport r, int? kmh) {
+    final i = _list.indexOf(r);
+    if (i < 0) return;
+    _list[i] = RoadReport(id: r.id, kind: r.kind, position: r.position, madeAt: _now(), kmh: kmh, announced: r.announced, bearing: r.bearing);
+    _save();
+    _onChange();
+  }
+
+  /// The driver sees the known roadworks [r] ahead: their mark stays, and the
+  /// car is in them from there on.
+  RoadReport expect(RoadReport r, int? kmh) {
+    final again = RoadReport(
+        id: r.id, kind: r.kind, position: r.position, madeAt: _now(), kmh: kmh ?? r.kmh, ahead: true, announced: r.announced, bearing: r.bearing);
+    _list[_list.indexOf(r)] = again;
+    _save();
+    _onChange();
+    return again;
+  }
+
+  /// Puts [r] back as it was ("zurück" after [reopen]).
+  void revert(RoadReport r) {
+    final i = _list.indexWhere((x) => x.id == r.id);
+    if (i < 0) return;
+    _list[i] = r;
+    _save();
+    _onChange();
+  }
+
   /// The mark [id] stands elsewhere (check page).
   void move(String id, LatLng to) {
     final i = _list.indexWhere((r) => r.id == id);
     if (i < 0) return;
     final r = _list[i];
     _list[i] = RoadReport(
-        id: r.id, kind: r.kind, position: to, madeAt: r.madeAt, kmh: r.kmh, end: r.end, ahead: r.ahead, announced: r.announced);
+        id: r.id, kind: r.kind, position: to, madeAt: r.madeAt, kmh: r.kmh, end: r.end, ahead: r.ahead, announced: r.announced, bearing: r.bearing);
     _save();
     _onChange();
   }
@@ -200,7 +246,16 @@ class RoadReports {
   bool reach(String id) {
     final i = _list.indexWhere((r) => r.id == id && r.ahead);
     if (i < 0) return false;
-    final r = _list[i].copyWith(ahead: false);
+    final r = _list[i].copyWith(ahead: false), b = r.bearing;
+    // Saved here before: confirmed, no second mark.
+    for (final old in _list) {
+      if (old.id == id || b == null || old.bearing == null || old.kind != r.kind) continue;
+      if (distanceMeters(old.position, r.position) > 60 || angleBetween(b, old.bearing!) > 60) continue;
+      _list.removeAt(i);
+      _list.removeWhere((x) => x.open && x.id != old.id);
+      reopen(old, r.kmh);
+      return true;
+    }
     _list.removeWhere((x) => x.open); // one open at a time
     _list[_list.indexWhere((x) => x.id == id)] = r;
     _save();

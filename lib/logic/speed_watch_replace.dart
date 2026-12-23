@@ -41,6 +41,7 @@ extension SpeedWatchReplace on SpeedWatch {
     final removed = <OwnTrail>[], added = <OwnTrail>[];
     for (final old in _saved) {
       if (_isTownStretch(old, _gates)) continue;
+      if (old.kmh == t.kmh && old.window == t.window) continue; // the same: confirmed, it stays
       final parts = TrailCover.remnants(old, fresh);
       if (parts == null) continue;
       removed.add(old);

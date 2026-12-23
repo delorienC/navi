@@ -18,7 +18,8 @@ extension SpeedWatchTrails on SpeedWatch {
     final t = _trail;
     _trail = null;
     if (t == null) return;
-    final saved = OwnTrail(
+    final known = _known(t);
+    var saved = OwnTrail(
         sign: t.sign,
         kmh: t.kmh,
         roadClass: t.roadClass,
@@ -29,8 +30,17 @@ extension SpeedWatchTrails on SpeedWatch {
         path: t.path,
         window: t.window,
         length: t.length);
+    // The same value said again: a confirmation, not a second stretch.
+    if (known != null) {
+      final joined = _joined(known, saved);
+      if (joined == null) return;
+      saved = joined;
+      _swapSaved([known], const []);
+    }
     _saved = [for (final s in _saved) if (!sameStretch(s, saved)) s, saved];
-    unawaited(_afterStorage(_storage.addOwnTrail(saved)));
+    final keep = saved;
+    // After the changes under way: a later one must not be undone by an earlier.
+    _cover.chain = _cover.chain.then((_) => _afterStorage(_storage.addOwnTrail(keep)));
   }
 
   /// The own limit is off: close its stretch and forget the saved value.

@@ -73,6 +73,9 @@ class MicPills extends StatelessWidget {
 
   const MicPills({super.key, required this.mic, this.align = CrossAxisAlignment.start});
 
+  /// True while there is a message to show.
+  static bool shown(VoiceControl mic) => mic.banner != null || mic.problem != null || mic.trouble != null;
+
   /// Widest a pill gets.
   static const maxWidth = 320.0;
 

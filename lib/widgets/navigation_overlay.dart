@@ -15,6 +15,7 @@ import 'drive_hint_badge.dart';
 import 'end_button.dart';
 import 'game_menu_entry.dart';
 import 'review_menu_entry.dart';
+import 'hidden_under_menu.dart';
 import 'map_menu.dart';
 import 'measure_height.dart';
 import 'mic_status.dart';
@@ -116,6 +117,8 @@ class NavigationOverlay extends StatelessWidget {
         12 +
         portraitTachoHeight(MediaQuery.sizeOf(context), pad, barHeight) +
         8;
+    final roomBelow = height - topInset - columnBottom;
+    final places = rowSlots(roomBelow), tight = roomBelow < roomForMessages;
     // Portrait: the open menu ends above the speedometer (Susi).
     // In landscape the menu ends above the end button and the map notice.
     final menuRoom = math.max(2 * MapMenu.size,
@@ -275,7 +278,6 @@ class NavigationOverlay extends StatelessWidget {
           bottom: 0,
           child: MeasureHeight(onHeight: onPanelHeight, child: bar),
         ),
-        Positioned(right: rightPad, bottom: columnBottom, child: HiddenUnderMenu(menu: menu, child: signColumn(topInset, columnBottom, maxSlotsPortrait))),
         if (!c.follow) Positioned(left: 8, bottom: columnBottom, child: recenter),
         // Last: the open menu lies over the LED display and the buttons.
         Positioned(
@@ -300,6 +302,16 @@ class NavigationOverlay extends StatelessWidget {
                 mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
                 pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
                 menu: menuButton,
+                tight: tight,
+                signs: HiddenUnderMenu(
+                    menu: menu,
+                    child: SignColumn(
+                        controller: c,
+                        limit: limitSign,
+                        size: signSize,
+                        slots: places,
+                        tight: tight,
+                        row: true)),
               ),
             ]),
           ),

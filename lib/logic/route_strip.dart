@@ -63,9 +63,10 @@ class RouteStrip {
     return (qy * qy + qx * qx, t);
   }
 
-  /// True if [edge] passes the place within [metres].
-  static bool passes(Graph g, int edge, int lat, int lon, double metres) {
+  /// How far (m) the place lies from [edge], and the direction of the edge there.
+  static (double, double) beside(Graph g, int edge, int lat, int lon) {
     final r = g.road(edge);
+    var best = double.infinity, course = 0.0;
     int? before;
     for (final i in g.points(edge)) {
       final h = before;
@@ -73,8 +74,10 @@ class RouteStrip {
       if (h == null) continue;
       final (d2, _) = _toSegment(r.lat[h] * 1.0, r.lon[h] * 1.0, r.lat[i] * 1.0, r.lon[i] * 1.0, lat * 1.0, lon * 1.0,
           g.lonMetres);
-      if (d2 <= metres * metres) return true;
+      if (d2 >= best) continue;
+      best = d2;
+      course = math.atan2((r.lon[i] - r.lon[h]) * g.lonMetres, (r.lat[i] - r.lat[h]) * unitMetres) * 180 / math.pi;
     }
-    return false;
+    return (math.sqrt(best), course % 360);
   }
 }

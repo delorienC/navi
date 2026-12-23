@@ -1,22 +1,23 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../logic/auto_close.dart';
 import '../logic/game/road_sign.dart';
 import '../logic/game/sign_kind.dart';
+import '../logic/game/sign_spots.dart';
 import '../logic/listed_limit.dart';
 import '../logic/navi_controller.dart';
 import '../logic/placed_entry.dart';
 import '../services/format.dart';
 import '../services/geo_math.dart';
+import '../services/road_class.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
 import '../texts_voice_ahead.dart';
 import 'app_theme.dart';
+import 'mic_status.dart';
 import 'palette.dart';
 import 'sign_icon.dart';
 import 'speed_widgets.dart';
@@ -29,8 +30,8 @@ double listSignSizeFor(Size screen, EdgeInsets pad, TextScaler scaler) {
   final fits = screen.width > screen.height
       ? screen.height - pad.vertical - 40 >=
           limitRoom(_largeSign) + maxSlotsLandscape * signSlotHeight(scaler, _largeSign)
-      // Portrait: banner above and speedometer below leave the room for two.
-      : screen.height >= 800;
+      // Portrait: a low row above the map.
+      : false;
   return fits ? _largeSign : _smallSign;
 }
 
@@ -68,6 +69,16 @@ double signSlotHeight(TextScaler scaler, double size) => slotGap + size + _dista
 /// What the limit takes more when it has a length and hours: a second board.
 const secondBoardRoom = listBoardHeight + 4;
 
+/// Width of a place in the row at the top (portrait).
+const rowSlotWidth = 60.0;
+
+/// Upright, the list is a row under the buttons at the top (Susi): how many
+/// signs stand beside the limit with [room] dp left down to the speedometer.
+int rowSlots(double room) => room < 100 ? 0 : (room < 140 ? 1 : maxSlotsPortrait);
+
+/// Room (dp) in which the row and a long message below it fit.
+const roomForMessages = 230.0;
+
 /// How many signs fit with the limit into [room] dp, at most [max].
 int signSlots(double room, TextScaler scaler, double size, int max, {bool twoBoards = false}) =>
     ((room - limitRoom(size) - (twoBoards ? secondBoardRoom : 0)) / signSlotHeight(scaler, size))
@@ -89,8 +100,15 @@ class SignColumn extends StatefulWidget {
   /// Diameter of every sign, see [listSignSizeFor].
   final double size;
 
+  /// Side by side instead of one below the other.
+  final bool row;
+
+  /// Little room below the row: while the microphone shows a message only the
+  /// limit stays, the message takes the place of the others.
+  final bool tight;
+
   const SignColumn(
-      {super.key, required this.controller, required this.limit, required this.slots, required this.size});
+      {super.key, this.row = false, this.tight = false, required this.controller, required this.limit, required this.slots, required this.size});
 
   @override
   State<SignColumn> createState() => _SignColumnState();
@@ -126,7 +144,8 @@ class _SignColumnState extends State<SignColumn> {
 
   Widget _list(BuildContext context) {
     final c = widget.controller;
-    final slots = widget.slots, size = widget.size;
+    final size = widget.size;
+    final slots = widget.tight && MicPills.shown(c.mic) ? 0 : widget.slots;
     final me = c.me;
     final placed = _placed;
     // In steps of 10 m, growing while the car drives on.
@@ -139,7 +158,10 @@ class _SignColumnState extends State<SignColumn> {
     final places = c.game.on ? slots : off;
     var spots = me == null || places - off == 0
         ? const <SignSpot>[]
-        : c.game.spotsNear(me, c.heading, inTown: c.limits.inTown, max: places - off);
+        : c.game.spotsNear(me, c.heading, inTown: c.limits.inTown,
+            max: places - off,
+            before: c.limits.roadClass == RoadClass.motorway ? showBeforeOnMotorway : null,
+            onWay: c.way.ahead);
     // Signs just put behind the car stand in the first free place, the lowest
     // one if all are taken, and not a second time among the others.
     final put = placed != null && placed.kinds.isNotEmpty && places - off > 0 ? placed : null;
@@ -151,11 +173,15 @@ class _SignColumnState extends State<SignColumn> {
     }
     final count = off + spots.length + (put == null ? 0 : 1);
     final height = signSlotHeight(MediaQuery.textScalerOf(context), size);
+    final row = widget.row;
     return SizedBox(
-      width: 72,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ConstrainedBox(
+      width: row ? null : 72,
+      child: Flex(direction: row ? Axis.horizontal : Axis.vertical, mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: row ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
+        Container(
           key: limitSlotKey,
+          width: row ? rowSlotWidth : null,
+          padding: EdgeInsets.only(top: row ? slotGap : 0),
           constraints: BoxConstraints(minHeight: limitRoom(size)),
           child: Align(
               alignment: Alignment.topCenter,
@@ -163,12 +189,12 @@ class _SignColumnState extends State<SignColumn> {
               child: placed != null && placed.kinds.isEmpty ? widget.limit.putBehind(behind) : widget.limit),
         ),
         // Without places a new sign still flies to where the list goes on.
-        if (places == 0) SizedBox(key: freeSlotKey, width: size),
+        if (places == 0) SizedBox(key: freeSlotKey, width: row ? 0 : size),
         for (var i = 0; i < places; i++)
           IgnorePointer(
             child: SizedBox(
               key: i == count ? freeSlotKey : null,
-              width: size,
+              width: row ? rowSlotWidth : size,
               // A place with a board is as high as the board.
               height: i < off
                   ? height + limitAheadGap
@@ -320,71 +346,4 @@ class _Spot extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// Fades [child] out while the menu is open over its place (Susi).
-class HiddenUnderMenu extends StatefulWidget {
-  final AutoClose menu;
-  final Widget child;
-
-  const HiddenUnderMenu({super.key, required this.menu, required this.child});
-
-  @override
-  State<HiddenUnderMenu> createState() => _HiddenUnderMenuState();
-}
-
-class _HiddenUnderMenuState extends State<HiddenUnderMenu> {
-  @override
-  void initState() {
-    super.initState();
-    widget.menu.addListener(_changed);
-  }
-
-  @override
-  void dispose() {
-    widget.menu.removeListener(_changed);
-    super.dispose();
-  }
-
-  /// The menu also closes while the screen is being built (a window opened
-  /// over the map): then this follows after the frame.
-  void _changed() {
-    if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.persistentCallbacks) {
-      setState(() {});
-      return;
-    }
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-        ignoring: widget.menu.open,
-        child: AnimatedOpacity(
-            opacity: widget.menu.open ? 0 : 1,
-            duration: const Duration(milliseconds: 200),
-            child: widget.child),
-      );
-}
-
-/// Keeps the height the things at the top take, for what has to stay below.
-class TopInsetBuilder extends StatefulWidget {
-  final Widget Function(BuildContext context, double inset, ValueChanged<double> report) builder;
-
-  const TopInsetBuilder({super.key, required this.builder});
-
-  @override
-  State<TopInsetBuilder> createState() => _TopInsetBuilderState();
-}
-
-class _TopInsetBuilderState extends State<TopInsetBuilder> {
-  double _inset = 0;
-
-  void _report(double inset) {
-    if (mounted && inset != _inset) setState(() => _inset = inset);
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.builder(context, _inset, _report);
 }

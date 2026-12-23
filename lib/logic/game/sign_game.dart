@@ -13,6 +13,7 @@ import 'road_sign.dart';
 import 'sign_kind.dart';
 import 'sign_run.dart';
 import 'sign_spots.dart';
+import '../way_ahead.dart';
 
 /// What a batch of reported signs did.
 typedef Added = ({List<RoadSign> fresh, List<SignKind> known});
@@ -44,6 +45,7 @@ class SignGame extends ChangeNotifier {
   int _tripSigns = 0;
   int _tripCorrections = 0;
   TripScore? _tripScore;
+  double _speed = 0;
   int _nextId = 0;
   Future<void>? _loaded;
   Future<void> _saving = Future.value();
@@ -76,12 +78,13 @@ class SignGame extends ChangeNotifier {
   }
 
   /// What the column next to the speed shows at [me]; empty while off.
-  List<SignSpot> spotsNear(LatLng me, double? heading, {bool inTown = false, int max = 2}) =>
-      _on ? signSpotsNear(_signs, me, heading, inTown: inTown, max: max, left: _runs.left) : const [];
+  List<SignSpot> spotsNear(LatLng me, double? heading, {bool inTown = false, int max = 2, double? before, SignOnWay? onWay}) =>
+      _on ? signSpotsNear(_signs, me, heading, inTown: inTown, max: max, left: _runs.left, showFrom: before, onWay: onWay) : const [];
 
   /// One fix of [c]: counts down the signs with a length.
   void drive(NaviController c) {
     final pos = c.me;
+    _speed = c.speed;
     if (!_on || pos == null) return;
     _runs.drive(_signs, pos, c.heading,
         speedMs: c.speed,
@@ -146,7 +149,7 @@ class SignGame extends ChangeNotifier {
     final fresh = <RoadSign>[];
     final known = <SignKind>[];
     for (final kind in kinds) {
-      if (_signs.any((s) => s.kind == kind && s.isAt(at, bearing, within: sameWithin))) {
+      if (_signs.any((s) => s.kind == kind && s.isAt(at, bearing, within: repeatWithin(_speed)))) {
         known.add(kind);
       } else {
         final sign = RoadSign(id: _nextId++, kind: kind, at: at, bearing: bearing);

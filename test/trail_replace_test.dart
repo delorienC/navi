@@ -88,6 +88,36 @@ void main() {
       expect(replaced, isNotEmpty);
     });
 
+    test('the same value said again is a confirmation: one mark, it stays where it is', () async {
+      await start([_trail(70, 500, 1500)]);
+      await drive(300, 440);
+      watch.tapSign(50);
+      await drive(454, 700);
+      watch.tapSign(70); // in the middle of the 70 of the last drive
+      for (var m = 714.0; m < 1300; m += 56) {
+        await drive(m, m + 42);
+        final marks = watch.marks.where((x) => x.kmh == 70).toList();
+        expect(marks, hasLength(1), reason: 'at $m');
+        expect(distanceMeters(marks.single.at, _at(700)), lessThan(40), reason: 'at $m');
+      }
+      watch.release();
+      await _settle();
+      expect((await stored()).where((t) => t.kmh == 70), hasLength(1));
+      expect(distanceMeters((await stored()).firstWhere((t) => t.kmh == 70).to!, _at(1500)), lessThan(2));
+    });
+
+    test('another value: no sign of the old one runs along behind the car', () async {
+      await start([_trail(70, 500, 1500)]);
+      await drive(300, 700);
+      watch.tapSign(50);
+      for (var m = 700.0; m < 1300; m += 56) {
+        await drive(m, m + 42);
+        for (final mark in watch.marks.where((x) => x.kmh == 70)) {
+          expect(distanceMeters(mark.at, _at(500)), lessThan(2), reason: 'at $m');
+        }
+      }
+    });
+
     test('what is not driven stays, so does the other direction and a side road', () async {
       await start([
         _trail(50, 500, 800),

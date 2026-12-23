@@ -27,6 +27,7 @@ import 'echo_guard.dart';
 import 'game/sign_game.dart';
 import 'voice_control.dart';
 import 'voice_level.dart';
+import 'way_watch.dart';
 import 'note_center.dart';
 import 'note_settings.dart';
 import 'drive_prefs.dart';
@@ -134,7 +135,7 @@ class NaviController extends ChangeNotifier {
       onOwnCleared: () => noteCenter.ownLimitCleared(),
       onReplaced: (kmh) { noteCenter.limitReplaced(kmh); mic.replacedNotice(kmh); },
     );
-    sideRoads = SideRoadWatch(overpass, _changed);
+    sideRoads = SideRoadWatch(overpass, _changed); way = WayWatch(overpass, _changed);
     free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); }, () => game.endTrip(),
         () => game.onTripEnd?.call()); // parked: ask to check, also again
     session = NavigationSession(
@@ -169,6 +170,7 @@ class NaviController extends ChangeNotifier {
 
   late final SpeedWatch limits;
   late final SideRoadWatch sideRoads;
+  late final WayWatch way; // what stands on it concerns the driver
   late final FreeDriveControl free;
   late final TrafficWatch traffic;
   late final RoadReporter reporter;
@@ -309,6 +311,7 @@ class NaviController extends ChangeNotifier {
       if (first && plan.dest != null && plan.routes.isEmpty && !plan.routing) plan.calculateRoute();
     }
 
+    way.feed(this);
     game.drive(this);
     _changed();
     if (first && !navigating) {
