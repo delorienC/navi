@@ -27,6 +27,7 @@ extension NaviControllerShortcuts on NaviController {
 
   /// The destination is set but there is no network: Navi keeps trying.
   bool get waitingForNet => plan.waitingForNet;
+  String? get netNote => plan.netNote;
 
   VoiceLevel toggleVoice() => prefs.toggleVoice();
 

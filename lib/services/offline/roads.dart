@@ -1,0 +1,166 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import '../road_pack.dart';
+import '../speed_limit.dart';
+
+/// Road classes of OpenStreetMap a car may use, the biggest first, with the
+/// usual speed in km/h.
+enum RoadKind {
+  motorway(115),
+  motorwayLink(60),
+  trunk(90),
+  trunkLink(50),
+  primary(68),
+  primaryLink(40),
+  secondary(62),
+  secondaryLink(40),
+  tertiary(52),
+  tertiaryLink(35),
+  unclassified(42),
+  road(30),
+  residential(28),
+  livingStreet(8),
+  service(12);
+
+  final int speed;
+  const RoadKind(this.speed);
+
+  bool get isHighway => this == motorway || this == trunk;
+  bool get isRamp => this == motorwayLink || this == trunkLink;
+  bool get isLink => isRamp || this == primaryLink || this == secondaryLink || this == tertiaryLink;
+
+  /// Used for long stretches far from start and destination.
+  bool get isMajor => index <= tertiaryLink.index;
+
+  static const _byTag = {
+    'motorway': motorway, 'motorway_link': motorwayLink,
+    'trunk': trunk, 'trunk_link': trunkLink,
+    'primary': primary, 'primary_link': primaryLink,
+    'secondary': secondary, 'secondary_link': secondaryLink,
+    'tertiary': tertiary, 'tertiary_link': tertiaryLink,
+    'unclassified': unclassified, 'road': road, 'residential': residential,
+    'living_street': livingStreet, 'service': service,
+  };
+}
+
+/// What the tags of a road mean for a car.
+class RoadType {
+  final RoadKind kind;
+  final bool forward, backward, roundabout;
+
+  /// Metres per second the route calculation counts with.
+  final double pace;
+  const RoadType(this.kind, this.forward, this.backward, this.roundabout, this.pace);
+
+  static const _closed = {'no', 'private', 'agricultural', 'forestry', 'delivery', 'customers'};
+
+  /// Null if a car may not use a road with these tags.
+  static RoadType? of(Map<String, String> tags) {
+    final kind = RoadKind._byTag[tags['highway']];
+    final access = tags['motor_vehicle'] ?? tags['vehicle'] ?? tags['access'];
+    if (kind == null || (access != null && access.split(';').every(_closed.contains))) return null;
+    final roundabout = tags['junction'] == 'roundabout' || tags['junction'] == 'circular';
+    var forward = true, backward = true;
+    switch (tags['oneway']) {
+      case 'yes' || 'true' || '1':
+        backward = false;
+      case '-1' || 'reverse':
+        forward = false;
+      case 'no':
+        break;
+      default:
+        backward = !(roundabout || kind == RoadKind.motorway || kind == RoadKind.motorwayLink);
+    }
+    var speed = kind.speed.toDouble();
+    final limit = parseMaxSpeed(tags['maxspeed']);
+    if (limit.kind == SpeedLimitKind.value) {
+      final driven = limit.kmh! * 0.9;
+      speed = driven < speed ? driven : math.min(driven, speed * 1.2);
+    } else if (limit.kind == SpeedLimitKind.none && kind == RoadKind.motorway) {
+      speed = 122;
+    }
+    if (access == 'destination') speed *= 0.4;
+    // Lights, bends and braking: cars are slower on average than the signs.
+    return RoadType(kind, forward, backward, roundabout, speed * 0.91 / 3.6);
+  }
+}
+
+class Road {
+  final int id;
+  final RoadType type;
+  final String name, ref;
+
+  /// Coordinates in 1e-5 degrees.
+  Int32List lat, lon;
+  Road(this.id, this.type, this.name, this.ref, this.lat, this.lon);
+
+  int get length => lat.length;
+}
+
+/// A point as one number, so that equal points of two roads meet.
+int pointKey(int lat, int lon) => lat * 100000000 + lon;
+
+typedef Rule = ({int from, int to, bool only});
+
+/// The roads of a part of the file.
+class RoadSet {
+  final roads = <Road>[];
+
+  /// Turn rules and closed points by [pointKey].
+  final rules = <int, List<Rule>>{};
+  final closed = <int>{};
+  final _seen = <int>{};
+  final List<RoadType?> _types;
+  final List<String> _names;
+
+  RoadSet(RoadPack pack)
+      : _types = [for (final t in pack.tags) RoadType.of(t)],
+        _names = pack.names;
+
+  /// Adds the roads of one cell (see [RoadPack.raw]) that [wanted] takes.
+  void add(List<int> b, bool Function(RoadKind) wanted) {
+    var i = 0;
+    int number() {
+      var v = 0, shift = 0;
+      while (true) {
+        final x = b[i++];
+        v |= (x & 127) << shift;
+        if (x < 128) return v;
+        shift += 7;
+      }
+    }
+
+    int signed() {
+      final v = number();
+      return v.isEven ? v >> 1 : -((v + 1) >> 1);
+    }
+
+    var id = 0;
+    for (var ways = number(); ways > 0; ways--) {
+      id += number();
+      final type = _types[number()], name = number(), ref = number(), n = number();
+      if (type == null || !wanted(type.kind) || !_seen.add(id)) {
+        for (var k = 2 * n; k > 0; k--) {
+          number();
+        }
+        continue;
+      }
+      final lat = Int32List(n), lon = Int32List(n);
+      var y = 0, x = 0;
+      for (var k = 0; k < n; k++) {
+        lat[k] = y += signed();
+        lon[k] = x += signed();
+      }
+      roads.add(Road(id, type, _names[name], _names[ref], lat, lon));
+    }
+    for (var n = number(); n > 0; n--) {
+      final from = number(), to = number(), only = number() == 1;
+      final at = pointKey(number(), number());
+      (rules[at] ??= []).add((from: from, to: to, only: only));
+    }
+    for (var n = number(); n > 0; n--) {
+      closed.add(pointKey(number(), number()));
+    }
+  }
+}

@@ -82,5 +82,6 @@ RouteResult sliceRoute(RouteResult route, double from, double to) {
     mode: route.mode,
     cumulative: cumulative,
     stored: route.stored,
+    offline: route.offline,
   );
 }
