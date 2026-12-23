@@ -15,20 +15,20 @@ enum SignKind {
   stop(GameTexts.stop, ['stopp', 'stop']),
   rightBeforeLeft(GameTexts.rightBeforeLeft, ['rechts vor links']),
   /// The warning "lights ahead": "Schild Ampel".
-  trafficLight(GameTexts.trafficLight, ['ampelwarnung'], spoken: GameTexts.trafficLightRead, said: GameTexts.trafficLightSaid),
+  trafficLight(GameTexts.trafficLight, ['ampelwarnung'], spoken: GameTexts.trafficLightRead),
 
   /// The lights themselves: "Ampel" alone.
   trafficLightHere(GameTexts.trafficLightHere, ['ampel'],
-      spoken: GameTexts.trafficLightHereRead, said: GameTexts.trafficLightHereSaid, bare: true),
-  roundabout(GameTexts.roundabout, ['kreisverkehr', 'kreisel'], said: GameTexts.roundaboutSaid, bare: true),
-  zebra(GameTexts.zebra, ['zebrastreifen', 'fußgängerüberweg'], said: GameTexts.zebraSaid, bare: true),
+      spoken: GameTexts.trafficLightHereRead, bare: true),
+  roundabout(GameTexts.roundabout, ['kreisverkehr', 'kreisel'], bare: true),
+  zebra(GameTexts.zebra, ['zebrastreifen', 'fußgängerüberweg'], bare: true),
   noOvertaking(GameTexts.noOvertaking, ['überholverbot']),
   noOvertakingEnd(GameTexts.noOvertakingEnd, ['ende überholverbot', 'überholverbot ende'], spoken: GameTexts.noOvertakingEndRead),
   oneWay(GameTexts.oneWay, ['einbahnstraße', 'einbahn']),
   noEntry(GameTexts.noEntry, ['einfahrt verboten', 'durchfahrt verboten']),
   children(GameTexts.children, ['kinder', 'achtung kinder'], spoken: GameTexts.childrenRead),
   wildlife(GameTexts.wildlife, ['wildwechsel', 'wild wechsel', 'wild']),
-  railCrossing(GameTexts.railCrossing, ['bahnübergang'], said: GameTexts.railCrossingSaid, bare: true),
+  railCrossing(GameTexts.railCrossing, ['bahnübergang'], bare: true),
   curve(GameTexts.curve, ['kurve']),
   slippery(GameTexts.slippery, ['glätte']),
   uphill(GameTexts.uphill, ['steigung']),
@@ -46,7 +46,7 @@ enum SignKind {
   noOvertakingTrucks(GameTexts.noOvertakingTrucks, [
     'überholverbot lkw', 'überholverbot für lkw', 'lkw überholverbot',
     'überholverbot lastwagen', 'überholverbot für lastwagen', 'lastwagen überholverbot',
-  ], spoken: GameTexts.noOvertakingTrucksRead, said: GameTexts.noOvertakingTrucksSaid),
+  ], spoken: GameTexts.noOvertakingTrucksRead),
   noOvertakingTrucksEnd(GameTexts.noOvertakingTrucksEnd, [
     'ende überholverbot lkw', 'ende überholverbot für lkw', 'ende lkw überholverbot',
     'überholverbot lkw ende', 'lkw überholverbot ende', 'ende überholverbot lastwagen',
@@ -55,23 +55,17 @@ enum SignKind {
 
   /// The gantry over the motorway; only its place is noted, never a value.
   digitalSign(GameTexts.digitalSign, ['digitale anzeige', 'digital anzeige'],
-      spoken: GameTexts.digitalSignRead, said: GameTexts.digitalSignSaid, bare: true);
+      spoken: GameTexts.digitalSignRead, bare: true);
 
-  const SignKind(this.label, this.words, {String? spoken, String? said, this.bare = false})
-      : _spoken = spoken,
-        _said = said;
+  const SignKind(this.label, this.words, {String? spoken, this.bare = false}) : _spoken = spoken;
 
   /// Name shown.
   final String label;
   final List<String> words;
   final String? _spoken;
-  final String? _said;
 
   /// Counts without the word "Schild", too.
   final bool bare;
-
-  /// Name as Navi says it: never one that is a command itself.
-  String get said => _said ?? label;
 
   /// Name for screen readers.
   String get semantics => _spoken ?? label;

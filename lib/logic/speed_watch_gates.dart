@@ -65,7 +65,8 @@ extension SpeedWatchGates on SpeedWatch {
   /// The car drives into a town. Silent. A limit the driver set just now
   /// stays on top; otherwise the 50 applies.
   bool _townBegins() {
-    if (_town) return false;
+    if (_town || _leave.motorway) return false; // a border beside the motorway
+    _leave.restart();
     final t = _trail;
     final fresh = own.active &&
         own.sign != liftSign &&

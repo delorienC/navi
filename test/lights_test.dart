@@ -79,22 +79,17 @@ void main() {
     expect(c.settled(), 'Schild');
   });
 
-  test('what Navi says about the lights is no command', () {
+  test('what Navi shows about the lights is no command', () {
     for (final kind in const [_here, _warn]) {
       for (final said in [
-        GameTexts.saved([kind.said]),
-        GameTexts.saved([kind.said, SignKind.giveWay.said]),
-        GameTexts.saved([SignKind.giveWay.said, kind.said]),
-        GameTexts.moved([kind.said], 50),
-        LengthTexts.said(kind.said, 500),
-        MicTexts.savedBack(kind.said, 50),
-        GameTexts.lightRemovedSpoken,
+        GameTexts.understood(kind.label),
+        LengthTexts.banner(kind.label, 500),
+        MicTexts.heardBack(kind.label, 50),
+        GameTexts.lightRemoved(kind.label),
         GameTexts.already,
       ]) {
         expect(parseVoiceCommand(said), isNull, reason: said);
       }
     }
-    expect(GameTexts.saved([_here.said]), 'Ampel eingetragen');
-    expect(GameTexts.saved([_warn.said]), 'Ampelwarnung gespeichert');
   });
 }

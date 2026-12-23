@@ -3,6 +3,21 @@ part of 'voice_control.dart';
 /// Inputs that take more than a line: the hours of a limit and a sign that
 /// stood some metres back.
 extension VoiceControlInputs on VoiceControl {
+  /// "Tempo 70, Schild Überholverbot": one after the other, shown together.
+  Future<void> _runSeveral(List<VoiceCommand> commands, String sentence) async {
+    _stopWait();
+    if (_repeated('$commands', sentence)) return;
+    _joining = true;
+    _joined = null;
+    try {
+      for (final c in commands) {
+        await _run(c);
+      }
+    } finally {
+      _joining = false;
+    }
+  }
+
   /// The hours for the limit just set; nothing happens without one.
   int? _addHours(TimeWindow window) {
     if (!_hoursOpen) return null;
@@ -13,11 +28,7 @@ extension VoiceControlInputs on VoiceControl {
   void _hoursOnly(TimeWindow window) {
     final kmh = _addHours(window);
     if (kmh == null) return;
-    if (window.contains(_now())) {
-      _announce(TimedTexts.spoken(kmh, window), TimedTexts.banner(kmh, window));
-    } else {
-      _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
-    }
+    _show(window.contains(_now()) ? TimedTexts.banner(kmh, window) : TimedTexts.nowOffBanner(kmh, window));
   }
 
   /// When the sentence began, null if that is too long ago to belong to it.
@@ -43,17 +54,14 @@ extension VoiceControlInputs on VoiceControl {
     }
     // Where the entry will lie; null if the way back is not known.
     final at = sign == null || sign is AddHours ? null : _actions.wayBack(meters, spokenAt: spokenAt);
-    final (String spoken, String shown) = switch (sign) {
+    final shown = switch (sign) {
       SetLimit(:final kmh, :final window) =>
-        (
-          '$kmh gespeichert',
-          '${LengthTexts.limitName(kmh, window?.label)}${length == null ? '' : ', ${LengthTexts.shown(length)}'}'
-        ),
-      LiftLimit() => ('Ende gespeichert', 'Tempolimit Ende'),
-      AddHours() => ('Gespeichert', 'Uhrzeit'),
-      StartTown() => ('50 gilt', 'Ortschaft'),
-      EndTown() => ('Ende gespeichert', 'Ortschaft Ende'),
-      _ => ('Gespeichert', 'Schild'),
+        '${LengthTexts.limitName(kmh, window?.label)}${length == null ? '' : ', ${LengthTexts.shown(length)}'}',
+      LiftLimit() => 'Tempolimit Ende',
+      AddHours() => 'Uhrzeit',
+      StartTown() => 'Ortschaft',
+      EndTown() => 'Ortschaft Ende',
+      _ => 'Schild',
     };
     switch (sign) {
       case SetLimit(:final kmh, :final window):
@@ -90,7 +98,6 @@ extension VoiceControlInputs on VoiceControl {
       };
       _place(name, where, meters, kmh: sign is SetLimit || sign == null || sign is AddHours ? kmh : null);
     }
-    _say(MicTexts.savedBack(spoken, meters));
     _show(MicTexts.heardBack(shown, meters));
   }
 }

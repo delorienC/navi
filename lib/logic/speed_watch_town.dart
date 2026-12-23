@@ -2,8 +2,8 @@ part of 'speed_watch.dart';
 
 /// "Ortschaft": the town limit of 50 as a state. Turning does not lift it; a
 /// limit set inside the town ends at a turn or at "Tempolimit Ende" and the 50
-/// comes back. It ends with "Ortschaft Ende", when the route joins a motorway and when
-/// the navigation ends. The map never ends it.
+/// comes back. It ends with "Ortschaft Ende", on a motorway, on any road driven
+/// like one outside a town ([TownLeave]) and when the navigation ends.
 extension SpeedWatchTown on SpeedWatch {
   /// The speed limit in a town.
   static const townKmh = 50;
@@ -11,8 +11,9 @@ extension SpeedWatchTown on SpeedWatch {
   /// "Ortschaft": 50 applies at once.
   void startTown() {
     _town = true;
+    _leave.restart();
     if (!own.active || own.sign != townKmh) tapSign(townKmh);
-    _markGate(inward: true);
+    if (!_leave.motorway) _markGate(inward: true);
     _onChange();
   }
 
@@ -20,7 +21,7 @@ extension SpeedWatchTown on SpeedWatch {
   void endTown() {
     _town = false;
     if (!own.active || own.sign != liftSign) tapSign(liftSign);
-    _markGate(inward: false);
+    if (!_leave.motorway) _markGate(inward: false);
     _onChange();
   }
 
@@ -36,6 +37,29 @@ extension SpeedWatchTown on SpeedWatch {
       before.sign == null ? release() : tapSign(before.sign!);
     }
     _town = before.town;
+  }
+
+  /// The 50 in force is the town's and not a limit set on top of it.
+  bool get _townHolds => _town && own.sign == townKmh;
+
+  /// Every fix: ends the town without a sign once the car is clearly out of
+  /// it. Silent. A limit the driver set stays. No border is remembered here.
+  bool _leaveTown(double driven, RoadClass? road) {
+    final out = _leave.update(
+        driven: driven, kmh: _speedMs * 3.6, now: _now(), road: road, limit: _osm.showable ? _osm.kmh : null);
+    if (!out || !_town) return false;
+    final held = own.sign == townKmh;
+    _town = false;
+    if (held) _endBy(_pos);
+    return true;
+  }
+
+  /// A remembered limit inside the town is over: the 50 comes back, without a
+  /// stretch or a mark of its own.
+  void _backToTown() {
+    if (!_town) return;
+    _setTown();
+    _trail = null;
   }
 
   void _setTown() {

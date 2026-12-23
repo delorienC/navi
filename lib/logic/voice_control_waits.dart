@@ -28,7 +28,6 @@ extension VoiceControlWaits on VoiceControl {
     final at = _now();
     if (_lastNumberHint != null && at.difference(_lastNumberHint!) < VoiceControl.numberHintEvery) return;
     _lastNumberHint = at;
-    _say(MicTexts.numberNotHeardSpoken);
     _show(MicTexts.numberNotHeardBanner);
   }
 }

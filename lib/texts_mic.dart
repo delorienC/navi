@@ -20,16 +20,19 @@ class MicTexts {
   static String buttonSemantics(String name, String hint) => '$name. Nur zum Sagen: $hint';
 
   static const rejectedLimit = 'Tempo nicht möglich';
-  /// A command word was heard but not the number (spoken and banner).
+  /// A command word was heard but not the number.
   static String heardBack(String what, int meters) => 'Eingetragen: $what, $meters Meter weiter hinten';
-  static String savedBack(String what, int meters) => '$what, $meters Meter weiter hinten';
-  static const numberNotHeardSpoken = 'Die Zahl habe ich nicht verstanden';
   static const numberNotHeardBanner = 'Zahl nicht verstanden';
   static const nothingToUndo = 'Nichts zum Zurücknehmen';
-  static const undone = 'Zurückgenommen';
-  static String saved(String what) => '$what gespeichert';
   static String heardBanner(String what) => 'Verstanden: $what';
+  /// Two banners of one sentence as one: "Verstanden: Tempolimit 70, Überholverbot".
+  static String joined(String first, String next) => '$first, ${next.replaceFirst(heardBanner(''), '')}';
   static const heardUndo = 'Verstanden: zurück';
+
+  static const tipSilent =
+      'Navi bestätigt deine Eingaben nicht mit der Stimme. Was es verstanden hat, siehst du kurz auf dem Bildschirm.';
+  static const tipSeveral =
+      'Du kannst mehrere Angaben direkt nacheinander sagen, zum Beispiel „Tempo 70, Schild Überholverbot“.';
 
   static const permissionTitle = 'Mikrofon erlauben';
   // Diana's sentence 2 ("Navi speichert keine Aufnahmen") is true: the app

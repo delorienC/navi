@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/road_report.dart';
 import 'package:navi/logic/time_window.dart';
+import 'package:navi/texts_test_call.dart';
 import 'package:navi/texts_timed.dart';
 import 'package:navi/logic/voice_control.dart';
 import 'package:navi/models.dart';
@@ -113,20 +114,18 @@ void main() {
   });
 
   group('commands', () {
-    test('Tempolimit 50 sets the limit, speaks and shows the banner', () async {
+    test('Tempolimit 50 sets the limit and shows the banner', () async {
       await drive();
       await say('Tempolimit fünfzig');
       expect(c.limits.own.sign, 50);
-      expect(voice.said.last, 'Tempolimit 50 gespeichert');
       expect(c.mic.banner, 'Verstanden: Tempolimit 50');
     });
 
-    test('a limit with hours inside them is set, spoken and shown with the hours', () async {
+    test('a limit with hours inside them is set and shown with the hours', () async {
       await drive();
       await say('Tempo 80 Uhrzeit 6 bis 22');
       expect(c.limits.own.sign, 80);
       expect(c.limits.own.window, const TimeWindow(360, 1320));
-      expect(voice.said.last, '80 von 6 bis 22 Uhr');
       expect(c.mic.banner, 'Verstanden: 80, 6–22 Uhr');
       expect(c.limits.shownWindow, const TimeWindow(360, 1320));
     });
@@ -135,7 +134,6 @@ void main() {
       await drive();
       await say('Tempo 80 Uhrzeit 22 bis 6');
       expect(c.limits.own.window, const TimeWindow(1320, 360));
-      expect(voice.said.last, '80 gespeichert, gilt gerade nicht');
       expect(c.mic.banner, TimedTexts.nowOffBanner(80, const TimeWindow(1320, 360)));
       expect(c.limits.shownWindow, isNull);
     });
@@ -144,7 +142,6 @@ void main() {
       await drive();
       await say('Tempo 80 Uhrzeit 25 bis 30');
       expect(c.limits.own.active, isFalse);
-      expect(voice.said.last, TimedTexts.notHeardSpoken);
       expect(c.mic.banner, TimedTexts.notHeardBanner);
     });
 
@@ -157,7 +154,7 @@ void main() {
       await say('Uhrzeit 6 bis 22');
       expect(c.limits.own.sign, 80);
       expect(c.limits.own.window, const TimeWindow(360, 1320));
-      expect(voice.said.last, '80 von 6 bis 22 Uhr');
+      expect(c.mic.banner, 'Verstanden: 80, 6–22 Uhr');
       c.limits.release();
       await Future<void>.delayed(const Duration(milliseconds: 20));
       final saved = await StorageService().ownTrails();
@@ -232,7 +229,7 @@ void main() {
       expect(c.limits.own.sign, 0);
       await say('zurück');
       expect(c.limits.own.sign, 50);
-      expect(voice.said.last, MicTexts.undone);
+      expect(c.mic.banner, MicTexts.heardUndo);
       now = now.add(const Duration(seconds: 4));
       await say('zurück');
       expect(c.limits.own.active, isFalse);
@@ -247,7 +244,7 @@ void main() {
       expect(c.reports.openRoadworks, isNull);
       expect(c.reports.has(ReportKind.roadworks), isTrue); // stays on the map
       expect(c.limits.own.active, isFalse);
-      expect(voice.said.last, 'Baustelle Ende gespeichert');
+      expect(c.mic.banner, 'Verstanden: Baustelle Ende');
     });
 
     test('Baustelle without a limit leaves the own limit alone; zurück removes it', () async {
@@ -269,21 +266,39 @@ void main() {
       await say('Sperre');
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(c.reports.has(ReportKind.closure), isTrue);
-      expect(voice.said.last, 'Sperre gespeichert');
+      expect(c.mic.banner, 'Verstanden: Sperre');
     });
 
     test('a limit that is no sign is refused', () async {
       await drive();
       await say('Tempolimit 55');
       expect(c.limits.own.active, isFalse);
-      expect(voice.said.last, MicTexts.rejectedLimit);
-      expect(c.mic.banner, isNull);
+      expect(c.mic.banner, MicTexts.rejectedLimit);
     });
 
     test('zurück with nothing to take back', () async {
       await drive();
       await say('zurück');
-      expect(voice.said.last, MicTexts.nothingToUndo);
+      expect(c.mic.banner, MicTexts.nothingToUndo);
+    });
+
+    test('no input is answered by the voice, every one with the banner', () async {
+      await drive();
+      await say('Spielemodus');
+      final said = voice.said.length;
+      for (final t in ['Tempo 70', 'Tempo 80 Uhrzeit 6 bis 22', 'Tempo 60 für 2 Kilometer', 'Tempo 60 für 90 Kilometer',
+        'Tempo 80 minus 20 Meter', 'Tempolimit Ende', 'Tempolimit 55', 'Tempolimit fümpf', 'Ortschaft', 'Ortschaft Ende', 'Baustelle 70',
+        'Baustelle Ende', 'Baustelle weg', 'Baustelle in 20 Kilometern', 'Schild Stopp', 'Stoppschild weg',
+        'Schild Stopp minus 900 Meter', 'Kreisverkehr', 'zurück']) {
+        await say('hallo'); // no command: keeps the banner
+        await say(t);
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        expect(c.mic.banner, isNotNull, reason: t);
+        expect(voice.said.skip(said), isEmpty, reason: t);
+        now = now.add(const Duration(seconds: 11));
+      }
+      await say('Testansage');
+      expect(voice.said.skip(said), [TestCallTexts.positive]);
     });
 
     test('the banner goes after three seconds', () {

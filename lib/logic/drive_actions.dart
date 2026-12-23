@@ -77,6 +77,7 @@ class DriveActions {
     final length = _c.limits.lengthState;
     _limit.setLimit(sign, toggle: false, window: window);
     remember(() async {
+      if (own.active && own.sign == sign && before != sign) _c.limits.dropOpenStretch();
       _restoreLimit(before, hours);
       _c.limits.restoreLength(length);
     });

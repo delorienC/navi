@@ -12,14 +12,10 @@ class GameTexts {
 
   // Confirmation of a sign
   static String understood(String what) => 'Verstanden: $what';
-  static String saved(List<String> names) =>
-      '${names.join(' und ')}${names.any((n) => n.endsWith(_entered)) ? '' : ' gespeichert'}';
   static const already = 'Schon gespeichert';
   static String removed(String name) => '$name gelöscht';
-  static const nothingFound = 'Nichts gefunden';
   static String nothingToRemove(String name) => 'Nichts gespeichert: $name';
   static const noPosition = 'Noch keine Position';
-  static String moved(List<String> names, int meters) => '${saved(names)}, $meters Meter weiter hinten';
 
   // Where an entry said with "minus" lies (the board beside the map).
   static const behindBoardTitle = 'Eingetragen';
@@ -29,7 +25,6 @@ class GameTexts {
   static const behindBoardSemantics = 'Eintrag gesetzt. Er liegt auf der Karte.';
   static const undoneBanner = 'Zurückgenommen, 1 Punkt weniger';
   static const tooFarBanner = 'Mehr als 500 Meter geht nicht';
-  static const tooFarSpoken = 'Zu weit weg';
 
   // Score
   static String points(int n) => n == 1 ? '1 Punkt' : '$n Punkte';
@@ -120,12 +115,10 @@ class GameTexts {
 
   // Names of the signs
   static const noOvertakingTrucks = 'Überholverbot für Lkw';
-  static const noOvertakingTrucksSaid = 'Überholverbot Lkw';
   static const noOvertakingTrucksRead = 'Überholverbot für Lastwagen';
   static const noOvertakingTrucksEnd = 'Ende Überholverbot Lkw';
   static const noOvertakingTrucksEndRead = 'Ende des Überholverbots für Lastwagen';
   static const digitalSign = 'Digitale Anzeige';
-  static const digitalSignSaid = 'Anzeigetafel';
   static const digitalSignRead = 'Digitale Anzeige auf der Autobahn';
   static const priorityRoad = 'Vorfahrtsstraße';
   static const priorityRoadEnd = 'Ende Vorfahrtsstraße';
@@ -140,13 +133,6 @@ class GameTexts {
   static const trafficLightHere = 'Ampel';
   static const trafficLightHereRead = 'Ampel an dieser Stelle';
 
-  // Names that are a command themselves are never said alone.
-  static const _entered = ' eingetragen';
-  static const trafficLightHereSaid = 'Ampel$_entered';
-  static const roundaboutSaid = 'Kreisverkehr$_entered';
-  static const zebraSaid = 'Zebrastreifen$_entered';
-  static const railCrossingSaid = 'Bahnübergang$_entered';
-  static const lightRemovedSpoken = 'Entfernt';
   static String lightRemoved(String name) => '$name entfernt';
   static const roundabout = 'Kreisverkehr';
   static const zebra = 'Zebrastreifen';

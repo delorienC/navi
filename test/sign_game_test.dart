@@ -131,7 +131,6 @@ void main() {
       expect(north(c.game.signs.first.at), closeTo(400, 3));
       expect(c.game.signs.first.bearing, 0);
       expect(c.game.points, 2);
-      expect(voice.said.last, 'Ampelwarnung und Vorfahrtsstraße gespeichert');
       expect(c.mic.banner, 'Verstanden: Ampel voraus, Vorfahrtsstraße');
       final again = SignGame(storage: StorageService(), now: () => now)..load();
       async.flushMicrotasks();
@@ -147,7 +146,7 @@ void main() {
       say('Stoppschild');
       driveTo(440);
       say('Schild Stopp');
-      expect(voice.said.last, GameTexts.already);
+      expect(c.mic.banner, GameTexts.already);
       expect(c.game.points, 1);
       expect(c.game.signs, hasLength(1));
       driveTo(600);
@@ -168,7 +167,7 @@ void main() {
       say('Korrektur, Vorfahrt löschen');
       expect(c.game.signs.map((s) => s.kind), [SignKind.priorityRoad]);
       expect(c.game.points, 3);
-      expect(voice.said.last, 'Vorfahrt gelöscht');
+      expect(c.mic.banner, 'Verstanden: Vorfahrt gelöscht');
       say('Zurück');
       expect(c.game.signs, hasLength(2));
       expect(c.game.points, 2);
@@ -177,7 +176,6 @@ void main() {
       expect(c.game.signs.map((s) => s.kind), [SignKind.priorityRoad]);
       expect(c.game.points, 1);
       say('Ampelschild weg');
-      expect(voice.said.last, 'Nichts gefunden');
       expect(c.mic.banner, 'Nichts gespeichert: Ampel voraus');
       expect(c.game.points, 1);
     });
@@ -188,15 +186,13 @@ void main() {
       driveTo(600);
       say('Stoppschild minus 50 Meter');
       expect(north(c.game.signs.single.at), closeTo(550, 3));
-      expect(voice.said.last, 'Stopp gespeichert, 50 Meter weiter hinten');
-      final said = voice.said.length;
+      expect(c.mic.banner, 'Eingetragen: Stopp, 50 Meter weiter hinten');
       say('minus 20 Meter');
       expect(north(c.game.signs.single.at), closeTo(580, 3));
-      expect(voice.said.skip(said), ['Stopp gespeichert, 20 Meter weiter hinten']);
+      expect(c.mic.banner, 'Eingetragen: Stopp, 20 Meter weiter hinten');
       now = now.add(const Duration(minutes: 3));
       say('minus 20 Meter');
       expect(north(c.game.signs.single.at), closeTo(580, 3));
-      expect(voice.said, hasLength(said + 1));
     });
   });
 
@@ -211,7 +207,7 @@ void main() {
         final sign = c.game.signs.last;
         expect(sign.kind, kind, reason: phrase);
         expect(north(sign.at), closeTo(x - 90, 3), reason: phrase);
-        expect(voice.said.last, GameTexts.moved([kind.said], 90));
+        expect(c.mic.banner, MicTexts.heardBack(kind.label, 90));
         say('minus 30 Meter');
         expect(north(c.game.signs.last.at), closeTo(x - 30, 3), reason: phrase);
         expect(c.game.signs.last.kind, kind);
@@ -228,11 +224,10 @@ void main() {
       say('minus 1 Meter');
       expect(north(c.game.signs.single.at), closeTo(999, 3));
       say('Ampelschild minus 501 Meter');
-      expect(voice.said.last, GameTexts.tooFarSpoken);
       expect(c.mic.banner, GameTexts.tooFarBanner);
       expect(c.game.signs, hasLength(1));
       say('minus 900 Meter');
-      expect(voice.said.last, GameTexts.tooFarSpoken);
+      expect(c.mic.banner, GameTexts.tooFarBanner);
       expect(north(c.game.signs.single.at), closeTo(999, 3));
     });
   });
@@ -251,11 +246,10 @@ void main() {
     });
   });
 
-  test('the digital display counts without "Schild", keeps no value and is said with another word', () {
+  test('the digital display counts without "Schild", keeps no value', () {
     run((async, driveTo, say) {
       say('Digitale Anzeige');
       expect(c.game.signs.single.kind, SignKind.digitalSign);
-      expect(voice.said.last, 'Anzeigetafel gespeichert');
       expect(c.mic.banner, 'Verstanden: Digitale Anzeige');
       driveTo(700);
       say('Digitale Anzeige Tempo 80');
@@ -282,7 +276,7 @@ void main() {
       say('Tempo 60');
       say('Tempo 60');
       expect(c.game.points, 1);
-      expect(voice.said.last, MicTexts.saved('Tempolimit 60'));
+      expect(c.mic.banner, MicTexts.heardBanner('Tempolimit 60'));
       say('Ortschaft');
       say('Baustelle 30');
       say('Baustelle Ende');

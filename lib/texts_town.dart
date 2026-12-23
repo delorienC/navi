@@ -1,8 +1,5 @@
 /// Texts of the "Ortschaft" command (Diana, specs/diana-voraus.md Teil G).
-/// Spoken lines hold no command word.
 class TownTexts {
-  static const startSpoken = 'Im Ort gilt 50';
-  static const endSpoken = 'Hier gilt die 50 nicht mehr';
   static const pillStart = 'Verstanden: Ortschaft';
   static const pillEnd = 'Verstanden: Ortschaft Ende';
   static const endedSemantics = 'Ortschaft beendet';
@@ -19,7 +16,7 @@ class TownTexts {
   static const endEffect =
       'Die 50 gilt nicht mehr. Navi zeigt erst wieder ein Limit, wenn du eins sagst oder die Karte ein neues kennt. Den Ortsrand merkt sich Navi für den Rückweg.';
   static const tipTown =
-      'Die Ortschaft endet auch von selbst, wenn du auf die Autobahn fährst oder die Navigation endet.';
+      'Die Ortschaft endet auch von selbst: auf der Autobahn, auf der Landstraße und wenn die Navigation endet.';
   static const tipTownBack =
       'Navi merkt sich den Ortsrand. Auf dem Rückweg beginnt und endet die Ortschaft von selbst.';
   static const townStartedAutoSemantics = 'Ortschaft beginnt';

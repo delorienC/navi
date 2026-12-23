@@ -5,6 +5,7 @@ part 'voice_command_game.dart';
 part 'voice_command_time.dart';
 part 'voice_command_ahead.dart';
 part 'voice_command_length.dart';
+part 'voice_command_several.dart';
 
 
 /// What the driver can say while the microphone mode is on.

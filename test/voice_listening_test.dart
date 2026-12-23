@@ -76,12 +76,12 @@ void main() {
       expect(c.limits.own.sign, 50);
     });
 
-    test('the own confirmation does not count again, another value right after does', () async {
+    test('the same sentence right again counts once, another value right after does', () async {
       await drive();
       await say('Tempolimit 50');
-      expect(voice.said.last, 'Tempolimit 50 gespeichert');
+      expect(c.mic.banner, 'Verstanden: Tempolimit 50');
       c.limits.release();
-      await say('Tempolimit 50'); // what Navi just said: echo
+      await say('Tempolimit 50'); // the recogniser repeats itself
       expect(c.limits.own.active, isFalse);
       await say('Tempolimit 60');
       expect(c.limits.own.sign, 60);
@@ -164,12 +164,12 @@ void main() {
         drive();
         async.flushMicrotasks();
         async.elapse(const Duration(milliseconds: 10));
-        for (final (word, hints) in [('Tempo', 0), ('Tempolimit', 1)]) {
+        for (final (word, hint) in [('Tempo', false), ('Tempolimit', true)]) {
           speech.say(word);
           async.elapse(VoiceControl.numberWait + const Duration(milliseconds: 100));
+          expect(c.mic.banner, hint ? MicTexts.numberNotHeardBanner : isNull);
           now = now.add(const Duration(seconds: 7));
           expect(c.mic.state, MicState.listening);
-          expect(voice.said.where((t) => t == MicTexts.numberNotHeardSpoken), hasLength(hints));
           speech.say('80');
           async.flushMicrotasks();
           expect(c.limits.own.active, isFalse);
@@ -181,16 +181,16 @@ void main() {
   });
 
   group('command word without a number', () {
-    test('says so once in a while, not at ordinary talk', () async {
+    test('shows it once in a while, not at ordinary talk', () async {
       await drive();
       await say('Tempolimit fümpf');
-      expect(voice.said.where((t) => t == MicTexts.numberNotHeardSpoken), hasLength(1));
       expect(c.mic.banner, MicTexts.numberNotHeardBanner);
+      await say('Stau');
       await say('Tempolimit fümpf bitte'); // within ten seconds: not again
-      expect(voice.said.where((t) => t == MicTexts.numberNotHeardSpoken), hasLength(1));
+      expect(c.mic.banner, 'Verstanden: Stau');
       now = now.add(const Duration(seconds: 11));
       await say('Tempolimit fümpf');
-      expect(voice.said.where((t) => t == MicTexts.numberNotHeardSpoken), hasLength(2));
+      expect(c.mic.banner, MicTexts.numberNotHeardBanner);
     });
 
     test('no hint at normal talk', () async {
@@ -198,11 +198,10 @@ void main() {
       for (final t in ['das Tempo ist heute hoch', 'ich fuhr Tempo 40 heute', 'wie geht es dir']) {
         await say(t);
       }
-      expect(voice.said.where((t) => t == MicTexts.numberNotHeardSpoken), isEmpty);
+      expect(c.mic.banner, isNull);
     });
 
-    test('the spoken hint is no command', () {
-      expect(parseVoiceCommand(MicTexts.numberNotHeardSpoken), isNull);
+    test('the hint is no command', () {
       expect(parseVoiceCommand(MicTexts.numberNotHeardBanner), isNull);
     });
   });

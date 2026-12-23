@@ -1,6 +1,3 @@
-import 'logic/time_window.dart';
-import 'texts_timed.dart';
-
 /// Texts for signs and limits that hold only so far ("Tempo 80 für 2 Kilometer").
 class LengthTexts {
   static String _km(int m) => (m / 1000).toStringAsFixed(1).replaceAll('.', ',').replaceAll(',0', '');
@@ -11,13 +8,9 @@ class LengthTexts {
   /// "1,2 Kilometer" or "800 Meter".
   static String spoken(int m) => m >= 1000 ? '${_km(m)} Kilometer' : '$m Meter';
 
-  // Confirmations: spoken never starts with a command word and ends on the unit.
+  // Confirmations.
   static String banner(String name, int m) => 'Verstanden: $name, ${shown(m)}';
-  static String said(String name, int m) => '$name, ${spoken(m)}';
   static String limitName(int kmh, [String? hours]) => hours == null ? 'Tempo $kmh' : 'Tempo $kmh, $hours Uhr';
-  static String limitSaid(int kmh, int m, [TimeWindow? hours]) =>
-      '${hours == null ? '$kmh gespeichert' : TimedTexts.spoken(kmh, hours)}, ${spoken(m)}';
-  static const badSpoken = 'Länge geht nicht';
   static const badBanner = 'Länge nur 50 Meter bis 20 Kilometer';
 
   // The rest in the list, counting down.

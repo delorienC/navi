@@ -108,8 +108,8 @@ void main() {
     });
 
     test("Navi's own words are no command", () {
-      expect(parseVoiceCommand(TownTexts.startSpoken), isNull);
-      expect(parseVoiceCommand(TownTexts.endSpoken), isNull);
+      expect(parseVoiceCommand(TownTexts.pillStart), isNull);
+      expect(parseVoiceCommand(TownTexts.pillEnd), isNull);
     });
   });
 
@@ -169,14 +169,13 @@ void main() {
       await Future<void>.delayed(Duration.zero);
     }
 
-    test('"Ortschaft": 50 holds at once, with the cue, the pill and a spoken answer', () async {
+    test('"Ortschaft": 50 holds at once, with the cue, and the pill', () async {
       await say('Ortschaft');
       expect(c.limits.inTown, isTrue);
       expect(c.limits.own.sign, 50);
       expect(c.limits.shownLimit, 50);
       expect(c.mic.cue?.kind, CueKind.town);
       expect(c.mic.banner, TownTexts.pillStart);
-      expect(voice.said.last, TownTexts.startSpoken);
     });
 
     test(
@@ -188,7 +187,6 @@ void main() {
         expect(c.limits.shownLimit, isNull);
         expect(c.mic.cue?.kind, CueKind.townEnd);
         expect(c.mic.banner, TownTexts.pillEnd);
-        expect(voice.said.last, TownTexts.endSpoken);
       },
     );
 
@@ -318,12 +316,17 @@ void main() {
       expect(watch.own.active, isFalse);
     });
 
-    test('the road class of the map does not end the town', () async {
+    test('the motorway ends the town and its 50, no ramp needed; a few metres do not', () async {
       await start(_routeWith('new name', null, 'A 5'));
       watch.startTown();
-      drive(1200);
+      drive(990);
+      drive(1100);
       expect(watch.inTown, isTrue);
       expect(watch.own.sign, 50);
+      drive(1200);
+      expect(watch.inTown, isFalse);
+      expect(watch.own.active, isFalse);
+      expect(watch.townGates, hasLength(1), reason: 'only the one of "Ortschaft"');
     });
 
     test(

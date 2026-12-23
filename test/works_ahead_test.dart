@@ -95,7 +95,6 @@ void main() {
       expect(r.kmh, isNull);
       expect(distanceMeters(r.position, _at(at + 2000)), lessThan(60));
       expect(c.mic.banner, AheadVoiceTexts.roadworksAheadBanner(2000));
-      expect(voice.said, contains(AheadVoiceTexts.roadworksAheadSpoken(2000)));
       expect(c.limits.own.active, isFalse, reason: 'no limit at the car');
     });
 
@@ -143,7 +142,7 @@ void main() {
       await drive(0, 300);
       await say('Baustelle in 20 Kilometern');
       expect(works(), isNull);
-      expect(voice.said, contains(AheadVoiceTexts.roadworksAheadTooFarSpoken));
+      expect(c.mic.banner, AheadVoiceTexts.roadworksAheadTooFar);
     });
 
     test('"Baustelle 70" stays roadworks with a limit at the car', () async {
@@ -174,7 +173,6 @@ void main() {
       expect(works(), isNull);
       expect(c.reporter.works.noted, isNotNull);
       expect(c.mic.banner, AheadVoiceTexts.roadworksAheadNoRouteBanner(2000));
-      expect(voice.said, contains(AheadVoiceTexts.roadworksAheadNoRouteSpoken));
     });
 
     test('they are entered where the car has driven that far', () async {
@@ -240,7 +238,7 @@ void main() {
       expect(c.mic.banner, AheadVoiceTexts.roadworksGoneBanner);
       now = now.add(const Duration(seconds: 5));
       await say('Baustelle weg'); // nothing left now
-      expect(voice.said, contains(AheadVoiceTexts.roadworksNoneSpoken));
+      expect(c.mic.banner, AheadVoiceTexts.roadworksNoneBanner);
       expect(at, greaterThan(0));
     });
 
@@ -249,7 +247,7 @@ void main() {
       await say('Baustelle 3 Kilometer voraus');
       await say('Baustelle weg');
       expect(works(), isNotNull);
-      expect(voice.said, contains(AheadVoiceTexts.roadworksNoneSpoken));
+      expect(c.mic.banner, AheadVoiceTexts.roadworksNoneBanner);
     });
 
     test('a mark just ahead goes, one behind within 150 m too', () async {
@@ -273,13 +271,12 @@ void main() {
   test('what Navi says never reads as a command', () {
     final said = <String>[
       for (final m in [100, 500, 800, 1000, 1500, 2000, 10000]) ...[
-        AheadVoiceTexts.roadworksAheadSpoken(m),
         AheadVoiceTexts.roadworksAheadSemantics(m),
       ],
-      AheadVoiceTexts.roadworksAheadNoRouteSpoken,
-      AheadVoiceTexts.roadworksAheadTooFarSpoken,
-      AheadVoiceTexts.roadworksNoneSpoken,
-      for (final k in [30, 50, 70]) AheadVoiceTexts.limitChangedSpoken(k),
+      AheadVoiceTexts.roadworksAheadNoRouteBanner(2000),
+      AheadVoiceTexts.roadworksAheadTooFar,
+      AheadVoiceTexts.roadworksNoneBanner,
+      for (final k in [30, 50, 70]) AheadVoiceTexts.limitChangedBanner(k),
     ];
     for (final t in said) {
       expect(parseVoiceCommand(t), isNull, reason: t);

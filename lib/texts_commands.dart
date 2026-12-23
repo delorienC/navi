@@ -2,6 +2,7 @@ import 'logic/time_window.dart';
 import 'logic/voice_command.dart';
 import 'texts_commands_game.dart';
 import 'texts_game.dart';
+import 'texts_mic.dart';
 import 'texts_length.dart';
 import 'texts_test_call.dart';
 import 'texts_town.dart';
@@ -47,6 +48,8 @@ class CommandTexts {
     'Der Befehl steht am Ende. Was du davor sagst, ist egal.',
     'Dein Limit endet von selbst, wenn du abbiegst oder abfährst. Du musst nichts sagen.',
     'Deine Angaben gelten vor der Karte. Die Karte ändert dein Limit nicht.',
+    MicTexts.tipSilent,
+    MicTexts.tipSeveral,
     TownTexts.tipTown,
     TownTexts.tipTownBack,
     ...GameTexts.tips,

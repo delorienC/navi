@@ -71,10 +71,7 @@ void main() {
 
     test('Navi\'s own announcements are no command', () {
       for (final s in [
-        TimedTexts.spoken(80, _day),
-        TimedTexts.spoken(80, const TimeWindow(1320, 390)),
-        TimedTexts.nowOffSpoken(80),
-        TimedTexts.notHeardSpoken,
+        TimedTexts.notHeardBanner,
         TimedTexts.nowOn(80),
         TimedTexts.nowOff(80),
         TimedTexts.semantics(80, _day),

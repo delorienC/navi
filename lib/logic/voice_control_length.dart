@@ -22,10 +22,23 @@ extension VoiceControlLength on VoiceControl {
     if (meters == null) _badLength();
   }
 
-  void _badLength() => _announce(LengthTexts.badSpoken, LengthTexts.badBanner);
+  void _badLength() => _show(LengthTexts.badBanner);
 
   Future<void> _signsInput(ReportSigns command, {int? meters, DateTime? spokenAt, int? length}) async {
-    final set = await _game.report(command, meters: meters, spokenAt: spokenAt ?? _spokenAt, length: length);
+    var at = spokenAt ?? _spokenAt;
+    // "Ampel" ... "Ampel Vorfahrtsstraße": the first is saved already, the
+    // rest stands beside it although the car has driven on.
+    final last = _lastSigns, now = _now();
+    var kinds = command.kinds;
+    if (last != null && meters == null && now.difference(last.said) <= VoiceControl.numberWait) {
+      final rest = [for (final k in kinds) if (!last.kinds.contains(k)) k];
+      if (rest.isNotEmpty && rest.length + last.kinds.length == kinds.length) {
+        command = ReportSigns(rest);
+        at = last.at ?? at;
+      }
+    }
+    _lastSigns = meters == null ? (kinds: kinds, at: at, said: now) : null;
+    final set = await _game.report(command, meters: meters, spokenAt: at, length: length);
     if (set != null) _lengthTarget = (at: _now(), limit: false, set: set);
   }
 
@@ -37,7 +50,7 @@ extension VoiceControlLength on VoiceControl {
       limit: true,
       set: (m) {
         _actions.limitLength(m, inForce: false);
-        _announce(LengthTexts.limitSaid(kmh, m), LengthTexts.banner(LengthTexts.limitName(kmh), m));
+        _show(LengthTexts.banner(LengthTexts.limitName(kmh), m));
         return true;
       },
     );
@@ -53,14 +66,11 @@ extension VoiceControlLength on VoiceControl {
     _cueOf(CueKind.limit, kmh);
     final off = window != null && !window.contains(_now());
     if (length != null) {
-      _announce(LengthTexts.limitSaid(kmh, length, window),
-          LengthTexts.banner(LengthTexts.limitName(kmh, window?.label), length));
+      _show(LengthTexts.banner(LengthTexts.limitName(kmh, window?.label), length));
     } else if (window == null) {
       _confirm('Tempolimit $kmh');
-    } else if (off) {
-      _announce(TimedTexts.nowOffSpoken(kmh), TimedTexts.nowOffBanner(kmh, window));
     } else {
-      _announce(TimedTexts.spoken(kmh, window), TimedTexts.banner(kmh, window));
+      _show(off ? TimedTexts.nowOffBanner(kmh, window) : TimedTexts.banner(kmh, window));
     }
   }
 }

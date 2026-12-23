@@ -4,12 +4,14 @@ part of 'speed_watch.dart';
 class CoverState {
   int seen = 0; // path points of the open stretch already compared
   Future<void> chain = Future.value(); // the changes to the saved stretches, in order
-  List<OwnTrail> old = const []; // saved stretches it replaced
+  List<OwnTrail> old = const []; // saved stretches it replaced, as they were
+  bool told = false; // the driver knows that other values went
   List<OwnTrail> added = const []; // and the remnants made from them
   void reset() {
     seen = 0;
     old = const [];
     added = const [];
+    told = false;
   }
 }
 
@@ -31,6 +33,7 @@ extension SpeedWatchReplace on SpeedWatch {
   /// Looks at the way driven with the limit in force: replaces what it covers.
   void _replaceOld() {
     final t = _trail, here = _pos;
+    if (_townHolds) return; // limits set inside the town stay and win over its 50
     if (t == null || here == null || !own.active || _fromMemory != null || t.path.length == _cover.seen) return;
     _cover.seen = t.path.length;
     final fresh = [?t.from, ...t.path, here];
@@ -44,9 +47,14 @@ extension SpeedWatchReplace on SpeedWatch {
       added.addAll(parts);
     }
     if (removed.isEmpty) return;
-    _cover.old = [..._cover.old, ...removed];
-    _cover.added = [..._cover.added, ...added];
+    // The same stretch is cut again and again while the car drives along it:
+    // only its first form comes back with "zurück", only its last one goes.
+    final cut = {for (final a in _cover.added) a.encode()}, gone = {for (final o in removed) o.encode()};
+    _cover.old = [..._cover.old, for (final o in removed) if (!cut.contains(o.encode())) o];
+    _cover.added = [for (final a in _cover.added) if (!gone.contains(a.encode())) a, ...added];
     _swapSaved(removed, added);
+    if (_cover.told || removed.every((o) => o.kmh == t.kmh)) return;
+    _cover.told = true;
     _onReplaced?.call(t.kmh);
   }
 
@@ -57,6 +65,9 @@ extension SpeedWatchReplace on SpeedWatch {
     _cover.reset();
     _swapSaved(gone, back);
   }
+
+  /// "zurück" after the limit in force: its stretch is not kept.
+  void dropOpenStretch() => _trail = null;
 
   /// Removes [out] and adds [into], on the map and on the device.
   void _swapSaved(List<OwnTrail> out, List<OwnTrail> into) {

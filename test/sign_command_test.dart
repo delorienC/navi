@@ -24,7 +24,6 @@ void main() {
         expect(parseVoiceCommand('$word Schild'), ReportSigns([kind]), reason: '$word Schild');
         expect(parseVoiceCommand(word), kind.bare ? ReportSigns([kind]) : isNull, reason: word);
       }
-      expect(kind.said, isNot(contains('Schild')));
     }
   });
 
@@ -130,17 +129,6 @@ void main() {
 
   test('nothing Navi says in the game is a command', () {
     final spoken = [
-      for (final kind in SignKind.values) ...[
-        kind.said,
-        GameTexts.saved([kind.said]),
-        GameTexts.removed(kind.said),
-        GameTexts.moved([kind.said], 20),
-      ],
-      GameTexts.tooFarSpoken,
-      GameTexts.nothingFound,
-      GameTexts.saved(['Ampel', 'Vorfahrtsstraße']),
-      GameTexts.already,
-      GameTexts.noPosition,
       GameTexts.endSpoken(1),
       GameTexts.endSpoken(12),
     ];

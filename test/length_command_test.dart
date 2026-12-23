@@ -86,13 +86,11 @@ void main() {
     expect(parseVoiceCommand('Tempo 80 für'), const SetLimit(80));
   });
 
-  test('what Navi says is no command for a sign or a limit', () {
+  test('what Navi shows is no command for a sign or a limit', () {
     for (final m in const [50, 800, 1200, 2000, 20000]) {
       for (final said in [
-        LengthTexts.said('Wildwechsel', m),
-        LengthTexts.limitSaid(80, m),
-        LengthTexts.limitSaid(80, m, const TimeWindow(360, 1320)),
-        LengthTexts.badSpoken,
+        LengthTexts.banner('Wildwechsel', m),
+        LengthTexts.badBanner,
       ]) {
         final c = parseVoiceCommand(said);
         expect(c == null || (c is Lasting && c.sign == null), isTrue, reason: '$said: $c');

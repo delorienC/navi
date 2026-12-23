@@ -36,8 +36,10 @@ enum MicState { off, listening, hearing }
 enum MicResult { on, denied, unavailable }
 
 /// The microphone mode: listens without end, turns finished sentences into
-/// commands, makes the same inputs as the buttons and confirms them by voice
-/// and with a short banner. What is not a command is ignored without a sound.
+/// commands, makes the same inputs as the buttons and confirms them with a
+/// short banner and the picture on the map. Only the test announcement and the
+/// microphone itself are spoken: a spoken answer to every input would keep the
+/// microphone from hearing the next one.
 class VoiceControl extends ChangeNotifier {
   final SpeechListener _listener;
   final DriveActions _actions;
@@ -45,8 +47,7 @@ class VoiceControl extends ChangeNotifier {
   final DateTime Function() _now;
   final EchoGuard? _echo;
 
-  final bool Function() _busy;
-  late final _game = GameVoice(_actions, _say, _show, _busy, _now, (s) => _cueOf(CueKind.sign, null, s))
+  late final _game = GameVoice(_actions, _show, _now, (s) => _cueOf(CueKind.sign, null, s))
     ..onPlaced = (signs, meters) => _place(signs.map((s) => s.kind.label).join(', '), signs.first.at, meters,
         kinds: [for (final s in signs) s.kind]);
 
@@ -71,6 +72,9 @@ class VoiceControl extends ChangeNotifier {
   /// The limit or sign that a length said alone belongs to.
   ({DateTime at, bool limit, bool Function(int meters) set})? _lengthTarget;
 
+  /// The signs said last, and when the driver began to say them.
+  ({List<SignKind> kinds, DateTime? at, DateTime said})? _lastSigns;
+
   /// Runs while what follows [_firstWord] is awaited.
   Timer? _waitTimer;
   String _firstWord = '';
@@ -86,6 +90,8 @@ class VoiceControl extends ChangeNotifier {
   DateTime? _speechAt;
   DateTime? _firstSpokenAt; // when the word of [_firstWord] began
   String? _banner;
+  String? _joined; // the banner so far while several inputs of one sentence run
+  bool _joining = false;
   String? _problem;
   VoiceCue? _cue;
   int _cueCount = 0;
@@ -100,9 +106,7 @@ class VoiceControl extends ChangeNotifier {
     required void Function(String text) say,
     DateTime Function()? now,
     EchoGuard? echo,
-    bool Function()? busy,
   }) : _echo = echo, // ignore: prefer_initializing_formals
-       _busy = busy ?? (() => false),
        _listener = listener, // ignore: prefer_initializing_formals
        _actions = actions, // ignore: prefer_initializing_formals
        _say = say, // ignore: prefer_initializing_formals
@@ -189,6 +193,8 @@ class VoiceControl extends ChangeNotifier {
   Future<void> handle(String sentence, {List<String> alternates = const []}) async {
     if (!_on) return;
     if (_echo?.isEcho(sentence) ?? false) return; // Navi's own voice, never a command
+    final several = testRun.waiting ? null : severalCommands(sentence);
+    if (several != null) return _runSeveral(several, sentence);
     var command = parseVoiceCommand(sentence);
     if (command == null && hasCommandWord(sentence)) {
       for (final alt in alternates) {
@@ -215,12 +221,17 @@ class VoiceControl extends ChangeNotifier {
       _hintNumber(sentence);
       return;
     }
+    if (!_repeated('$command', sentence)) await _run(command);
+  }
+
+  /// The same sentence with the same meaning came just now.
+  bool _repeated(String command, String sentence) {
     final key = '$command ${sentence.trim().toLowerCase()}';
-    final at = _now();
-    if (_lastText == key && _lastAt != null && at.difference(_lastAt!) < sameSentenceWithin) return;
+    final at = _now(), before = _lastAt;
+    if (_lastText == key && before != null && at.difference(before) < sameSentenceWithin) return true;
     _lastText = key;
     _lastAt = at;
-    await _run(command);
+    return false;
   }
 
   /// The button: Navi waits for "Testansage". A switched-off microphone is
@@ -264,14 +275,17 @@ class VoiceControl extends ChangeNotifier {
       case SetBack(:final sign, :final meters):
         await _setBack(sign, meters);
       case RejectedLimit():
-        _say(MicTexts.rejectedLimit);
+        _show(MicTexts.rejectedLimit);
       case UndoLast():
         final points = _actions.game.points;
         final done = await _actions.undo();
-        _say(done ? MicTexts.undone : MicTexts.nothingToUndo);
-        if (done) _show(_actions.game.points < points ? GameTexts.undoneBanner : MicTexts.heardUndo);
+        _show(!done
+            ? MicTexts.nothingToUndo
+            : _actions.game.points < points
+                ? GameTexts.undoneBanner
+                : MicTexts.heardUndo);
       case TimeNotHeard():
-        _announce(TimedTexts.notHeardSpoken, TimedTexts.notHeardBanner);
+        _show(TimedTexts.notHeardBanner);
       case SetGame(:final on):
         await _game.setOn(on);
       case ReportSigns():
@@ -291,11 +305,11 @@ class VoiceControl extends ChangeNotifier {
       case StartTown():
         unawaited(_game.score('town', _actions.startTown));
         _cueOf(CueKind.town);
-        _announce(TownTexts.startSpoken, TownTexts.pillStart);
+        _show(TownTexts.pillStart);
       case EndTown():
         unawaited(_game.score('town end', _actions.endTown));
         _cueOf(CueKind.townEnd);
-        _announce(TownTexts.endSpoken, TownTexts.pillEnd);
+        _show(TownTexts.pillEnd);
       case StartRoadworks(:final kmh):
         unawaited(_game.score('works $kmh', () => _actions.startRoadworks(kmh)));
         _cueOf(CueKind.roadworks, kmh);
@@ -320,25 +334,18 @@ class VoiceControl extends ChangeNotifier {
           _show(AheadVoiceTexts.roadworksGoneBanner);
           unawaited(_game.correction(before));
         } else {
-          _announce(AheadVoiceTexts.roadworksNoneSpoken, AheadVoiceTexts.roadworksNoneBanner);
+          _show(AheadVoiceTexts.roadworksNoneBanner);
         }
     }
   }
 
   void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign);
 
-  void _announce(String spoken, String shown) {
-    _say(spoken);
-    _show(shown);
-  }
-
-  void _confirm(String what) {
-    _say(MicTexts.saved(what));
-    _show(MicTexts.heardBanner(what));
-  }
+  void _confirm(String what) => _show(MicTexts.heardBanner(what));
 
   void _show(String text) {
-    _banner = text;
+    _banner = _joining && _joined != null ? MicTexts.joined(_joined!, text) : text;
+    if (_joining) _joined = _banner;
     _bannerTimer?.cancel();
     _bannerTimer = Timer(bannerFor, () {
       _banner = null;

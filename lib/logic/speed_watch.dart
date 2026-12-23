@@ -24,6 +24,7 @@ import 'own_marks.dart';
 import 'remembered_limits.dart';
 import 'time_window.dart';
 import 'town_gate_detector.dart';
+import 'town_leave.dart';
 import 'trail_cover.dart';
 import 'turn_detector.dart';
 
@@ -76,6 +77,7 @@ class SpeedWatch {
   OwnTrail? _freeActive;
   List<TownGate> _gates = const [];
   final _detector = TownGateDetector();
+  final _leave = TownLeave();
   double? _heading;
   int _autoTownId = 0;
   bool _autoTownStarted = false;
@@ -218,6 +220,7 @@ class SpeedWatch {
     if (limits == null) return;
     _speedMs = speedMs;
     _osm = limits.update(position, heading);
+    final driven = _pos == null ? 0.0 : distanceMeters(_pos!, position);
     _pos = position;
     _track.add(position, _now());
     _heading = heading;
@@ -225,9 +228,10 @@ class SpeedWatch {
     final ran = _countLength(position, speedMs);
     final r = _route;
     if (_free || _leftRoute) limits.follow(position, _now());
-    final known = limits.roadClass ?? (r == null ? null : roadClassFromSteps(r.steps, along));
+    final known = limits.roadClass ?? (r == null || _leftRoute ? null : roadClassFromSteps(r.steps, along));
     _roadClass = known ?? _guessed();
     _guessedClass = known == null;
+    final left = _leaveTown(driven, known);
     if (own.liftOver(_osm)) {
       own.clear(); // a lifted limit holds no value: the map speaks again
       _ended(position);
@@ -242,7 +246,7 @@ class SpeedWatch {
     final freeTurn = freeMode && _freeTurn(position, speedMs, heading);
     final turned = own.active && (freeMode ? freeTurn && _turnEnds(position) : _endOnTurn(along));
     _refresh();
-    if (remembered || turned || gated || hoursChanged || ran || _length != null) _onChange();
+    if (remembered || turned || gated || left || hoursChanged || ran || _length != null) _onChange();
   }
 
   /// The own limit ends by itself when the car has passed a turn, an exit, a
@@ -370,6 +374,7 @@ class SpeedWatch {
   /// The navigation ends: the own limit is forgotten too.
   void stop() {
     _town = false;
+    _leave.reset();
     _turns.reset();
     _free = false;
     _freeActive = null;

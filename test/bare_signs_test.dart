@@ -48,15 +48,13 @@ void main() {
     }
   });
 
-  test('what Navi says about them is no command', () {
+  test('what Navi shows about them is no command', () {
     for (final kind in _bare.values) {
       for (final said in [
-        GameTexts.saved([kind.said]),
-        GameTexts.moved([kind.said], 50),
-        kind.said,
-        GameTexts.saved([kind.said, SignKind.giveWay.said]),
-        LengthTexts.said(kind.said, 500),
-        MicTexts.savedBack(kind.said, 50),
+        GameTexts.understood(kind.label),
+        GameTexts.lightRemoved(kind.label),
+        LengthTexts.banner(kind.label, 500),
+        MicTexts.heardBack(kind.label, 50),
       ]) {
         expect(parseVoiceCommand(said), isNull, reason: said);
       }

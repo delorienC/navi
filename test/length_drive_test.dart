@@ -90,7 +90,6 @@ void main() {
       say('Tempo 80 für 2 Kilometer');
       expect(shown(), 80);
       expect(left(), closeTo(2000, 5));
-      expect(voice.said.last, '80 gespeichert, 2 Kilometer');
       expect(c.mic.banner, 'Verstanden: Tempo 80, 2 km');
       driveTo(1400);
       expect(left(), closeTo(1000, 30));
@@ -134,7 +133,6 @@ void main() {
       say('Tempo 80 für 30 Kilometer');
       expect(shown(), 80);
       expect(left(), isNull);
-      expect(voice.said.last, LengthTexts.badSpoken);
       expect(c.mic.banner, LengthTexts.badBanner);
     });
   });
@@ -228,7 +226,6 @@ void main() {
       say('Schild Wild 1,2 Kilometer');
       expect(c.game.signs.single.length, 1200);
       expect(c.game.points, 1);
-      expect(voice.said.last, 'Wildwechsel, 1,2 Kilometer');
       expect(c.mic.banner, 'Verstanden: Wildwechsel, 1,2 km');
       driveTo(1000);
       final spot = c.game.spotsNear(_at(1000), 0).single;
@@ -283,7 +280,7 @@ void main() {
     run(game: false, (async, driveTo, say) {
       say('Tempo 80 für 2 Kilometer Uhrzeit 6 bis 22');
       expect(left(), closeTo(2000, 5));
-      expect(voice.said.last, '80 von 6 bis 22 Uhr, 2 Kilometer');
+      expect(c.mic.banner, 'Verstanden: Tempo 80, 6–22 Uhr, 2 km');
     });
   });
 }

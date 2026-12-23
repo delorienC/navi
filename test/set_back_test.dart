@@ -9,6 +9,8 @@ import 'package:navi/logic/sentence_collector.dart';
 import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/services/geo_math.dart';
+import 'package:navi/services/own_trail.dart';
+import 'package:navi/services/road_class.dart';
 import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
@@ -128,7 +130,6 @@ void main() {
         say('Tempo 80 minus 50 Meter');
         expect(c.limits.own.sign, 80);
         expect(startOf(80), closeTo(350, 3));
-        expect(voice.said.last, '80 gespeichert, 50 Meter weiter hinten');
         expect(c.mic.banner, 'Eingetragen: Tempo 80, 50 Meter weiter hinten');
       });
     });
@@ -189,6 +190,36 @@ void main() {
         }
       });
     });
+
+    for (final before in [70, 50]) {
+      test('Tempo 70 over a remembered $before: one banner at most, and "zurück" brings all of it back', () {
+        run((async, driveTo, say) {
+          StorageService().addOwnTrail(OwnTrail(sign: before, kmh: before, roadClass: RoadClass.urban, from: _at(600), to: _at(2000),
+              startedAt: DateTime(2026, 12, 20), endedAt: DateTime(2026, 12, 20), path: [for (var m = 600.0; m <= 2000; m += 20) _at(m)]));
+          async.flushMicrotasks();
+          c.limits.loadMarks();
+          async.flushMicrotasks();
+          driveTo(500);
+          say('Tempo 70');
+          final shown = <String>[];
+          String? last = c.mic.banner;
+          c.mic.addListener(() {
+            if (c.mic.banner != null && c.mic.banner != last) shown.add(c.mic.banner!);
+            last = c.mic.banner;
+          });
+          driveTo(1500);
+          expect(shown, before == 70 ? isEmpty : ['Verstanden: 70, alte Werte hier entfernt']);
+          say('zurück');
+          async.elapse(const Duration(seconds: 2));
+          late final List<OwnTrail> trails;
+          StorageService().ownTrails().then((t) => trails = t);
+          async.flushMicrotasks();
+          expect(trails.single.kmh, before);
+          expect(distanceMeters(_at(0), trails.single.from!), closeTo(600, 1));
+          expect(distanceMeters(_at(0), trails.single.to!), closeTo(2000, 1));
+        });
+      });
+    }
 
     test('the town border is put back too', () {
       run((async, driveTo, say) {

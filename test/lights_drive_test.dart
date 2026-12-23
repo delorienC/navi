@@ -15,7 +15,6 @@ import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
-import 'package:navi/texts_game.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_speech.dart';
@@ -94,7 +93,7 @@ void main() {
       driveTo(700);
       say('Ampel');
       expect(c.game.signs.last.kind, SignKind.trafficLightHere);
-      expect(voice.said.last, 'Ampel eingetragen');
+      expect(c.mic.banner, 'Verstanden: Ampel');
     });
   });
 
@@ -157,7 +156,6 @@ void main() {
       say('Korrektur Ampel löschen');
       expect(c.game.signs, isEmpty);
       expect(c.mic.banner, 'Ampelwarnung entfernt');
-      expect(voice.said.last, GameTexts.lightRemovedSpoken);
     });
   });
 

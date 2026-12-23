@@ -67,17 +67,19 @@ extension SpeedWatchFree on SpeedWatch {
         own.clear();
         _freeActive = null;
         unawaited(_storage.clearOwnLimit());
+        _backToTown();
         return true;
       }
       return false;
     }
-    if (own.active || heading == null) return false;
+    if ((own.active && !_townHolds) || heading == null) return false;
     for (final t in _freeTrails) {
       final key = t.encode();
       if (_used.contains(key) || distanceMeters(pos, t.from!) > memoryNear) continue;
       final b = _startBearing(t);
       if (b != null && angleBetween(heading, b) > memoryHeadingGap) continue;
       _used.add(key);
+      if (_townHolds) _closeTrail(pos);
       _freeActive = t;
       own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
           window: t.window);
@@ -112,13 +114,15 @@ extension SpeedWatchFree on SpeedWatch {
       own.clear();
       _fromMemory = null;
       unawaited(_storage.clearOwnLimit());
+      _backToTown();
       return true;
     }
-    if (own.active) return false;
+    if (own.active && !_townHolds) return false;
     for (final s in _remembered) {
       final key = s.trail.encode();
       if (_used.contains(key) || !s.contains(along)) continue;
       _used.add(key);
+      if (_townHolds) _closeTrail(_pos);
       _fromMemory = s;
       final t = s.trail;
       own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
