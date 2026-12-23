@@ -107,8 +107,10 @@ void matrixTests() {
       }
     });
 
-    test('a limit: at on always, else only above 20 km/h over it, never at off', () {
-      expect(may(VoiceLevel.on, limit50), isTrue);
+    test('a limit: at on when too fast for it, else only above 20 km/h over it, never at off', () {
+      expect(may(VoiceLevel.on, limit50, kmh: 40), isFalse);
+      expect(may(VoiceLevel.on, limit50, kmh: 50), isFalse);
+      expect(may(VoiceLevel.on, limit50, kmh: 54), isTrue);
       expect(may(VoiceLevel.warningsOnly, limit50, kmh: 70), isFalse);
       expect(may(VoiceLevel.warningsOnly, limit50, kmh: 71), isTrue);
       expect(may(VoiceLevel.off, limit50, kmh: 120), isFalse);

@@ -84,15 +84,17 @@ class AheadWatch {
         _ => true,
       };
 
-  /// May the spot be said at the sound level now? A limit only at "on" or when
-  /// the car is far too fast for it (then also at "only warnings"; at "off"
-  /// never); the end of a limit only at "on"; roadworks, closures and jams at
+  /// May the spot be said at the sound level now? A limit only when the car is
+  /// faster than it allows (Dimitrios): at "on" as soon as it is, at "only
+  /// warnings" when it is far too fast, at "off" never. The end of a limit only at "on"; roadworks, closures and jams at
   /// "on" and "only warnings".
   @visibleForTesting
   bool mayDo(AheadSpot spot, double speedMs) {
     final level = _level();
     return switch (spot.kind) {
-      AheadKind.limit => level.saysAll || (level.saysWarnings && farTooFast(kmh: speedMs * 3.6, limit: spot.kmh!)),
+      AheadKind.limit => level.saysAll
+          ? isOverLimit(kmh: speedMs * 3.6, limit: spot.kmh!, wasOver: false)
+          : level.saysWarnings && farTooFast(kmh: speedMs * 3.6, limit: spot.kmh!),
       AheadKind.limitEnds => level.saysAll,
       AheadKind.jamAccident => false, // the detour says it, no second announcement
       _ => level.saysWarnings,

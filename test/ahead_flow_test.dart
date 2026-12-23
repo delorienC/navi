@@ -71,8 +71,9 @@ void main() {
     }
   }
 
-  Future<void> driveTo(double lat) async =>
-      c.applyPosition(LatLng(lat, 10.0), speed: 14, accuracy: 5, heading: 0);
+  /// 61 km/h: too fast for the 50 ahead.
+  Future<void> driveTo(double lat, {double speed = 17}) async =>
+      c.applyPosition(LatLng(lat, 10.0), speed: speed, accuracy: 5, heading: 0);
 
   Future<void> start() async {
     c.applyPosition(_start);
@@ -98,6 +99,16 @@ void main() {
     expect(voice.said.where((t) => t.startsWith('Höchstens')), hasLength(1));
     await driveTo(50.0060); // past the sign
     expect(c.ahead.limitHint, isNull);
+  });
+
+  test('slow enough for the lower limit ahead: shown, not said; speeding up says it', () async {
+    await start();
+    await driveTo(50.0039, speed: 13); // 47 km/h
+    await driveTo(50.0040, speed: 13);
+    expect(c.ahead.limitHint!.spot.kmh, 50);
+    expect(voice.said.where((t) => t.startsWith('Höchstens')), isEmpty);
+    await driveTo(50.0041);
+    expect(voice.said.where((t) => t.startsWith('Höchstens')), hasLength(1));
   });
 
   test('the map says 50 inside a stretch the driver set to 100: no hint', () async {
