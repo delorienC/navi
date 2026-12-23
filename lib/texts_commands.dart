@@ -52,6 +52,7 @@ class CommandTexts {
     'Deine Angaben gelten vor der Karte. Die Karte ändert dein Limit nicht.',
     AheadVoiceTexts.pageTip,
     MicTexts.tipSilent,
+    MicTexts.tipOffline,
     MicTexts.tipSeveral,
     TownTexts.tipTown,
     TownTexts.tipTownBack,

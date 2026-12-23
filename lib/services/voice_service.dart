@@ -12,10 +12,20 @@ class VoiceService {
   bool _ready = false;
   bool _speaking = false;
   DateTime? _since;
+  Duration _longest = _cap;
+
+  /// Nobody waits longer for the end of a text, should the phone not tell it.
+  static const _cap = Duration(seconds: 20);
+
+  /// The longest time [text] can take.
+  static Duration longest(String text) {
+    final t = const Duration(milliseconds: 2500) + const Duration(milliseconds: 110) * text.length;
+    return t < _cap ? t : _cap;
+  }
 
   /// True while a text is being spoken.
   bool get speaking =>
-      _speaking && _since != null && DateTime.now().difference(_since!) < const Duration(seconds: 20);
+      _speaking && _since != null && DateTime.now().difference(_since!) < _longest;
 
   Future<void> init() async {
     if (_ready) return;
@@ -68,6 +78,7 @@ class VoiceService {
     await init();
     try {
       await _tts.stop();
+      _longest = longest(text);
       _started();
       await _tts.speak(text);
     } catch (_) {}

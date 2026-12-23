@@ -1,3 +1,4 @@
+import 'package:navi/logic/listen_health.dart';
 import 'package:navi/services/speech_listener.dart';
 
 /// Replaces the speech recognition: the test calls [say] for a sentence.
@@ -8,6 +9,8 @@ class FakeSpeech implements SpeechListener {
   void Function(String, {List<String> alternates})? _sentence;
   void Function(bool)? _hearing;
   void Function()? _failure;
+  @override
+  void Function(MicTrouble? trouble, String error)? onTrouble;
 
   @override
   Future<bool> hasPermission() async => permitted;

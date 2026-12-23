@@ -8,13 +8,46 @@ enum ListenReaction { retry, giveUp }
 class ListenChoice {
   bool onDevice = true;
 
+  /// So many listenings in a row without a word are normal before the other
+  /// way is tried: a recogniser can listen and never deliver anything.
+  static const quietUntilOther = 2;
+
+  /// The same once this way has understood something, or the network failed.
+  static const quietWhenProven = 12;
+
+  int _quiet = 0;
+  bool _missing = false; // no language pack on the phone
+  bool _netFailed = false;
+  bool? _proven; // the way that understood something last
+
+  /// A listening ended without a word.
+  void quiet() {
+    _quiet++;
+    final patient = _proven == onDevice || (onDevice && _netFailed);
+    if (_quiet < (patient ? quietWhenProven : quietUntilOther)) return;
+    if (!onDevice && _missing) return;
+    onDevice = !onDevice;
+    _quiet = 0;
+  }
+
+  /// Words came in.
+  void heard() {
+    _quiet = 0;
+    _proven = onDevice;
+    if (!onDevice) _netFailed = false;
+  }
+
   /// [error] is the error name of the speech_to_text package.
   ListenReaction failed(String error) {
     if (error == 'error_permission') return ListenReaction.giveUp;
     if (error == 'error_language_unavailable' || error == 'error_language_not_supported') {
+      if (onDevice) _missing = true;
       onDevice = false;
+      _quiet = 0;
     } else if (error.contains('network') || error.contains('server')) {
+      _netFailed = true;
       onDevice = true;
+      _quiet = 0;
     }
     return ListenReaction.retry;
   }

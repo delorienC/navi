@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
+import '../logic/listen_health.dart';
+import '../logic/test_log.dart';
 import '../logic/voice_control.dart';
 import '../texts_mic.dart';
 import 'map_menu.dart';
@@ -33,11 +35,12 @@ class MicStatus extends StatelessWidget {
         final problem = mic.problem;
         if (!mic.on && problem == null) return const SizedBox.shrink();
         final hearing = mic.state == MicState.hearing;
-        final ring = problem != null ? hazardRed : (hearing ? navGreen : Colors.white);
+        final deaf = mic.trouble != null;
+        final ring = problem != null || deaf ? hazardRed : (hearing ? navGreen : Colors.white);
         return Padding(
           padding: EdgeInsets.only(left: mirrored ? 0 : 8, right: mirrored ? 8 : 0),
           child: Semantics(
-            label: problem ?? (hearing ? 'Mikrofon hört ein Wort' : 'Mikrofon hört zu'),
+            label: problem ?? (deaf ? MicTexts.deafState : hearing ? 'Mikrofon hört ein Wort' : 'Mikrofon hört zu'),
             excludeSemantics: true,
             child: AnimatedContainer(
               key: const ValueKey('mic-indicator'),
@@ -81,12 +84,23 @@ class MicPills extends StatelessWidget {
     return ListenableBuilder(
       listenable: mic,
       builder: (context, _) {
-        final banner = mic.banner, problem = mic.problem;
+        final banner = mic.banner, problem = mic.problem, trouble = mic.trouble;
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align, children: [
           if (banner != null)
             mic.bannerUnclear
                 ? _pill(Icons.help_outline, banner, unclearAmber, null, maxLines: 2)
                 : _pill(Icons.check, banner, navGreen, null),
+          if (trouble != null)
+            Semantics(
+              label: trouble.why == MicTrouble.noNetwork ? MicTexts.deafNoNetworkSemantics : MicTexts.deafNoAnswerSemantics,
+              excludeSemantics: true,
+              child: _pill(
+                  Icons.mic_off,
+                  '${trouble.why == MicTrouble.noNetwork ? MicTexts.deafNoNetwork : MicTexts.deafNoAnswer}'
+                  '${TestLog.instance.on ? ' (${trouble.error})' : ''}',
+                  hazardRed,
+                  null),
+            ),
           if (problem != null) _pill(Icons.info_outline, problem, hazardRed, mic.dismissProblem),
         ]);
       },

@@ -6,6 +6,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../logic/hearing_gate.dart';
 import '../logic/listen_backoff.dart';
 import '../logic/listen_choice.dart';
+import '../logic/listen_health.dart';
 import '../logic/sentence_collector.dart';
 import '../logic/test_log.dart';
 import '../logic/voice_command.dart';
@@ -32,6 +33,10 @@ abstract class SpeechListener {
   });
 
   Future<void> stop();
+
+  /// Told when the microphone turns out to be deaf although it is on, with the
+  /// error of the phone, and null when it hears again.
+  abstract void Function(MicTrouble? trouble, String error)? onTrouble;
 }
 
 /// The speech recognition of Android and iOS through the speech_to_text
@@ -50,6 +55,14 @@ class PlatformSpeechListener implements SpeechListener {
   bool _hearing = false;
   final ListenChoice _choice = ListenChoice();
   Timer? _restart;
+  Timer? _watch;
+  final _health = ListenHealth();
+  MicTrouble? _told;
+  @override
+  void Function(MicTrouble? trouble, String error)? onTrouble;
+
+  /// Longer than one listening can last: then the recogniser hangs.
+  static const hangsAfter = Duration(seconds: 75);
   void Function(String, {List<String> alternates})? _onSentence;
   List<String> _alternates = const [];
   void Function(bool)? _onHearing;
@@ -93,6 +106,8 @@ class PlatformSpeechListener implements SpeechListener {
     _beep.open();
     _backoff.reset();
     _choice.onDevice = true;
+    _health.worked();
+    _told = null;
     unawaited(_listen());
     return ListenStart.ok;
   }
@@ -102,13 +117,20 @@ class PlatformSpeechListener implements SpeechListener {
       TestLog.instance.add(event, {...data, 'phone': _choice.onDevice});
 
   Future<void> _listen() async {
-    if (!_active || _stt.isListening) return;
+    if (!_active) return;
+    if (_stt.isListening) return _scheduleRestart(const Duration(seconds: 2)); // never give up on it
+    _watch?.cancel();
+    _watch = Timer(hangsAfter, _unhang);
     try {
       await _beep.around(
         () => _stt.listen(
           onResult: (r) {
             _alternates = [for (final a in r.alternates) a.recognizedWords];
             _trace('words', {'text': r.recognizedWords, 'final': r.finalResult});
+            if (r.recognizedWords.isNotEmpty) {
+              _choice.heard();
+              _worked();
+            }
             _setHearing(_gate.heard(r.recognizedWords.trim(), isFinal: r.finalResult));
             _settle?.cancel();
             final sentence = _sentences.result(r.recognizedWords, isFinal: r.finalResult);
@@ -145,6 +167,27 @@ class PlatformSpeechListener implements SpeechListener {
     }
   }
 
+  Future<void> _unhang() async {
+    if (!_active) return;
+    _trace('mic', {'status': 'hangs'});
+    try {
+      await _stt.cancel();
+    } catch (_) {}
+    _failed('error_hangs');
+  }
+
+  void _worked() {
+    _health.worked();
+    _tell();
+  }
+
+  void _tell() {
+    final now = _health.trouble;
+    if (now == _told) return;
+    _told = now;
+    onTrouble?.call(now, _health.lastError);
+  }
+
   void _settled() {
     final sentence = _sentences.settled();
     _deliver(sentence);
@@ -168,6 +211,8 @@ class PlatformSpeechListener implements SpeechListener {
     final quiet =
         e.errorMsg == 'error_no_match' || e.errorMsg == 'error_speech_timeout';
     if (quiet) {
+      _choice.quiet();
+      _worked();
       _scheduleRestart(ListenBackoff.afterQuiet);
     } else {
       _failed(e.errorMsg);
@@ -183,6 +228,8 @@ class PlatformSpeechListener implements SpeechListener {
       _onFailure?.call();
       return;
     }
+    _health.failed(error);
+    _tell();
     // Never gives up in a dead spot: pause (1 s up to 10 s) and try again.
     _scheduleRestart(_backoff.failed()); // 1 s, 2 s, 5 s, then 10 s
   }
@@ -203,6 +250,7 @@ class PlatformSpeechListener implements SpeechListener {
   Future<void> stop() async {
     _active = false;
     _restart?.cancel();
+    _watch?.cancel();
     _settle?.cancel();
     _setHearing(false);
     await _beep.close();

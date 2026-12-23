@@ -46,6 +46,18 @@ class MicTexts {
   static const deniedBanner = 'Ohne Erlaubnis geht kein Sprechen. Die Knöpfe bleiben zum Tippen.';
   static const unavailable = 'Spracherkennung ist auf diesem Handy nicht verfügbar.';
   static const failedBanner = 'Das Mikrofon hört nicht mehr zu. Die Knöpfe bleiben zum Tippen.';
+
+  // The microphone is on but hears nothing (Diana)
+  static const deafNoNetwork = 'Mikrofon hört nichts. Kein Netz, kein deutsches Sprachpaket.';
+  static const deafNoNetworkSemantics =
+      'Das Mikrofon hört nichts. Kein Netz und kein deutsches Sprachpaket auf dem Handy. Siehe Hilfe unter Sprachbefehle.';
+  static const deafNoAnswer = 'Mikrofon hört nichts. Die Spracherkennung antwortet nicht.';
+  static const deafNoAnswerSemantics =
+      'Das Mikrofon hört nichts. Die Spracherkennung des Handys antwortet nicht. Navi versucht es weiter.';
+  static const deafState = 'Mikrofon an, hört nichts';
+  static const tipOffline =
+      'Ohne Netz geht das Sprechen nur mit dem deutschen Sprachpaket des Handys.';
+
   static const legend =
       'Mikrofon an: Die Knöpfe unten sind nur Hinweise. Sag den Befehl, zum Beispiel „Tempolimit 50“.';
 }

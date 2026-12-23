@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../services/speech_listener.dart';
+import 'listen_health.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
 import 'game/sign_kind.dart';
@@ -29,6 +30,7 @@ part 'voice_control_advance.dart';
 part 'voice_control_inputs.dart';
 part 'voice_control_length.dart';
 part 'voice_control_signs.dart';
+part 'voice_control_test_call.dart';
 part 'voice_control_waits.dart';
 
 /// What the microphone indicator shows.
@@ -140,6 +142,10 @@ class VoiceControl extends ChangeNotifier {
   /// Why the microphone is off against the driver's wish, else null.
   String? get problem => _problem;
 
+  /// The microphone is on but hears nothing: why, and the error of the phone.
+  ({MicTrouble why, String error})? get trouble => _on ? _trouble : null;
+  ({MicTrouble why, String error})? _trouble;
+
   /// The driver dismissed the notice why the microphone is off.
   void dismissProblem() {
     if (_problem == null) return;
@@ -152,6 +158,11 @@ class VoiceControl extends ChangeNotifier {
   Future<MicResult> enable({bool announce = true}) async {
     if (_on) return MicResult.on;
     _problem = null;
+    _trouble = null;
+    _listener.onTrouble = (why, error) {
+      _trouble = why == null ? null : (why: why, error: error);
+      _changed();
+    };
     final started = await _listener.start(
       onSentence: handle,
       onHearing: (h) {
@@ -254,22 +265,6 @@ class VoiceControl extends ChangeNotifier {
       _testTurnedOn = true;
     }
     testRun.begin(() => _answerTest(clear: false));
-  }
-
-  void _answerTest({required bool clear}) {
-    testRun.finish(positive: clear);
-    final text = clear ? TestCallTexts.positive : TestCallTexts.negative;
-    _say(text);
-    if (clear) {
-      _show(text);
-    } else {
-      _problem = text; // the red pill stays until tapped
-      _changed();
-    }
-    if (_testTurnedOn) {
-      _testTurnedOn = false;
-      unawaited(disable(announce: false));
-    }
   }
 
   Future<void> _run(VoiceCommand command) async {
