@@ -22,6 +22,9 @@ void main() {
     expect(p('Baustelle in 1500 Meter'), const RoadworksAhead(1500));
     expect(p('Baustelle minus 1500 Meter'), const RoadworksAhead(1500));
     expect(p('Baustelle voraus'), const Advance(StartRoadworks(), null));
+    expect(p('Baustelle 80 in 1000 Meter'), const RoadworksAhead(1000, 80));
+    expect(p('Baustelle 80 voraus'), const Advance(StartRoadworks(80), null));
+    expect(p('Baustelle 80'), const StartRoadworks(80));
     // up to 500 m "minus" still means back
     expect(p('Tempo 80 minus 20 Meter'), const SetBack(SetLimit(80), 20));
   });

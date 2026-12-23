@@ -22,15 +22,25 @@ class AheadPlan {
   final bool onRoute;
   double driven;
 
+  /// What was said, where the driver began to speak and when: if the
+  /// announcement is lost on the way, this goes to the trip log.
+  final String heard;
+  final LatLng? said;
+  final double? saidBearing;
+  final DateTime? when;
+
   AheadPlan(this.id, this.kind, this.meters, this.driven,
-      {this.kmh, this.window, this.signs = const [], this.onRoute = false});
+      {this.kmh,
+      this.window,
+      this.signs = const [],
+      this.onRoute = false,
+      this.heard = '',
+      this.said,
+      this.saidBearing,
+      this.when});
 
   /// Metres still to drive to the sign.
   double get left => meters - driven;
-
-  /// True if the car is more than 10 km/h over the limit that waits at [left]:
-  /// the list shows the distance in amber.
-  bool tooFast(double speedMs) => kmh != null && speedMs * 3.6 > kmh! + 10;
 
   bool get isLimit => kind == PlanKind.limit || kind == PlanKind.liftLimit;
 }
@@ -40,6 +50,9 @@ class AheadPlan {
 class AheadPlans extends ChangeNotifier {
   /// The list shows a limit at least this far before it (m), like other signs.
   static const showFrom = 500.0;
+  static const showFromInTown = 300.0;
+  /// Slower than this the car stands (m/s).
+  static const minSpeedMs = 1.0;
   static const _brake = 1.5; // m/s2 coasting and braking
   static const _reaction = 4.0; // s
 
@@ -47,6 +60,9 @@ class AheadPlans extends ChangeNotifier {
   final _turns = TurnDetector();
   int _next = 0;
   LatLng? _last;
+
+  /// Told when an announcement is lost: a turn left its road, or the trip ended.
+  void Function(AheadPlan plan)? onLost;
 
   /// Told when the car has reached [plan]; the input is made there.
   void Function(AheadPlan plan, LatLng at, double? heading)? onArrive;
@@ -63,11 +79,15 @@ class AheadPlans extends ChangeNotifier {
 
   /// How far before a sign at [targetKmh] it shows in the list when the car
   /// drives [speedMs]: far enough to coast and brake to it, at least 500 m.
-  static double leadMeters(double speedMs, int targetKmh) {
+  static double leadMeters(double speedMs, int targetKmh, {double least = showFrom}) =>
+      math.max(least, brakeMeters(speedMs, targetKmh));
+
+  /// The way to coast and brake from [speedMs] down to [targetKmh], with the
+  /// time to react; 0 if the car is not faster.
+  static double brakeMeters(double speedMs, int targetKmh) {
     final to = targetKmh / 3.6;
-    if (speedMs <= to) return showFrom;
-    final brake = (speedMs * speedMs - to * to) / (2 * _brake) + speedMs * _reaction;
-    return math.max(showFrom, brake);
+    if (speedMs <= to) return 0;
+    return (speedMs * speedMs - to * to) / (2 * _brake) + speedMs * _reaction;
   }
 
   /// The limits that show in the list now.
@@ -77,13 +97,30 @@ class AheadPlans extends ChangeNotifier {
       ];
 
   AheadPlan add(PlanKind kind, int meters,
-      {double driven = 0, int? kmh, TimeWindow? window, List<SignKind> signs = const [], bool onRoute = false, LatLng? at}) {
-    final plan = AheadPlan(_next++, kind, meters, driven, kmh: kmh, window: window, signs: signs, onRoute: onRoute);
+      {double driven = 0,
+      int? kmh,
+      TimeWindow? window,
+      List<SignKind> signs = const [],
+      bool onRoute = false,
+      LatLng? at,
+      String heard = '',
+      LatLng? said,
+      double? saidBearing,
+      DateTime? when}) {
+    final plan = AheadPlan(_next++, kind, meters, driven,
+        kmh: kmh,
+        window: window,
+        signs: signs,
+        onRoute: onRoute,
+        heard: heard,
+        said: said,
+        saidBearing: saidBearing,
+        when: when);
     if (!onRoute && !_plans.any((p) => !p.onRoute)) {
       _turns.reset();
       _turns.markStart();
-      _last = at;
     }
+    if (_plans.isEmpty) _last = at; // the first step after saying counts, too
     _plans.add(plan);
     notifyListeners();
     return plan;
@@ -101,6 +138,17 @@ class AheadPlans extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _lose(AheadPlan p) => onLost?.call(p);
+
+  /// The trip ended: what did not come to its place is lost.
+  void endTrip() {
+    if (_plans.isEmpty) return;
+    final gone = [..._plans];
+    _plans.clear();
+    gone.forEach(_lose);
+    notifyListeners();
+  }
+
   /// One fix: counts down, hands over what the car has reached, drops what a
   /// turn leaves behind.
   void feed(LatLng pos, double speedMs, double? heading, {int? wayId}) {
@@ -108,13 +156,16 @@ class AheadPlans extends ChangeNotifier {
     final last = _last;
     _last = pos;
     final step = last == null ? 0.0 : const Distance()(last, pos);
-    if (step < 250) {
+    // At a standstill the GPS jitter is no way driven (as in SignRuns).
+    if (step < 250 && speedMs >= minSpeedMs) {
       for (final p in _plans) {
         p.driven += step;
       }
     }
     if (_plans.any((p) => !p.onRoute) && _turns.update(pos, speedMs, wayId: wayId)) {
-      _plans.removeWhere((p) => !p.onRoute);
+      final gone = [for (final p in _plans) if (!p.onRoute) p];
+      _plans.removeWhere(gone.contains);
+      gone.forEach(_lose);
     }
     final arrived = [for (final p in _plans) if (p.left <= 0) p];
     _plans.removeWhere(arrived.contains);

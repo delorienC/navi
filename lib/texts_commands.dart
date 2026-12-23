@@ -6,9 +6,11 @@ import 'texts_mic.dart';
 import 'texts_length.dart';
 import 'texts_test_call.dart';
 import 'texts_town.dart';
+import 'texts_voice_ahead.dart';
 
 /// One voice command as the page shows it. [result] is what
-/// [parseVoiceCommand] must make of [say] and of every [alsoSay]: the test
+/// [parseVoiceCommand] must make of [say] and of every [alsoSay] (a kind of
+/// [Advance] or [RoadworksAhead] for "in advance"): the test
 /// checks it, so the page and the recognition cannot drift apart.
 class CommandEntry {
   final String title;
@@ -48,6 +50,7 @@ class CommandTexts {
     'Der Befehl steht am Ende. Was du davor sagst, ist egal.',
     'Dein Limit endet von selbst, wenn du abbiegst oder abfährst. Du musst nichts sagen.',
     'Deine Angaben gelten vor der Karte. Die Karte ändert dein Limit nicht.',
+    AheadVoiceTexts.pageTip,
     MicTexts.tipSilent,
     MicTexts.tipSeveral,
     TownTexts.tipTown,
@@ -137,6 +140,13 @@ class CommandTexts {
       alsoSay: ['Baustelle in 2 Kilometern'],
       effect: 'Navi trägt die Baustelle 2 Kilometer weiter vorn auf deiner Strecke ein, nicht am Auto.',
       result: RoadworksAhead(2000),
+    ),
+    CommandEntry(
+      title: AheadVoiceTexts.pageTitle,
+      say: AheadVoiceTexts.pageSay,
+      alsoSay: AheadVoiceTexts.pageAlso,
+      effect: AheadVoiceTexts.pageEffect,
+      result: Advance(SetLimit(70), 300),
     ),
     CommandEntry(
       title: 'Baustelle nicht mehr da',

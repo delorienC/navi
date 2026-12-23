@@ -35,18 +35,20 @@ class WorksAhead {
   /// Puts the roadworks [meters] ahead of the place where the driver spoke, a
   /// distance [driven] ago. Returns the mark, or null when there is no route
   /// or it ends before the place: then the roadworks are only noted.
-  RoadReport? announce(int meters, double driven, {RouteResult? route, double along = 0, LatLng? here}) {
+  RoadReport? announce(int meters, double driven,
+      {RouteResult? route, double along = 0, LatLng? here, int? kmh}) {
     if (route != null) {
       final target = (along - driven + meters).clamp(along + minAhead, double.infinity);
       if (target <= route.lineLength - minAhead) {
         _note = null;
-        return _reports.add(ReportKind.roadworks, pointAlong(route.points, route.cumulative, target), ahead: true);
+        return _reports.add(ReportKind.roadworks, pointAlong(route.points, route.cumulative, target),
+            kmh: kmh, ahead: true);
       }
     }
     _turns.reset();
     _turns.markStart();
     _last = here;
-    _note = _Note(meters.toDouble(), driven);
+    _note = _Note(meters.toDouble(), driven, kmh);
     _onChange();
     return null;
   }
@@ -85,7 +87,7 @@ class WorksAhead {
     }
     if (n.driven >= n.meters) {
       _note = null;
-      _reports.add(ReportKind.roadworks, pos, announced: true);
+      _reports.add(ReportKind.roadworks, pos, kmh: n.kmh, announced: true);
     }
   }
 }
@@ -93,5 +95,6 @@ class WorksAhead {
 class _Note {
   final double meters;
   double driven;
-  _Note(this.meters, this.driven);
+  final int? kmh;
+  _Note(this.meters, this.driven, this.kmh);
 }

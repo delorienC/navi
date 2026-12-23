@@ -37,9 +37,4 @@ void main() {
     expect(plans.isEmpty, isTrue);
   });
 
-  test('amber when more than 10 km/h too fast', () {
-    final p = AheadPlan(0, PlanKind.limit, 300, 0, kmh: 50);
-    expect(p.tooFast(59 / 3.6), isFalse);
-    expect(p.tooFast(70 / 3.6), isTrue);
-  });
 }

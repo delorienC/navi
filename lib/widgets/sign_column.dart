@@ -8,13 +8,16 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/auto_close.dart';
 import '../logic/game/road_sign.dart';
 import '../logic/game/sign_kind.dart';
+import '../logic/listed_limit.dart';
 import '../logic/navi_controller.dart';
 import '../logic/placed_entry.dart';
 import '../services/format.dart';
 import '../services/geo_math.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
+import '../texts_voice_ahead.dart';
 import 'app_theme.dart';
+import 'palette.dart';
 import 'sign_icon.dart';
 import 'speed_widgets.dart';
 import 'time_board.dart';
@@ -116,7 +119,7 @@ class _SignColumnState extends State<SignColumn> {
 
   @override
   Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: widget.controller.mic, builder: (context, _) => _list(context));
+      ListenableBuilder(listenable: Listenable.merge([widget.controller.mic, widget.controller]), builder: (context, _) => _list(context));
 
   Widget _list(BuildContext context) {
     final c = widget.controller;
@@ -127,20 +130,23 @@ class _SignColumnState extends State<SignColumn> {
     final behind = placed == null
         ? 0
         : ((me == null ? placed.meters : placed.behind(me)) / 10).round() * 10;
-    final places = c.game.on ? slots : 0;
-    var spots = me == null || places == 0
+    // The limit ahead is the first place below the limit, also with the game off.
+    final ahead = slots > 0 ? c.ahead.listed : null;
+    final off = ahead == null ? 0 : 1;
+    final places = c.game.on ? slots : off;
+    var spots = me == null || places - off == 0
         ? const <SignSpot>[]
-        : c.game.spotsNear(me, c.heading, inTown: c.limits.inTown, max: places);
+        : c.game.spotsNear(me, c.heading, inTown: c.limits.inTown, max: places - off);
     // Signs just put behind the car stand in the first free place, the lowest
     // one if all are taken, and not a second time among the others.
-    final put = placed != null && placed.kinds.isNotEmpty && places > 0 ? placed : null;
+    final put = placed != null && placed.kinds.isNotEmpty && places - off > 0 ? placed : null;
     if (put != null) {
       spots = [
         for (final s in spots)
           if (!s.signs.any((sign) => put.kinds.contains(sign.kind) && _near(sign.at, put.at))) s
-      ].take(places - 1).toList();
+      ].take(places - off - 1).toList();
     }
-    final count = spots.length + (put == null ? 0 : 1);
+    final count = off + spots.length + (put == null ? 0 : 1);
     final height = signSlotHeight(MediaQuery.textScalerOf(context), size);
     return SizedBox(
       width: 72,
@@ -161,7 +167,8 @@ class _SignColumnState extends State<SignColumn> {
               key: i == count ? freeSlotKey : null,
               width: size,
               // A place with a board is as high as the board.
-              height: (i < spots.length && spots[i].left != null) || (put != null && i == spots.length)
+              height: (i >= off && i - off < spots.length && spots[i - off].left != null) ||
+                      (put != null && i - off == spots.length)
                   ? math.max(height, slotGap + size + restBoardHeight)
                   : height,
               // A leaving sign with a board may be higher than its place gets.
@@ -175,9 +182,11 @@ class _SignColumnState extends State<SignColumn> {
                   reverseDuration: const Duration(milliseconds: 200),
                   layoutBuilder: (current, previous) =>
                       Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-                  child: i < spots.length
-                      ? _Spot(key: ValueKey(spots[i].signs.first.id), spot: spots[i], size: size)
-                      : put != null && i == spots.length
+                  child: i < off
+                      ? _LimitAhead(key: ValueKey('ahead${ahead!.kmh}'), limit: ahead, size: size)
+                      : i - off < spots.length
+                      ? _Spot(key: ValueKey(spots[i - off].signs.first.id), spot: spots[i - off], size: size)
+                      : put != null && i - off == spots.length
                           ? _Put(key: ValueKey('put${put.id}'), entry: put, behind: behind, size: size)
                           : const SizedBox.shrink(),
                 ),
@@ -200,6 +209,43 @@ Widget _signs(List<SignKind> kinds, double size) => SizedBox.square(
           Positioned(right: -6, bottom: -4, child: SignIcon(kind: kinds[1], size: _badgeSize)),
       ]),
     );
+
+/// The limit ahead: its sign and how far it is, counting down. The distance
+/// is amber when the car is too fast to come to the sign in time.
+class _LimitAhead extends StatelessWidget {
+  final ListedLimit limit;
+  final double size;
+
+  const _LimitAhead({super.key, required this.limit, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final meters = ((limit.left / 10).round() * 10).clamp(10, 100000);
+    final distance = formatDistance(meters.toDouble());
+    return Semantics(
+      container: true,
+      label: AheadVoiceTexts.listSemantics(LengthTexts.limitName(limit.kmh), AheadVoiceTexts.spokenDistance(meters)),
+      excludeSemantics: true,
+      child: Column(children: [
+        const SizedBox(height: slotGap),
+        SpeedLimitSign(kmh: limit.kmh, size: size, own: limit.own),
+        DecoratedBox(
+          decoration: BoxDecoration(
+              color: limit.tooFast ? warnAmber : context.panelColor, borderRadius: BorderRadius.circular(6)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: _maxTextScale,
+              child: Text(AheadVoiceTexts.listDistance(distance),
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 12, height: 1.25, color: limit.tooFast ? ink : context.textColor)),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
 
 /// The place of signs just put behind the car.
 class _Put extends StatelessWidget {

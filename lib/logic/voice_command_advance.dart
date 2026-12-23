@@ -84,9 +84,9 @@ VoiceCommand? _advance(String heard) {
   }
   final meters = far?.meters;
   return switch (what) {
-    StartRoadworks(:final kmh) when kmh == null => meters == null
-        ? const Advance(StartRoadworks(), null)
-        : meters < minWorksAheadMeters ? null : RoadworksAhead(meters),
+    StartRoadworks(:final kmh) => meters == null
+        ? Advance(what, null)
+        : meters < minWorksAheadMeters ? null : RoadworksAhead(meters, kmh),
     SetLimit() || LiftLimit() || StartTown() || EndTown() || ReportSigns() => Advance(what!, meters),
     _ => null,
   };

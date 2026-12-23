@@ -10,6 +10,7 @@ import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
+import 'package:navi/logic/ahead_plans.dart';
 import 'package:navi/logic/drive_actions.dart';
 import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/services/geo_math.dart';
@@ -81,12 +82,13 @@ void main() {
     await say('Tempo 50');
     await say('Tempo 70 in 300 Meter');
     expect(c.limits.own.sign, 50);
-    expect(c.limits.plans.limits.single.left, closeTo(300, 5));
+    expect(c.limits.plans.limits.single.left, closeTo(300, 1));
     expect(c.mic.banner, AheadVoiceTexts.banner('Tempo 70', '300\u00A0m'));
     await driveNorth(200);
     expect(c.limits.own.sign, 50);
-    expect(c.limits.plans.limits.single.left, closeTo(100, 30));
-    await driveNorth(140);
+    // every GPS step counts, also the first one after speaking
+    expect(c.limits.plans.limits.single.left, closeTo(100, 3));
+    await driveNorth(110);
     expect(c.limits.own.sign, 70);
     expect(c.limits.plans.isEmpty, isTrue);
   });
@@ -162,5 +164,60 @@ void main() {
     actions.unclear('Baustelle blubb', now);
     expect(heard, 'Baustelle blubb');
     expect(at, isNotNull);
+  });
+
+  test('"70 in 30 Meter" holds at the sign, within one GPS step', () async {
+    await drive();
+    await say('Tempo 70 in 30 Meter');
+    c.applyPosition(LatLng(c.me!.latitude + 14 / 111195, 10.0), speed: 14, accuracy: 5, heading: 0);
+    expect(c.limits.own.sign, isNot(70));
+    c.applyPosition(LatLng(c.me!.latitude + 14 / 111195, 10.0), speed: 14, accuracy: 5, heading: 0);
+    c.applyPosition(LatLng(c.me!.latitude + 3 / 111195, 10.0), speed: 14, accuracy: 5, heading: 0);
+    expect(c.limits.own.sign, 70);
+  });
+
+  test('standing at a red light the jitter is no way driven', () async {
+    await drive();
+    await say('Tempo 70 in 300 Meter');
+    for (var i = 0; i < 10; i++) {
+      c.applyPosition(LatLng(c.me!.latitude + (i.isEven ? 8 : -8) / 111195, 10.0), speed: 0, accuracy: 5, heading: 0);
+    }
+    expect(c.limits.plans.limits.single.left, closeTo(300, 1));
+  });
+
+  test('a trip that ends before the sign gives the announcement to the trip log', () async {
+    await drive();
+    final actions = DriveActions(c);
+    final lost = <(String, LatLng)>[];
+    actions.onUnclear = (h, p, b, w) => lost.add((h, p));
+    final said = c.me!;
+    actions.planAhead(PlanKind.limit, 300, kmh: 70, heard: 'Tempo 70, in 300 m', when: now);
+    c.stopNavigation();
+    expect(lost.single.$1, 'Tempo 70, in 300 m');
+    expect(distanceMeters(lost.single.$2, said), lessThan(2));
+    expect(c.limits.plans.isEmpty, isTrue);
+  });
+
+  test('"Baustelle 80 in 1000 Meter": the mark carries the limit, the limit holds from there', () async {
+    await drive();
+    await say('Tempo 50');
+    await say('Baustelle 80 in 1000 Meter');
+    final works = c.reports.all.single;
+    expect(works.kmh, 80);
+    expect(works.ahead, isTrue);
+    expect(ahead(works.position), closeTo(1000, 20));
+    expect(c.limits.own.sign, 50);
+    await driveNorth(960);
+    expect(c.limits.own.sign, 50, reason: 'not yet at the roadworks');
+    await driveNorth(60);
+    expect(c.limits.own.sign, 80);
+  });
+
+  test('"zurück" after "Baustelle 80 in 1000 Meter" takes mark and limit back', () async {
+    await drive();
+    await say('Baustelle 80 in 1000 Meter');
+    await say('zurück');
+    expect(c.reports.all, isEmpty);
+    expect(c.limits.plans.isEmpty, isTrue);
   });
 }

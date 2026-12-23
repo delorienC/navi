@@ -3,6 +3,9 @@ part of 'voice_control.dart';
 /// "Tempo 70 in 300 Meter", "Ampel voraus", and the sentences that did not
 /// come out: nothing is spoken, the banner and the picture show it.
 extension VoiceControlAdvance on VoiceControl {
+  /// "Nicht verstanden" stays a little longer: the words must be read.
+  static const unclearFor = Duration(seconds: 4);
+
   /// An input of one word may come again as the whole sentence: "Baustelle"
   /// ... "in 1500 Meter". Then the first input is taken back, once.
   Future<void> _takeBackFirstPart(String sentence) async {
@@ -30,7 +33,7 @@ extension VoiceControlAdvance on VoiceControl {
     if (command.tooFar) return _show(AheadVoiceTexts.roadworksAheadTooFar);
     final meters = command.meters ?? _actions.defaultAhead();
     final what = command.what;
-    if (what is StartRoadworks) return _worksAhead(meters, false);
+    if (what is StartRoadworks) return _worksAhead(meters, false, what.kmh);
     final spokenAt = _spokenAt;
     final name = _nameOf(what);
     final dist = AheadVoiceTexts.shortDistance(meters);
@@ -49,7 +52,8 @@ extension VoiceControlAdvance on VoiceControl {
         _cueOf(CueKind.sign, null, what.kinds.first);
         return _show(understood);
       }
-      final plan = _actions.planAhead(PlanKind.signs, meters, signs: what.kinds, spokenAt: spokenAt);
+      final plan = _actions.planAhead(PlanKind.signs, meters,
+          signs: what.kinds, spokenAt: spokenAt, heard: '$name, in $dist', when: _now());
       return _show(plan == null ? GameTexts.noPosition : AheadVoiceTexts.pending(name));
     }
     final (kind, kmh, window) = switch (what) {
@@ -59,7 +63,8 @@ extension VoiceControlAdvance on VoiceControl {
       _ => (PlanKind.townEnd, null, null),
     };
     AheadPlan? plan;
-    unawaited(_game.score('ahead $name', () => plan = _actions.planAhead(kind, meters, kmh: kmh, window: window, spokenAt: spokenAt),
+    unawaited(_game.score('ahead $name', () => plan = _actions.planAhead(kind, meters,
+        kmh: kmh, window: window, spokenAt: spokenAt, heard: '$name, in $dist', when: _now()),
         spokenAt: spokenAt));
     if (plan == null) return _show(GameTexts.noPosition);
     _cueOf(switch (kind) {
@@ -78,7 +83,7 @@ extension VoiceControlAdvance on VoiceControl {
     final words = sentence.trim().split(RegExp(r'\s+'));
     final lead = words.length > 1 && const {'bitte', 'jetzt', 'hier', 'noch', 'also', 'ja', 'mal'}.contains(words.first.toLowerCase());
     if (words.length > 10 || !hasCommandWord(words[lead ? 1 : 0])) return;
-    if (!hinted) _show(AheadVoiceTexts.notUnderstoodBanner(sentence.trim()));
+    if (!hinted) _show(AheadVoiceTexts.notUnderstoodBanner(sentence.trim()), unclear: true);
     _actions.unclear(sentence.trim(), _now(), spokenAt: _spokenAt);
   }
 }

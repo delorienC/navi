@@ -2,9 +2,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../models.dart';
+import 'ahead_plans.dart';
 import 'ahead_scan.dart';
 import 'ahead_tracker.dart';
 import 'game/road_sign.dart';
+import 'listed_limit.dart';
 import 'echo_guard.dart';
 import 'navi_controller.dart';
 import 'voice_level.dart';
@@ -33,6 +35,10 @@ class AheadWatch {
   })  : _say = say,
         _level = level,
         _busy = busy;
+
+  /// The limit ahead for the list of signs, whatever the sound level, or null.
+  ListedLimit? get listed => _listed;
+  ListedLimit? _listed;
 
   /// Hints that are on now, nearest first.
   List<AheadHint> get hints => _hints;
@@ -66,6 +72,7 @@ class AheadWatch {
   void reset() {
     _tracker.reset();
     _hints = const [];
+    _listed = null;
   }
 
   /// Dimitrios' rule: "limit ahead" (strip and voice) only at sound "on", or at
@@ -126,6 +133,20 @@ class AheadWatch {
       ..._scan.townGates(limits.townGates, route, along, current, inTown: limits.inTown),
       if (limits.openRoad) ..._scan.junctions(signs, route, along),
     ];
+    _listed = nextListedLimit(
+      spots: [
+        if (routeLimits != null)
+          ..._scan.mapLimits(
+              limits: routeLimits, route: route, along: along, horizon: 700, current: current, higher: true),
+        ..._scan.remembered(held, along, current, higher: true),
+        ..._scan.townGates(limits.townGates, route, along, current, inTown: limits.inTown, higher: true),
+      ],
+      base: along,
+      plans: limits.plans.all,
+      speedMs: speedMs,
+      current: current,
+      least: limits.inTown ? AheadPlans.showFromInTown : AheadPlans.showFrom,
+    );
     final speedKmh = speedMs * 3.6;
     final spots = [
       for (final m in [
@@ -157,6 +178,14 @@ class AheadWatch {
   void feedFree(NaviController c) {
     final pos = c.me;
     if (pos == null) return;
+    _listed = nextListedLimit(
+      spots: c.limits.freeAhead(pos, c.speed > 1 ? c.heading : null, horizon: 700, higher: true),
+      base: 0,
+      plans: c.limits.plans.all,
+      speedMs: c.speed,
+      current: c.limits.shownLimit,
+      least: c.limits.inTown ? AheadPlans.showFromInTown : AheadPlans.showFrom,
+    );
     final speedKmh = c.speed * 3.6;
     final spots = [
       for (final s in c.limits.freeAhead(pos, c.speed > 1 ? c.heading : null, signs: c.game.signs))

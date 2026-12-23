@@ -78,14 +78,17 @@ class MicPills extends StatelessWidget {
       builder: (context, _) {
         final banner = mic.banner, problem = mic.problem;
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align, children: [
-          if (banner != null) _pill(Icons.check, banner, navGreen, null),
+          if (banner != null)
+            mic.bannerUnclear
+                ? _pill(Icons.help_outline, banner, unclearAmber, null, maxLines: 2)
+                : _pill(Icons.check, banner, navGreen, null),
           if (problem != null) _pill(Icons.info_outline, problem, hazardRed, mic.dismissProblem),
         ]);
       },
     );
   }
 
-  Widget _pill(IconData icon, String text, Color color, VoidCallback? onTap) {
+  Widget _pill(IconData icon, String text, Color color, VoidCallback? onTap, {int? maxLines}) {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: ConstrainedBox(
@@ -108,6 +111,8 @@ class MicPills extends StatelessWidget {
                 ],
                 Flexible(
                   child: Text(text,
+                      maxLines: maxLines,
+                      overflow: maxLines == null ? null : TextOverflow.ellipsis,
                       style: const TextStyle(
                           color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
                 ),

@@ -168,7 +168,7 @@ extension SpeedWatchFree on SpeedWatch {
   /// in the direction of travel, with [AheadSpot.along] the distance from the
   /// car. Limits of the map are not given: without a route the road ahead is
   /// not known well enough.
-  List<AheadSpot> freeAhead(LatLng pos, double? heading, {double horizon = 525, List<RoadSign> signs = const []}) {
+  List<AheadSpot> freeAhead(LatLng pos, double? heading, {double horizon = 525, List<RoadSign> signs = const [], bool higher = false}) {
     if (!_free || heading == null) return const [];
     final current = shownLimit;
     final out = <AheadSpot>[];
@@ -180,7 +180,7 @@ extension SpeedWatchFree on SpeedWatch {
       final d = distanceMeters(pos, from);
       if (t.kmh < 0) {
         if (current != null) out.add(AheadSpot(key, AheadKind.limitEnds, d, own: true));
-      } else if (current == null || t.kmh < current) {
+      } else if (higher || current == null || t.kmh < current) {
         out.add(AheadSpot(key, AheadKind.limit, d, kmh: t.kmh, own: true));
       }
     }
@@ -191,7 +191,7 @@ extension SpeedWatchFree on SpeedWatch {
       final there = into ? g.inward : (g.inward + 180) % 360;
       if (!_reliablyAhead(pos, heading, g.at, there, horizon)) continue;
       final d = distanceMeters(pos, g.at);
-      if (into && !_town && (current == null || 50 < current)) {
+      if (into && !_town && (higher || current == null || 50 < current)) {
         out.add(AheadSpot('gate:${g.key}', AheadKind.limit, d, kmh: 50, own: true));
       } else if (out_ && _town) {
         out.add(AheadSpot('gate:${g.key}', AheadKind.limitEnds, d, own: true));

@@ -224,9 +224,13 @@ class SignGame extends ChangeNotifier {
     if (_counted.remove(entry)) _score(signs: -1);
   }
 
+  /// Told when a trip ends, whether the game is on or not.
+  void Function()? onTripEnd;
+
   /// The driver ended the trip: keeps the score for the window and says it,
   /// if this trip brought points.
   void endTrip() {
+    onTripEnd?.call();
     _runs.clear();
     final gained = _tripSigns + _tripCorrections;
     if (_on && gained > 0 && points > 0) {
