@@ -14,6 +14,10 @@ import 'road_report.dart';
 /// Joins what the driver enters during the drive (limits, roadworks, closures)
 /// with the dispatcher that sends it to OpenStreetMap, and keeps the settings.
 class NoteCenter {
+  /// Sending to OpenStreetMap is switched off for now (decided 2026-12-23):
+  /// no question before the drive, no switches, nothing goes out.
+  static bool enabled = false;
+
   final StorageService _storage;
   final DateTime Function() _now;
   final notes = DriveNotes();
@@ -33,7 +37,7 @@ class NoteCenter {
 
   Future<void> load() async {
     settings = await _storage.noteSettings();
-    unawaited(dispatcher.flush()); // notes that waited for the network
+    if (enabled) unawaited(dispatcher.flush()); // notes that waited for the network
   }
 
   Future<void> setSettings(NoteSettings s) async {
@@ -44,7 +48,7 @@ class NoteCenter {
   /// A new drive; [send] is the driver's permission for this drive.
   void startDrive({required bool send}) {
     notes.clear();
-    dispatcher.newDrive(allowed: send);
+    dispatcher.newDrive(allowed: send && enabled);
     _driveStart = _now();
   }
 
@@ -55,7 +59,7 @@ class NoteCenter {
   /// once. Returns how many waiting notes were dropped. A simulated drive
   /// never sends, so [canSwitch] is false there.
   int setSending(bool on, {required bool canSwitch}) {
-    if (!canSwitch) return 0;
+    if (!canSwitch || !enabled) return 0;
     return dispatcher.setAllowed(on, current: [for (final n in notes.list) n.id]);
   }
 

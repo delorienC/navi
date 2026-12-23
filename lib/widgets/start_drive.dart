@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
+import '../logic/note_center.dart';
 import '../logic/note_settings.dart';
 import 'note_ask_dialog.dart';
 
@@ -9,6 +10,7 @@ import 'note_ask_dialog.dart';
 /// answer. Without a question the saved answer counts, and without an answer
 /// nothing is sent.
 Future<void> startDrive(BuildContext context, NaviController c) async {
+  if (!NoteCenter.enabled) return c.startNavigation();
   final s = c.noteSettings;
   var send = s.send;
   if (s.ask) {

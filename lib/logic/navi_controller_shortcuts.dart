@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import 'note_center.dart';
 import 'navi_controller.dart';
 import 'voice_level.dart';
 
@@ -47,7 +48,7 @@ extension NaviControllerShortcuts on NaviController {
   Future<void> openAppSettings() => gps.openAppSettings();
 
   /// Whether the switch "send notes" can work: only on a real drive.
-  bool get canSwitchNotes => navigating && !simulating;
+  bool get canSwitchNotes => NoteCenter.enabled && navigating && !simulating;
 
   /// Whether the notes of the running drive go to OpenStreetMap.
   bool get sendingNotes => noteCenter.sending;

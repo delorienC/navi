@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/map_view.dart';
+import '../logic/note_center.dart';
 import '../logic/note_settings.dart';
 import '../texts.dart';
 import 'app_theme.dart';
@@ -136,7 +137,7 @@ class _MapViewPanelState extends State<MapViewPanel> {
                   ),
                 ),
                 _note(Texts.fineSwitchNote),
-                if (widget.onNotes != null)
+                if (widget.onNotes != null && NoteCenter.enabled)
                   NoteSettingsGroup(
                       settings: _n,
                       onChanged: (n) {

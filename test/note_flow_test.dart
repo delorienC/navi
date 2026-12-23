@@ -4,7 +4,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/note_center.dart';
+import 'package:navi/logic/drive_notes.dart';
 import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/note_queue.dart';
 import 'package:navi/logic/road_report.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
@@ -35,6 +38,8 @@ class _Spy extends FakeServers {
 }
 
 void main() {
+  setUpAll(() => NoteCenter.enabled = true);
+  tearDownAll(() => NoteCenter.enabled = false);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('wiring in the controller', () {
@@ -82,6 +87,26 @@ void main() {
       c.reports.remove(closure.id);
       expect(c.noteCenter.dispatcher.pending, 1);
       expect(osm, isEmpty); // nothing before the pause is over
+    });
+
+    test('while sending is switched off nothing goes out, not even with an old "yes" or a waiting note', () async {
+      NoteCenter.enabled = false;
+      addTearDown(() => NoteCenter.enabled = true);
+      SharedPreferences.setMockInitialValues({
+        'note_settings': const NoteSettings(ask: false, send: true).encode(),
+        'note_queue': [
+          QueuedNote(kind: NoteKind.closure, position: _start, text: 'x', queuedAt: now).encode(),
+        ],
+      });
+      await c.loadStored();
+      await startDriving(send: true);
+      c.reports.add(ReportKind.closure, const LatLng(50.005, 10.0));
+      expect(c.noteCenter.dispatcher.pending, 0);
+      expect(c.canSwitchNotes, isFalse);
+      c.setSendingNotes(true);
+      expect(c.sendingNotes, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(osm, isEmpty);
     });
 
     test('without permission, and on a simulated drive, nothing is scheduled', () async {

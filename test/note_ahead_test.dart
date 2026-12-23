@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/note_center.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/road_report.dart';
 import 'package:navi/logic/drive_notes.dart';
@@ -23,6 +24,8 @@ const _metre = 1 / 111195.0;
 LatLng _at(double m, {double east = 0}) => LatLng(50 + m * _metre, 10.0 + east * _metre / 0.6428);
 
 void main() {
+  setUpAll(() => NoteCenter.enabled = true);
+  tearDownAll(() => NoteCenter.enabled = false);
   TestWidgetsFlutterBinding.ensureInitialized();
   late NaviController c;
   late FakeSpeech speech;
