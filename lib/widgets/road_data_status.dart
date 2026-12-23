@@ -46,6 +46,7 @@ class RoadDataLine extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Semantics(label: status.semantics, excludeSemantics: true, child: Text(status.text)),

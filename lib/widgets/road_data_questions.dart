@@ -8,6 +8,9 @@ import 'palette.dart';
 
 const _button = Size(120, 56);
 
+/// Two of these fit side by side in a dialog on a narrow phone.
+const _narrow = Size(96, 56);
+
 /// The question before the first load, a sheet from the bottom. True: load;
 /// false: do not; null: closed without an answer.
 ModalBottomSheetRoute<bool> roadDataConsentRoute(RoadData data, List<String> ids) {
@@ -68,12 +71,12 @@ DialogRoute<bool> roadDataUpdateRoute(BuildContext context, RoadData data, List<
       content: Text('${RoadDataTexts.updateSizeNote(formatSize(size))}\n${RoadDataTexts.updateWifiNote}'),
       actions: [
         TextButton(
-          style: TextButton.styleFrom(minimumSize: _button),
+          style: TextButton.styleFrom(minimumSize: _narrow),
           onPressed: () => Navigator.pop(context, false),
           child: const Text(RoadDataTexts.updateLater),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: _button),
+          style: FilledButton.styleFrom(minimumSize: _narrow),
           onPressed: () => Navigator.pop(context, true),
           child: const Text(RoadDataTexts.updateYes),
         ),

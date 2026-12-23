@@ -94,8 +94,9 @@ void main() {
   testWidgets('the page lists the states; loading asks first', (tester) async {
     await data.init();
     await tester.pumpWidget(const MaterialApp(home: RoadDataPage()));
-    expect(find.text('Hessen: in der App enthalten'), findsOneWidget);
-    expect(find.text('Bayern: nicht geladen, 200 MB'), findsOneWidget);
+    expect(find.text('in der App enthalten'), findsOneWidget);
+    expect(find.text('nicht geladen, 200 MB'), findsOneWidget);
+    expect(tester.getSize(find.byType(OutlinedButton)), const Size(96, 56));
     expect(find.text('Belegt: 10 MB'), findsOneWidget);
     expect(find.text('Löschen'), findsNothing, reason: 'the shipped state stays');
     await tester.tap(find.text('Laden'));

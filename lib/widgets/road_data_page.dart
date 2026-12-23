@@ -4,6 +4,7 @@ import '../logic/road_data.dart';
 import '../services/format.dart';
 import '../services/road_data/state_info.dart';
 import '../texts_road_data.dart';
+import 'app_theme.dart';
 import 'map_menu.dart';
 import 'road_data_questions.dart';
 
@@ -57,23 +58,41 @@ class RoadDataPage extends StatelessWidget {
                 ? RoadDataTexts.stateInApp(s.name)
                 : RoadDataTexts.stateLoaded(s.name, sizeText, formatMonth(have.date));
     final Widget? action = loading || waiting
-        ? _button(RoadDataTexts.cancel, data.cancel)
+        ? IconButton(icon: const Icon(Icons.close), tooltip: RoadDataTexts.cancel, onPressed: data.cancel)
         : have == null
             ? _button(RoadDataTexts.load, () => _load(context, data, s.id))
             : have.shipped
                 ? null
                 : _button(RoadDataTexts.delete, () => _delete(context, data, s));
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 64),
-      child: Row(children: [
-        Expanded(child: Text(text)),
-        if (action != null) Padding(padding: const EdgeInsets.only(left: 8), child: action),
-      ]),
+    // Two lines (Susi): the name, and under it what the sentence says about it.
+    final state = text.startsWith('${s.name}: ') ? text.substring(s.name.length + 2) : text;
+    return Semantics(
+      container: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                Text(state, style: TextStyle(color: context.softTextColor)),
+              ],
+            ),
+          ),
+          SizedBox(width: _actionWidth, child: action == null ? null : Center(child: action)),
+        ]),
+      ),
     );
   }
 
+  static const _actionWidth = 104.0;
+
   Widget _button(String text, VoidCallback onTap) => OutlinedButton(
-      style: OutlinedButton.styleFrom(minimumSize: const Size(96, 56)), onPressed: onTap, child: Text(text));
+      style: OutlinedButton.styleFrom(fixedSize: const Size(96, 56), padding: const EdgeInsets.symmetric(horizontal: 4)),
+      onPressed: onTap,
+      child: Text(text, maxLines: 1, softWrap: false));
 
   Future<void> _load(BuildContext context, RoadData data, String id) async {
     if (data.consent != true) {
