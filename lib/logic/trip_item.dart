@@ -3,6 +3,8 @@ import 'package:latlong2/latlong.dart';
 import 'game/sign_kind.dart';
 import 'trip_entry.dart';
 
+export 'trip_entry.dart' show TripKind;
+
 /// What an entry is, or what it is changed into.
 class TripWhat {
   final TripKind kind;

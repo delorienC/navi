@@ -1,0 +1,121 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../logic/trip_review.dart';
+import '../texts_review.dart';
+import 'app_theme.dart';
+import 'palette.dart';
+import 'review_picture.dart';
+
+/// One entry on the page with its large buttons.
+class ReviewCard extends StatelessWidget {
+  final TripItem item;
+  final bool deleted;
+  final VoidCallback onRight, onDelete, onMove, onWrong, onUndo;
+
+  const ReviewCard(
+      {super.key,
+      required this.item,
+      required this.deleted,
+      required this.onRight,
+      required this.onDelete,
+      required this.onMove,
+      required this.onWrong,
+      required this.onUndo});
+
+  static const _height = 56.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final unclear = item.what.kind == TripKind.unclear;
+    final name = whatName(item.what, noted: item.noted);
+    final heard = item.entry.heard;
+    final state = deleted ? ReviewTexts.deleted : (item.checked ? ReviewTexts.checked : null);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+          container: true,
+          label: ReviewTexts.entrySemantics(name, item.checked),
+          excludeSemantics: true,
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: unclear
+                ? BoxDecoration(
+                    border: Border.all(color: warnAmber, width: 2),
+                    borderRadius: BorderRadius.circular(12))
+                : null,
+            child: Row(children: [
+              ReviewPicture(item.what, size: 64),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name,
+                      style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          decoration: deleted ? TextDecoration.lineThrough : null,
+                          color: context.textColor)),
+                  if (heard != null)
+                    Text(ReviewTexts.heard(heard), style: const TextStyle(fontSize: 16, color: neutralGrey)),
+                  const Text(ReviewTexts.place, style: TextStyle(fontSize: 16, color: neutralGrey)),
+                  if (state != null)
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(deleted ? Icons.delete : Icons.check_circle,
+                          size: 20, color: deleted ? hazardRed : navGreen),
+                      const SizedBox(width: 4),
+                      Text(state, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (deleted)
+          _quiet(ReviewTexts.undo, ReviewTexts.undo, onUndo)
+        else ...[
+          Row(children: [
+            Expanded(flex: 6, child: unclear ? _main(ReviewTexts.pickSign, ReviewTexts.pickSign, onWrong) : _main(ReviewTexts.right, ReviewTexts.rightSemantics, onRight)),
+            const SizedBox(width: 8),
+            Expanded(flex: 4, child: _danger()),
+          ]),
+          if (!unclear) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: _quiet(ReviewTexts.move, ReviewTexts.moveSemantics, item.movable ? onMove : null)),
+              const SizedBox(width: 8),
+              Expanded(child: _quiet(ReviewTexts.wrong, ReviewTexts.wrongSemantics, onWrong)),
+            ]),
+          ],
+        ],
+      ]),
+    );
+  }
+
+  static const _text = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
+  static const _size = Size(0, _height);
+  static const _pad = EdgeInsets.symmetric(horizontal: 8, vertical: 6);
+
+  Widget _label(String label, String semantics) =>
+      Text(label, semanticsLabel: semantics, textAlign: TextAlign.center, style: _text);
+
+  Widget _main(String label, String semantics, VoidCallback onTap) => FilledButton(
+      style: FilledButton.styleFrom(
+          backgroundColor: navGreen, foregroundColor: Colors.white, minimumSize: _size, padding: _pad),
+      onPressed: onTap,
+      child: _label(label, semantics));
+
+  Widget _danger() => OutlinedButton(
+      style: OutlinedButton.styleFrom(
+          foregroundColor: hazardRed,
+          side: const BorderSide(color: hazardRed, width: 2),
+          minimumSize: _size,
+          padding: _pad),
+      onPressed: onDelete,
+      child: _label(ReviewTexts.delete, ReviewTexts.deleteSemantics));
+
+  Widget _quiet(String label, String semantics, VoidCallback? onTap) => FilledButton.tonal(
+      style: FilledButton.styleFrom(minimumSize: _size, padding: _pad),
+      onPressed: onTap,
+      child: _label(label, semantics));
+}

@@ -303,6 +303,7 @@ class SignGame extends ChangeNotifier {
   /// The driver ended the trip: keeps the score for the window and says it,
   /// if this trip brought points.
   void endTrip() {
+    onTripEnd?.call(); // first: what is checked before the points
     _runs.clear();
     final gained = _tripSigns + _tripCorrections;
     if (_on && gained > 0 && points > 0) {
@@ -311,7 +312,6 @@ class SignGame extends ChangeNotifier {
       _changed();
     }
     _tripSigns = _tripCorrections = 0;
-    onTripEnd?.call();
   }
 
   void _score({int signs = 0, int corrections = 0}) {
