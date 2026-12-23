@@ -36,7 +36,7 @@ import 'support/pack_writer.dart';
 class _Phone extends OfflineRouter {
   final String file;
   int asked = 0;
-  _Phone(this.file) : super(() async => file);
+  _Phone(this.file) : super(() async => [file]);
 
   @override
   Future<LocalAnswer> route(LatLng from, LatLng to,
@@ -45,7 +45,7 @@ class _Phone extends OfflineRouter {
       double? startBearing,
       int bearingRange = 60}) async {
     asked++;
-    return OfflineRouter.calculate(file, [from, ...via, to], startBearing, bearingRange, avoid: avoid);
+    return OfflineRouter.calculate([file], [from, ...via, to], startBearing, bearingRange, avoid: avoid);
   }
 }
 

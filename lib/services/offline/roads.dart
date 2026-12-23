@@ -117,15 +117,14 @@ class RoadSet {
   final rules = <int, List<Rule>>{};
   final closed = <int>{};
   final _seen = <int>{};
-  final List<RoadType?> _types;
-  final List<String> _names;
+  /// The road types of each file's tag sets (each file numbers its own).
+  final _types = <RoadPack, List<RoadType?>>{};
 
-  RoadSet(RoadPack pack)
-      : _types = [for (final t in pack.tags) RoadType.of(t)],
-        _names = pack.names;
-
-  /// Adds the roads of one cell (see [RoadPack.raw]) that [wanted] takes.
-  void add(List<int> b, bool Function(RoadKind) wanted) {
+  /// Adds the roads of one cell of [pack] (see [RoadPack.raw]) that [wanted]
+  /// takes.
+  void add(RoadPack pack, List<int> b, bool Function(RoadKind) wanted) {
+    final types = _types[pack] ??= [for (final t in pack.tags) RoadType.of(t)];
+    final names = pack.names;
     var i = 0;
     int number() {
       var v = 0, shift = 0;
@@ -145,7 +144,7 @@ class RoadSet {
     var id = 0;
     for (var ways = number(); ways > 0; ways--) {
       id += number();
-      final type = _types[number()], name = number(), ref = number(), n = number();
+      final type = types[number()], name = number(), ref = number(), n = number();
       if (type == null || !wanted(type.kind) || !_seen.add(id)) {
         for (var k = 2 * n; k > 0; k--) {
           number();
@@ -158,7 +157,7 @@ class RoadSet {
         lat[k] = y += signed();
         lon[k] = x += signed();
       }
-      roads.add(Road(id, type, _names[name], _names[ref], lat, lon));
+      roads.add(Road(id, type, names[name], names[ref], lat, lon));
     }
     for (var n = number(); n > 0; n--) {
       final from = number(), to = number(), only = number() == 1;

@@ -34,6 +34,10 @@ class ApiConfig {
   /// Page of a note on openstreetmap.org.
   static String osmNoteUrl(int id) => 'https://www.openstreetmap.org/note/$id';
 
+  /// Where the road files of the states lie (index.json and *.roads). Empty:
+  /// loading them is off. For tries: --dart-define=ROAD_DATA_BASE=http://…
+  static const roadDataBase = String.fromEnvironment('ROAD_DATA_BASE');
+
   /// Note to show wherever a speed limit from OpenStreetMap is displayed.
   static const speedLimitNotice =
       'laut OpenStreetMap, ohne Gewähr, Schilder gehen vor';

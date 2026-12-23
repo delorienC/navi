@@ -3,10 +3,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'road_pack.dart';
 
 /// Puts the road pack that came with the app on the phone as a file, once per
-/// version of the data, and opens it.
+/// version of the data.
 class RoadPackFile {
   static final instance = RoadPackFile();
   static const asset = 'assets/roads/hessen.roads';
@@ -15,12 +14,9 @@ class RoadPackFile {
   static const version = '2026-12-23b';
 
   Future<String?>? _path;
-  Future<RoadPack?>? _pack;
 
   /// Where the file is; null if it could not be written.
   Future<String?> get path => _path ??= _copy();
-
-  Future<RoadPack?> get pack => _pack ??= path.then((p) => p == null ? null : RoadPack.open(p));
 
   static Future<String?> _copy() async {
     try {

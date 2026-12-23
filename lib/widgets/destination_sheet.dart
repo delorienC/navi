@@ -12,6 +12,7 @@ import '../texts_local_route.dart';
 import '../texts_offline.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
+import 'road_data_status.dart';
 import 'start_drive.dart';
 import 'traffic_symbols.dart';
 
@@ -121,6 +122,7 @@ class DestinationSheet extends StatelessWidget {
               const SizedBox(height: 8),
               ..._closureWarning(context),
               _summary(context, r),
+              const RoadDataLine(),
               const SizedBox(height: 10),
               _actions(context),
               if (c.showSteps) _stepsList(context, r),

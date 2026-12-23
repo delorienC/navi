@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/road_data.dart';
+import '../services/format.dart';
 import '../texts.dart';
+import '../texts_road_data.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 
@@ -41,6 +44,22 @@ class OsmAttribution extends StatelessWidget {
   }
 }
 
+/// The licence of the loaded road files (ODbL), only while loading is on.
+List<Widget> _roadDataSource() {
+  final data = RoadData.instance;
+  if (!data.enabled) return const [];
+  final stand = {for (final s in data.present.values) formatMonth(s.date)}.join(', ');
+  return [
+    const SizedBox(height: 8),
+    Semantics(
+      label: RoadDataTexts.odblSemantics,
+      excludeSemantics: true,
+      child: Text(RoadDataTexts.odblLine.replaceFirst('{stand}', stand)),
+    ),
+    const SelectableText('https://opendatacommons.org/licenses/odbl/1-0/'),
+  ];
+}
+
 /// Sources, licence link and the notice that everything comes without guarantee.
 Future<void> showSourcesDialog(BuildContext context) {
   return showDialog<void>(
@@ -57,6 +76,7 @@ Future<void> showSourcesDialog(BuildContext context) {
             const Text(trafficAttribution),
             const SizedBox(height: 8),
             const SelectableText('https://www.${Texts.copyrightLink}'),
+            ..._roadDataSource(),
             const SizedBox(height: 12),
             const Text(Texts.disclaimer),
           ],

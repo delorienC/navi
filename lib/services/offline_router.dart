@@ -10,8 +10,8 @@ import 'offline/own_paces.dart';
 import 'offline/roads.dart';
 import 'offline/route_builder.dart';
 import 'offline/search.dart';
-import 'road_pack.dart';
-import 'road_pack_file.dart';
+import 'road_data/road_library.dart';
+import 'road_data/road_packs.dart';
 import 'storage_service.dart';
 import 'way_cells.dart';
 
@@ -23,16 +23,16 @@ typedef LocalAnswer = ({RouteResult? route, bool outside});
 /// `detourClearance` of the detours.
 const _clearance = 50.0;
 
-/// Calculates a car route on the phone, from the road file of the app. It goes
+/// Calculates a car route on the phone, from the road files on the phone. It goes
 /// round the places to avoid and counts the driver's own limits. No traffic,
 /// no alternatives.
 class OfflineRouter {
-  final Future<String?> Function() _path;
+  final Future<List<String>> Function() _paths;
   final Future<List<OwnTrail>> Function() _trails;
-  OfflineRouter(this._path, {Future<List<OwnTrail>> Function()? trails})
+  OfflineRouter(this._paths, {Future<List<OwnTrail>> Function()? trails})
       : _trails = trails ?? (() async => const []);
   OfflineRouter.onDevice()
-      : _path = (() => RoadPackFile.instance.path),
+      : _paths = RoadLibrary.instance.paths,
         _trails = (() => StorageService().ownTrails());
 
   Future<LocalAnswer> route(LatLng from, LatLng to,
@@ -41,8 +41,8 @@ class OfflineRouter {
       double? startBearing,
       int bearingRange = 60}) async {
     try {
-      final path = await _path();
-      if (path == null) return (route: null, outside: false);
+      final paths = await _paths();
+      if (paths.isEmpty) return (route: null, outside: false);
       final stops = [from, ...via, to];
       List<OwnTrail> trails;
       try {
@@ -51,16 +51,16 @@ class OfflineRouter {
         trails = const []; // the times of the map then
       }
       // In its own isolate: the screen must not stop while it calculates.
-      return await _inIsolate(path, stops, startBearing, bearingRange, avoid, trails);
+      return await _inIsolate(paths, stops, startBearing, bearingRange, avoid, trails);
     } catch (_) {
       return (route: null, outside: false);
     }
   }
 
   // Its own function, so that nothing but these values goes to the isolate.
-  static Future<LocalAnswer> _inIsolate(String path, List<LatLng> stops, double? heading, int range,
+  static Future<LocalAnswer> _inIsolate(List<String> paths, List<LatLng> stops, double? heading, int range,
           List<LatLng> avoid, List<OwnTrail> trails) =>
-      Isolate.run(() => calculate(path, stops, heading, range, avoid: avoid, trails: trails));
+      Isolate.run(() => calculate(paths, stops, heading, range, avoid: avoid, trails: trails));
 
   /// [near] metres around the stops all roads count, farther away only those
   /// that [far] takes, and only cells are read through which a way no longer
@@ -73,9 +73,9 @@ class OfflineRouter {
   /// The calculation itself (public for tests and measurements). If no way
   /// keeps clear of [avoid], the route leads past them, as a server's would:
   /// the caller sees that and tells the driver.
-  static LocalAnswer calculate(String path, List<LatLng> stops, double? heading, int range,
+  static LocalAnswer calculate(List<String> paths, List<LatLng> stops, double? heading, int range,
       {List<LatLng> avoid = const [], List<OwnTrail> trails = const []}) {
-    final pack = RoadPack.open(path);
+    final pack = RoadPacks.open(paths);
     if (pack == null) return (route: null, outside: false);
     try {
       if (stops.any((p) => !pack.has(WayCells.keyOf(p.latitude, p.longitude)))) {
@@ -94,7 +94,7 @@ class OfflineRouter {
     }
   }
 
-  static RouteResult? _try(RoadPack pack, List<LatLng> stops, double? heading, int range, int attempt,
+  static RouteResult? _try(RoadPacks pack, List<LatLng> stops, double? heading, int range, int attempt,
       List<LatLng> avoid, List<OwnTrail> trails, DateTime now) {
     final t = _tries[attempt];
     final g = Graph(_load(pack, stops, t.near, t.stretch, t.spare, t.all), stops.first.latitude);
@@ -130,8 +130,8 @@ class OfflineRouter {
     return path.isEmpty ? null : buildRoute(g, path, stops.last);
   }
 
-  static RoadSet _load(RoadPack pack, List<LatLng> stops, double near, double stretch, double spare, bool all) {
-    final set = RoadSet(pack);
+  static RoadSet _load(RoadPacks pack, List<LatLng> stops, double near, double stretch, double spare, bool all) {
+    final set = RoadSet();
     final legs = [
       for (var i = 0; i + 1 < stops.length; i++)
         (stops[i], stops[i + 1], distanceMeters(stops[i], stops[i + 1]) * stretch + spare)
@@ -152,10 +152,12 @@ class OfflineRouter {
       for (var x = ((west - dLon) / 0.015).floor(); x <= ((east + dLon) / 0.015).floor(); x++) {
         final centre = LatLng((y + 0.5) * 0.01, (x + 0.5) * 0.015);
         if (!legs.any((l) => distanceMeters(l.$1, centre) + distanceMeters(centre, l.$2) <= l.$3)) continue;
-        final bytes = pack.raw('${y}_$x');
-        if (bytes == null) continue;
+        final key = '${y}_$x';
+        final file = pack.packFor(key);
+        final bytes = file?.raw(key);
+        if (file == null || bytes == null) continue;
         final close = stops.any((p) => distanceMeters(p, centre) <= near);
-        set.add(bytes, (kind) => close || kind.isMajor || (all && kind.index <= RoadKind.residential.index));
+        set.add(file, bytes, (kind) => close || kind.isMajor || (all && kind.index <= RoadKind.residential.index));
       }
     }
     return set;

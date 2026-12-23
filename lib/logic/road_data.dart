@@ -1,0 +1,200 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/api_config.dart';
+import '../services/road_data/phone_network.dart';
+import '../services/road_data/road_library.dart';
+import '../services/road_data/state_download.dart';
+import '../services/road_data/state_info.dart';
+import '../services/road_pack.dart';
+
+part 'road_data_queue.dart';
+
+/// What happened last, to tell the driver once.
+enum RoadNews { done, interrupted, corrupt, failed, updated, declined }
+
+/// A road file of a state on the phone; [shipped]: it came with the app.
+typedef LocalState = ({String date, int size, bool shipped});
+
+/// The road data of the states: which are on the phone, which are loaded next,
+/// and the two questions to the driver. Off without a base address.
+class RoadData extends ChangeNotifier with _Queue {
+  static RoadData instance = RoadData();
+
+  /// Hessen comes with the app.
+  static const shippedState = 'hessen';
+
+  @override
+  final String base;
+  @override
+  final http.Client client;
+  @override
+  final RoadLibrary library;
+  @override
+  final PhoneNetwork network;
+  final Future<String> Function() _list;
+  @override
+  final DateTime Function() now;
+
+  List<StateInfo> states = [];
+  final present = <String, LocalState>{};
+
+  /// The driver's answer to the question before the first load; null: not asked.
+  bool? consent;
+
+  /// States a route needs while the driver was not asked yet.
+  List<String> question = [];
+
+  /// States with a newer version that is only suggested (no Wi-Fi).
+  List<String> offer = [];
+
+  Future<void>? _ready;
+
+  RoadData({
+    String? base,
+    http.Client? client,
+    RoadLibrary? library,
+    PhoneNetwork? network,
+    Future<String> Function()? list,
+    DateTime Function()? now,
+  })  : base = base ?? ApiConfig.roadDataBase,
+        client = client ?? http.Client(),
+        library = library ?? RoadLibrary.instance,
+        network = network ?? PhoneNetwork(),
+        _list = list ?? (() => rootBundle.loadString('assets/roads/states.json')),
+        now = now ?? DateTime.now;
+
+  bool get enabled => base.isNotEmpty;
+
+  StateInfo? state(String id) => states.where((s) => s.id == id).firstOrNull;
+  String nameOf(String id) => state(id)?.name ?? id;
+
+  /// Once: the list of states, what is on the phone, unfinished loads and new
+  /// versions.
+  Future<void> init() => _ready ??= _init();
+
+  Future<void> _init() async {
+    if (!enabled) return;
+    try {
+      states = StateInfo.parse(await _list());
+    } catch (_) {}
+    await scan();
+    final prefs = await SharedPreferences.getInstance();
+    consent = prefs.getBool('roadData.consent');
+    _changed();
+    if (consent != true) return;
+    await want(prefs.getStringList('roadData.wanted') ?? const []);
+    unawaited(checkUpdates());
+  }
+
+  /// Looks which files are there.
+  @override
+  Future<void> scan() async {
+    final found = <String, LocalState>{};
+    Future<void> add(String id, String path, {required bool shipped}) async {
+      final pack = RoadPack.open(path);
+      if (pack == null) return;
+      final date = pack.date;
+      pack.close();
+      found[id] = (date: date, size: await File(path).length(), shipped: shipped);
+    }
+
+    final shipped = await library.bundled();
+    if (shipped != null) await add(shippedState, shipped, shipped: true);
+    for (final f in (await library.loaded()).entries) {
+      await add(f.key, f.value.path, shipped: false);
+    }
+    present
+      ..clear()
+      ..addAll(found);
+  }
+
+  /// A route (or, without one, the place of the car): loads the states missing
+  /// on it, the first one first, or asks before the very first load.
+  Future<void> route(List<LatLng> line) async {
+    if (!enabled) return;
+    await init();
+    final need = statesAlong(states, line, present.keys.toSet());
+    if (need.isEmpty || consent == false) return;
+    if (consent == null) {
+      if (listEquals(question, need)) return;
+      question = need;
+      _changed();
+      return;
+    }
+    await want(need, first: true);
+  }
+
+  /// The driver's answer to [question].
+  Future<void> answer(bool yes) async {
+    final asked = question;
+    question = [];
+    consent = yes;
+    await (await SharedPreferences.getInstance()).setBool('roadData.consent', yes);
+    if (yes) {
+      await want(asked, first: true);
+    } else {
+      tell(RoadNews.declined, null);
+    }
+  }
+
+  /// Newer versions: loaded at once when it costs nothing, else suggested, at
+  /// most once a week after "later".
+  Future<void> checkUpdates() async {
+    if (consent != true) return;
+    final Map<String, RemoteState> there;
+    try {
+      there = await index();
+    } catch (_) {
+      return;
+    }
+    final newer = [
+      for (final p in present.entries)
+        if (there[p.key] case final remote? when _isNewer(remote.date, p.value)) p.key,
+    ];
+    if (newer.isEmpty) return;
+    if (await network.unmetered()) {
+      await want(newer, update: true);
+      return;
+    }
+    final later = (await SharedPreferences.getInstance()).getInt('roadData.later');
+    if (later != null && now().difference(DateTime.fromMillisecondsSinceEpoch(later)) < const Duration(days: 7)) return;
+    offer = newer;
+    _changed();
+  }
+
+  /// The shipped file is only replaced by one four weeks younger: an app update
+  /// brings a new one anyway.
+  static bool _isNewer(String date, LocalState have) {
+    final a = DateTime.tryParse(date), b = DateTime.tryParse(have.date);
+    if (a == null || b == null) return false;
+    return a.difference(b) > Duration(days: have.shipped ? 28 : 0);
+  }
+
+  Future<void> acceptOffer() async {
+    final wanted = offer;
+    offer = [];
+    await want(wanted, update: true);
+  }
+
+  Future<void> later() async {
+    offer = [];
+    _changed();
+    await (await SharedPreferences.getInstance()).setInt('roadData.later', now().millisecondsSinceEpoch);
+  }
+
+  /// Removes a loaded state (the shipped one stays).
+  Future<void> delete(String id) async {
+    await library.refresh();
+    final file = (await library.loaded())[id];
+    if (file != null) await file.delete();
+    await scan();
+    _changed();
+  }
+}

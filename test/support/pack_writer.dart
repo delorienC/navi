@@ -40,7 +40,8 @@ List<int> _i32(int v) => (ByteData(4)..setInt32(0, v, Endian.little)).buffer.asU
 /// Writes a road file (format: tool/build_roads.py) that covers about 12 km by
 /// 12 km around [at] (0, 0).
 void writePack(String path, List<TestWay> ways,
-    {List<(int, int, bool, (num, num))> rules = const [], List<(num, num)> closed = const []}) {
+    {List<(int, int, bool, (num, num))> rules = const [], List<(num, num)> closed = const [],
+    String date = '2026-12-23', (int, int) columns = (595, 606)}) {
   (int, int) cellOf(LatLng p) => ((p.latitude / 0.01).floor(), (p.longitude / 0.015).floor());
   final tags = <String>[], names = <String>[''];
   int number(List<String> list, String v) {
@@ -65,7 +66,7 @@ void writePack(String path, List<TestWay> ways,
   final body = <int>[], index = <int>[];
   var count = 0;
   for (var y = 4995; y <= 5006; y++) {
-    for (var x = 595; x <= 606; x++) {
+    for (var x = columns.$1; x <= columns.$2; x++) {
       final here = inCell[(y, x)] ?? const <TestWay>[];
       final cell = <int>[..._var(here.length)];
       var last = 0;
@@ -105,7 +106,7 @@ void writePack(String path, List<TestWay> ways,
     }
   }
   final head = zlib.encode(utf8.encode(jsonEncode({
-    'date': '2026-12-23',
+    'date': date,
     'tags': [for (final t in tags) jsonDecode(t)],
     'names': names,
   })));

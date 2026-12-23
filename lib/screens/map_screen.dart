@@ -26,6 +26,7 @@ import '../widgets/measure_height.dart';
 import '../widgets/placed_notice.dart';
 import '../widgets/traffic_sheet.dart';
 import '../widgets/review_gate.dart';
+import '../widgets/road_data_gate.dart';
 import '../widgets/trip_score_window.dart';
 import '../widgets/free_drive_overlay.dart';
 import '../widgets/head_up_builder.dart';
@@ -281,7 +282,7 @@ class _MapScreenState extends State<MapScreen> {
               else if (!_c.navigating)
                 Positioned.fill(child: _browseUi(context, sideSheet)),
               if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
-              TripScoreWindow.of(_c), ReviewGate(_c), // check first, then points
+              TripScoreWindow.of(_c), ReviewGate(_c), RoadDataGate(_c), // check first, then points
               _attribution(context, column, landscape),
             ],
           ),
@@ -396,5 +397,4 @@ class _MapScreenState extends State<MapScreen> {
   }
 }
 
-/// Width of the destination column on wide screens.
 const _sheetColumn = 340.0;

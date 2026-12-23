@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/block_report.dart';
 import '../logic/navi_controller.dart';
+import '../logic/road_data.dart';
 import '../services/format.dart';
 import '../logic/accident_jam.dart';
 import '../logic/ahead_tracker.dart';
@@ -14,6 +15,7 @@ import '../traffic_models.dart';
 import '../texts_junction.dart';
 import 'ahead_sign.dart';
 import 'junction_symbol.dart';
+import 'road_data_status.dart';
 import 'strip_capsule.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
@@ -83,7 +85,8 @@ class StatusStrips extends StatelessWidget {
     final ownClosure = closure == null ? ownOf(AheadKind.closure) : null;
     final ownJam = jam == null ? ownOf(AheadKind.jam) : null;
     final ownWorks = works == null ? ownOf(AheadKind.roadworks) : null;
-    return [
+    final road = arrived ? null : roadDataStatus(RoadData.instance);
+    final list = <_Warning>[
       if (closure != null) traffic(closure, Texts.closureOnRoute, hazardRedDark, Colors.white),
       if (ownClosure != null) _ownWarning(ownClosure, Texts.closureOnRoute, hazardRedDark, Colors.white),
       if (c.gpsLost && !arrived)
@@ -117,6 +120,12 @@ class StatusStrips extends StatelessWidget {
       if (works != null) traffic(works, Texts.roadworks, warnAmber, ink),
       if (ownWorks != null) _ownWarning(ownWorks, Texts.roadworks, warnAmber, ink),
     ];
+    // Loading road data only when there is nothing else to say (Susi).
+    if (list.isEmpty && road != null) {
+      list.add(_Warning(const Icon(Icons.download, color: ink, size: 22), road.text, calmAmber, ink,
+          semantics: road.semantics));
+    }
+    return list;
   }
 
   /// A report of the driver ahead: a strip without close or tap, like the
@@ -163,7 +172,10 @@ class StatusStrips extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: RoadData.instance, builder: (context, _) => _strips(context));
+
+  Widget _strips(BuildContext context) {
     final all = _warnings(large: MediaQuery.textScalerOf(context).scale(10) > 11.5);
     if (all.isEmpty) return const SizedBox.shrink();
     if (capsule) return _capsule(all.first, all.length - 1);
