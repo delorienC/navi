@@ -24,6 +24,7 @@ import 'speed_widgets.dart';
 import 'speedometer.dart';
 import 'status_strips.dart';
 import 'top_corners.dart';
+import 'test_log_entry.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 
@@ -117,6 +118,7 @@ class FreeDriveOverlay extends StatelessWidget {
       micMenuEntry(context, c),
       gameMenuEntry(c),
       voiceCommandsMenuEntry(context, c.mic),
+      ...testLogMenuEntries(context),
       soundMenuEntry(context, c),
       if (onMapView != null)
         MapMenuEntry(
@@ -216,7 +218,7 @@ class FreeDriveOverlay extends StatelessWidget {
           top: pad.top + 8,
           child: TopRight(
             leading: search,
-            mic: MicStatus(mic: c.mic, mirrored: true),
+            mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
             menu: menuButton,
             // Hints ahead as a small pill, as in the navigation.
             below: [
@@ -263,7 +265,7 @@ class FreeDriveOverlay extends StatelessWidget {
               search,
             ]),
             leadingWidth: EndButton.compactSize + 12 + 56,
-            mic: MicStatus(mic: c.mic, mirrored: true),
+            mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
             pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
             menu: menuButton,
           ),

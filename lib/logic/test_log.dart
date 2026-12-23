@@ -29,9 +29,16 @@ class TestLog extends ChangeNotifier {
 
   bool get on => _on;
 
+  /// True if something was written that can be deleted.
+  bool get hasLog => _hasLog;
+  bool _hasLog = false;
+
   Future<void> load() => _loaded ??= () async {
         _on = (await SharedPreferences.getInstance()).getBool(_key) ?? false;
-        if (_on) notifyListeners();
+        try {
+          _hasLog = (await _store.files()).isNotEmpty;
+        } catch (_) {} // no folder: nothing to delete
+        notifyListeners();
       }();
 
   Future<void> setOn(bool on) async {
@@ -47,6 +54,7 @@ class TestLog extends ChangeNotifier {
   /// Writes one line: [event] with [data]. Nothing happens while off.
   void add(String event, [Map<String, Object?> data = const {}]) {
     if (!_on) return;
+    _hasLog = true;
     final at = _now();
     final line = jsonEncode({'t': at.toIso8601String(), 'e': event, ...data});
     final fresh = _file == null;
@@ -67,18 +75,14 @@ class TestLog extends ChangeNotifier {
   /// Deletes everything written so far.
   Future<void> clear() {
     _file = null;
+    _hasLog = false;
+    notifyListeners();
     _queue(() async {
       for (final f in await _store.files()) {
         await _store.delete(f);
       }
     });
     return _writing;
-  }
-
-  /// True if there is something to delete.
-  Future<bool> get hasFiles async {
-    await _writing;
-    return (await _store.files()).isNotEmpty;
   }
 
   /// All that was added so far is written.

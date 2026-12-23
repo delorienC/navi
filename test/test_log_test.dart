@@ -7,6 +7,9 @@ import 'package:navi/logic/test_log.dart';
 import 'package:navi/logic/test_log_feed.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/test_log_store.dart';
+import 'package:navi/texts_test_log.dart';
+import 'package:navi/widgets/test_log_entry.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_speech.dart';
@@ -58,7 +61,8 @@ void main() {
     expect(store.texts, hasLength(TestLog.maxFiles));
     expect(store.texts.keys, contains('2026-12-23T13-00-00.jsonl'));
     await log.clear();
-    expect(await log.hasFiles, isFalse);
+    expect(store.texts, isEmpty);
+    expect(log.hasLog, isFalse);
   });
 
   test('a drive is written down: way, limit, banner and what is saved at the start and the end', () async {
@@ -88,5 +92,38 @@ void main() {
     expect(events.where((e) => e == 'saved'), hasLength(2));
     expect(store.lines.firstWhere((l) => l['e'] == 'banner')['text'], contains('70'));
     expect(store.lines.any((l) => l['e'] == 'limit' && l['kmh'] == 70), isTrue);
+  });
+
+  testWidgets('the menu switches the test mode, the pill shows it, deleting asks first', (tester) async {
+    final store = _Memory();
+    final log = TestLog(store);
+    await log.load();
+    late BuildContext at;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: Builder(builder: (c) {
+      at = c;
+      return TestLogPill(log: log);
+    }))));
+    expect(find.text('TEST'), findsNothing);
+    expect(testLogMenuEntries(at, log), hasLength(1));
+    testLogMenuEntries(at, log).first.onTap();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('TEST'), findsOneWidget);
+    expect(find.textContaining('Mitfahrern'), findsOneWidget);
+    await log.setOn(false);
+    await tester.pump();
+    expect(find.text('TEST'), findsNothing);
+    testLogMenuEntries(at, log).last.onTap();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(TestLogTexts.deleteConfirmNo));
+    await tester.pumpAndSettle();
+    expect(store.texts, isNotEmpty);
+    testLogMenuEntries(at, log).last.onTap();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(TestLogTexts.deleteConfirmYes));
+    await tester.pumpAndSettle();
+    expect(store.texts, isEmpty);
+    expect(testLogMenuEntries(at, log), hasLength(1));
   });
 }

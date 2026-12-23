@@ -25,6 +25,7 @@ import 'speed_widgets.dart';
 import 'speedometer.dart';
 import 'status_strips.dart';
 import 'top_corners.dart';
+import 'test_log_entry.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 
@@ -133,6 +134,7 @@ class NavigationOverlay extends StatelessWidget {
       micMenuEntry(context, c),
       gameMenuEntry(c),
       voiceCommandsMenuEntry(context, c.mic),
+      ...testLogMenuEntries(context),
       soundMenuEntry(context, c),
       MapMenuEntry(icon: Icons.alt_route, tooltip: 'Übersicht', onTap: onOverview),
       MapMenuEntry(icon: Icons.flip, tooltip: Texts.menuHeadUp,
@@ -242,7 +244,7 @@ class NavigationOverlay extends StatelessWidget {
           right: 8 + pad.right,
           top: pad.top + 8,
           child: TopRight(
-            mic: MicStatus(mic: c.mic, mirrored: true),
+            mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
             menu: menuButton,
             below: [
               StatusStrips(controller: c, onOpen: onTraffic, capsule: true),
@@ -291,7 +293,7 @@ class NavigationOverlay extends StatelessWidget {
               TopCorners(
                 leading: EndButton(onEnd: c.stopNavigation, diameter: EndButton.compactSize),
                 leadingWidth: EndButton.compactSize,
-                mic: MicStatus(mic: c.mic, mirrored: true),
+                mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
                 pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
                 menu: menuButton,
               ),

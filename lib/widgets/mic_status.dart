@@ -15,13 +15,18 @@ class MicStatus extends StatelessWidget {
   /// Left of the menu button: the gap to the button is on the right.
   final bool mirrored;
 
-  const MicStatus({super.key, required this.mic, this.mirrored = false});
+  /// Stands on the outer side of the sign, also while the microphone is off.
+  final Widget beside;
+
+  const MicStatus({super.key, required this.mic, this.mirrored = false, this.beside = const SizedBox.shrink()});
 
   /// Diameter of the indicator in dp.
   static const size = 40.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [beside, _sign()]);
+
+  Widget _sign() {
     return ListenableBuilder(
       listenable: mic,
       builder: (context, _) {
