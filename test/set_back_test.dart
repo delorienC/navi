@@ -43,7 +43,7 @@ void main() {
     test('what is no such command stays what it was', () {
       expect(parseVoiceCommand('Tempolimit - 50'), const SetLimit(50));
       expect(parseVoiceCommand('Tempolimit-50'), const SetLimit(50));
-      for (final t in ['minus 20', 'heute minus 5 Grad', 'Stau minus 20 Meter', 'Tempo 80 minus 900 Meter', 'Tempo 80 minus',
+      for (final t in ['minus 20', 'heute minus 5 Grad', 'Stau minus 20 Meter', 'Tempo 80 minus',
         '80 gespeichert, 20 Meter weiter hinten', '50 gilt, 20 Meter hinter dir', 'Ende gespeichert, 20 Meter hinter dir',
         'Eingetragen: Tempo 80, 20 Meter weiter hinten', 'Eingetragen: Ortschaft Ende, 20 Meter hinter dir']) {
         expect(parseVoiceCommand(t), isNull, reason: t);

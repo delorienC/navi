@@ -23,11 +23,12 @@ extension VoiceControlWaits on VoiceControl {
   }
 
   /// A command word of the limit without a number: say so, once in a while.
-  void _hintNumber(String sentence) {
-    if (!limitWordWithoutValue(sentence)) return;
+  bool _hintNumber(String sentence) {
+    if (!limitWordWithoutValue(sentence)) return false;
     final at = _now();
-    if (_lastNumberHint != null && at.difference(_lastNumberHint!) < VoiceControl.numberHintEvery) return;
+    if (_lastNumberHint != null && at.difference(_lastNumberHint!) < VoiceControl.numberHintEvery) return true;
     _lastNumberHint = at;
     _show(MicTexts.numberNotHeardBanner);
+    return true;
   }
 }

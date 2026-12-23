@@ -4,6 +4,8 @@ import 'time_window.dart';
 part 'voice_command_game.dart';
 part 'voice_command_time.dart';
 part 'voice_command_ahead.dart';
+part 'voice_command_advance.dart';
+part 'voice_command_hearing.dart';
 part 'voice_command_length.dart';
 part 'voice_command_several.dart';
 
@@ -222,7 +224,7 @@ List<String> _words(String heard) {
   // "50m", "2km" as the recogniser writes them.
   text = text.replaceAllMapped(RegExp(r'(\d)(k?m)\b'), (m) => '${m[1]} ${m[2]}');
   text = text.replaceAll(RegExp(r'\bvor ?fahrts? ?stra(ß|ss)e'), 'vorfahrtsstraße');
-  return [for (final w in text.split(RegExp(r'\s+'))) if (w.isNotEmpty) _fold(w)];
+  return [for (final w in text.split(RegExp(r'\s+'))) if (w.isNotEmpty) _heardAs(_fold(w))];
 }
 
 /// The most metres "minus ..." takes.
@@ -258,6 +260,8 @@ VoiceCommand? _setBack(String heard) {
 VoiceCommand? parseVoiceCommand(String heard) {
   final lasting = _lasting(heard);
   if (lasting != null) return lasting;
+  final ahead = _advance(heard);
+  if (ahead != null) return ahead;
   final back = _setBack(heard);
   if (back != null) return back;
   final words = _words(heard);

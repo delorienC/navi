@@ -102,7 +102,7 @@ void main() {
         '', '   ', 'hallo', 'wie geht es dir', 'ich glaube da vorne ist ein Stau',
         'der Stau ist weg', 'ich fuhr Tempo 40 heute', '50', 'fünfzig bitte', 'Tempolimit bitte',
         'Geschwindigkeit', 'Stau auf der A5', 'Sperre hier lang',
-        'Baustelle voraus', 'zurück zum Hotel bitte', 'fünfzig', 'Ende',
+        'zurück zum Hotel bitte', 'fünfzig', 'Ende',
       ]) {
         expect(parseVoiceCommand(t), isNull, reason: t);
       }
