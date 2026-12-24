@@ -8,8 +8,10 @@ import '../services/geo_math.dart';
 import '../services/overpass_service.dart';
 import '../services/road_data/road_library.dart';
 import '../services/way_store.dart';
+import 'game/road_sign.dart';
 import 'likely_way.dart';
 import 'navi_controller.dart';
+import 'provided_signs.dart';
 import 'side_road_region.dart';
 import 'trip_moves.dart';
 import 'way_ahead.dart';
@@ -46,6 +48,15 @@ class WayWatch {
   LatLng? _lookedAt;
   bool _busy = false;
 
+  /// What OpenStreetMap knows on this way, for the map.
+  final provided = ProvidedSigns();
+
+  /// The provided signs to show beside the own ones on the way.
+  List<ProvidedSign> providedSigns({required List<LatLng> ownLimits, required List<RoadSign> ownSigns}) {
+    final way = _way;
+    return way == null ? const [] : provided.shown(way, _along, ownLimits: ownLimits, ownSigns: ownSigns);
+  }
+
   bool get busy => _busy;
 
   /// Metres from the car to a sign on the way (negative once passed), null if
@@ -61,6 +72,12 @@ class WayWatch {
 
   /// One fix of [c].
   void feed(NaviController c) {
+    _follow(c);
+    final way = _way, me = c.me;
+    if (way != null && me != null) provided.feed(way, _along, me, _route ?? _likely, c.limits.routeLimits);
+  }
+
+  void _follow(NaviController c) {
     final route = c.engine?.route, me = c.me;
     if (me == null) return;
     if (route != null && !(c.nav?.offRoute ?? false)) {
@@ -80,6 +97,7 @@ class WayWatch {
 
   void clear() {
     _way = _route = _lookedAt = null;
+    provided.clear();
     _driven.clear();
     _likely = const [];
   }

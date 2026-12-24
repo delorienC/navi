@@ -11,7 +11,7 @@ import 'package:navi/services/storage_service.dart';
 import 'package:navi/texts_game.dart';
 import 'package:navi/widgets/sign_column.dart';
 import 'package:navi/widgets/sign_icon.dart';
-import 'package:navi/widgets/sign_marks_layer.dart';
+import 'package:navi/widgets/sign_groups_layer.dart';
 import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/speedometer.dart';
 import 'package:navi/widgets/trip_score_window.dart';
@@ -129,7 +129,7 @@ void main() {
       await _freeDrive(gps, settle);
       expect(find.byType(MapLimitSign), findsOneWidget);
       expect(find.byType(SignIcon), findsNothing);
-      expect(find.byType(SignMarksLayer), findsNothing);
+      expect(tester.widget<SignGroupsLayer>(find.byType(SignGroupsLayer)).signs, isEmpty);
     });
   });
 
@@ -187,15 +187,15 @@ void main() {
     });
   });
 
-  testWidgets('map: signs of one place share a marker, the light on top', (tester) async {
+  testWidgets('map: signs of one place stand side by side, the light first', (tester) async {
     await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(), (gps, settle) async {
       await _freeDrive(gps, settle);
       final onMap = tester
           .widgetList<SignIcon>(
-              find.descendant(of: find.byType(SignMarksLayer), matching: find.byType(SignIcon)))
+              find.descendant(of: find.byType(SignGroupsLayer), matching: find.byType(SignIcon)))
           .map((s) => (s.kind, s.size))
           .toList();
-      expect(onMap, containsAllInOrder([(SignKind.trafficLight, 32.0), (SignKind.priorityRoad, 16.0)]));
+      expect(onMap, containsAllInOrder([(SignKind.trafficLight, 32.0), (SignKind.priorityRoad, 32.0)]));
     });
   });
 

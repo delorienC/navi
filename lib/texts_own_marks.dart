@@ -9,4 +9,12 @@ class OwnMarkTexts {
   static const legendTimedOff =
       'Graues Schild mit Tafel: Das Limit gilt gerade nicht. Es ist gemerkt und gilt wieder in seinen Stunden.';
   static const legendEnded = 'Graue Scheibe mit schrägen Strichen: dein Limit ist beendet.';
+
+  // Signs of OpenStreetMap on the map
+  static const legendProvided =
+      'Kleines Schild mit gestricheltem Rand: aus OpenStreetMap, ohne Gewähr. Deine Ansage ersetzt es, '
+      'und das Schild an der Straße geht immer vor.';
+  static String providedLimitSemantics(int kmh) => 'Tempolimit $kmh, aus OpenStreetMap, ohne Gewähr.';
+  static const providedLiftedSemantics = 'Ende des Tempolimits, aus OpenStreetMap, ohne Gewähr.';
+  static String providedSemantics(String name) => '$name, aus OpenStreetMap, ohne Gewähr.';
 }

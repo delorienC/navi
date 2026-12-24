@@ -4,3 +4,7 @@ with `tool/build_roads.py` from the free OpenStreetMap extracts of Geofabrik
 made by the same run, holds the outlines of the states.
 Road data © OpenStreetMap contributors, ODbL. Without the file the app asks the
 road servers as before.
+
+`points.bin` holds the traffic lights, zebra crossings and rail crossings of the
+country (1.2 MB, not in git), made with `tool/build_points.py` from the same
+extracts. Without it the map shows none of them.

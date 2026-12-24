@@ -11,9 +11,10 @@ import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
+import 'package:navi/widgets/map_signs.dart';
 import 'package:navi/widgets/navi_map.dart';
-import 'package:navi/widgets/own_mark.dart';
 import 'package:navi/widgets/report_marker.dart';
+import 'package:navi/widgets/sign_groups_layer.dart';
 import 'package:navi/widgets/tempo_sign.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,7 +37,7 @@ void main() {
     await t.pumpWidget(MaterialApp(
         home: FlutterMap(
             options: const MapOptions(initialCenter: _spot, initialZoom: 16, initialRotation: 130),
-            children: const [OwnMarksLayer(marks: [OwnMark(_spot, 50)])])));
+            children: [SignGroupsLayer(signs: [limitSign(const OwnMark(_spot, 50))])])));
     _expectUpright(t, find.byType(TempoSign));
   });
 

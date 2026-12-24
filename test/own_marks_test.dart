@@ -10,7 +10,8 @@ import 'package:navi/services/own_trail.dart';
 import 'package:navi/services/road_class.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
-import 'package:navi/widgets/own_mark.dart';
+import 'package:navi/widgets/map_signs.dart';
+import 'package:navi/widgets/sign_groups_layer.dart';
 import 'package:navi/widgets/tempo_sign.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -106,14 +107,14 @@ void main() {
         MaterialApp(
             home: FlutterMap(
                 options: MapOptions(initialCenter: _at(100), initialZoom: zoom),
-                children: [OwnMarksLayer(marks: marks)])));
+                children: [SignGroupsLayer(signs: [for (final m in marks) limitSign(m)])])));
 
     testWidgets('a limit shows as a blue-ringed sign, a lifted one as the lifting sign', (t) async {
       await pump(t, [OwnMark(_at(100), 50), OwnMark(_at(160), -1)], zoom: 17);
       final signs = t.widgetList<TempoSign>(find.byType(TempoSign)).toList();
       expect(signs, hasLength(2));
       expect(signs.every((s) => s.state == TempoSignState.active), isTrue);
-      expect(signs.map((s) => s.diameter).toSet(), {32});
+      expect(signs.map((s) => s.diameter).toSet(), {28});
     });
 
     testWidgets('signs that would overlap show only the newest', (t) async {

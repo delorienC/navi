@@ -1,4 +1,3 @@
-import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/own_limit.dart';
@@ -17,9 +16,6 @@ const double ownMarkBox = ownMarkSize + 8;
 /// Extra room above and below a mark with a board (hours) under it.
 const double ownMarkBoardRoom = 18;
 
-/// Signs closer than this (dp) on the screen do not overlap: the newest stays.
-const ownMarkGap = 36.0;
-
 /// An own limit on the map: the sign as at the bottom, set by the driver
 /// (white, red ring, blue outer ring); the lifting sign for a lifted limit.
 /// Not tappable.
@@ -28,6 +24,12 @@ class OwnMarkSign extends StatelessWidget {
   final double size;
 
   const OwnMarkSign({super.key, required this.mark, this.size = ownMarkSize});
+
+  static String label(OwnMark mark) {
+    final hours = mark.window;
+    final base = mark.kmh < 0 ? OwnMarkTexts.liftedSemantics : OwnMarkTexts.semantics(mark.kmh);
+    return hours == null ? base : '$base ${TimedTexts.semantics(mark.kmh, hours)}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,9 +46,8 @@ class OwnMarkSign extends StatelessWidget {
         onTap: () {},
       ),
     );
-    final base = lifted ? OwnMarkTexts.liftedSemantics : OwnMarkTexts.semantics(mark.kmh);
     return Semantics(
-      label: hours == null ? base : '$base ${TimedTexts.semantics(mark.kmh, hours)}',
+      label: label(mark),
       excludeSemantics: true,
       child: IgnorePointer(
         child: hours == null
@@ -57,40 +58,5 @@ class OwnMarkSign extends StatelessWidget {
               ]),
       ),
     );
-  }
-}
-
-/// The marks that fit on the screen without overlapping; [marks] come newest
-/// first and the newest of two close ones stays.
-List<OwnMark> visibleMarks(List<OwnMark> marks, MapCamera camera) {
-  final kept = <OwnMark>[];
-  final spots = <Offset>[];
-  for (final m in marks) {
-    final p = camera.latLngToScreenOffset(m.at);
-    if (spots.any((q) => (q - p).distance < ownMarkGap)) continue;
-    kept.add(m);
-    spots.add(p);
-  }
-  return kept;
-}
-
-/// The own limits as a layer of the map; follows the camera.
-class OwnMarksLayer extends StatelessWidget {
-  final List<OwnMark> marks;
-
-  const OwnMarksLayer({super.key, required this.marks});
-
-  @override
-  Widget build(BuildContext context) {
-    final camera = MapCamera.of(context);
-    return MarkerLayer(markers: [
-      for (final m in visibleMarks(marks, camera))
-        Marker(
-            point: m.at,
-            width: ownMarkBox,
-            height: m.window == null ? ownMarkBox : ownMarkBox + 2 * ownMarkBoardRoom,
-            rotate: true, // readable on a turned map
-            child: OwnMarkSign(mark: m)),
-    ]);
   }
 }

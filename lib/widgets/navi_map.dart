@@ -6,16 +6,14 @@ import '../services/geo_math.dart';
 import '../logic/map_view.dart';
 import '../logic/detour.dart';
 import '../logic/navi_controller.dart';
-import '../logic/speed_watch.dart';
 import '../logic/road_report.dart';
 import '../services/api_config.dart';
 import '../services/map_tiles.dart';
 import '../traffic_models.dart';
+import 'map_signs.dart';
 import 'palette.dart';
-import 'own_mark.dart';
 import 'report_marker.dart';
-import 'sign_marks_layer.dart';
-import 'town_gates_layer.dart';
+import 'sign_groups_layer.dart';
 import 'traffic_symbols.dart';
 import 'user_marker.dart';
 
@@ -148,15 +146,7 @@ class NaviMap extends StatelessWidget {
         _tiles(),
         PolylineLayer(polylines: polylines),
         // Signs only while navigating or driving: nothing is computed otherwise.
-        if (c.navigating || c.free.active) ...[
-          // Only what stands on the way of the car, in its direction.
-          TownGatesLayer(gates: [
-            for (final g in c.limits.townGates)
-              if (c.way.holds(g.at, g.inward) || c.way.holds(g.at, (g.inward + 180) % 360)) g
-          ], heading: c.heading),
-          if (c.game.on) SignMarksLayer(signs: [for (final s in c.game.signs) if (c.way.holds(s.at, s.bearing)) s]),
-          OwnMarksLayer(marks: [for (final m in c.limits.marks) if (m.current || c.way.holds(m.at, m.bearing)) m]),
-        ],
+        if (c.navigating || c.free.active) SignGroupsLayer(signs: mapSigns(c), car: me),
         MarkerLayer(markers: [
           for (final r in c.traffic.ahead(c.along, withDismissed: true).take(maxTrafficSymbols))
             Marker(

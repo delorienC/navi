@@ -32,6 +32,10 @@ class WayAhead {
   WayAhead._(this.line, this._lengths)
       : _strip = RouteStrip(line, _lengths, 0, 111195e-5 * math.cos(line.first.latitudeInRad));
 
+  /// Length of the line, and the place on it after [m] metres.
+  double get length => _lengths.last;
+  LatLng pointAt(double m) => pointAlong(line, _lengths, m);
+
   /// Metres along the line of a sign at [at] seen when driving [bearing] (null:
   /// unknown); null if it does not stand on this way in this direction.
   double? along(LatLng at, double? bearing, {double within = beside}) {

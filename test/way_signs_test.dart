@@ -4,13 +4,15 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/road_report.dart';
 import 'package:navi/services/own_trail.dart';
 import 'package:navi/services/road_class.dart';
 import 'package:navi/widgets/map_menu.dart';
-import 'package:navi/widgets/own_mark.dart';
+import 'package:navi/widgets/map_signs.dart';
+import 'package:navi/widgets/navi_map.dart';
 import 'package:navi/widgets/sign_column.dart';
-import 'package:navi/widgets/sign_marks_layer.dart';
+import 'package:navi/widgets/sign_groups_layer.dart';
 import 'package:navi/widgets/speedometer.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -70,9 +72,8 @@ void main() {
             gps.positions.add(_at(s));
             await settle();
           }
-          final onMap = tester.widget<SignMarksLayer>(find.byType(SignMarksLayer)).signs;
-          expect([for (final s in onMap) s.kind.name], ['stop']);
-          expect([for (final m in tester.widget<OwnMarksLayer>(find.byType(OwnMarksLayer)).marks) m.kmh], [70]);
+          final onMap = tester.widget<SignGroupsLayer>(find.byType(SignGroupsLayer)).signs;
+          expect([for (final s in onMap) s.label], ['Dein Limit 70. Von dir eingetragen.', 'Stopp']);
           // The row: under the buttons, far above the speedometer and the car.
           final row = tester.getRect(find.byType(SignColumn));
           final menu = tester.getRect(find.byType(MapMenu));
@@ -85,6 +86,25 @@ void main() {
       });
     }
   }
+
+  testWidgets('a sign just said stays on the map near the car, also where it seems not to be on the way', (tester) async {
+    await runNavi(tester, const Size(412, 915), FakeServers(), (gps, settle) async {
+      for (var s = 0; s < 12; s++) {
+        gps.positions.add(_at(s));
+        await settle();
+      }
+      final c = tester.widget<NaviMap>(find.byType(NaviMap)).controller;
+      await c.game.setOn(true);
+      List<String> shown() => [for (final m in mapSigns(c)) m.label];
+      await c.game.add([SignKind.curve], c.me!, 90); // the heading was wrong
+      expect(shown(), ['Kurve']);
+      for (var s = 12; s < 20; s++) {
+        gps.positions.add(_at(s));
+        await settle();
+      }
+      expect(shown(), isEmpty, reason: 'more than 80 m on');
+    });
+  });
 
   test('a report knows the direction it was made in, also after saving', () {
     final r = RoadReport(id: 'a', kind: ReportKind.roadworks, position: _p(50), madeAt: DateTime(2026), bearing: 90);

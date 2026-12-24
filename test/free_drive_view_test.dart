@@ -12,7 +12,7 @@ import 'package:navi/widgets/free_drive_overlay.dart';
 import 'package:navi/widgets/osm_attribution.dart';
 import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/speedometer.dart';
-import 'package:navi/widgets/town_gates_layer.dart';
+import 'package:navi/widgets/sign_groups_layer.dart';
 
 import 'support/harness.dart';
 
@@ -82,12 +82,12 @@ void main() {
       (tester) async {
     await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
       await _freeDrive(gps, settle);
-      expect(find.byType(TownGatesLayer), findsOneWidget);
+      expect(find.byType(SignGroupsLayer), findsOneWidget);
       await tester.tap(find.byTooltip(FreeDriveTexts.endTooltip));
       await settle();
       expect(find.byType(FreeDriveOverlay), findsNothing);
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(TownGatesLayer), findsNothing);
+      expect(find.byType(SignGroupsLayer), findsNothing);
     });
   });
 
@@ -137,7 +137,7 @@ void main() {
     await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
       gps.positions.add(_at(50.0, 0, speed: 0));
       await settle();
-      expect(find.byType(TownGatesLayer), findsNothing);
+      expect(find.byType(SignGroupsLayer), findsNothing);
       expect(find.byType(FreeDriveOverlay), findsNothing);
     });
   });

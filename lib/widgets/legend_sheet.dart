@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../logic/own_marks.dart';
+import '../logic/provided_signs.dart';
 import '../logic/time_window.dart';
 import '../logic/voice_control.dart';
 import '../texts.dart';
@@ -15,6 +16,7 @@ import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'drive_hint_badge.dart';
 import 'own_mark.dart';
+import 'provided_sign.dart';
 import 'town_sign.dart';
 import '../texts_town.dart';
 import 'tempo_sign.dart';
@@ -59,6 +61,10 @@ Future<void> showLegend(
             _row(_timedSign(off: false), OwnMarkTexts.legendTimed),
             _row(_timedSign(off: true), OwnMarkTexts.legendTimedOff),
             _row(_endedSign(), OwnMarkTexts.legendEnded),
+            _row(
+              const ExcludeSemantics(child: ProvidedSignBoard(provided: ProvidedSign.limit(LatLng(0, 0), 70))),
+              OwnMarkTexts.legendProvided,
+            ),
             _row(const TownSign(width: 32), TownTexts.legendTown),
             _row(const TownSign(width: 32, ended: true), TownTexts.legendTownEnded),
             _row(const TownSign(width: 32), TownTexts.legendBorder),

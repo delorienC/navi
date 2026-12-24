@@ -22,6 +22,9 @@ class TempoSign extends StatefulWidget {
   final String semanticsLabel;
   final VoidCallback onTap;
 
+  /// Not set by the driver: neither the blue ring nor a shadow.
+  final bool provided;
+
   const TempoSign({
     super.key,
     required this.sign,
@@ -29,6 +32,7 @@ class TempoSign extends StatefulWidget {
     required this.diameter,
     required this.semanticsLabel,
     required this.onTap,
+    this.provided = false,
   });
 
   @override
@@ -67,11 +71,11 @@ class _TempoSignState extends State<TempoSign> {
                 duration: const Duration(milliseconds: 150),
                 width: widget.diameter,
                 height: widget.diameter,
-                foregroundDecoration: set ? const _OuterRing() : null,
+                foregroundDecoration: set && !widget.provided ? const _OuterRing() : null,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: set ? Colors.white : _greyFill,
-                  boxShadow: set
+                  boxShadow: set && !widget.provided
                       ? const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))]
                       : null,
                 ),

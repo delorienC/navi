@@ -3,14 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/services/town_gate.dart';
+import 'package:navi/widgets/map_signs.dart';
+import 'package:navi/widgets/sign_groups_layer.dart';
 import 'package:navi/widgets/speed_widgets.dart';
-import 'package:navi/widgets/town_gates_layer.dart';
 import 'package:navi/widgets/town_sign.dart';
 
 Widget _map(List<TownGate> gates, double? heading) => MaterialApp(
       home: FlutterMap(
         options: const MapOptions(initialCenter: LatLng(50, 10), initialZoom: 16),
-        children: [TownGatesLayer(gates: gates, heading: heading)],
+        children: [SignGroupsLayer(signs: [for (final g in gates.reversed) gateSign(g, heading)])],
       ),
     );
 
@@ -28,10 +29,10 @@ void main() {
       expect(tester.widget<TownSign>(find.byType(TownSign)).ended, isFalse);
     });
 
-    testWidgets('two borders closer than 40 dp: only the newest shows, 36 dp wide', (tester) async {
+    testWidgets('two borders in one group: only the newest shows, 32 dp wide', (tester) async {
       await tester.pumpWidget(_map(const [TownGate(LatLng(50, 10), 0), TownGate(LatLng(50.00005, 10), 0)], 0));
       expect(find.byType(TownSign), findsOneWidget);
-      expect(tester.getSize(find.byType(TownSign)).width, 36);
+      expect(tester.getSize(find.byType(TownSign)).width, 32);
       // about 38 dp apart
       await tester.pumpWidget(_map(const [TownGate(LatLng(50, 10), 0), TownGate(LatLng(50.000525, 10), 0)], 0));
       expect(find.byType(TownSign), findsOneWidget);
