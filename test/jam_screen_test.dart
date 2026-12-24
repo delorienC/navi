@@ -189,4 +189,10 @@ void main() {
     await shot(tester, 'blatt_warnung');
     await end(tester);
   });
+
+  test('since when: local time, and the date unless it is today', () {
+    final start = DateTime(2026, 9, 9, 14, 43);
+    expect(sinceText(start.toUtc(), DateTime(2026, 9, 9, 20)), 'Seit 14:43');
+    expect(sinceText(start.toUtc(), DateTime(2026, 12, 24, 20)), 'Seit 9.9., 14:43');
+  });
 }

@@ -16,6 +16,14 @@ String trafficTitle(TrafficKind kind) => switch (kind) {
       TrafficKind.jam => Texts.jam,
     };
 
+/// "Seit 14:43" for today, else with the date: "Seit 9.9., 14:43". The API
+/// gives other time zones, shown is the time of the phone.
+String sinceText(DateTime start, DateTime now) {
+  final t = start.toLocal();
+  final today = t.year == now.year && t.month == now.month && t.day == now.day;
+  return 'Seit ${today ? '' : '${t.day}.${t.month}., '}${formatClock(t)}';
+}
+
 /// Details of one report. [updated] is when the data was fetched.
 Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
     {required double along, DateTime? updated}) {
@@ -53,7 +61,7 @@ Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
             if (e.kind == TrafficKind.jam)
               Text(JamTexts.sheet(report.length, e.delayMinutes), style: const TextStyle(fontSize: 16)),
             if (e.start != null)
-              Text('Seit ${formatClock(e.start!)}',
+              Text(sinceText(e.start!, DateTime.now()),
                   style: TextStyle(fontSize: 16, color: context.softTextColor)),
             const SizedBox(height: 8),
             Text(e.description.isEmpty ? 'Keine weiteren Angaben.' : e.description,
