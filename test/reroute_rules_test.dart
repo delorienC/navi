@@ -142,6 +142,29 @@ void main() {
       expect(turned, greaterThan(40));
     });
 
+    test('far from the goal, stops 1.5 km ahead follow: straight, towards the goal, away from it', () {
+      final from = _p(1000, 0);
+      final stops = ViaAhead.candidates(from, _p(7000, 1500), 90);
+      expect(stops, hasLength(5));
+      for (final (i, bearing) in [(2, 90), (3, 30), (4, 150)]) {
+        expect(distanceMeters(from, stops[i]), closeTo(1500, 20));
+        expect(angleBetween(bearingDegrees(from, stops[i]), bearing.toDouble()), lessThan(2));
+      }
+    });
+
+    test('a way on that only the stops farther ahead find is taken instead of turning round', () async {
+      final from = _p(1000, 0), goal = _p(7000, 1500);
+      final far = ViaAhead.candidates(from, goal, 90)[3];
+      final on = _route([from, far, goal]);
+      final back = _route([from, _p(1000, -1500), goal]);
+      final r = Rerouter(_Router((u) => u.toString().contains('${far.latitude}') ? [on] : [back], asked),
+          () => DateTime(2026), stagger: const Duration(milliseconds: 1));
+      final res = await r.attempt(
+          from: from, to: goal, mode: TravelMode.car, heading: 90, onStart: () {}, announce: () {}, rules: _rules());
+      expect(res.routes!.first, on);
+      expect(asked.length, lessThanOrEqualTo(6));
+    });
+
     test('no stop if the goal is near or the direction unknown', () {
       expect(ViaAhead.candidates(_p(1000, 0), _p(1500, 300), 90), isEmpty);
       expect(ViaAhead.candidates(_p(1000, 0), _p(4000, 1500), null), isEmpty);

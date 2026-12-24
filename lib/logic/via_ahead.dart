@@ -7,9 +7,10 @@ import '../services/geo_math.dart';
 
 /// After turning off the old route the fastest way often leads back (OSRM
 /// turns round at the first chance). A stop a little way ahead in the driving
-/// direction makes the server carry on first. At most two such stops are
+/// direction makes the server carry on first. Two such stops are
 /// tried per time off the route: straight ahead, then a little turned
-/// towards the goal.
+/// towards the goal. Far from the goal three more follow, [farAhead] away: in
+/// the country the next road that leads on is often farther than a kilometre.
 ///
 /// Measured on real answers (routing.openstreetmap.de, Frankfurt to
 /// Darmstadt, leaving the route twice and three more places): with the stop
@@ -21,6 +22,11 @@ class ViaAhead {
   static const ahead = 1000.0;
   static const nearAhead = 700.0;
   static const minGoal = 1400.0;
+
+  /// The stops farther ahead, from [minFarGoal] to the goal on.
+  static const farAhead = 1500.0;
+  static const minFarGoal = 4000.0;
+  static const _farTurn = 60.0;
 
   /// The most degrees the second stop is turned towards the goal.
   static const _turnMax = 45.0;
@@ -41,6 +47,11 @@ class ViaAhead {
     return [
       _move(from, heading, d),
       if (turn.abs() >= 10) _move(from, heading + turn, d),
+      if (toGoal >= minFarGoal) ...[
+        _move(from, heading, farAhead),
+        _move(from, heading + (diff < 0 ? -_farTurn : _farTurn), farAhead),
+        _move(from, heading + (diff < 0 ? _farTurn : -_farTurn), farAhead),
+      ],
     ];
   }
 

@@ -67,7 +67,7 @@ class Rerouter {
   /// With points to [avoid] (closure, jam) alternatives are asked for and the
   /// first that keeps clear of them comes first. With [rules] a route that
   /// turns round or leads straight back comes last; if there is none else,
-  /// one or two more tries, a second apart, ask for a way with a stop ahead in
+  /// up to five more tries, a second apart, ask for a way with a stop ahead in
   /// the driving direction (see [ViaAhead]); if they find none either (a dead end) the
   /// first route is taken.
   Future<List<RouteResult>> _fetch(LatLng from, LatLng to, TravelMode mode, double? heading,
@@ -101,7 +101,7 @@ class Rerouter {
   }
 
   /// The stops ahead (see [ViaAhead]) are asked for a [stagger] apart, not one
-  /// after the other: the second only if the first has not brought a fine
+  /// after the other: the next only if none before has brought a fine
   /// route by then. The first fine answer wins; later answers change nothing.
   /// Null if none was fine (a dead end, or the servers failed).
   Future<({List<RouteResult> fine, List<RouteResult> all})?> _withStops(LatLng from, LatLng to,
