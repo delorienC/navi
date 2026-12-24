@@ -44,11 +44,12 @@ List<RouteResult> mergeOptions(RouteResult first, List<RouteResult> wished) {
 }
 
 /// [routes] with the phone's scenic route behind them, its time brought to the
-/// scale of the server as well; null if it is one of them. [fastest]: the
-/// phone's fastest route.
+/// scale of the server as well; null if it is just the fastest. If it is also
+/// the shortest or the economical one it still has its own card, which tells
+/// what comes on the way. [fastest]: the phone's fastest route.
 List<RouteResult>? withScenic(List<RouteResult> routes, RouteResult scenic, RouteResult? fastest) {
-  if (routes.any((r) => sameWay(r, scenic))) return null;
   final first = routes.first;
+  if (sameWay(first, scenic)) return null;
   final scale = fastest == null || fastest.duration <= 0 ? 1.0 : (first.duration / fastest.duration).clamp(0.6, 1.6);
   return [...routes, _scaled(scenic, scale).copyWith(offline: first.offline)];
 }

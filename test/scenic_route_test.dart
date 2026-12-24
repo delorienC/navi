@@ -121,6 +121,10 @@ void main() {
       expect(all.last.duration, closeTo(r.duration * 1.2, 1));
       expect(all.last.scenes, isNotNull);
       expect(withScenic([r], r, fast), isNull);
+      // Also the economical one: it still says what comes on the way.
+      final both = withScenic([fast, r.copyWith(wishes: {RouteWish.economical})], r, fast)!;
+      expect(both.last.wishes, {RouteWish.scenic});
+      expect(both.last.scenes, isNotNull);
     });
   });
 
