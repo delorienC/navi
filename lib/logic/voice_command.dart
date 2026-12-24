@@ -200,7 +200,9 @@ int? _wordNumber(String word) {
 
 const _limitWords = {'tempolimit', 'tempolimits', 'tempo', 'limit', 'limits', 'geschwindigkeit'};
 const _worksWords = {'baustelle', 'baustellen'};
-const _testWords = {'testansage', 'testansagen', 'testdurchsage', 'testdurchsagen'};
+const _testWords = {
+  'testansage', 'testansagen', 'testdurchsage', 'testdurchsagen', 'testfrage', 'testfragen', 'mikrofontest', 'test', //
+};
 const _townStart = {'ortschaft', 'ort', 'ortseingang', 'ortsanfang'};
 const _townEnd = {'ortsende', 'ortsausgang'};
 const _closureWords = {'sperre', 'sperrung', 'strasensperre'};
@@ -217,7 +219,7 @@ const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig
 /// Talk before "Tempolimit …" or "Baustelle …" is skipped: the recogniser
 /// often hears the car or the radio first. The value must still end the phrase.
 List<String> _words(String heard) {
-  var text = heard.toLowerCase().replaceAll('test ansage', 'testansage').replaceAll('test durchsage', 'testdurchsage').replaceAll('km/h', ' km h ');
+  var text = heard.toLowerCase().replaceAll('test ansage', 'testansage').replaceAll('test durchsage', 'testdurchsage').replaceAll('test frage', 'testfrage').replaceAll('mikrofon test', 'mikrofontest').replaceAll('km/h', ' km h ');
   text = text.replaceAllMapped(RegExp(r'(\d)[.,](\d)'), (m) => '${m[1]} komma ${m[2]}');
   text = text.replaceAll(RegExp(r'[.,!?;:\-–—]'), ' ').replaceAll('tempo limit', 'tempolimit');
   // "Tempolimit50" and "50er": the digits stand alone.
@@ -317,6 +319,7 @@ VoiceCommand? _phrase(List<String> words) {
   if (_worksWords.contains(head)) return _works(rest);
   if (head == 'uhrzeit') return _hoursOnly(rest);
   if (head == 'test' && rest.length == 1 && rest.first == 'an') return const TestCall(false);
+  if (words.join(' ') == 'horst du mich') return const TestCall();
   if (_townStart.contains(head)) return _town(rest);
   if (_townEnd.contains(head)) return [for (final w in rest) if (!_filler.contains(w)) w].isEmpty ? const EndTown() : null;
   if (rest.isNotEmpty) return null;

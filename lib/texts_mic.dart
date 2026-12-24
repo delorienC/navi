@@ -40,7 +40,8 @@ class MicTexts {
   // missing offline pack Android and iOS may use their online service.
   static const permissionBody =
       'Navi hört nur zu, solange das Mikrofon an ist. Dein Handy erkennt, was du sagst: '
-      'wenn möglich auf dem Gerät, sonst über das Internet. Navi speichert keine Aufnahmen.';
+      'meist über das Internet beim Anbieter der Spracherkennung (Google oder Apple), '
+      'ohne Netz auf dem Gerät. Navi speichert keine Aufnahmen.';
   static const permissionYes = 'Erlauben';
   static const permissionNo = 'Nicht jetzt';
   static const deniedBanner = 'Ohne Erlaubnis geht kein Sprechen. Die Knöpfe bleiben zum Tippen.';
@@ -48,7 +49,7 @@ class MicTexts {
   static const failedBanner = 'Das Mikrofon hört nicht mehr zu. Die Knöpfe bleiben zum Tippen.';
 
   // The microphone is on but hears nothing (Diana)
-  static const deafNoNetwork = 'Mikrofon hört nichts. Kein Netz, kein deutsches Sprachpaket.';
+  static const deafNoNetwork = 'Mikrofon hört nichts. Kein Netz, kein deutsches Sprachpaket auf dem Handy.';
   static const deafNoNetworkSemantics =
       'Das Mikrofon hört nichts. Kein Netz und kein deutsches Sprachpaket auf dem Handy. Siehe Hilfe unter Sprachbefehle.';
   static const deafNoAnswer = 'Mikrofon hört nichts. Die Spracherkennung antwortet nicht.';

@@ -114,6 +114,7 @@ class _MapViewPanelState extends State<MapViewPanel> {
                   (MapOrientation.heading, Texts.mapOrientationUp, Texts.mapOrientationUpLabel),
                   (MapOrientation.north, Texts.mapOrientationNorth, Texts.mapOrientationNorthLabel),
                 ], _s.orientation, (v) => _set(_s.copyWith(orientation: v))),
+                _note(Texts.mapOrientationNote),
                 _heading(Texts.mapStyleHeading),
                 _segments([
                   (MapStyle.pale, Texts.mapStylePale, Texts.mapStylePale),

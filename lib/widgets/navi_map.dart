@@ -136,6 +136,8 @@ class NaviMap extends StatelessWidget {
         initialCenter: const LatLng(51.1657, 10.4515), // middle of Germany
         initialZoom: 6,
         maxZoom: 19,
+        // What a missing tile leaves free (Susi).
+        backgroundColor: style == MapStyle.night ? const Color(0xFF1F2328) : const Color(0xFFE8EAED),
         minZoom: 3,
         onMapReady: onReady,
         onLongPress: (_, point) => c.setDestinationAt(point),

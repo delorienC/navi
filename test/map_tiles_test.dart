@@ -91,7 +91,7 @@ void main() {
             return http.Response.bytes(networkTile, 200);
           }),
         ),
-        onFailed: () => failed++,
+        onFailed: (_) => failed++,
         onLoaded: () => loaded++,
       );
 
@@ -133,6 +133,31 @@ void main() {
       final image = await tile(provider(), 4, 3, 3);
       expect(await _pixel(image, 128, 128), 0xFFFFFF00);
     });
+  });
+
+  testWidgets('more than two levels up is not shown: only a blur in huge letters', (t) async {
+    await t.runAsync(() async {
+      cache.tiles[url(1, 0, 0)] = await _quarters();
+      expect(await _pixel(await tile(provider(), 4, 3, 3), 128, 128), 0x00000000);
+    });
+  });
+
+  testWidgets('a dead spot is noticed and over when asking again brings no failure', (t) async {
+    final tiles = MapTiles(cache: _Cache());
+    final p = tiles.provider as CoarseTileProvider;
+    addTearDown(tiles.dispose);
+    addTearDown(() => MapTiles.missing.value = false);
+    p.onFailed(NetworkImageLoadException(statusCode: 404, uri: Uri.parse('https://example.org')));
+    expect(MapTiles.missing.value, isFalse, reason: 'the server answered');
+    p.onFailed(const SocketException('no network'));
+    expect(MapTiles.missing.value, isTrue);
+    await t.pump(const Duration(seconds: 15)); // asked again
+    p.onFailed(const SocketException('no network'));
+    await t.pump(const Duration(seconds: 12));
+    expect(MapTiles.missing.value, isTrue);
+    await t.pump(const Duration(seconds: 18)); // asked again, nothing fails
+    await t.pump(MapTiles.wholeAfter);
+    expect(MapTiles.missing.value, isFalse);
   });
 
   testWidgets('with nothing in the cache the tile is empty, not an error', (t) async {
@@ -179,21 +204,21 @@ void main() {
       var resets = 0;
       tiles.reset.listen((_) => resets++);
       await t.runAsync(() async {
-        (tiles.provider as CoarseTileProvider).onFailed();
-        (tiles.provider as CoarseTileProvider).onFailed(); // one wait, not two
+        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'));
+        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network')); // one wait, not two
         expect(tiles.retrying, isTrue);
         await Future<void>.delayed(const Duration(milliseconds: 30));
         expect(resets, 1);
         expect(tiles.retrying, isFalse); // nothing failed since: stays quiet
         await Future<void>.delayed(const Duration(milliseconds: 60));
         expect(resets, 1);
-        (tiles.provider as CoarseTileProvider).onFailed(); // fails again: the longer wait
+        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network')); // fails again: the longer wait
         await Future<void>.delayed(const Duration(milliseconds: 25));
         expect(resets, 1);
         await Future<void>.delayed(const Duration(milliseconds: 30));
         expect(resets, 2);
         (tiles.provider as CoarseTileProvider).onLoaded(); // network is back: short wait again
-        (tiles.provider as CoarseTileProvider).onFailed();
+        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'));
         await Future<void>.delayed(const Duration(milliseconds: 30));
         expect(resets, 3);
       });

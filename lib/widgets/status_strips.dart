@@ -4,6 +4,7 @@ import '../logic/block_report.dart';
 import '../logic/navi_controller.dart';
 import '../logic/road_data.dart';
 import '../services/format.dart';
+import '../services/map_tiles.dart';
 import '../logic/accident_jam.dart';
 import '../logic/ahead_tracker.dart';
 import '../texts.dart';
@@ -120,6 +121,11 @@ class StatusStrips extends StatelessWidget {
       if (works != null) traffic(works, Texts.roadworks, warnAmber, ink),
       if (ownWorks != null) _ownWarning(ownWorks, Texts.roadworks, warnAmber, ink),
     ];
+    if (list.isEmpty && MapTiles.missing.value) {
+      list.add(const _Warning(Icon(Icons.cloud_off, color: ink, size: 22), OfflineTexts.mapCoarse,
+          calmAmber, ink,
+          semantics: OfflineTexts.mapCoarseSemantics));
+    }
     // Loading road data only when there is nothing else to say (Susi).
     if (list.isEmpty && road != null) {
       list.add(_Warning(const Icon(Icons.download, color: ink, size: 22), road.text, calmAmber, ink,
@@ -173,7 +179,7 @@ class StatusStrips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: RoadData.instance, builder: (context, _) => _strips(context));
+      ListenableBuilder(listenable: Listenable.merge([RoadData.instance, MapTiles.missing]), builder: (context, _) => _strips(context));
 
   Widget _strips(BuildContext context) {
     final all = _warnings(large: MediaQuery.textScalerOf(context).scale(10) > 11.5);

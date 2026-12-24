@@ -89,6 +89,12 @@ class FreeDriveOverlay extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback? onMapView;
   final DriveHint? driveHint;
+
+  /// The buttons for direction and centring on the map.
+  final Widget corner;
+
+  /// Told how much of the screen the things at the top cover.
+  final ValueChanged<double>? onTopInset;
   final bool showFine;
 
   const FreeDriveOverlay({
@@ -99,13 +105,15 @@ class FreeDriveOverlay extends StatelessWidget {
     required this.onSearch,
     this.onMapView,
     this.driveHint,
+    this.corner = const SizedBox.shrink(),
+    this.onTopInset,
     this.showFine = true,
   });
 
   @override
   Widget build(BuildContext context) => TopInsetBuilder(builder: _build);
 
-  Widget _build(BuildContext context, double topInset, ValueChanged<double> onTopInset) {
+  Widget _build(BuildContext context, double topInset, ValueChanged<double> reportTop) {
     final c = controller;
     final scaler = MediaQuery.textScalerOf(context);
     final pad = MediaQuery.of(context).padding;
@@ -236,6 +244,11 @@ class FreeDriveOverlay extends StatelessWidget {
         ),
         Positioned(right: rightPad, bottom: rowBottom, child: end(EndButton.size)),
         Positioned(
+            left: left + 12 + 72 + 8,
+            right: rightPad + EndButton.size + 8,
+            bottom: rowBottom + 16,
+            child: Align(alignment: Alignment.bottomLeft, child: corner)),
+        Positioned(
           left: left + 12,
           top: pad.top + 8,
           child: signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape),
@@ -250,6 +263,7 @@ class FreeDriveOverlay extends StatelessWidget {
         child: speedometer(portrait: true, width: size.width - 12 - rightPad),
       ),
       Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
+      Positioned(left: 8, right: 12, bottom: columnBottom, child: Align(alignment: Alignment.bottomLeft, child: corner)),
       Positioned(
         top: pad.top + 8,
         left: 10,
@@ -257,7 +271,10 @@ class FreeDriveOverlay extends StatelessWidget {
         child: Column(children: [
           MeasureHeight(
             // Strip and the row of buttons under it.
-            onHeight: (h) => onTopInset(pad.top + 8 + h + 8 + MapMenu.size),
+            onHeight: (h) {
+              reportTop(pad.top + 8 + h + 8 + MapMenu.size);
+              onTopInset?.call(pad.top + 8 + h + 8 + MapMenu.size);
+            },
             child: Column(children: [
               const FreeDriveStrip(),
               StatusStrips(controller: c, onOpen: (_) {}),

@@ -20,7 +20,6 @@ import 'map_menu.dart';
 import 'measure_height.dart';
 import 'mic_status.dart';
 import 'navigation_panels.dart';
-import 'palette.dart';
 import 'sign_column.dart';
 import 'sound_entry.dart';
 import 'speed_widgets.dart';
@@ -64,6 +63,9 @@ class NavigationOverlay extends StatelessWidget {
   final DriveHint? driveHint;
 
 
+  /// The buttons for direction and centring on the map.
+  final Widget corner;
+
   /// Opens the map view settings; null hides the button.
   final VoidCallback? onMapView;
 
@@ -83,6 +85,7 @@ class NavigationOverlay extends StatelessWidget {
     required this.onOverview,
     required this.onTraffic,
     required this.menu,
+    this.corner = const SizedBox.shrink(),
     this.driveHint,
     this.onMapView,
     this.showFine = true,
@@ -191,15 +194,6 @@ class NavigationOverlay extends StatelessWidget {
       pulseId: c.limits.autoTownStartedNow ? c.limits.autoTownId : 0,
       liftLabel: c.limits.autoTownEndedNow ? TownTexts.townEndedAutoSemantics : null,
     );
-    final recenter = FilledButton.icon(
-      style: FilledButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: routeBlue,
-          minimumSize: const Size(0, 56)),
-      onPressed: c.recenter,
-      icon: const Icon(Icons.navigation),
-      label: const Text('Zentrieren'),
-    );
     // The signs stand under the limit, above [bottom] and under [top].
     Widget signColumn(double top, double bottom, int max) => SignColumn(
         controller: c,
@@ -278,7 +272,7 @@ class NavigationOverlay extends StatelessWidget {
           bottom: 0,
           child: MeasureHeight(onHeight: onPanelHeight, child: bar),
         ),
-        if (!c.follow) Positioned(left: 8, bottom: columnBottom, child: recenter),
+        Positioned(left: 8, right: 12, bottom: columnBottom, child: Align(alignment: Alignment.bottomLeft, child: corner)),
         // Last: the open menu lies over the LED display and the buttons.
         Positioned(
           top: pad.top + 8,
@@ -324,7 +318,11 @@ class NavigationOverlay extends StatelessWidget {
           top: pad.top + 8,
           child: signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape),
         ),
-        if (!c.follow) Positioned(left: left + 12 + 72 + 8, bottom: rowBottom + 16, child: recenter),
+        Positioned(
+            left: left + 12 + 72 + 8,
+            right: rightPad + EndButton.size + 8,
+            bottom: rowBottom + 16,
+            child: Align(alignment: Alignment.bottomLeft, child: corner)),
       ],
       // Last: the sign of an understood voice command lies over everything.
       Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0)),

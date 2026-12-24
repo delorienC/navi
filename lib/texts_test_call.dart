@@ -3,9 +3,9 @@
 class TestCallTexts {
   static const cardTitle = 'Testansage';
   static const cardSay = 'Testansage';
-  static const cardAlso = ['Test Ansage', 'Testdurchsage'];
+  static const cardAlso = ['Testfrage', 'Test', 'Hörst du mich', 'Testdurchsage'];
   static const cardEffect =
-      'Navi antwortet „Testansage positiv“. So weißt du, dass Navi dich hört und spricht. Es wird nichts gespeichert.';
+      'Navi antwortet „Testansage positiv“. So weißt du, dass Navi dich hört und spricht. Geht auch während der Fahrt. Es wird nichts gespeichert.';
 
   static const button = 'Testansage starten';
   static const buttonSemantics = 'Testansage starten. Navi hört 8 Sekunden zu. Dann sag „Testansage“.';

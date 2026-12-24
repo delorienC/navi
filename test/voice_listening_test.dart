@@ -209,7 +209,7 @@ void main() {
   group('test announcement', () {
     test('"Testansage" and its forms are answered positive, nothing is set', () async {
       await drive();
-      for (final t in ['Testansage', 'Test Ansage', 'Testdurchsage', 'Testansagen']) {
+      for (final t in ['Testansage', 'Test Ansage', 'Testdurchsage', 'Testansagen', 'Testfrage', 'Test Frage', 'Test', 'Hörst du mich?', 'Mikrofontest']) {
         voice.said.clear();
         now = now.add(const Duration(seconds: 20)); // the echo of the last answer is over
         await say(t);
@@ -218,6 +218,13 @@ void main() {
       }
       expect(c.limits.own.active, isFalse);
       expect(c.reports.all, isEmpty);
+    });
+
+    test('talk with these words in it is no test', () {
+      for (final t in ['das war ein Test', 'hörst du mich schon', 'hörst du mich eigentlich noch', 'Test vorbei',
+          TestCallTexts.positive, TestCallTexts.negative]) {
+        expect(parseVoiceCommand(t), isNull, reason: t);
+      }
     });
 
     test('heard unclearly: negative', () async {

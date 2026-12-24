@@ -13,35 +13,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_speech.dart';
 
 void main() {
-  test('a way that listens but never delivers a word is left for the other one', () {
-    final c = ListenChoice()..quiet();
-    expect(c.onDevice, isTrue);
-    c.quiet();
+  test('silence on the normal way is no reason to change once it understood something', () {
+    final c = ListenChoice()..heard();
+    for (var i = 0; i < 100; i++) {
+      c
+        ..begins()
+        ..quiet();
+    }
     expect(c.onDevice, isFalse);
-    c
-      ..quiet()
-      ..quiet();
-    expect(c.onDevice, isTrue); // and back, until one of them hears
   });
 
-  test('ending without word or error, and a crashing recogniser, count as silent', () {
-    final ends = ListenChoice()
-      ..begins()
-      ..begins();
-    expect(ends.onDevice, isTrue);
-    ends.begins();
-    expect(ends.onDevice, isFalse);
-    final crashes = ListenChoice()
-      ..failed('error_client')
-      ..failed('error_busy');
-    expect(crashes.onDevice, isFalse);
-  });
-
-  test('the way that understood something is kept through long silence', () {
-    final c = ListenChoice()
-      ..quiet()
-      ..quiet()
-      ..heard();
+  test('a normal way that never delivers a word is left after twelve listenings', () {
+    final c = ListenChoice();
     for (var i = 1; i < ListenChoice.quietWhenProven; i++) {
       c.quiet();
       expect(c.onDevice, isFalse);
@@ -50,17 +33,29 @@ void main() {
     expect(c.onDevice, isTrue);
   });
 
-  test('silence never leads to a missing language pack, nor soon back to a dead network', () {
-    final missing = ListenChoice()..failed('error_language_unavailable');
-    for (var i = 0; i < 30; i++) {
-      missing.quiet();
+  test('ending without word or error, and a crashing recogniser, count as silent', () {
+    final ends = ListenChoice()
+      ..failed('error_network')
+      ..begins()
+      ..begins();
+    expect(ends.onDevice, isTrue);
+    ends.begins();
+    expect(ends.onDevice, isFalse);
+    final crashes = ListenChoice()..heard();
+    for (var i = 0; i < ListenChoice.quietWhenProven; i++) {
+      crashes.failed('error_client');
     }
-    expect(missing.onDevice, isFalse);
-    final offline = ListenChoice()..failed('error_network');
-    for (var i = 0; i < 5; i++) {
-      offline.quiet();
+    expect(crashes.onDevice, isTrue);
+  });
+
+  test('a device that understood something is kept through silence', () {
+    final c = ListenChoice()
+      ..failed('error_network')
+      ..heard();
+    for (var i = 1; i < ListenChoice.quietWhenProven; i++) {
+      c.quiet();
+      expect(c.onDevice, isTrue);
     }
-    expect(offline.onDevice, isTrue);
   });
 
   test('three failures in a row are told, one listening ends it', () {

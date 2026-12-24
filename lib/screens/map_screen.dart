@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/arrow_anchor.dart';
 export '../logic/arrow_anchor.dart' show routeFitPadding;
 import '../logic/auto_close.dart';
 import '../logic/camera_request.dart';
+import '../logic/drive_camera.dart';
 import '../logic/drive_hints.dart';
 import '../logic/drive_hints_feed.dart';
 import '../logic/map_view.dart';
@@ -18,15 +18,15 @@ import '../services/storage_service.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
 import '../widgets/app_theme.dart';
+import '../widgets/browse_buttons.dart';
 import '../widgets/destination_sheet.dart';
 import '../widgets/drive_hint_badge.dart';
-import '../widgets/legend_sheet.dart';
+import '../widgets/map_corner.dart';
 import '../widgets/map_view_sheet.dart';
 import '../widgets/measure_height.dart';
 import '../widgets/placed_notice.dart';
 import '../widgets/traffic_sheet.dart';
 import '../widgets/review_gate.dart';
-import '../widgets/review_menu_entry.dart';
 import '../widgets/road_data_gate.dart';
 import '../widgets/trip_score_window.dart';
 import '../widgets/free_drive_overlay.dart';
@@ -34,8 +34,6 @@ import '../widgets/head_up_builder.dart';
 import '../widgets/navi_map.dart';
 import '../widgets/navigation_overlay.dart';
 import '../widgets/note_snack.dart';
-import '../widgets/palette.dart';
-import '../widgets/round_button.dart';
 import '../widgets/search_panel.dart';
 
 class MapScreen extends StatefulWidget {
@@ -156,25 +154,29 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  /// A free drive in its drive view (not while searching or choosing a place).
+  bool get _freeView => !_c.navigating && _c.free.active && !_searching && _c.dest == null;
+  bool get _driving => _c.navigating || _freeView;
+
   void _followMe() {
     final me = _c.me;
     if (me == null) return;
-    if (_c.navigating) {
-      final zoom = _zoom = _navZoom();
+    if (_driving) {
       final nav = _c.nav;
       final bearing = mapBearing(
           _view.orientation,
           driveBearing(
-              heading: _c.heading,
+              heading: _c.heading ?? (_freeView ? -_map.camera.rotation : null),
               routeBearing: nav?.routeBearing,
               onRoute: nav != null && !nav.offRoute));
-      final size = MediaQuery.of(context).size;
-      final mpp = 156543.03392 * math.cos(me.latitude * math.pi / 180) / math.pow(2, zoom);
-      final shift = arrowShift(size, MediaQuery.paddingOf(context), _topInset, _panelHeight);
-      final center = const Distance().offset(me, shift * mpp, bearing);
-      _map.moveAndRotate(center, zoom, -bearing);
+      final pad = MediaQuery.paddingOf(context);
+      final panel = _freeView ? freeDrivePanel(pad.bottom) : _panelHeight;
+      final shift = arrowShift(MediaQuery.sizeOf(context), pad, _topInset, panel);
+      final to = driveCamera(me: me, zoom: _zoom = _navZoom(), bearing: bearing, shift: shift);
+      _map.moveAndRotate(to.center, to.zoom, to.rotation);
     } else {
-      _map.move(me, math.max(_map.camera.zoom, 15));
+      _zoom = null; // the next drive starts with its own zoom, north is up
+      _map.moveAndRotate(me, math.max(_map.camera.zoom, 15), 0);
     }
   }
 
@@ -185,12 +187,23 @@ class _MapScreenState extends State<MapScreen> {
     return now == null ? target : glideZoom(current: now, target: target);
   }
 
-  void _openMapView() => showMapViewSheet(context, settings: _view, notes: _c.noteSettings, onNotes: _c.setNoteSettings, onChanged: (v) {
-        setState(() => _view = v);
-        widget.appearance?.value = v.appearance;
-        _storage.setMapView(v);
-        if (_c.navigating && _c.follow) _followMe();
-      });
+  void _openMapView() => showMapViewSheet(context, settings: _view, notes: _c.noteSettings, onNotes: _c.setNoteSettings, onChanged: _setView);
+
+  void _setView(MapViewSettings v) {
+    setState(() => _view = v);
+    widget.appearance?.value = v.appearance;
+    _storage.setMapView(v);
+    if (_driving && _c.follow) _followMe();
+  }
+
+  MapCorner _corner() => MapCorner(
+      orientation: _view.orientation,
+      onOrientation: (o) {
+        _setView(_view.copyWith(orientation: o));
+        _c.recenter(); // also when the map was moved by hand: a tap must turn it
+      },
+      follow: _c.follow,
+      onRecenter: _c.recenter);
 
   void _fitRoute() {
     final r = _c.route;
@@ -226,7 +239,7 @@ class _MapScreenState extends State<MapScreen> {
         final sideSheet = landscape && !_c.navigating && _c.dest != null;
         final column = !landscape
             ? 0.0
-            : _c.navigating
+            : _driving
                 ? bannerColumnWidth(size.width, MediaQuery.paddingOf(context).left)
                 : (sideSheet ? _sheetColumn : 0.0);
         return Scaffold(
@@ -262,15 +275,18 @@ class _MapScreenState extends State<MapScreen> {
                     driveHint: driveHintOf(curve: _hints.curveHint, brake: _hints.brakeHint),
                     menu: _menu,
                     onMapView: _openMapView,
+                    corner: _corner(),
                     showFine: _view.showFine,
                   ),
                 )
-              else if (!_c.navigating && _c.free.active && !_searching && _c.dest == null)
+              else if (_freeView)
                 Positioned.fill(
                   child: FreeDriveOverlay(
                     controller: _c,
                     landscape: landscape,
                     menu: _menu,
+                    corner: _corner(),
+                    onTopInset: _setTopInset,
                     onSearch: () => setState(() {
                       _searching = true;
                       _searchFocus.requestFocus();
@@ -299,16 +315,16 @@ class _MapScreenState extends State<MapScreen> {
 
   void _setTopInset(double h) {
     _topInset = h;
-    if (_mapReady && _c.navigating && _c.follow) _followMe();
+    if (_mapReady && _driving && _c.follow) _followMe();
   }
 
   /// Last child of the stack: nothing can cover it.
   Widget _attribution(BuildContext context, double column, bool landscape) {
-    final free = _c.free.active && !_c.navigating && _c.dest == null && !_searching;
+    final free = _freeView;
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
     return PlacedNotice(
-      column: free && landscape ? bannerColumnWidth(size.width, pad.left) : column,
+      column: column,
       landscape: landscape,
       navigating: _c.navigating || free,
       freeBottom: free ? freeDriveNoticeBottom(size, pad) : null,
@@ -349,28 +365,11 @@ class _MapScreenState extends State<MapScreen> {
       Positioned(
         right: 12,
         bottom: float,
-        child: Column(children: [
-          ReviewButton(_c),
-          if (_mapRotation.abs() > 0.5) ...[
-            RoundButton(icon: Icons.explore, tooltip: 'Nach Norden ausrichten', onTap: () => _map.rotate(0)),
-            const SizedBox(height: 10),
-          ],
-          RoundButton(icon: Icons.tune, tooltip: Texts.mapViewTooltip, onTap: _openMapView),
-          const SizedBox(height: 10),
-          RoundButton(
-            icon: Icons.help_outline,
-            tooltip: Texts.legendOpen,
-            onTap: () => showLegend(context,
-                trafficUnavailable: _c.traffic.report.hasError, mic: _c.mic),
-          ),
-          const SizedBox(height: 10),
-          RoundButton(
-            icon: _c.follow ? Icons.my_location : Icons.location_searching,
-            tooltip: 'Mein Standort',
-            onTap: _c.recenter,
-            color: _c.follow ? routeBlue : null,
-          ),
-        ]),
+        child: BrowseButtons(
+          controller: _c,
+          onNorth: _mapRotation.abs() > 0.5 ? () => _map.rotate(0) : null,
+          onMapView: _openMapView,
+        ),
       ),
       if (sideSheet)
         Positioned(

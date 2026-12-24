@@ -91,6 +91,10 @@ class Texts {
   static const mapOrientationNorth = 'Norden';
   static const mapOrientationUpLabel = 'Fahrtrichtung oben';
   static const mapOrientationNorthLabel = 'Norden oben';
+  static const mapUpSwitch = 'Fahrtrichtung oben. Tippen dreht die Karte nach Norden.';
+  static const mapNorthSwitch = 'Norden oben. Tippen dreht die Karte mit der Fahrt.';
+  static const mapOrientationNote =
+      'Bei Fahrtrichtung oben drehen sich die Ortsnamen mit. Bei Norden oben bleiben sie lesbar.';
   static const mapStyleHeading = 'Kartenstil';
   static const mapStylePale = 'Blass';
   static const mapStyleNormal = 'Normal';

@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
+import '../services/map_tiles.dart';
 import 'navi_controller.dart';
 import 'test_log.dart';
 
@@ -76,6 +77,8 @@ class TestLogFeed {
       'p': _point(me),
       'kmh': (_c.speed * 3.6).round(),
       'dir': _c.heading?.round(),
+      if (!_c.follow) 'moved': true, // the map was moved by hand
+      if (MapTiles.missing.value) 'coarse': true,
       if (_c.navigating) 'along': _c.along.round(),
     });
   }

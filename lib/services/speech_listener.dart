@@ -40,9 +40,8 @@ abstract class SpeechListener {
 }
 
 /// The speech recognition of Android and iOS through the speech_to_text
-/// package. It prefers recognition on the device (works without network); if
-/// the phone has no offline German pack it falls back to the normal
-/// recognition, which needs the network. Android ends every listening after a
+/// package. It uses the normal recognition of the phone (through the network)
+/// and, in a dead spot, the one on the device. Android ends every listening after a
 /// pause, so it is started again at once; only final sentences are taken.
 class PlatformSpeechListener implements SpeechListener {
   final SpeechToText _stt = SpeechToText();
@@ -105,7 +104,7 @@ class PlatformSpeechListener implements SpeechListener {
     _active = true;
     _beep.open();
     _backoff.reset();
-    _choice.onDevice = true;
+    _choice.reset();
     _health.worked();
     _told = null;
     unawaited(_listen());
@@ -141,6 +140,7 @@ class PlatformSpeechListener implements SpeechListener {
               _settle = Timer(SentenceCollector.settleAfter, _settled);
             }
           },
+          onSoundLevelChange: _level,
           listenOptions: SpeechListenOptions(
             listenFor: const Duration(seconds: 60),
             pauseFor: ListenBackoff.pauseFor,
@@ -157,8 +157,13 @@ class PlatformSpeechListener implements SpeechListener {
     }
   }
 
+  /// For the test mode: how loud it got, to see whether the driver was too far away.
+  double? _loudest;
+  void _level(double level) => _loudest = level > (_loudest ?? level) ? level : _loudest ?? level;
+
   void _status(String status) {
-    _trace('mic', {'status': status});
+    _trace('mic', {'status': status, if (status == 'done') 'loudest': _loudest});
+    if (status == 'done') _loudest = null;
     if (status == 'done' || status == 'notListening') {
       _setHearing(false);
       _settle?.cancel();

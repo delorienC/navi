@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 
 /// The map pictures. A tile that cannot be loaded (dead spot) is replaced by
 /// an enlarged part of a coarser tile that the cache holds from earlier (up to
-/// four zoom levels up), and tiles that failed are asked for again by
+/// two zoom levels up; more would be a blur in huge letters), and tiles that failed are asked for again by
 /// themselves, slowly, while the map is shown. Nothing is loaded in advance:
 /// only what the screen shows is ever asked for, as the OpenStreetMap tile
 /// policy requires; the cache is the one flutter_map keeps by the server's
@@ -21,6 +21,12 @@ class MapTiles {
 
   /// How long to wait before asking again for failed tiles (the last stays).
   final List<Duration> waits;
+  /// True while the map is coarse or empty because there is no network.
+  static final ValueNotifier<bool> missing = ValueNotifier(false);
+
+  /// So long after asking again without a failure the map counts as whole.
+  static const wholeAfter = Duration(seconds: 10);
+  Timer? _whole;
   final StreamController<void> _reset = StreamController<void>.broadcast();
   Timer? _timer;
   int _step = 0;
@@ -44,13 +50,20 @@ class MapTiles {
   /// Tells the tile layer to load the failed tiles again.
   Stream<void> get reset => _reset.stream;
 
-  void _failed() {
+  void _failed(Object error) {
+    // An answer of the server, even a bad one, is no dead spot.
+    if (error is! NetworkImageLoadException) {
+      _whole?.cancel();
+      missing.value = true;
+    }
     if (_timer != null) return;
     final wait = waits[_step < waits.length ? _step : waits.length - 1];
     _step++;
     _timer = Timer(wait, () {
       _timer = null;
       _reset.add(null);
+      _whole?.cancel();
+      _whole = Timer(wholeAfter, () => missing.value = false);
     });
   }
 
@@ -59,17 +72,18 @@ class MapTiles {
 
   void dispose() {
     _timer?.cancel();
+    _whole?.cancel();
     _reset.close();
   }
 }
 
 /// Network tiles with a replacement from coarser cached tiles.
 class CoarseTileProvider extends TileProvider {
-  static const _levels = 4;
+  static const _levels = 2;
 
   final MapCachingProvider cache;
   final NetworkTileProvider inner;
-  final void Function() onFailed;
+  final void Function(Object error) onFailed;
   final void Function() onLoaded;
 
   CoarseTileProvider({
@@ -111,7 +125,7 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
   final List<(int, String)> parents;
   final int column, row, size;
   final MapCachingProvider cache;
-  final void Function() onFailed;
+  final void Function(Object error) onFailed;
   final void Function() onLoaded;
 
   const _CoarseImage({
@@ -155,8 +169,8 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
       final info = await done.future;
       onLoaded();
       return info;
-    } catch (_) {
-      onFailed();
+    } catch (e) {
+      onFailed(e);
       // Not kept: when the layer asks again, the network is asked again.
       scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(key));
       return await _coarse() ?? await _empty();

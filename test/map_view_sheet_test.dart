@@ -46,6 +46,8 @@ void main() {
       await tester.tap(find.text(Texts.menuMapView));
       await settle();
       expect(find.text(Texts.mapViewTitle), findsOneWidget);
+      await tester.ensureVisible(find.text(Texts.mapStyleNight)); // the sheet scrolls
+      await tester.pump();
       await tester.tap(find.text(Texts.mapStyleNight));
       await settle();
       expect(tester.widget<NaviMap>(find.byType(NaviMap)).style, MapStyle.night);

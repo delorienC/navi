@@ -2,34 +2,57 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/logic/listen_choice.dart';
 
 void main() {
-  test('starts on the device', () {
-    expect(ListenChoice().onDevice, isTrue);
+  test('starts with the normal recognition, also after switching on again', () {
+    expect(ListenChoice().onDevice, isFalse);
+    final c = ListenChoice()..failed('error_network');
+    expect(c.onDevice, isTrue);
+    c.reset();
+    expect(c.onDevice, isFalse);
   });
 
-  test('short disturbances stay on the device', () {
-    expect((ListenChoice()..failed('error_client')).onDevice, isTrue); // one alone
-    final c = ListenChoice()..heard(); // several, where it has worked before
+  test('short disturbances do not change the way', () {
+    final c = ListenChoice();
     for (final e in ['error_busy', 'error_client', 'error_audio_error', 'error_unknown (5)', 'error_retry']) {
       expect(c.failed(e), ListenReaction.retry, reason: e);
-      expect(c.onDevice, isTrue, reason: e);
+      expect(c.onDevice, isFalse, reason: e);
     }
   });
 
-  test('a missing language pack switches to the network', () {
-    final c = ListenChoice();
-    expect(c.failed('error_language_unavailable'), ListenReaction.retry);
-    expect(c.onDevice, isFalse);
-    expect(ListenChoice().failed('error_language_not_supported'), ListenReaction.retry);
+  test('without network the device takes over, after a minute the network is tried again', () {
+    for (final error in ['error_network', 'error_network_timeout', 'error_server_disconnected']) {
+      var now = DateTime(2026, 12, 24, 5);
+      final c = ListenChoice(now: () => now)..begins();
+      expect(c.failed(error), ListenReaction.retry);
+      expect(c.onDevice, isTrue, reason: error);
+      c.heard(); // the language pack works
+      now = now.add(const Duration(seconds: 59));
+      c.begins();
+      expect(c.onDevice, isTrue);
+      now = now.add(const Duration(seconds: 1));
+      c.begins();
+      expect(c.onDevice, isFalse, reason: error);
+    }
   });
 
-  test('network errors try the device again', () {
-    final c = ListenChoice()..failed('error_language_unavailable');
+  test('a device that hears nothing is left after two listenings', () {
+    final c = ListenChoice()
+      ..failed('error_network')
+      ..quiet();
+    expect(c.onDevice, isTrue);
+    c.quiet();
     expect(c.onDevice, isFalse);
-    expect(c.failed('error_network'), ListenReaction.retry);
-    expect(c.onDevice, isTrue);
-    c.failed('error_language_unavailable');
-    c.failed('error_server_disconnected');
-    expect(c.onDevice, isTrue);
+  });
+
+  test('a missing language pack leads back to the normal way', () {
+    for (final error in ['error_language_unavailable', 'error_language_not_supported']) {
+      final c = ListenChoice()..failed('error_network');
+      expect(c.failed(error), ListenReaction.retry);
+      expect(c.onDevice, isFalse);
+      for (var i = 0; i < 30; i++) {
+        c.quiet();
+      }
+      expect(c.onDevice, isFalse, reason: 'silence never leads to a missing pack');
+    }
   });
 
   test('without permission it stops, nothing else stops it', () {
