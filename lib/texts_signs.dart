@@ -45,8 +45,9 @@ class SignNames {
   static const limitRemoveTitle = 'Tempolimit löschen';
   static const limitRemoveSay = 'Tempolimit löschen';
   static const limitRemoveAlso = ['Tempolimit weg', 'Tempolimit entfernen', 'Tempo 50 löschen'];
-  static const limitRemoveEffect = 'Navi löscht dein gemerktes Limit an dieser Stelle. Das Schild gibt es nicht mehr. '
-      'Für das Aufhebungsschild sag „Tempolimit Ende“.';
-  static const limitRemovedBanner = 'Limit gelöscht';
-  static const limitNoneBanner = 'Hier ist kein Limit von dir gemerkt';
+  static const limitRemoveEffect = 'Navi löscht das alte gemerkte Limit, an dem du gerade bist oder eben '
+      'vorbeigefahren bist. Eben Gesagtes nimmst du mit „Zurück“ weg. Für das Aufhebungsschild sag „Tempolimit Ende“.';
+  static String limitRemovedBanner(int kmh) =>
+      kmh < 0 ? 'Altes Tempolimit Ende gelöscht' : 'Altes Limit $kmh gelöscht';
+  static const limitNoneBanner = 'Kein altes Limit hier. Eben Gesagtes: „Zurück“';
 }

@@ -286,11 +286,12 @@ class RoadReports {
   /// behind ([lookBehind] m), also anywhere along stretches that go on or
   /// were ended here. Null if there is none.
   RoadReport? nearestWorks(LatLng pos, double? heading,
-      {double lookAhead = 400, double lookBehind = 150, double side = 100}) {
+      {double lookAhead = 400, double lookBehind = 150, double side = 100, Duration? freshFor}) {
     RoadReport? best;
     var bestScore = double.infinity;
     for (final r in _list) {
       if (r.kind != ReportKind.roadworks) continue;
+      if (freshFor != null && _now().difference(r.madeAt) <= freshFor) continue; // said just now
       var score = double.infinity;
       final end = r.end;
       if (r.open) {

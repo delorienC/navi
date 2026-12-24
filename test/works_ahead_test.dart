@@ -279,6 +279,7 @@ void main() {
       await say('Baustelle 70');
       final at = await drive(300, 280);
       expect(c.limits.marks.map((m) => m.kmh), contains(70));
+      now = now.add(const Duration(minutes: 4)); // no longer fresh
       await say('Baustelle weg');
       expect(works(), isNull);
       expect(c.limits.own.active, isFalse);
@@ -300,6 +301,7 @@ void main() {
     test('a mark just ahead goes, one behind within 150 m too', () async {
       final at = await drive(0, 300);
       await say('Baustelle 300 Meter voraus');
+      now = now.add(const Duration(minutes: 4)); // no longer fresh
       await say('Baustelle ist nicht mehr da');
       expect(works(), isNull);
       expect(at, greaterThan(0));
@@ -309,6 +311,7 @@ void main() {
       await drive(0, 300);
       await say('Baustelle 70');
       await drive(300, 280);
+      now = now.add(const Duration(minutes: 4)); // no longer fresh
       await say('Baustelle weg');
       await say('zurück');
       expect(works()!.kmh, 70);

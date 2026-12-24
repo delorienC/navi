@@ -182,7 +182,8 @@ class CommandTexts {
       title: 'Baustelle löschen',
       say: 'Baustelle löschen',
       alsoSay: ['Baustelle weg', 'Baustelle entfernen', 'Baustelle ist nicht mehr da'],
-      effect: 'Navi löscht die gemerkte Baustelle an dieser Stelle.',
+      effect: 'Navi löscht die alte gemerkte Baustelle, an der du gerade bist oder eben vorbeigefahren bist. '
+          'Eben Gesagtes nimmst du mit „Zurück“ weg.',
       result: RoadworksGone(),
     ),
     CommandEntry(

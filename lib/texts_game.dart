@@ -13,8 +13,8 @@ class GameTexts {
   // Confirmation of a sign
   static String understood(String what) => 'Verstanden: $what';
   static const already = 'Schon gespeichert';
-  static String removed(String name) => '$name gelöscht';
-  static String nothingToRemove(String name) => 'Nichts gespeichert: $name';
+  static String removed(String name) => 'Altes Schild „$name“ gelöscht';
+  static String nothingToRemove(String name) => 'Nichts Altes hier: $name';
   static String nothingHere(String name) => 'Hier ist nichts eingetragen: $name';
   static const noPosition = 'Noch keine Position';
 
@@ -93,7 +93,8 @@ class GameTexts {
   static const pageRemoveTitle = 'Schild löschen';
   static const pageRemoveSay = 'Korrektur Vorfahrt achten löschen';
   static const pageRemoveAlso = ['Vorfahrt achten weg', 'Schild Vorfahrt achten löschen'];
-  static const pageRemoveEffect = 'Navi löscht das nächste passende Schild in deiner Nähe und gibt 1 Punkt.';
+  static const pageRemoveEffect = 'Navi löscht das alte passende Schild, an dem du gerade bist oder eben vorbeigefahren bist, '
+      'und gibt 1 Punkt. Eben Gesagtes nimmst du mit „Zurück“ weg.';
   static const pageAbsentTitle = 'Schild gibt es nicht';
   static const pageAbsentSay = 'Ampel gibt es nicht';
   static const pageAbsentAlso = ['keine Ampel', 'Ampel gibt es hier nicht'];

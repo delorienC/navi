@@ -151,6 +151,9 @@ void main() {
       say('Schild Ampel');
       say('Ampel');
       say('Ampel weg');
+      expect(c.game.signs, hasLength(2), reason: 'just said: "zurück" takes it');
+      now = now.add(const Duration(minutes: 4)); // no longer fresh
+      say('Ampel weg');
       expect(c.game.signs.single.kind, SignKind.trafficLight);
       expect(c.mic.banner, 'Ampel entfernt');
       say('Korrektur Ampel löschen');

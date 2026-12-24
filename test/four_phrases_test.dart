@@ -70,13 +70,14 @@ void main() {
     expect(after('Ortschaft Ende', 'Ortschaft Ende Tempo 70'), 'Tempo 70');
   });
 
-  test('a wrong end goes, also said later on: the town goes on, "zurück" restores it', () {
+  test('a wrong end goes, once it is no longer fresh: the town goes on, "zurück" restores it', () {
     northDrive((c, d, a) {
       final actions = DriveActions(c);
       actions.startTown();
       d.to(600);
       actions.endTown();
-      d.to(1100);
+      d.to(800);
+      d.now = d.now.add(SpeedWatchRemove.freshFor);
       expect(actions.removeTown(end: true), isFalse);
       expect(c.limits.townGates, hasLength(1));
       expect(c.limits.inTown, isTrue);
@@ -97,6 +98,7 @@ void main() {
       actions.endTown();
       actions.setLimit(70);
       d.to(700);
+      d.now = d.now.add(SpeedWatchRemove.freshFor);
       actions.removeTown(end: true);
       expect(c.limits.own.sign, 70);
       expect(c.limits.inTown, isTrue);
@@ -111,6 +113,7 @@ void main() {
       a.elapse(const Duration(seconds: 1));
       expect(c.limits.own.sign, 50);
       d.to(700);
+      d.now = d.now.add(SpeedWatchRemove.freshFor);
       d.speech.say('Korrektur Ortschaft löschen');
       a.elapse(const Duration(seconds: 1));
       expect(c.mic.banner, TownTexts.removedBanner);

@@ -18,15 +18,16 @@ class TownTexts {
   static const removeTitle = 'Ortschaft löschen';
   static const removeSay = 'Ortschaft löschen';
   static const removeAlso = ['Ortschaft weg', 'Ortschaft entfernen'];
-  static const removeEffect =
-      'Navi löscht die gemerkte Ortsgrenze an dieser Stelle. Die gerade begonnene Ortschaft ist damit zu Ende.';
-  static const removedBanner = 'Ortschaft gelöscht';
+  static const removeEffect = 'Navi löscht den alten gemerkten Ortsanfang, an dem du gerade bist oder eben '
+      'vorbeigefahren bist. Die Ortschaft von dort ist damit zu Ende. Eben Gesagtes nimmst du mit „Zurück“ weg.';
+  static const removedBanner = 'Alter Ortsanfang gelöscht';
   static const endRemoveTitle = 'Ortsende löschen';
   static const endRemoveSay = 'Ortschaft Ende löschen';
   static const endRemoveAlso = ['Ortschaft Ende weg', 'Ortschaft Ende entfernen', 'Korrektur Ortschaft Ende löschen'];
-  static const endRemoveEffect = 'Navi löscht das gemerkte Ortsende an dieser Stelle. Die Ortschaft geht weiter.';
-  static const endRemovedBanner = 'Ortsende gelöscht';
-  static const removeNoneBanner = 'Hier ist keine Ortsgrenze von dir gemerkt';
+  static const endRemoveEffect = 'Navi löscht das alte gemerkte Ortsende, an dem du gerade bist oder eben '
+      'vorbeigefahren bist. Die Ortschaft geht weiter. Eben Gesagtes nimmst du mit „Zurück“ weg.';
+  static const endRemovedBanner = 'Altes Ortsende gelöscht';
+  static const removeNoneBanner = 'Keine alte Ortsgrenze hier. Eben Gesagtes: „Zurück“';
   static const tipTown =
       'Die Ortschaft endet auch von selbst: auf der Autobahn, auf der Landstraße und wenn die Navigation endet.';
   static const tipTownBack =

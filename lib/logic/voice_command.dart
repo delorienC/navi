@@ -275,7 +275,7 @@ VoiceCommand? parseVoiceCommand(String heard) {
   if (ahead != null) return ahead;
   final back = _setBack(heard);
   if (back != null) return back;
-  final words = _words(heard);
+  final words = _plainRemoval(_words(heard));
   final exit = _exitLimit(words);
   if (exit != null) return exit;
   final none = _noWorksLeft(words);

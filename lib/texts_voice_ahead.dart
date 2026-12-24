@@ -24,9 +24,9 @@ class AheadVoiceTexts {
   static const roadworksAheadTooFar = 'So weit voraus geht es nicht. Bis 10 Kilometer.';
 
   // E: corrections on the next pass
-  static const roadworksGoneBanner = 'Verstanden: Baustelle entfernt';
-  static const roadworksGoneSemantics = 'Gemerkte Baustelle entfernt.';
-  static const roadworksNoneBanner = 'Hier ist keine Baustelle gemerkt';
+  static const roadworksGoneBanner = 'Alte Baustelle gelöscht';
+  static const roadworksGoneSemantics = 'Alte gemerkte Baustelle gelöscht.';
+  static const roadworksNoneBanner = 'Keine alte Baustelle hier. Eben Gesagtes: „Zurück“';
   static String limitChangedBanner(int kmh) => 'Verstanden: $kmh, alte Werte hier entfernt';
   static String limitChangedSemantics(int kmh) =>
       'Limit $kmh gilt jetzt. Alte gemerkte Werte an dieser Stelle sind entfernt.';

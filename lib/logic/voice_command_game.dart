@@ -52,6 +52,8 @@ class RemoveSign extends VoiceCommand {
   final bool absent;
   const RemoveSign(this.kind, {this.absent = false});
 
+  String get label => kind.label;
+
   /// "Vorfahrt" may also mean the priority road.
   Set<SignKind> get matches => kind == SignKind.priority ? {kind, SignKind.priorityRoad} : {kind};
 
@@ -65,6 +67,23 @@ class RemoveSign extends VoiceCommand {
   String toString() => absent ? 'RemoveSign(${kind.name}, absent)' : 'RemoveSign(${kind.name})';
 }
 
+/// "Schild löschen" without a name: the old sign the car passed last.
+class RemoveAnySign extends RemoveSign {
+  const RemoveAnySign() : super(SignKind.stop);
+  @override
+  String get label => 'Schild';
+  @override
+  Set<SignKind> get matches => {...SignKind.values};
+  @override
+  Set<SignKind> get otherwise => const {};
+  @override
+  bool operator ==(Object other) => other is RemoveAnySign;
+  @override
+  int get hashCode => 'remove any sign'.hashCode;
+  @override
+  String toString() => 'RemoveAnySign';
+}
+
 /// The words that mark a sign, folded like the heard words
 /// ("Verkehrsschild" becomes "verkehrschild").
 /// A mark with a dot came from a compound ("Stoppschild"): it belongs to the
@@ -74,7 +93,8 @@ const _signMarks = {'schild', 'schilder', 'verkehrschild', 'verkehrschilder', 's
 /// Little words that may stand beside a name without "Schild"; more is
 /// talk ("da ist ein Kreisverkehr").
 const _bareFiller = {'hier', 'bitte', 'jetzt', 'und'};
-const _removeWords = {'loschen', 'weg', 'entfernen'};
+const _removeWords = {'loschen', 'weg', 'entfernen', 'geloscht'};
+
 /// "Ampel gibt es (hier) nicht (mehr)", "(hier ist) keine Ampel".
 final _absentEnd = RegExp(r"^(?:die |der |den |das )?(.+?) (?:gibt es|gibts|gibt's|existiert|ist)(?: hier| da)* (?:gar )?nicht(?: mehr)?(?: da)?$");
 final _absentStart = RegExp(r"^(?:hier |da )*(?:(?:gibt es|gibts|gibt's|ist|steht) )?(?:hier |da )*(?:kein|keine|keinen) (.+?)(?: mehr| hier| da)*$");
@@ -182,7 +202,9 @@ VoiceCommand? _gameCommand(List<String> heard) {
     return kinds?.length == 1 ? RemoveSign(kinds!.first, absent: true) : null;
   }
   if (words.isNotEmpty && _removeWords.contains(words.last)) {
-    final kinds = _signList(words.sublist(0, words.length - 1));
+    final named = words.sublist(0, words.length - 1);
+    if (marked && named.every(_signFiller.contains)) return const RemoveAnySign();
+    final kinds = _signList(named);
     return kinds?.length == 1 ? RemoveSign(kinds!.first) : null;
   }
   if (!correction && _isDisplayWithValue(words)) return const ReportSigns([SignKind.digitalSign]);

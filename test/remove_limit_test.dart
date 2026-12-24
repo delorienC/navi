@@ -43,7 +43,8 @@ void main() {
       final actions = DriveActions(c);
       c.limits.tapSign(50);
       d.to(700);
-      expect(actions.removeLimit(null), isTrue);
+      d.now = d.now.add(SpeedWatchRemove.freshFor); // no longer fresh
+      expect(actions.removeLimit(null), 50);
       expect(c.limits.own.active, isFalse);
       a.elapse(const Duration(seconds: 1));
       expect(c.limits.savedTrails, isEmpty);
@@ -59,9 +60,10 @@ void main() {
       a.flushMicrotasks();
       c.limits.tapSign(50);
       d.to(700);
+      d.now = d.now.add(SpeedWatchRemove.freshFor);
       d.speech.say('Tempolimit löschen');
       a.elapse(const Duration(seconds: 1));
-      expect(c.mic.banner, SignNames.limitRemovedBanner);
+      expect(c.mic.banner, SignNames.limitRemovedBanner(50));
       expect(c.limits.own.active, isFalse);
       d.to(900);
       d.speech.say('Tempolimit löschen');
@@ -91,7 +93,7 @@ void main() {
       d.restart();
       d.to(600);
       expect(c.limits.own.sign, 50);
-      expect(actions.removeLimit(50), isTrue);
+      expect(actions.removeLimit(50), 50);
       a.elapse(const Duration(seconds: 1));
       expect(c.limits.savedTrails, isEmpty);
       d.to(800);
@@ -108,12 +110,15 @@ void main() {
       remember(c, d, a);
       d.restart();
       d.to(260);
-      expect(actions.removeLimit(null), isFalse); // 240 m before it
+      expect(actions.removeLimit(null), isNull); // 240 m before it
       d.to(600);
-      expect(actions.removeLimit(70), isFalse);
-      c.applyPosition(LatLng(c.me!.latitude - 0.0002, 10), speed: 15, accuracy: 5, heading: 180, time: d.now);
+      expect(actions.removeLimit(70), isNull);
+      for (var i = 0; i < 40; i++) {
+        d.now = d.now.add(const Duration(seconds: 1));
+        c.applyPosition(LatLng(c.me!.latitude - 0.0002, 10), speed: 22, accuracy: 5, heading: 180, time: d.now);
+      }
       c.limits.own.clear();
-      expect(actions.removeLimit(null), isFalse);
+      expect(actions.removeLimit(null), isNull);
       expect(c.limits.savedTrails.map((t) => t.kmh), contains(50));
     });
   });

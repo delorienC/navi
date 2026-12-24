@@ -149,13 +149,15 @@ class GameVoice {
     await game.load();
     final here = _actions.here(null);
     if (here == null) return game.on ? _show(GameTexts.noPosition) : null;
-    final sign = !game.on ? null :  await game.delete(command.matches, here.at, here.bearing) ??
-        (command.otherwise.isEmpty ? null : await game.delete(command.otherwise, here.at, here.bearing));
+    Future<RoadSign?> delete(Set<SignKind> kinds) =>
+        game.delete(kinds, here.at, here.bearing, passed: _actions.passed);
+    final sign = !game.on ? null : await delete(command.matches) ??
+        (command.otherwise.isEmpty ? null : await delete(command.otherwise));
     // The one of the map goes too, or alone; it shows with the game off as well.
     final show = sign == null || command.absent ? await _actions.hideProvided(command.kind) : null;
     if (sign == null && show == null) {
       if (command.absent) return _show(GameTexts.nothingHere(command.kind.label));
-      return game.on ? _show(GameTexts.nothingToRemove(command.kind.label)) : null;
+      return game.on ? _show(GameTexts.nothingToRemove(command.label)) : null;
     }
     if (sign == null && game.on) game.correct();
     final counted = sign == null && game.on;

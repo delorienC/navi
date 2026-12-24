@@ -30,6 +30,9 @@ class SignGame extends ChangeNotifier {
   /// A correction reaches the nearest matching sign within this (m).
   static const deleteWithin = 200.0;
 
+  /// A sign put in this recently is not meant by "löschen", "zurück" takes it.
+  static const freshFor = SpeedWatchRemove.freshFor;
+
   static const _maxEntries = 3000;
 
   final StorageService _storage;
@@ -37,7 +40,7 @@ class SignGame extends ChangeNotifier {
   final void Function(String text)? _say;
 
   final _runs = SignRuns();
-  final _fresh = <int>{}; // put in on this trip
+  final _fresh = <int, DateTime>{}; // put in on this trip, and when
   bool _on = false;
   List<RoadSign> _signs = [];
   List<String> _counted = [];
@@ -68,7 +71,7 @@ class SignGame extends ChangeNotifier {
   List<RoadSign> get signs => List.unmodifiable(_signs);
 
   /// The driver put [sign] in on this trip.
-  bool isFresh(RoadSign sign) => _fresh.contains(sign.id);
+  bool isFresh(RoadSign sign) => _fresh.containsKey(sign.id);
 
   /// The trip is over, by the button or parked: from now on its signs are known.
   void forgetFresh() => _fresh.clear();
@@ -163,7 +166,7 @@ class SignGame extends ChangeNotifier {
         final sign = RoadSign(id: _nextId++, kind: kind, at: at, bearing: bearing);
         _signs.add(sign);
         fresh.add(sign);
-        _fresh.add(sign.id);
+        _fresh[sign.id] = _now();
       }
     }
     if (_signs.length > _maxEntries) _signs.removeRange(0, _signs.length - _maxEntries);
@@ -182,16 +185,23 @@ class SignGame extends ChangeNotifier {
     _score(signs: -added.length);
   }
 
-  /// Deletes the nearest sign of one of [kinds] in this direction; one point.
-  /// Null if there is none close by.
-  Future<RoadSign?> delete(Set<SignKind> kinds, LatLng at, double? bearing) async {
+  /// Deletes the nearest old sign of one of [kinds] in this direction; one
+  /// point. [passed] tells how long ago the car drove by a place: such a sign
+  /// may lie further behind. One said just now is not meant. Null: none close by.
+  Future<RoadSign?> delete(Set<SignKind> kinds, LatLng at, double? bearing,
+      {({double metres, double? bearing})? Function(LatLng at)? passed}) async {
     await load();
     RoadSign? best;
-    var nearest = deleteWithin;
+    var nearest = double.infinity;
     for (final s in _signs) {
-      if (!kinds.contains(s.kind) || !RoadSign.sameWay(s.bearing, bearing, within: 90)) continue;
+      final said = _fresh[s.id];
+      if (!kinds.contains(s.kind) || said != null && _now().difference(said) <= freshFor) continue;
+      final by = passed?.call(s.at);
+      if (!RoadSign.sameWay(s.bearing, by == null ? bearing : by.bearing, within: 90)) continue;
       final d = distanceMeters(s.at, at);
-      if (d <= nearest) (best, nearest) = (s, d);
+      if (by == null && d > deleteWithin) continue;
+      final far = by == null ? d : math.min(d, by.metres);
+      if (far < nearest) (best, nearest) = (s, far);
     }
     if (best == null) return null;
     _signs.remove(best);

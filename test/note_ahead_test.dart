@@ -106,6 +106,7 @@ void main() {
       await drive(0, 300);
       await say('Baustelle 70');
       expect(pending(), 1);
+      now = now.add(const Duration(minutes: 4)); // no longer fresh
       await say('Baustelle weg');
       expect(pending(), 0);
     });
@@ -130,6 +131,7 @@ void main() {
       await c.mic.enable();
       await drive(0, 300);
       await say('Baustelle 300 Meter voraus');
+      now = now.add(const Duration(minutes: 4)); // no longer fresh
       await say('Baustelle weg');
       expect(works(), isNull);
       expect(pending(), 0);
@@ -185,6 +187,7 @@ void main() {
     await say('Baustelle 70');
     await drive(300, 280);
     expect(c.limits.marks.map((m) => m.kmh), contains(70));
+    now = now.add(const Duration(minutes: 4)); // no longer fresh
     await say('Baustelle weg');
     await idle();
     expect(c.limits.marks.map((m) => m.kmh), isNot(contains(70)));
@@ -216,7 +219,7 @@ void main() {
     test('"Baustelle weg" is a correction: one point, "zurück" takes it back', () async {
       await say('Baustelle 300 Meter voraus');
       final before = c.game.points;
-      now = now.add(const Duration(seconds: 5));
+      now = now.add(const Duration(minutes: 4)); // no longer fresh
       await say('Baustelle weg');
       expect(works(), isNull);
       expect(c.game.points, before + 1);

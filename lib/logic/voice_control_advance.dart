@@ -70,8 +70,8 @@ extension VoiceControlAdvance on VoiceControl {
         false => TownTexts.endRemovedBanner,
       };
     } else {
-      final done = _actions.removeLimit(command is RemoveLimit ? command.kmh : null);
-      text = done ? SignNames.limitRemovedBanner : SignNames.limitNoneBanner;
+      final gone = _actions.removeLimit(command is RemoveLimit ? command.kmh : null);
+      text = gone == null ? SignNames.limitNoneBanner : SignNames.limitRemovedBanner(gone);
     }
     _show(text);
     if (_actions.inputs != before) unawaited(_game.correction(before));

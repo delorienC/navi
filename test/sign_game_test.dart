@@ -165,10 +165,11 @@ void main() {
       driveTo(500);
       say('Vorfahrtsschild');
       driveTo(520);
+      now = now.add(const Duration(minutes: 4)); // no longer fresh
       say('Korrektur, Vorfahrt löschen');
       expect(c.game.signs.map((s) => s.kind), [SignKind.priorityRoad]);
       expect(c.game.points, 3);
-      expect(c.mic.banner, 'Verstanden: Vorfahrt gelöscht');
+      expect(c.mic.banner, 'Verstanden: Altes Schild „Vorfahrt“ gelöscht');
       say('Zurück');
       expect(c.game.signs, hasLength(2));
       expect(c.game.points, 2);
@@ -177,7 +178,7 @@ void main() {
       expect(c.game.signs.map((s) => s.kind), [SignKind.priorityRoad]);
       expect(c.game.points, 1);
       say('Ampelschild weg');
-      expect(c.mic.banner, 'Nichts gespeichert: Ampel voraus');
+      expect(c.mic.banner, 'Nichts Altes hier: Ampel voraus');
       expect(c.game.points, 1);
     });
   });
@@ -237,6 +238,7 @@ void main() {
       driveTo(440);
       say('Stoppschild');
       say('minus 20 Meter');
+      now = now.add(const Duration(minutes: 4)); // no longer fresh
       say('Stoppschild weg');
       say('minus 20 Meter');
       expect(north(c.limits.marks.single.at), closeTo(400, 3));
@@ -367,6 +369,7 @@ void main() {
       run((async, driveTo, say) {
         say('Stoppschild');
         say('Tempo 60');
+        now = now.add(const Duration(minutes: 4)); // no longer fresh
         say('Stoppschild weg');
         c.free.end();
         async.flushMicrotasks();

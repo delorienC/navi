@@ -98,12 +98,16 @@ class DriveActions {
     });
   }
 
-  /// "Tempolimit löschen": the limit remembered here, false if there is none.
-  bool removeLimit(int? kmh) {
-    final back = _c.limits.removeHere(kmh);
-    if (back != null) remember(() async => back());
-    return back != null;
+  /// "Tempolimit löschen": the old limit remembered here; its value (-1 for a
+  /// lifting), null if there is none.
+  int? removeLimit(int? kmh) {
+    final gone = _c.limits.removeHere(kmh);
+    if (gone != null) remember(() async => gone.back());
+    return gone?.kmh;
   }
+
+  /// How long ago (m) the car passed [p] and in which direction.
+  ({double metres, double? bearing})? passed(LatLng p) => _c.limits.passed(p);
 
   /// "Ortschaft löschen": the border remembered here. True if a town began
   /// there, false if one ended, null if there is none.
@@ -247,7 +251,8 @@ class DriveActions {
   bool roadworksGone() {
     final me = _c.me;
     if (me == null) return false;
-    final r = _c.reports.nearestWorks(me, _c.speed > 1 ? _c.heading : null);
+    final r = _c.reports.nearestWorks(me, _c.speed > 1 ? _c.heading : null,
+        freshFor: SpeedWatchRemove.freshFor, lookBehind: (_c.speed * SpeedWatchRemove.lookBackSeconds).clamp(150, SpeedWatchRemove.lookBackMost));
     if (r == null) return false;
     final own = _c.limits.own;
     final releaseSign = r.open && r.kmh != null && own.active && own.sign == r.kmh ? own.sign : null;
