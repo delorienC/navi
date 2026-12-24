@@ -66,7 +66,6 @@ class NaviController extends ChangeNotifier {
   final Duration arrivalTimeout;
 
   void Function(CameraRequest request)? onCamera; // the screen moves the camera
-
   NaviController({
     LocationService? location,
     GeocodingService? geocoder,
@@ -104,7 +103,7 @@ class NaviController extends ChangeNotifier {
       ..addListener(_changed);
     search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
       ..addListener(_changed);
-    this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged);
+    this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged, now: _now);
     plan = DestinationPlanner(
       geocoder: _geocoder,
       router: _router,
@@ -231,6 +230,7 @@ class NaviController extends ChangeNotifier {
         _voice.warn(Texts.closureAnnouncement);
       }
       unawaited(reporter.accidents.check(traffic.ahead(along, withDismissed: true)));
+      reporter.jams.check(traffic);
     }
     _changed();
   }
@@ -369,7 +369,7 @@ class NaviController extends ChangeNotifier {
     free.navigationEnded();
     session.end();
     sideRoads.clear();
-    reporter.accidents.reset();
+    reporter.resetTraffic();
     gps.stopWatching();
     prefs.headUp = false;
     _voice.stop();

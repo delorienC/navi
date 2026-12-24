@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/format.dart';
 import '../texts.dart';
 import '../texts_accident.dart';
+import '../texts_jam.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'traffic_symbols.dart';
@@ -11,7 +12,8 @@ String trafficTitle(TrafficKind kind) => switch (kind) {
       TrafficKind.roadworks => Texts.roadworks,
       TrafficKind.closure => Texts.closure,
       TrafficKind.accident => AccidentTexts.titleAccident,
-      _ => Texts.jam,
+      TrafficKind.hazard => JamTexts.warning(null),
+      TrafficKind.jam => Texts.jam,
     };
 
 /// Details of one report. [updated] is when the data was fetched.
@@ -32,8 +34,15 @@ Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
             Row(children: [
               TrafficSymbol(kind: e.accident ? TrafficKind.accident : e.kind),
               const SizedBox(width: 12),
-              Text(e.accident ? (e.kind == TrafficKind.jam ? AccidentTexts.titleJamAccident : AccidentTexts.titleAccident) : trafficTitle(e.kind),
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              Expanded(
+                child: Text(
+                    e.accident
+                        ? (e.kind == TrafficKind.jam ? AccidentTexts.titleJamAccident : AccidentTexts.titleAccident)
+                        : e.kind == TrafficKind.hazard
+                            ? JamTexts.warning(e.cause)
+                            : trafficTitle(e.kind),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              ),
             ]),
             const SizedBox(height: 10),
             Text([e.road, if (e.subtitle.isNotEmpty) e.subtitle].join(' · '),
@@ -41,6 +50,8 @@ Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
             if (distance > 0)
               Text('in ${formatDistance(distance)}',
                   style: TextStyle(fontSize: 16, color: context.linkColor)),
+            if (e.kind == TrafficKind.jam)
+              Text(JamTexts.sheet(report.length, e.delayMinutes), style: const TextStyle(fontSize: 16)),
             if (e.start != null)
               Text('Seit ${formatClock(e.start!)}',
                   style: TextStyle(fontSize: 16, color: context.softTextColor)),

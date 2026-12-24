@@ -17,7 +17,7 @@ import 'traffic_events.dart';
 class TrafficService {
   static const baseUrl = 'https://verkehr.autobahn.de/o/autobahn';
   static const _firstBackoff = Duration(seconds: 30);
-  static const _maxBackoff = Duration(minutes: 10);
+  static const _maxBackoff = Duration(minutes: 3);
 
   final http.Client _client;
   final DateTime Function() _now;
@@ -34,7 +34,7 @@ class TrafficService {
   TrafficService({
     http.Client? client,
     DateTime Function()? now,
-    this.cacheTtl = const Duration(minutes: 5),
+    this.cacheTtl = const Duration(minutes: 2),
     this.maxParallel = 3,
     this.timeout = const Duration(seconds: 10),
   }) : _client = client ?? http.Client(),
@@ -65,6 +65,10 @@ class TrafficService {
       updated: times.isEmpty
           ? null
           : times.reduce((a, b) => a.isBefore(b) ? a : b),
+      warningsAt: {
+        for (final o in outcomes)
+          if (o.feed == TrafficFeed.warning && o.fetched != null) o.road: o.fetched!,
+      },
     );
   }
 
@@ -72,12 +76,12 @@ class TrafficService {
     final key = '$road/${feed.name}';
     final cached = _cache[key];
     if (cached != null && _now().difference(cached.fetched) < cacheTtl) {
-      return Future.value(_Outcome(road, cached.events, cached.fetched, false));
+      return Future.value(_Outcome(road, feed, cached.events, cached.fetched, false));
     }
     final failure = _failures[key];
     if (failure != null && _now().isBefore(failure.retryAt)) {
       return Future.value(
-        _Outcome(road, cached?.events ?? const [], cached?.fetched, true),
+        _Outcome(road, feed, cached?.events ?? const [], cached?.fetched, true),
       );
     }
     return _running.putIfAbsent(key, () async {
@@ -105,7 +109,7 @@ class TrafficService {
       final now = _now();
       _cache[key] = _Cached(events, now);
       _failures.remove(key);
-      return _Outcome(road, events, now, false);
+      return _Outcome(road, feed, events, now, false);
     } catch (_) {
       final count = (_failures[key]?.count ?? 0) + 1;
       final pause = _firstBackoff * math.pow(2, count - 1).toInt();
@@ -114,7 +118,7 @@ class TrafficService {
         _now().add(pause > _maxBackoff ? _maxBackoff : pause),
       );
       final old = _cache[key];
-      return _Outcome(road, old?.events ?? const [], old?.fetched, true);
+      return _Outcome(road, feed, old?.events ?? const [], old?.fetched, true);
     } finally {
       _release();
     }
@@ -153,8 +157,9 @@ class _Failure {
 
 class _Outcome {
   final String road;
+  final TrafficFeed feed;
   final List<TrafficEvent> events;
   final DateTime? fetched;
   final bool failed;
-  const _Outcome(this.road, this.events, this.fetched, this.failed);
+  const _Outcome(this.road, this.feed, this.events, this.fetched, this.failed);
 }

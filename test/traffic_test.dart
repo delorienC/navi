@@ -192,7 +192,8 @@ void main() {
         final westbound = geometryOf('autobahn_a8_warning', 'warning', 2);
         final found = reportsOnRoute(a8, routeOn(westbound));
         expect(found.single.event.id, a8[2].id);
-        expect(found.single.event.kind, TrafficKind.jam);
+        // A lane closed for work vehicles, no jam and no lost time named.
+        expect(found.single.event.kind, TrafficKind.hazard);
       },
     );
 
@@ -341,13 +342,13 @@ void main() {
       expect(report.hasError, isFalse);
     });
 
-    test('answers within five minutes come from the cache', () async {
+    test('answers within two minutes come from the cache', () async {
       final s = service(ok);
       await s.reportFor(routeOn(eastbound));
-      now = now.add(const Duration(minutes: 4));
+      now = now.add(const Duration(seconds: 100));
       await s.reportFor(routeOn(eastbound));
       expect(asked, hasLength(3));
-      now = now.add(const Duration(minutes: 2));
+      now = now.add(const Duration(seconds: 30));
       await s.reportFor(routeOn(eastbound));
       expect(asked, hasLength(6));
     });

@@ -17,7 +17,8 @@ class TrafficSymbol extends StatelessWidget {
       TrafficKind.roadworks => _triangle(),
       TrafficKind.closure => _closure(),
       TrafficKind.accident => _accident(),
-      _ => _jam(),
+      TrafficKind.hazard => _hazard(),
+      TrafficKind.jam => _jam(),
     };
   }
 
@@ -36,6 +37,30 @@ class TrafficSymbol extends StatelessWidget {
         ),
         child: Icon(Icons.directions_car, color: Colors.white, size: size * 0.6),
       ));
+
+  /// Any other warning: a grey diamond with an "i", calmer than a jam (Susi).
+  Widget _hazard() => SizedBox(
+        width: size,
+        height: size,
+        child: Stack(alignment: Alignment.center, children: [
+          Transform.rotate(
+            angle: 0.785398, // 45 degrees
+            child: Container(
+              width: size * 0.72,
+              height: size * 0.72,
+              decoration: BoxDecoration(
+                color: neutralGrey,
+                borderRadius: BorderRadius.circular(3),
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black38)],
+              ),
+            ),
+          ),
+          Text('i',
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(color: Colors.white, fontSize: size * 0.55, fontWeight: FontWeight.w900, height: 1)),
+        ]),
+      );
 
   Widget _closure() => _frame(Container(
         width: size,

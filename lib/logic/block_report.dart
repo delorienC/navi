@@ -119,3 +119,17 @@ class BlockNotice {
   const BlockNotice(this.outcome, this.kind,
       {this.reportId, this.exit, this.exitDistance, this.accidentText, this.undo});
 }
+
+/// News about a jam on the route.
+enum JamNews { ahead, gone, free, detour, stays }
+
+/// The strip for [JamNews]: a title, a line below and, for a detour taken,
+/// what "Rückgängig" does.
+class JamNotice extends BlockNotice {
+  final JamNews news;
+  final String title;
+  final String detail;
+
+  const JamNotice(this.news, this.title, this.detail, {super.undo})
+      : super(news == JamNews.detour ? BlockOutcome.rerouted : BlockOutcome.noDetour, ReportKind.jam);
+}

@@ -12,6 +12,7 @@ import '../texts.dart';
 import '../texts_local_route.dart';
 import 'detour.dart';
 import 'exit_detour.dart';
+import 'jam_watch.dart';
 import 'road_report.dart';
 import 'works_ahead.dart';
 
@@ -45,6 +46,9 @@ class RoadReporter {
   /// Takes a jam with an accident ahead and goes around it.
   late final AccidentAvoider accidents;
 
+  /// Tells of jams ahead, goes round them and notices when they are gone.
+  late final JamWatch jams;
+
   /// Shown after a closure or a jam; null when there is nothing to tell.
   BlockNotice? notice;
 
@@ -68,6 +72,17 @@ class RoadReporter {
       notice = n;
       onChange();
     }, exits: exits);
+    jams = JamWatch(routing, exits, navigation, now, (t) => say?.call(t), (n) {
+      if (notice?.undo != null && n.undo == null) return; // "Rückgängig" stays in reach
+      notice = n;
+      onChange();
+    });
+  }
+
+  /// The navigation ended.
+  void resetTraffic() {
+    accidents.reset();
+    jams.reset();
   }
 
   void dismissNotice() {
@@ -147,6 +162,7 @@ class RoadReporter {
 
   /// Closures and jams on the route that lie behind the car are forgotten.
   void dropPassed(RouteResult route, double along) {
+    jams.moved();
     if (reports.blockedPoints.isEmpty) return;
     reports.dropPassed((p) {
       final at = projectOnLine(p, route.points, route.cumulative);

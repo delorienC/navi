@@ -21,6 +21,14 @@ import 'traffic_symbols.dart';
 /// Most report symbols on the map at once.
 const maxTrafficSymbols = 120;
 
+/// The nearest reports to draw; mere warnings first, so that they never cover
+/// a jam, an accident or a closure.
+List<RouteTrafficEvent> trafficMarks(List<RouteTrafficEvent> ahead) {
+  final near = ahead.take(maxTrafficSymbols);
+  bool minor(RouteTrafficEvent e) => e.event.kind == TrafficKind.hazard;
+  return [...near.where(minor), ...near.where((e) => !minor(e))];
+}
+
 /// The map with route, destination pin and own position.
 class NaviMap extends StatelessWidget {
   final NaviController controller;
@@ -141,7 +149,7 @@ class NaviMap extends StatelessWidget {
         // Signs only while navigating or driving: nothing is computed otherwise.
         if (c.navigating || c.free.active) SignGroupsLayer(signs: mapSigns(c), car: me),
         MarkerLayer(markers: [
-          for (final r in c.traffic.ahead(c.along, withDismissed: true).take(maxTrafficSymbols))
+          for (final r in trafficMarks(c.traffic.ahead(c.along, withDismissed: true)))
             Marker(
               point: r.event.position,
               rotate: true, // signs stay upright on a turned map

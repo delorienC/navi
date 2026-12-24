@@ -33,7 +33,7 @@ class Texts {
   static const legendOpen = 'Legende';
   static const legendRoute = 'Deine Route';
   static const legendAlternative = 'Andere Route';
-  static const legendJam = 'Stau oder Gefahr';
+  static const legendJam = 'Stau';
   static const legendSpeedLimit = 'Tempolimit laut OpenStreetMap';
   static const legendMotorway = 'Rosa Straßen sind Autobahnen, kein Stau.';
   static const trafficOnlyMotorways = 'Meldungen gibt es nur für Autobahnen.';

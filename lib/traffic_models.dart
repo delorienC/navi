@@ -57,7 +57,29 @@ class TrafficEvent {
     this.start,
     this.delayMinutes,
     this.accident = false,
+    this.cause,
   });
+
+  /// What the text names as the event ("Fahrbahnschäden"), null if nothing.
+  final String? cause;
+
+  /// The same report under the [id] it had before.
+  TrafficEvent withId(String id) => TrafficEvent(
+    id: id,
+    road: road,
+    kind: kind,
+    title: title,
+    subtitle: subtitle,
+    description: description,
+    position: position,
+    geometry: geometry,
+    blocked: blocked,
+    future: future,
+    start: start,
+    delayMinutes: delayMinutes,
+    accident: accident,
+    cause: cause,
+  );
 }
 
 /// A report that lies on the route.
@@ -81,6 +103,17 @@ class RouteTrafficEvent {
     required this.offset,
     required this.blocksRoute,
   });
+
+  /// Metres of the route the report covers.
+  double get length => alongEnd - alongStart;
+
+  RouteTrafficEvent withId(String id) => RouteTrafficEvent(
+    event: event.withId(id),
+    alongStart: alongStart,
+    alongEnd: alongEnd,
+    offset: offset,
+    blocksRoute: blocksRoute,
+  );
 }
 
 /// Reports for one route, plus what could not be loaded.
@@ -97,11 +130,16 @@ class TrafficReport {
   /// When the oldest data used here was fetched, null without data.
   final DateTime? updated;
 
+  /// When the warnings (jams, accidents, hazards) of each motorway were
+  /// fetched; a motorway without data is missing.
+  final Map<String, DateTime> warningsAt;
+
   const TrafficReport({
     this.roads = const [],
     this.events = const [],
     this.failedRoads = const [],
     this.updated,
+    this.warningsAt = const {},
   });
 
   bool get hasError => failedRoads.isNotEmpty;

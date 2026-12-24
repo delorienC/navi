@@ -23,6 +23,12 @@ final RegExp _jamText = RegExp(
 /// not count.
 final RegExp _accidentLine = RegExp(r'^(?:-\s*)?Unfall(?![A-Za-zÄÖÜäöüß])', caseSensitive: false);
 final RegExp _accidentOver = RegExp(r'beseitigt|geräumt|aufgehoben|beendet|vorbei', caseSensitive: false);
+
+/// Types of the API that say the traffic itself is slow. The type
+/// "unspecified" also stands on a lane closed for work vehicles: that is a jam
+/// only if the text names one or a loss of time.
+const _jamTypes = {'STATIONARY_TRAFFIC', 'QUEUING_TRAFFIC', 'SLOW_TRAFFIC', 'HEAVY_TRAFFIC'};
+
 final RegExp _delayText = RegExp(r'Reisezeitverlust:\s*(\d+)\s*Minute');
 
 /// Does the text of a report name an accident?
@@ -102,6 +108,7 @@ TrafficEvent? _parseEvent(
     start: DateTime.tryParse('${j['startTimestamp']}'),
     delayMinutes: delay == null ? null : int.parse(delay),
     accident: feed == TrafficFeed.warning && namesAccident(description),
+    cause: _cause(description),
   );
 }
 
@@ -117,10 +124,18 @@ TrafficKind _kind(
       return TrafficKind.closure;
     case TrafficFeed.warning:
       final jam =
-          j['abnormalTrafficType'] != null || _jamText.hasMatch(description);
+          _jamTypes.contains(j['abnormalTrafficType']) || _delayText.hasMatch(description) || _jamText.hasMatch(description);
       if (jam) return TrafficKind.jam;
       return namesAccident(description) ? TrafficKind.accident : TrafficKind.hazard;
   }
+}
+
+/// The first event the text lists ("- Fahrbahnschäden"); the lost time is none.
+String? _cause(String description) {
+  for (final line in description.split('\n').map((l) => l.trim())) {
+    if (line.startsWith('- ') && !line.contains('Reisezeitverlust')) return line.substring(2).trim();
+  }
+  return null;
 }
 
 String _text(Object? description) => description is List
@@ -179,6 +194,43 @@ List<_Sample> _samples(List<LatLng> line) {
             ? bearingDegrees(kept[i], kept[i + 1])
             : bearingDegrees(kept[i - 1], kept[i]),
       ),
+  ];
+}
+
+/// Do [a] and [b] tell of the same thing? The API gives a report a new id
+/// whenever it is updated, so the place decides: the same motorway, direction
+/// and kind, and stretches that touch (within [gap] metres).
+bool sameReport(TrafficEvent a, TrafficEvent b, {double gap = 500}) {
+  if (a.id == b.id) return true;
+  if (a.road != b.road || a.kind != b.kind || a.subtitle != b.subtitle) return false;
+  bool touches(TrafficEvent from, TrafficEvent to) {
+    if (to.geometry.length < 2) {
+      return [from.geometry.first, from.geometry.last].any((p) => distanceMeters(p, to.geometry.first) <= gap);
+    }
+    final cumulative = cumulativeDistances(to.geometry);
+    return [from.geometry.first, from.geometry.last]
+        .any((p) => projectOnLine(p, to.geometry, cumulative).offset <= gap);
+  }
+
+  return touches(a, b) || touches(b, a);
+}
+
+/// Gives each report of [now] the id its predecessor in [before] had, so what
+/// was closed, said or tried once stays so.
+List<RouteTrafficEvent> keepIds(List<RouteTrafficEvent> now, List<RouteTrafficEvent> before) {
+  final free = {for (final e in before) e.event.id: e.event};
+  for (final e in now) {
+    free.remove(e.event.id);
+  }
+  return [
+    for (final e in now)
+      if (before.any((b) => b.event.id == e.event.id))
+        e
+      else
+        switch (free.values.where((b) => sameReport(b, e.event)).firstOrNull) {
+          final b? => (free..remove(b.id), e.withId(b.id)).$2,
+          null => e,
+        },
   ];
 }
 

@@ -13,6 +13,7 @@ import '../texts_ahead.dart';
 import '../texts_local_route.dart';
 import '../texts_offline.dart';
 import '../traffic_models.dart';
+import '../texts_jam.dart';
 import '../texts_junction.dart';
 import 'ahead_sign.dart';
 import 'junction_symbol.dart';
@@ -109,7 +110,7 @@ class StatusStrips extends StatelessWidget {
             along: along),
       if (limit != null) _limitWarning(limit, large: large),
       if (junction != null) _junctionWarning(junction),
-      if (jam != null) traffic(jam, Texts.jam, hazardRed, Colors.white),
+      if (jam != null) _jamWarning(jam, along, large: large),
       if (ownJam != null) _ownWarning(ownJam, Texts.jam, hazardRed, Colors.white),
       if (c.rerouteFailed)
         const _Warning(Icon(Icons.cloud_off, color: ink, size: 22), OfflineTexts.noNetTitle,
@@ -138,6 +139,37 @@ class StatusStrips extends StatelessWidget {
           semantics: road.semantics));
     }
     return list;
+  }
+
+  /// A jam with its length and the time it costs; old data (no network) are
+  /// amber and carry the time they are from instead (Susi).
+  _Warning _jamWarning(RouteTrafficEvent r, double along, {required bool large}) {
+    final e = r.event, ahead = r.alongStart - along, inside = ahead <= 0;
+    final since = controller.traffic.oldSince(r);
+    final clock = since == null ? null : formatClock(since);
+    final minutes = clock == null ? e.delayMinutes : null;
+    final place = inside
+        ? JamTexts.detailInside(e.road, r.alongEnd - along)
+        : JamTexts.detail(e.road, ahead, minutes);
+    final title = clock == null ? JamTexts.title(r.length) : JamTexts.oldTitle(clock);
+    final short = inside ? Texts.jam : JamTexts.capsule(ahead, minutes, large: large);
+    return _Warning(
+      // In big type the time does not fit: the clock face says "old".
+      capsule && large && clock != null
+          ? const Row(mainAxisSize: MainAxisSize.min, children: [
+              TrafficSymbol(kind: TrafficKind.jam, size: 24),
+              SizedBox(width: 6),
+              Icon(Icons.history, color: ink, size: 16),
+            ])
+          : TrafficSymbol(kind: TrafficKind.jam, size: capsule ? 24 : 28),
+      !capsule ? title : (clock == null || large ? short : '$short · Stand $clock'),
+      clock == null ? hazardRed : calmAmber,
+      clock == null ? Colors.white : ink,
+      report: r,
+      along: along,
+      detail: place,
+      semantics: clock == null ? '$title, $place' : JamTexts.oldSemantics(e.road, r.length, inside ? 0 : ahead, clock),
+    );
   }
 
   /// A report of the driver ahead: a strip without close or tap, like the
@@ -211,7 +243,7 @@ class StatusStrips extends StatelessWidget {
       return Semantics(liveRegion: true, label: w.semantics, excludeSemantics: true, child: strip);
     }
     final distance = r.alongStart - w.along;
-    final detail = [
+    final detail = w.detail ?? [
       r.event.road,
       distance > 0 ? '${formatDistance(distance)} voraus' : 'jetzt',
     ].join(', ');

@@ -1,24 +1,19 @@
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
-import '../services/geo_math.dart';
 import '../services/routing_service.dart';
 import '../texts_accident.dart';
 import '../traffic_models.dart';
 import 'accident_jam.dart';
 import 'block_report.dart';
 import '../services/exit_service.dart';
-import 'accident_exit.dart';
 import 'detour.dart';
-import 'exit_detour.dart';
+import 'jam_detour.dart';
 import 'road_report.dart';
 import 'road_reporter.dart';
 
 /// A jam with an accident is looked at when it is this close ahead (m).
 const accidentLookAhead = 30000.0;
-
-/// Points along the jam this far apart (m) are kept clear of by a detour.
-const accidentAvoidStep = 300.0;
 
 /// Takes a jam with an accident that lies ahead on the route and asks the
 /// routing server for a route around it, once per accident. A new route is
@@ -68,36 +63,20 @@ class AccidentAvoider {
     }
     if (_said.add('${a.key}/search')) _say(AccidentTexts.speakSearching);
     final avoid = avoidPoints(a, old);
-    final result = await findDetour(_router,
-        from: me, to: dest, mode: old.mode, avoid: avoid, heading: _host.heading);
+    final result = await findJamDetour(
+        router: _router,
+        exits: _exits,
+        route: old,
+        along: along,
+        me: me,
+        destination: dest,
+        jamStart: a.alongStart,
+        jamEnd: a.alongEnd,
+        avoid: avoid,
+        heading: _host.heading);
     if (_host.disposed || _host.engine != engine) return;
-    var route = result.route;
-    var status = result.status;
-    final exits = _exits;
-    if (status == DetourStatus.none && exits != null && onMotorway(old, a.alongStart)) {
-      final via = await findExitBeforeJam(
-          router: _router,
-          exits: exits,
-          route: old,
-          along: along,
-          me: me,
-          destination: dest,
-          jamStart: a.alongStart,
-          jamEnd: a.alongEnd,
-          avoid: avoid,
-          heading: _host.heading);
-      if (_host.disposed || _host.engine != engine) return;
-      switch (via.status) {
-        case ExitStatus.found:
-          route = via.route;
-          status = DetourStatus.found;
-        case ExitStatus.failed:
-          status = DetourStatus.failed;
-        case ExitStatus.noExit || ExitStatus.noRoute:
-          break;
-      }
-    }
-    switch (status) {
+    final route = result.route;
+    switch (result.status) {
       case DetourStatus.found:
         _done.add(a.key);
         _host.adopt(route!);
@@ -116,15 +95,8 @@ class AccidentAvoider {
 
   /// The points a detour has to keep clear of: along the jam and at the
   /// accident itself.
-  List<LatLng> avoidPoints(AccidentJam a, RouteResult route) {
-    final end = a.alongEnd.clamp(0.0, route.cumulative.last);
-    return [
-      for (var m = a.alongStart.clamp(0.0, end); m < end; m += accidentAvoidStep)
-        pointAlong(route.points, route.cumulative, m),
-      pointAlong(route.points, route.cumulative, end),
-      a.accident.event.position,
-    ];
-  }
+  List<LatLng> avoidPoints(AccidentJam a, RouteResult route) =>
+      [...jamPoints(route, a.alongStart, a.alongEnd), a.accident.event.position];
 
   void _finish(BlockOutcome outcome, String text, String spoken, {Future<void> Function()? undo}) {
     _say(spoken);

@@ -9,6 +9,7 @@ import '../logic/voice_control.dart';
 import '../texts.dart';
 import '../texts_route_choice.dart';
 import '../texts_accident.dart';
+import '../texts_jam.dart';
 import '../texts_commands.dart';
 import '../texts_local_route.dart';
 import '../texts_mic.dart';
@@ -51,6 +52,7 @@ Future<void> showLegend(
             _row(_line(const Color(0xFF9AA0A6), 6), Texts.legendAlternative),
             _row(const Icon(Icons.airline_seat_recline_normal), RouteChoiceTexts.legend),
             _row(const TrafficSymbol(kind: TrafficKind.jam), Texts.legendJam),
+            _row(const TrafficSymbol(kind: TrafficKind.hazard), JamTexts.legendWarning),
             _row(const TrafficSymbol(kind: TrafficKind.accident, size: 32), AccidentTexts.legendAccident),
             _row(
               const TrafficSymbol(kind: TrafficKind.roadworks),

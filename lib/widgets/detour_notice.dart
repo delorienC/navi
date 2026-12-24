@@ -80,8 +80,61 @@ class _DetourNoticeState extends State<DetourNotice> {
     _timer?.cancel();
     final n = _timed;
     if (n == null) return;
-    final time = n.reportId != null || n.undo != null ? detourNoticeTime : detourNoticeTimeShort;
+    final time = n is JamNotice || n.reportId != null || n.undo != null ? detourNoticeTime : detourNoticeTimeShort;
     _timer = Timer(time, widget.controller.reporter.dismissNotice);
+  }
+
+  /// News about a jam: what is ahead amber, what is settled on the calm panel.
+  Widget _jam(BuildContext context, JamNotice n) {
+    final amber = n.news == JamNews.ahead || n.news == JamNews.stays;
+    final color = amber ? ink : context.textColor;
+    final undo = n.undo;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Listener(
+        onPointerDown: (_) => _timer?.cancel(),
+        onPointerUp: (_) => _start(),
+        onPointerCancel: (_) => _start(),
+        child: Material(
+          key: const ValueKey('jam-notice'),
+          elevation: 4,
+          color: amber ? calmAmber : context.panelColor,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+              ExcludeSemantics(
+                child: switch (n.news) {
+                  JamNews.ahead || JamNews.stays => const TrafficSymbol(kind: TrafficKind.jam, size: 28),
+                  JamNews.gone || JamNews.free => const Icon(Icons.check_circle, color: navGreen, size: 28),
+                  JamNews.detour => const Icon(Icons.alt_route, color: routeBlue, size: 28),
+                },
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(n.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: color)),
+                  Text(n.detail, style: TextStyle(fontSize: 16, color: color)),
+                ]),
+              ),
+              ]),
+              if (undo != null)
+                Align(alignment: Alignment.centerRight, child: TextButton(
+                  key: const ValueKey('detour-undo'),
+                  style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+                  onPressed: () {
+                    widget.controller.reporter.dismissNotice();
+                    undo();
+                  },
+                  child: const Text(Texts.detourUndo, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                )),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -104,6 +157,7 @@ class _DetourNoticeState extends State<DetourNotice> {
             n.outcome == BlockOutcome.rerouted ||
             n.outcome == BlockOutcome.exitDetour;
         final id = n.reportId;
+        if (n is JamNotice) return _jam(context, n);
         final text = detourNoticeText(n);
         return Semantics(
           liveRegion: true,
