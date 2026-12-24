@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -11,6 +12,7 @@ import 'package:navi/models.dart';
 import 'package:navi/route_wish.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/offline_router.dart';
+import 'package:navi/services/osm_points.dart';
 import 'package:navi/services/routing_service.dart';
 
 import 'support/fakes.dart';
@@ -88,6 +90,34 @@ void main() {
     expect(passes(ask(RouteWish.fastest, const [middle, big], refused: [there]), 1500, 400), isTrue);
     expect(passes(ask(RouteWish.fastest, const [middle, big], refused: [there.reversed.toList()]), 1500, 0), isTrue);
     expect(passes(ask(RouteWish.fastest, const [middle], refused: [there]), 1500, 0), isTrue);
+  });
+
+  test('the lights on a route of the server are counted, one junction once', () async {
+    final places = [at(500, 0), at(530, 0), at(1500, 2), at(2000, 60)];
+    // One square after the other, as tool/build_points.py writes them.
+    final squares = <int, List<int>>{};
+    for (final p in places) {
+      final lat = (p.latitude * 1e5).round(), lon = (p.longitude * 1e5).round();
+      (squares[lat ~/ 1000 * 2000 + lon ~/ 1000] ??= []).add(lat % 1000 * 1000 + lon % 1000);
+    }
+    List<int> varint(int n) => n < 128 ? [n] : [n & 127 | 128, ...varint(n >> 7)];
+    final bytes = [...'NAVIPNT1'.codeUnits, squares.length, 0, 0, 0];
+    var last = 0;
+    final keys = squares.keys.toList()..sort();
+    for (final k in keys) {
+      bytes.addAll([...varint(k - last), ...varint(squares[k]!.length)]);
+      last = k;
+    }
+    for (final k in keys) {
+      for (final v in squares[k]!) {
+        bytes.addAll([v & 255, v >> 8 & 255, v >> 16]);
+      }
+    }
+    final points = OsmPoints(open: () async => ByteData.sublistView(Uint8List.fromList(bytes)));
+    final route = _line([at(0, 0), at(3000, 0)]);
+    expect(lightsAlong(route, points), isNull);
+    await points.load();
+    expect(lightsAlong(route, points), 2);
   });
 
   group('the routes to choose from', () {
