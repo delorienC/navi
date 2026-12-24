@@ -17,12 +17,17 @@ class MapCorner extends StatefulWidget {
   final bool follow;
   final VoidCallback onRecenter;
 
+  /// Landscape: "Zentrieren" is a round button without text, so it does not
+  /// cover the arrow (Susi).
+  final bool compact;
+
   const MapCorner({
     super.key,
     required this.orientation,
     required this.onOrientation,
     required this.follow,
     required this.onRecenter,
+    this.compact = false,
   });
 
   static const showsFor = Duration(seconds: 2);
@@ -74,6 +79,9 @@ class _MapCornerState extends State<MapCorner> {
             ),
           ),
         )
+      else if (!widget.follow && widget.compact)
+        RoundButton(
+            icon: Icons.my_location, tooltip: 'Zentrieren', onTap: widget.onRecenter, color: routeBlue, diameter: 56)
       else if (!widget.follow)
         Flexible(
           child: FilledButton.icon(

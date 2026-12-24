@@ -6,11 +6,12 @@ import '../logic/test_log.dart';
 import '../logic/voice_control.dart';
 import '../texts_mic.dart';
 import 'map_menu.dart';
+import 'mic_banner.dart';
 import 'palette.dart';
 
 /// The round microphone indicator beside the menu button (layout by Susi).
 /// Nothing shows while the microphone is off and nothing went wrong. What it
-/// understood or why it stopped stands in [MicPills] below.
+/// understood stands in [MicBanner] at the top, why it stopped in [MicPills] below.
 class MicStatus extends StatelessWidget {
   final VoiceControl mic;
 
@@ -62,9 +63,9 @@ class MicStatus extends StatelessWidget {
   }
 }
 
-/// The green "Verstanden: ..." pill for three seconds after a command, and a
-/// red pill with the reason when the microphone could not be used. They take
-/// the room they are given and wrap: every message is readable as a whole.
+/// Red pills under the microphone with the reason why it could not be used or
+/// hears nothing. They wrap: every message is readable as a whole. What was
+/// understood stands at the top of the screen, see [MicBanner].
 class MicPills extends StatelessWidget {
   final VoiceControl mic;
 
@@ -74,25 +75,15 @@ class MicPills extends StatelessWidget {
   const MicPills({super.key, required this.mic, this.align = CrossAxisAlignment.start});
 
   /// True while there is a message to show.
-  static bool shown(VoiceControl mic) => mic.banner != null || mic.problem != null || mic.trouble != null;
-
-  /// Widest a pill gets.
-  static const maxWidth = 320.0;
-
-  /// Letters from which a message counts as long.
-  static const longText = 48;
+  static bool shown(VoiceControl mic) => mic.problem != null || mic.trouble != null;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: mic,
       builder: (context, _) {
-        final banner = mic.banner, problem = mic.problem, trouble = mic.trouble;
+        final problem = mic.problem, trouble = mic.trouble;
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align, children: [
-          if (banner != null)
-            mic.bannerUnclear
-                ? _pill(Icons.help_outline, banner, unclearAmber, null, maxLines: 2)
-                : _pill(Icons.check, banner, navGreen, null),
           if (trouble != null)
             Semantics(
               label: trouble.why == MicTrouble.noNetwork ? MicTexts.deafNoNetworkSemantics : MicTexts.deafNoAnswerSemantics,
@@ -101,50 +92,18 @@ class MicPills extends StatelessWidget {
                   Icons.mic_off,
                   '${trouble.why == MicTrouble.noNetwork ? MicTexts.deafNoNetwork : MicTexts.deafNoAnswer}'
                   '${TestLog.instance.on ? ' (${trouble.error})' : ''}',
-                  hazardRed,
                   null),
             ),
-          if (problem != null) _pill(Icons.info_outline, problem, hazardRed, mic.dismissProblem),
+          if (problem != null) _pill(Icons.info_outline, problem, mic.dismissProblem),
         ]);
       },
     );
   }
 
-  Widget _pill(IconData icon, String text, Color color, VoidCallback? onTap, {int? maxLines}) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: maxWidth),
-        child: Semantics(
-          liveRegion: true,
-          label: text,
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              key: const ValueKey('mic-pill'),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                // A long message gets the room of the icon: fewer lines.
-                if (text.length <= longText) ...[
-                  Icon(icon, color: Colors.white, size: 20),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(text,
-                      maxLines: maxLines,
-                      overflow: maxLines == null ? null : TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _pill(IconData icon, String text, VoidCallback? onTap) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: MicPill(icon: icon, text: text, color: hazardRed, onTap: onTap),
+      );
 }
 
 /// The "Mikrofon" switch in the menu with the three lines.

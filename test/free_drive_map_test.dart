@@ -53,7 +53,7 @@ void main() {
         final left = wide ? bannerColumnWidth(size.width) : 0.0;
         final arrow = tester.getCenter(find.byType(UserMarker));
         expect(arrow.dx, closeTo(left + (size.width - left) / 2, 1), reason: 'the middle of what is seen of the map');
-        expect(arrow.dy, greaterThan(wide ? size.height * 0.65 : 300));
+        expect(arrow.dy, greaterThan(wide ? size.height * 0.6 : 300));
         if (!wide) expect(arrow.dy, lessThan(tester.getTopLeft(find.byType(Speedometer)).dy - 40));
         expect(camera(tester).zoom, closeTo(navZoom(mode: TravelMode.car, kmh: 50.4, choice: MapZoom.normal), 0.01));
       });
@@ -81,18 +81,19 @@ void main() {
     });
 
     testWidgets('free drive $size: a map moved and zoomed by hand comes back with "Zentrieren"', (tester) async {
+      final centre = wide ? find.byTooltip('Zentrieren') : find.text('Zentrieren');
       await runNavi(tester, size, FakeServers(), (gps, settle) async {
         await _drive(gps, settle);
-        expect(find.text('Zentrieren'), findsNothing);
+        expect(centre, findsNothing);
         final middle = tester.getCenter(find.byType(FlutterMap));
         await tester.dragFrom(middle, const Offset(60, 20));
         await settle();
         tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.move(const LatLng(50.1, 10.1), 19);
         await _drive(gps, settle, from: 30, to: 32);
         expect(camera(tester).zoom, 19);
-        await tester.tap(find.text('Zentrieren'));
+        await tester.tap(centre);
         await settle();
-        expect(find.text('Zentrieren'), findsNothing);
+        expect(centre, findsNothing);
         expect(camera(tester).zoom, lessThan(18));
         expect(camera(tester).center.latitude, closeTo(50, 0.01));
       });

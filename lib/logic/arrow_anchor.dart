@@ -5,7 +5,7 @@ import 'package:flutter/painting.dart' show EdgeInsets;
 
 /// Where the own arrow sits in the free map area, measured from its top.
 const arrowFromTopPortrait = 0.70;
-const arrowFromTopLandscape = 0.72;
+const arrowFromTopLandscape = 0.65;
 
 /// Least air between the arrow and the controls at the bottom (portrait).
 const arrowAirBelow = 100.0;

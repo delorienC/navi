@@ -128,13 +128,20 @@ void main() {
   }
 
   /// Every pill is whole, on the screen and beside everything else.
-  void expectReadable(WidgetTester tester, Size size, String why) {
+  void expectReadable(WidgetTester tester, Size size, String why, {bool atTop = true}) {
     final pill = find.byKey(const ValueKey('mic-pill'));
     expect(pill, findsOneWidget, reason: why);
     final text = find.descendant(of: pill, matching: find.byType(Text));
     expect(tester.widget<Text>(text).maxLines, isNull, reason: why);
     expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse, reason: why);
     final box = tester.getRect(pill);
+    if (atTop) {
+      final turn = find.byType(ManeuverBanner);
+      final wide = size.width > size.height;
+      final edge = turn.evaluate().isEmpty || wide ? 0.0 : tester.getBottomLeft(turn).dy;
+      final strips = find.byType(JunctionSymbol).evaluate().isEmpty || wide ? 0.0 : 60.0;
+      expect(box.top - edge - strips, lessThanOrEqualTo(24), reason: '$why: at the top, not under the microphone');
+    }
     expect(box.left >= 0 && box.top >= 0, isTrue, reason: '$why at $box');
     expect(box.right <= size.width && box.bottom <= size.height, isTrue, reason: '$why at $box');
     for (final other in [
@@ -145,7 +152,7 @@ void main() {
       find.byType(ManeuverBanner),
       find.byType(JunctionSymbol),
       find.byType(Speedometer),
-      find.byKey(const ValueKey('mic-indicator')),
+      if (!atTop) find.byKey(const ValueKey('mic-indicator')),
     ]) {
       if (other.evaluate().isEmpty) continue;
       expect(box.overlaps(tester.getRect(other)), isFalse, reason: '$why $box covers $other ${tester.getRect(other)}');
@@ -181,7 +188,7 @@ void main() {
         await c.mic.enable();
         await tester.pump();
         expect(find.text(reason), findsOneWidget);
-        expectReadable(tester, size, '$result');
+        expectReadable(tester, size, '$result', atTop: false);
         c.mic.dismissProblem();
         await tester.pump();
       }

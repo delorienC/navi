@@ -12,6 +12,7 @@ import 'package:navi/services/speech_listener.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:navi/texts_mic.dart';
+import 'package:navi/widgets/mic_banner.dart';
 import 'package:navi/widgets/mic_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,6 +49,7 @@ void main() {
             builder: (context) => Column(children: [
               MicStatus(mic: c.mic),
               MicPills(mic: c.mic),
+              MicBanner(mic: c.mic),
               TextButton(
                 key: const ValueKey('switch'),
                 onPressed: () => toggleMic(context, c),
@@ -137,7 +139,7 @@ void main() {
               top: 8,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const SizedBox(width: 56, height: 56),
-                SizedBox(width: 280, child: MicPills(mic: c.mic)),
+                SizedBox(width: 280, child: MicBanner(mic: c.mic)),
               ])),
         ]),
       ),

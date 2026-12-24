@@ -15,7 +15,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:navi/widgets/mic_status.dart';
+import 'package:navi/widgets/mic_banner.dart';
 import 'package:navi/widgets/palette.dart';
 import 'package:navi/widgets/sign_column.dart';
 import 'package:navi/widgets/sign_icon.dart';
@@ -170,7 +170,7 @@ void main() {
         data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.3)),
         child: MaterialApp(
           home: Scaffold(
-            body: RepaintBoundary(key: const ValueKey('shot'), child: Align(alignment: Alignment.topLeft, child: MicPills(mic: c.mic))),
+            body: RepaintBoundary(key: const ValueKey('shot'), child: Align(alignment: Alignment.topLeft, child: MicBanner(mic: c.mic))),
           ),
         ),
       ));
@@ -207,7 +207,7 @@ void main() {
               body: RepaintBoundary(
                 key: const ValueKey('shot'),
                 child: Stack(children: [
-                  Positioned(left: 12, top: 8, width: 336, child: MicPills(mic: c.mic)),
+                  Positioned(left: 12, top: 8, width: 336, child: MicBanner(mic: c.mic)),
                   Positioned(
                     right: 12,
                     top: size.height > size.width ? 150 : 8,

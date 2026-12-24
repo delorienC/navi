@@ -245,6 +245,7 @@ class NavigationOverlay extends StatelessWidget {
           right: 8 + pad.right,
           top: pad.top + 8,
           child: TopRight(
+            messages: c.mic,
             mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
             menu: menuButton,
             below: [
@@ -291,6 +292,7 @@ class NavigationOverlay extends StatelessWidget {
                 ]),
               ),
               TopCorners(
+                messages: c.mic,
                 leading: EndButton(onEnd: c.stopNavigation, diameter: EndButton.compactSize),
                 leadingWidth: EndButton.compactSize,
                 mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),

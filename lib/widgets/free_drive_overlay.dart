@@ -17,6 +17,7 @@ import 'review_menu_entry.dart';
 import 'hidden_under_menu.dart';
 import 'map_menu.dart';
 import 'measure_height.dart';
+import 'mic_banner.dart';
 import 'mic_status.dart';
 import 'palette.dart';
 import 'round_button.dart';
@@ -232,6 +233,7 @@ class FreeDriveOverlay extends StatelessWidget {
           right: 8 + pad.right,
           top: pad.top + 8,
           child: TopRight(
+            messages: c.mic,
             leading: search,
             mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
             menu: menuButton,
@@ -276,7 +278,11 @@ class FreeDriveOverlay extends StatelessWidget {
               onTopInset?.call(pad.top + 8 + h + 8 + MapMenu.size);
             },
             child: Column(children: [
-              const FreeDriveStrip(),
+              // What was understood takes the place of the strip for a moment.
+              Stack(alignment: Alignment.topCenter, children: [
+                FadesUnderMicBanner(mic: c.mic, child: const FreeDriveStrip()),
+                MicBanner(mic: c.mic),
+              ]),
               StatusStrips(controller: c, onOpen: (_) {}),
             ]),
           ),

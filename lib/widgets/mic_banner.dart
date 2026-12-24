@@ -1,0 +1,119 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../logic/voice_control.dart';
+import 'palette.dart';
+
+/// What the microphone understood (green) or did not (amber), at the top of
+/// the screen for a few seconds (Dimitrios; place by Susi). The reasons in red
+/// stay under the microphone, see `MicPills`.
+class MicBanner extends StatelessWidget {
+  final VoiceControl mic;
+  final double fontSize;
+
+  const MicBanner({super.key, required this.mic, this.fontSize = 16});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: mic,
+        builder: (context, _) {
+          final text = mic.banner;
+          if (text == null) return const SizedBox.shrink();
+          final unclear = mic.bannerUnclear;
+          return TweenAnimationBuilder<double>(
+            key: ValueKey(text),
+            tween: Tween(begin: 0.3, end: 1),
+            duration: const Duration(milliseconds: 200),
+            builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
+            child: MicPill(
+              icon: unclear ? Icons.help_outline : Icons.check,
+              text: text,
+              color: unclear ? unclearAmber : navGreen,
+              maxLines: unclear ? 3 : null,
+              fontSize: fontSize,
+              minHeight: 44,
+            ),
+          );
+        },
+      );
+}
+
+/// Makes room for the message: [child] fades out while one is shown.
+class FadesUnderMicBanner extends StatelessWidget {
+  final VoiceControl mic;
+  final Widget child;
+
+  const FadesUnderMicBanner({super.key, required this.mic, required this.child});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: mic,
+        child: child,
+        builder: (_, child) => IgnorePointer(
+          ignoring: mic.banner != null,
+          child: AnimatedOpacity(
+            opacity: mic.banner != null ? 0 : 1,
+            duration: const Duration(milliseconds: 200),
+            child: child,
+          ),
+        ),
+      );
+}
+
+/// One message of the microphone. It takes the room it is given and wraps.
+class MicPill extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final Color color;
+  final VoidCallback? onTap;
+  final int? maxLines;
+  final double fontSize;
+  final double minHeight;
+
+  const MicPill({
+    super.key,
+    required this.icon,
+    required this.text,
+    required this.color,
+    this.onTap,
+    this.maxLines,
+    this.fontSize = 16,
+    this.minHeight = 0,
+  });
+
+  /// Widest a pill gets.
+  static const maxWidth = 320.0;
+
+  /// Letters from which a message counts as long.
+  static const longText = 48;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth, minHeight: minHeight),
+        child: Semantics(
+          liveRegion: true,
+          label: text,
+          excludeSemantics: true,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              key: const ValueKey('mic-pill'),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                // A long message gets the room of the icon: fewer lines.
+                if (text.length <= longText) ...[
+                  Icon(icon, color: Colors.white, size: 20),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(text,
+                      maxLines: maxLines,
+                      overflow: maxLines == null ? null : TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.white, fontSize: fontSize, fontWeight: FontWeight.bold)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+}

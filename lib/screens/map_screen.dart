@@ -196,7 +196,8 @@ class _MapScreenState extends State<MapScreen> {
     if (_driving && _c.follow) _followMe();
   }
 
-  MapCorner _corner() => MapCorner(
+  MapCorner _corner(bool landscape) => MapCorner(
+      compact: landscape,
       orientation: _view.orientation,
       onOrientation: (o) {
         _setView(_view.copyWith(orientation: o));
@@ -275,7 +276,7 @@ class _MapScreenState extends State<MapScreen> {
                     driveHint: driveHintOf(curve: _hints.curveHint, brake: _hints.brakeHint),
                     menu: _menu,
                     onMapView: _openMapView,
-                    corner: _corner(),
+                    corner: _corner(landscape),
                     showFine: _view.showFine,
                   ),
                 )
@@ -285,7 +286,7 @@ class _MapScreenState extends State<MapScreen> {
                     controller: _c,
                     landscape: landscape,
                     menu: _menu,
-                    corner: _corner(),
+                    corner: _corner(landscape),
                     onTopInset: _setTopInset,
                     onSearch: () => setState(() {
                       _searching = true;

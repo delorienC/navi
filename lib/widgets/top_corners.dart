@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/test_log.dart';
+import '../logic/voice_control.dart';
 import 'map_menu.dart';
+import 'mic_banner.dart';
 
 /// The row under the banner in portrait: [leading] at the top left, the menu
 /// at the top right and the microphone left of it, below them the signs and
@@ -20,6 +23,10 @@ class TopCorners extends StatelessWidget {
   /// below it.
   final Widget signs;
 
+  /// Non-null: what it understood stands in the row, between [leading] and the
+  /// menu, in the place of the microphone. A tall message moves what is below.
+  final VoiceControl? messages;
+
   /// Little room above the speedometer: the messages stand beside the signs.
   final bool tight;
 
@@ -31,22 +38,35 @@ class TopCorners extends StatelessWidget {
     required this.menu,
     required this.pills,
     required this.signs,
+    this.messages,
     this.tight = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final messages = this.messages;
     return Padding(
       padding: const EdgeInsets.only(top: 8, left: 2, right: 2),
       child: Stack(children: [
         Align(alignment: Alignment.topLeft, child: leading),
         Padding(
           padding: EdgeInsets.only(left: leadingWidth + 8, right: MapMenu.size),
-          child: Align(alignment: Alignment.topRight, child: mic),
+          child: Align(
+              alignment: Alignment.topRight,
+              child: messages == null ? mic : FadesUnderMicBanner(mic: messages, child: mic)),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: MapMenu.size + 4),
-          child: tight
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: MapMenu.size + 4),
+            child: Padding(
+              padding: EdgeInsets.only(left: leadingWidth + 8, right: MapMenu.size + 8, bottom: 4),
+              child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: 1,
+                  child: messages == null ? null : MicBanner(mic: messages, fontSize: 14)),
+            ),
+          ),
+          tight
               ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   signs,
                   const SizedBox(width: 8),
@@ -56,7 +76,7 @@ class TopCorners extends StatelessWidget {
                   Align(alignment: Alignment.topLeft, child: signs),
                   Align(alignment: Alignment.topRight, child: pills),
                 ]),
-        ),
+        ]),
         Align(alignment: Alignment.topRight, child: menu),
       ]),
     );
@@ -73,24 +93,45 @@ class TopRight extends StatelessWidget {
   final Widget menu;
   final List<Widget> below;
 
-  const TopRight({super.key, this.leading, required this.mic, required this.menu, required this.below});
+  /// What it understood stands left of the buttons at the top of the map; with
+  /// less than [leastRoom] it takes the place of all but the menu.
+  final VoiceControl messages;
+  static const leastRoom = 200.0;
+
+  const TopRight({super.key, this.leading, required this.mic, required this.menu, required this.below, required this.messages});
 
   @override
   Widget build(BuildContext context) {
     final first = leading;
-    return Stack(alignment: Alignment.topRight, children: [
-      Padding(
-        padding: const EdgeInsets.only(top: MapMenu.size + 4),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: below),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(right: MapMenu.size + 4),
-        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (first != null) ...[first, const SizedBox(width: 8)],
-          mic,
+    return LayoutBuilder(builder: (context, box) {
+      final buttons = 48 + (first == null ? 0 : 64) + (TestLog.instance.on ? 60 : 0);
+      const menuRoom = MapMenu.size + 8;
+      final covers = box.maxWidth - menuRoom - buttons < leastRoom;
+      final row = Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (first != null) ...[first, const SizedBox(width: 8)],
+        mic,
+      ]);
+      return Stack(alignment: Alignment.topRight, children: [
+        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: MapMenu.size + 4),
+            child: Padding(
+              padding: EdgeInsets.only(right: menuRoom + (covers ? 0 : buttons), bottom: 4),
+              child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 280), child: MicBanner(mic: messages))),
+            ),
+          ),
+          ...below,
         ]),
-      ),
-      menu,
-    ]);
+        Padding(
+          padding: const EdgeInsets.only(right: MapMenu.size + 4),
+          child: covers ? FadesUnderMicBanner(mic: messages, child: row) : row,
+        ),
+        menu,
+      ]);
+    });
   }
 }
