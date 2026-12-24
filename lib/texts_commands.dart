@@ -119,7 +119,7 @@ class CommandTexts {
       title: 'Schild schon vorbei?',
       say: 'Tempo 80 minus 20 Meter',
       alsoSay: [],
-      effect: 'Navi setzt das Schild 20 Meter früher. Das geht auch bei „Ortschaft“, „Ortschaft Ende“ und „Tempolimit Ende“. Ist das Schild schon gesetzt, reicht „minus 20 Meter“.',
+      effect: 'Navi setzt das Schild 20 Meter früher. Das geht auch bei „Ortschaft“, „Ortschaft Ende“ und „Tempolimit Ende“. Ist das Schild schon gesetzt, reicht „minus 20“.',
       result: SetBack(SetLimit(80), 20),
     ),
     CommandEntry(

@@ -1,5 +1,8 @@
 part of 'speed_watch.dart';
 
+/// A border just marked: [at] is where the driver said it, [gate] where it lies.
+typedef SaidGate = ({TownGate gate, LatLng at, bool inward, DateTime time});
+
 /// The town borders the driver marked. On a later pass the town begins and
 /// ends there by itself, in either direction, with or without a network.
 extension SpeedWatchGates on SpeedWatch {
@@ -39,8 +42,28 @@ extension SpeedWatchGates on SpeedWatch {
     final bearing = _heading ?? _routeBearing();
     if (at == null || bearing == null) return;
     final gate = TownGate(at, inward ? bearing : (bearing + 180) % 360);
-    _setGates(withGate(_gates, gate));
-    onGate?.call(gate, inward);
+    // "Ortschaft" ... "Ortschaft minus 200": the same border, now at its place.
+    final said = _said;
+    final again = _corrects && said != null && said.inward == inward && _saidJustNow(said) && _gates.contains(said.gate)
+        ? said.gate
+        : null;
+    _setGates(withGate([for (final g in _gates) if (g != again) g], gate));
+    _said = (gate: gate, at: at, inward: inward, time: _now());
+    again == null ? onGate?.call(gate, inward) : onGateMoved?.call(again.at, gate.at);
+  }
+
+  bool _saidJustNow(SaidGate said) => _now().difference(said.time) <= SpeedWatchBack.fresh;
+
+  /// "minus 20 Meter" for a border without a stretch of its own.
+  bool _moveGate(SaidGate said, double meters) {
+    final place = _track.before(said.at, meters);
+    if (place == null || !_gates.contains(said.gate)) return false;
+    final gate = TownGate(place.at, said.gate.inward);
+    _setGates(withGate([for (final g in _gates) if (g != said.gate) g], gate));
+    onGateMoved?.call(said.gate.at, gate.at);
+    _said = (gate: gate, at: said.at, inward: said.inward, time: said.time);
+    _onChange();
+    return true;
   }
 
   void _setGates(List<TownGate> gates) {

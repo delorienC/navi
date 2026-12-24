@@ -21,6 +21,16 @@ void main() {
     forms.forEach((heard, want) => expect(severalCommands(heard), want, reason: heard));
   });
 
+  test('ruts are a sign, and an unknown word does not cost the others', () {
+    const uneven = SignKind.unevenRoad;
+    expect(severalCommands('Ortschaft Tempo 50 Spurrillen Überholverbot'),
+        const [StartTown(), SetLimit(50), ReportSigns([uneven, SignKind.noOvertaking])]);
+    expect(severalCommands('Ortschaft Tempo 50 Spurwillen Überholverbot'), const [StartTown(), SetLimit(50), _noOvertaking]);
+    expect(severalCommands('Ortschaft Ortschaft minus 200'), const [SetBack(StartTown(), 200)]);
+    expect(severalCommands('Ortschaft oder so was Tempo 50'), isNull, reason: 'three unknown words: talk');
+    expect(parseVoiceCommand('Ortschaft minus zweihundert'), const SetBack(StartTown(), 200));
+  });
+
   test('one command, or talk, stays what it was', () {
     for (final heard in const [
       'Tempo 70', 'Schild Ampel, Vorfahrtsstraße', 'Digitale Anzeige Tempo 80', 'Schild Stopp Tempo 30 Zone', 'Tempo 70 Tempo 50',

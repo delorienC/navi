@@ -32,7 +32,7 @@ class MicTexts {
   static const tipSilent =
       'Navi bestätigt deine Eingaben nicht mit der Stimme. Was es verstanden hat, siehst du kurz auf dem Bildschirm.';
   static const tipSeveral =
-      'Mehrere Angaben gehen direkt nacheinander: „Tempo 70, Überholverbot“.';
+      'Mehrere Schilder an einer Stelle sagst du ohne Pause hintereinander, zum Beispiel „Ortschaft Tempo 50 Spurrillen Überholverbot“.';
 
   static const permissionTitle = 'Mikrofon erlauben';
   // Diana's sentence 2 ("Navi speichert keine Aufnahmen") is true: the app
@@ -57,7 +57,7 @@ class MicTexts {
       'Das Mikrofon hört nichts. Die Spracherkennung des Handys antwortet nicht. Navi versucht es weiter.';
   static const deafState = 'Mikrofon an, hört nichts';
   static const tipOffline =
-      'Ohne Netz geht das Sprechen nur mit dem deutschen Sprachpaket des Handys.';
+      'Ohne Netz hört Navi dich nur mit dem deutschen Sprachpaket. Lade es vorher selbst im WLAN herunter, in den Einstellungen deines Handys bei der Spracherkennung.';
 
   static const legend =
       'Mikrofon an: Die Knöpfe unten sind nur Hinweise. Sag den Befehl, zum Beispiel „Tempolimit 50“.';

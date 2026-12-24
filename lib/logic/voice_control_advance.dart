@@ -18,7 +18,7 @@ extension VoiceControlAdvance on VoiceControl {
     if (!sentence.trim().toLowerCase().startsWith(first.text) || _actions.inputs != first.inputs) return;
     if (!_actions.canUndo) return;
     await _actions.undo();
-    _speechAt = _lastSigns?.at ?? _speechAt; // the first word was the beginning
+    _speechAt = first.spoken ?? _lastSigns?.at ?? _speechAt; // the first word was the beginning
     _lastSigns = null;
   }
 
@@ -42,7 +42,7 @@ extension VoiceControlAdvance on VoiceControl {
   /// nothing since [before] inputs has nothing to take back.
   void _noteFirstPart(String sentence, int before) => _firstPart = _actions.inputs == before
       ? null
-      : (text: sentence.trim().toLowerCase(), at: _now(), inputs: _actions.inputs);
+      : (text: sentence.trim().toLowerCase(), at: _now(), inputs: _actions.inputs, spoken: _spokenAt);
 
   String _nameOf(VoiceCommand what) => switch (what) {
         SetLimit(:final kmh, :final window) => LengthTexts.limitName(kmh, window?.label),

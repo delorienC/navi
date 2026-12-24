@@ -107,6 +107,8 @@ class SpeedWatch {
 
   /// Where the driver said the limit of this stretch, for "minus" after it.
   ({OpenTrail trail, LatLng at})? _spoken;
+  SaidGate? _said; // the border marked last
+  bool _corrects = false; // "minus" sets it anew
   final _cover = CoverState();
   late final LiftSign _lift = LiftSign(_now);
 

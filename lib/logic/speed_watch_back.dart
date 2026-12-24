@@ -24,6 +24,8 @@ extension SpeedWatchBack on SpeedWatch {
   void placedBack(double meters, void Function() action, {DateTime? spokenAt}) {
     final place = _track.back(meters, time: spokenAt);
     if (place == null) return action();
+    final gate = _said?.gate;
+    _corrects = true;
     _actAt(place, () {
       final sign = own.sign;
       final reopen = _cutBack(place.driven);
@@ -31,7 +33,10 @@ extension SpeedWatchBack on SpeedWatch {
       // The same sign was in force already: only its beginning moves.
       if (reopen && own.active && own.sign == sign && _trail == null) _openTrail();
     });
-    _keepSpoken(_track.back(0, time: spokenAt)?.at);
+    _corrects = false;
+    final spoken = _track.back(0, time: spokenAt)?.at, said = _said;
+    _keepSpoken(spoken);
+    if (said != null && spoken != null && !identical(said.gate, gate)) _said = (gate: said.gate, at: spoken, inward: said.inward, time: said.time);
     _onChange();
   }
 
@@ -40,6 +45,12 @@ extension SpeedWatchBack on SpeedWatch {
   /// limit was set just now.
   bool moveBack(double meters) {
     final t = _trail, from = t?.from;
+    final said = _said;
+    // The border came last and began no stretch: 50 was in force already.
+    if (said != null && _saidJustNow(said) &&
+        (t == null || from == null || (said.time.isAfter(t.startedAt) && distanceMeters(from, said.gate.at) > 5))) {
+      return _moveGate(said, meters);
+    }
     if (t == null || from == null || !own.active || _now().difference(t.startedAt) > fresh) return false;
     final spoken = _spoken, base = spoken != null && identical(spoken.trail, t) ? spoken.at : from;
     final place = _track.before(base, meters);

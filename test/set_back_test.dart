@@ -231,6 +231,53 @@ void main() {
       });
     });
 
+    test('"Ortschaft", a pause, "minus 100" without "Meter": one border, 100 m before the first word', () {
+      run((async, driveTo, say) {
+        speech.hearing(true); // at 400 m
+        final c1 = SentenceCollector()..result('Ortschaft', isFinal: false);
+        say(c1.settled()!);
+        speech.hearing(false);
+        driveTo(440);
+        speech.hearing(true);
+        c1.result('Ortschaft minus 100', isFinal: false);
+        say(c1.settled()!);
+        expect(distanceMeters(_at(0), c.limits.townGates.single.at), closeTo(300, 3));
+      });
+    });
+
+    test('"Ortschaft", some seconds later "Ortschaft minus 100": the border moves, no second one', () {
+      run((async, driveTo, say) {
+        say('Ortschaft');
+        speech.hearing(false);
+        driveTo(800); // 20 seconds
+        say('Ortschaft minus 100');
+        expect(distanceMeters(_at(0), c.limits.townGates.single.at), closeTo(700, 3));
+      });
+    });
+
+    test('two towns are two borders', () {
+      run((async, driveTo, say) {
+        say('Ortschaft');
+        driveTo(3200);
+        say('Ortschaft minus 100');
+        expect(c.limits.townGates, hasLength(2));
+      });
+    });
+
+    test('the border moves with "minus 100 Meter" also where 50 was in force already', () {
+      run((async, driveTo, say) {
+        say('Tempo 50');
+        driveTo(3200);
+        say('Ortschaft');
+        expect(distanceMeters(_at(0), c.limits.townGates.single.at), closeTo(3200, 3));
+        say('minus 100 Meter');
+        expect(distanceMeters(_at(0), c.limits.townGates.single.at), closeTo(3100, 3));
+        say('minus 40 Meter');
+        expect(distanceMeters(_at(0), c.limits.townGates.single.at), closeTo(3160, 3), reason: 'the last number holds');
+        expect(startOf(50), closeTo(400, 3), reason: 'the limit stays where it began');
+      });
+    });
+
     test('"minus 20 Meter" without a sign just set does nothing and says nothing', () {
       run((async, driveTo, say) {
         final before = voice.said.length;

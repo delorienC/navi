@@ -11,8 +11,12 @@ part of 'voice_command.dart';
 List<VoiceCommand>? severalCommands(String heard) {
   final words = heard.trim().split(RegExp(r'\s+'));
   if (words.length < 2 || words.length > _mostWords || parseVoiceCommand(heard) is ReportSigns) return null;
-  final parts = _split(words, 0, {});
-  if (parts == null || {for (final p in parts) _rank(p)}.length < 2) return null;
+  final parts = _split(words, 0, {}) ?? _splitAround(words);
+  if (parts == null) return null;
+  final ranks = {for (final p in parts) _rank(p)};
+  // "Ortschaft", said again with its place in one breath: one border.
+  if (ranks.length == 1 && ranks.first == 0 && parts.length > 1 && _townOf(parts.first) == _townOf(parts.last)) return [parts.last];
+  if (ranks.length < 2) return null;
   final last = parts.last;
   final back = last is SetBack && parts.take(parts.length - 1).every((p) => p is! SetBack) ? last.meters : null;
   final out = [for (final p in parts) back == null || p is SetBack ? p : SetBack(p, back)];
@@ -43,6 +47,33 @@ List<VoiceCommand>? _split(List<String> words, int from, Set<int> dead) {
   }
   dead.add(from);
   return null;
+}
+
+VoiceCommand? _townOf(VoiceCommand c) => c is SetBack ? c.sign : c;
+
+/// Unknown words in a row of signs that are passed over.
+const _mostUnknown = 2;
+
+/// Like [_split], but a word that is no sign does not cost the others. The
+/// sentence must begin with a command, else it is talk.
+List<VoiceCommand>? _splitAround(List<String> words) {
+  final parts = <VoiceCommand>[];
+  var unknown = 0;
+  for (var from = 0; from < words.length;) {
+    var to = words.length;
+    VoiceCommand? part;
+    while (to > from && (part = _part(words.sublist(from, to))) == null) {
+      to--;
+    }
+    if (part == null) {
+      if (parts.isEmpty || ++unknown > _mostUnknown) return null;
+      from++;
+    } else {
+      parts.add(part);
+      from = to;
+    }
+  }
+  return parts;
 }
 
 /// One part. The parser skips talk before "Tempo"; here it would swallow the

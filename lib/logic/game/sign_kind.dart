@@ -68,7 +68,7 @@ enum SignKind {
   doubleCurveRight(SignNames.doubleCurveRight, ['doppelkurve rechts', 'doppelkurve', 'doppelkurve zunächst rechts'], spoken: SignNames.doubleCurveRightRead),
   doubleCurveLeft(SignNames.doubleCurveLeft, ['doppelkurve links', 'doppelkurve zunächst links'], spoken: SignNames.doubleCurveLeftRead),
   jamDanger(SignNames.jamDanger, ['staugefahr', 'stauende', 'stauwarnung']),
-  unevenRoad(SignNames.unevenRoad, ['unebene fahrbahn', 'bodenwelle', 'bodenwellen']),
+  unevenRoad(SignNames.unevenRoad, ['unebene fahrbahn', 'bodenwelle', 'bodenwellen', 'spurrillen', 'spurrille', 'spurrinnen']),
   chippings(SignNames.chippings, ['splitt', 'schotter', 'splitt schotter']),
   noUTurn(SignNames.noUTurn, ['wenden verboten', 'wendeverbot', 'verbot des wendens']),
   greenArrow(SignNames.greenArrow, ['grünpfeil', 'grüner pfeil']),

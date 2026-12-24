@@ -110,7 +110,7 @@ class GameTexts {
     'Sag nur den Namen und sonst nichts. In einem Satz („da ist eine Ampel“) passiert nichts.',
     'Zwei Schilder an einer Stelle: „Ampel, Vorfahrtsstraße“.',
     '„Ampel“ ist die Ampel selbst. „Schild Ampel“ ist das Warnschild „Achtung, gleich kommt eine Ampel“.',
-    'Schild schon vorbei? Sag „minus“, die Zahl und „Meter“ gleich nach dem Schild.',
+    'Schild schon vorbei? Sag gleich danach „minus“ und die Meter, zum Beispiel „minus 200“. Das Wort „Meter“ darfst du weglassen.',
   ];
 
   // Names of the signs

@@ -172,8 +172,15 @@ int? _below100(String word) {
   return null;
 }
 
-/// A number word up to 199, also joined ("hundertzwanzig"), or null.
+/// A number word up to 999, also joined ("hundertzwanzig", "zweihundert"), or null.
 int? _wordNumber(String word) {
+  final cut = word.indexOf('hundert');
+  final hundreds = cut > 0 ? _units[word.substring(0, cut)] : null;
+  if (hundreds != null && hundreds > 1) {
+    final rest = word.substring(cut + 7);
+    final tail = rest.isEmpty ? 0 : _below100(rest);
+    return tail == null ? null : hundreds * 100 + tail;
+  }
   for (final prefix in const ['einhundert', 'hundert']) {
     if (word.startsWith(prefix)) {
       final rest = word.substring(prefix.length);

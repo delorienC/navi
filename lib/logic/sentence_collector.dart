@@ -69,7 +69,7 @@ class SentenceCollector {
     final next = _words.substring(_taken.length);
     final midWord = !next.startsWith(' ');
     return midWord || _wantsValue.hasMatch(_taken.toLowerCase()) || _continuesSigns(next) || _completesLength(next) ||
-        _completesAdvance(next);
+        _completesAdvance(next) || _completesBack(next);
   }
 
   /// "Schild Wild 800" ... "Meter": only together it is a length.
@@ -82,6 +82,10 @@ class SentenceCollector {
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
     return whole is Advance || whole is RoadworksAhead || whole is ExitLimit || whole is RemoveLimit; // "Tempo 60" ... "rechts"
   }
+
+  /// "Ortschaft" ... "minus 200" without "Meter": only together it is a command.
+  bool _completesBack(String next) =>
+      parseVoiceCommand(next) == null && parseVoiceCommand(_words.substring(_takenFrom)) is SetBack;
 
   /// "Schild Ampel" ... "Vorfahrtsstraße", or "rechts vor links" ... "Schild":
   /// the signs belong together.

@@ -83,7 +83,7 @@ class VoiceControl extends ChangeNotifier {
   /// Runs while what follows [_firstWord] is awaited.
   Timer? _waitTimer;
   String _firstWord = '';
-  ({String text, DateTime at, int inputs})? _firstPart; // the last input, for "Baustelle" ... "in 1500 Meter"
+  ({String text, DateTime at, int inputs, DateTime? spoken})? _firstPart; // the last input, for "Baustelle" ... "in 1500 Meter"
 
   /// The test announcement of the button.
   final testRun = TestCallRun();
@@ -241,7 +241,7 @@ class VoiceControl extends ChangeNotifier {
       return;
     }
     if (_repeated('$command', sentence)) return;
-    if (command is Advance || command is RoadworksAhead || command is ExitLimit || command is RemoveLimit || _completesSign(command)) await _takeBackFirstPart(sentence);
+    if (command is Advance || command is RoadworksAhead || command is ExitLimit || command is RemoveLimit || command is SetBack || _completesSign(command)) await _takeBackFirstPart(sentence);
     final before = _actions.inputs;
     await _actions.heardFrom(sentence, () => _run(command!));
     _noteFirstPart(sentence, before);
