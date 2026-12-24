@@ -241,7 +241,7 @@ class VoiceControl extends ChangeNotifier {
       return;
     }
     if (_repeated('$command', sentence)) return;
-    if (command is Advance || command is RoadworksAhead || command is ExitLimit || command is RemoveLimit || command is SetBack || _completesSign(command)) await _takeBackFirstPart(sentence);
+    if (command is Advance || command is RoadworksAhead || command is ExitLimit || command is RemoveLimit || command is SetBack || (command is RemoveSign && command.absent) || _completesSign(command)) await _takeBackFirstPart(sentence);
     final before = _actions.inputs;
     await _actions.heardFrom(sentence, () => _run(command!));
     _noteFirstPart(sentence, before);

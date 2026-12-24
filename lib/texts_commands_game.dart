@@ -69,4 +69,11 @@ const gameCommandEntries = <CommandEntry>[
     effect: GameTexts.pageRemoveEffect,
     result: RemoveSign(SignKind.giveWay),
   ),
+  CommandEntry(
+    title: GameTexts.pageAbsentTitle,
+    say: GameTexts.pageAbsentSay,
+    alsoSay: GameTexts.pageAbsentAlso,
+    effect: GameTexts.pageAbsentEffect,
+    result: RemoveSign(SignKind.trafficLightHere, absent: true),
+  ),
 ];

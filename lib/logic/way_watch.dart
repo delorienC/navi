@@ -7,8 +7,11 @@ import '../models.dart';
 import '../services/geo_math.dart';
 import '../services/overpass_service.dart';
 import '../services/road_data/road_library.dart';
+import '../services/speed_way.dart';
 import '../services/way_store.dart';
 import 'game/road_sign.dart';
+import 'game/sign_kind.dart';
+import 'junctions_ahead.dart';
 import 'likely_way.dart';
 import 'navi_controller.dart';
 import 'provided_signs.dart';
@@ -55,6 +58,18 @@ class WayWatch {
   List<ProvidedSign> providedSigns({required List<LatLng> ownLimits, required List<RoadSign> ownSigns}) {
     final way = _way;
     return way == null ? const [] : provided.shown(way, _along, ownLimits: ownLimits, ownSigns: ownSigns);
+  }
+
+  /// "Ampel gibt es nicht": see [ProvidedSigns.hide].
+  Future<void Function()?> hideProvided(SignKind kind) async {
+    final way = _way;
+    return way == null ? null : provided.hide(kind, way, _along);
+  }
+
+  /// Where a sign about right of way said at [at] belongs, see [JunctionsAhead].
+  ({LatLng at, double? bearing})? junctionFor(SignKind kind, LatLng at, Iterable<SpeedWay> ways) {
+    final way = _way;
+    return way == null ? null : JunctionsAhead.place(kind, at, way, ways);
   }
 
   bool get busy => _busy;

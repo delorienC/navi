@@ -80,7 +80,7 @@ class SentenceCollector {
   bool _completesAdvance(String next) {
     if (parseVoiceCommand(next) != null) return false;
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
-    return whole is Advance || whole is RoadworksAhead || whole is ExitLimit || whole is RemoveLimit; // "Tempo 60" ... "rechts"
+    return whole is Advance || whole is RoadworksAhead || whole is ExitLimit || whole is RemoveLimit || whole is RemoveSign; // "Tempo 60" ... "rechts"
   }
 
   /// "Ortschaft" ... "minus 200" without "Meter": only together it is a command.

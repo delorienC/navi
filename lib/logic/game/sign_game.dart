@@ -151,12 +151,13 @@ class SignGame extends ChangeNotifier {
   }
 
   /// Signs seen at [at]; one point for each that is not saved there yet.
-  Future<Added> add(List<SignKind> kinds, LatLng at, double? bearing) async {
+  /// [within]: how near (m) the same sign is the one saved.
+  Future<Added> add(List<SignKind> kinds, LatLng at, double? bearing, {double? within}) async {
     await load();
     final fresh = <RoadSign>[];
     final known = <SignKind>[];
     for (final kind in kinds) {
-      if (_signs.any((s) => s.kind == kind && s.isAt(at, bearing, within: repeatWithin(_speed)))) {
+      if (_signs.any((s) => s.kind == kind && s.isAt(at, bearing, within: within ?? repeatWithin(_speed)))) {
         known.add(kind);
       } else {
         final sign = RoadSign(id: _nextId++, kind: kind, at: at, bearing: bearing);

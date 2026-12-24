@@ -15,6 +15,7 @@ class GameTexts {
   static const already = 'Schon gespeichert';
   static String removed(String name) => '$name gelöscht';
   static String nothingToRemove(String name) => 'Nichts gespeichert: $name';
+  static String nothingHere(String name) => 'Hier ist nichts eingetragen: $name';
   static const noPosition = 'Noch keine Position';
 
   // Where an entry said with "minus" lies (the board beside the map).
@@ -86,12 +87,18 @@ class GameTexts {
   static const pageSignAlso = ['Schild Vorfahrt achten'];
   static const pageSignEffect =
       'Sag nur den Namen, sonst nichts. „Schild“ davor ist nicht nötig. '
-      'Navi merkt sich das Schild an dieser Stelle und gibt 1 Punkt.';
+      'Navi setzt das Schild kurz vor die nächste Kreuzung auf deinem Weg und gibt 1 Punkt. '
+      'Kennt es keine in der Nähe, bleibt das Schild, wo du es sagst.';
   static const pageSavedEffect = 'Navi merkt sich das Schild an dieser Stelle und gibt 1 Punkt.';
   static const pageRemoveTitle = 'Schild löschen';
   static const pageRemoveSay = 'Korrektur Vorfahrt achten löschen';
   static const pageRemoveAlso = ['Vorfahrt achten weg', 'Schild Vorfahrt achten löschen'];
   static const pageRemoveEffect = 'Navi löscht das nächste passende Schild in deiner Nähe und gibt 1 Punkt.';
+  static const pageAbsentTitle = 'Schild gibt es nicht';
+  static const pageAbsentSay = 'Ampel gibt es nicht';
+  static const pageAbsentAlso = ['keine Ampel', 'Ampel gibt es hier nicht'];
+  static const pageAbsentEffect =
+      'Navi blendet das Schild an dieser Stelle dauerhaft aus, auch dein eigenes. Mit „Zurück“ holst du es wieder.';
   static const pageMovedTitle = 'Spielschild schon vorbei?';
   static const pageMovedSay = 'Stopp minus 100 Meter';
   static const pageMovedAlso = ['Stoppschild minus 100 Meter'];
@@ -111,6 +118,8 @@ class GameTexts {
     'Zwei Schilder an einer Stelle: „Ampel, Vorfahrtsstraße“.',
     '„Ampel“ ist die Ampel selbst. „Schild Ampel“ ist das Warnschild „Achtung, gleich kommt eine Ampel“.',
     'Schild schon vorbei? Sag gleich danach „minus“ und die Meter, zum Beispiel „minus 200“. Das Wort „Meter“ darfst du weglassen.',
+    '„Vorfahrt achten“ und „Vorfahrtsstraße“ setzt Navi vor die nächste Kreuzung. '
+        'Sagst du „minus“ und eine Zahl, gilt genau deine Angabe.',
   ];
 
   // Names of the signs

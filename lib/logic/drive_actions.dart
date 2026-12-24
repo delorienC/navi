@@ -51,6 +51,13 @@ class DriveActions {
     return at == null ? null : (at: at, bearing: bearing ?? _c.heading);
   }
 
+  /// Where a sign about right of way said at [at] belongs: at its junction.
+  ({LatLng at, double? bearing})? junctionFor(SignKind kind, LatLng at) =>
+      _c.way.junctionFor(kind, at, _c.limits.routeLimits?.ways ?? const []);
+
+  /// "Ampel gibt es nicht": hides the one of the map; how to show it again.
+  Future<void Function()?> hideProvided(SignKind kind) => _c.way.hideProvided(kind);
+
   /// The place [meters] before the one at [spokenAt], null if unknown.
   LatLng? wayBack(int meters, {DateTime? spokenAt}) =>
       _c.limits.placeBack(meters.toDouble(), spokenAt: spokenAt);

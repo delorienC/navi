@@ -6,6 +6,7 @@ import '../services/geo_math.dart';
 import '../services/osm_points.dart';
 import '../services/route_speed_limits.dart';
 import '../services/speed_limit.dart';
+import '../services/storage_service.dart';
 import 'game/road_sign.dart';
 import 'game/sign_kind.dart';
 import 'own_limit.dart';
@@ -49,6 +50,50 @@ class ProvidedSigns {
 
   ProvidedSigns([OsmPoints? points]) : _points = points ?? OsmPoints.instance;
 
+  /// "Ampel gibt es nicht": the sign is hidden this near the place (m), looked
+  /// for this far ahead and behind the car.
+  static const absentNear = 50.0, absentReach = 200.0;
+
+  /// Entries "kind|lat|lon", kept on the phone; null until read.
+  List<String>? _absent;
+  Future<void>? _reading;
+
+  Future<void> _read() => _reading ??= () async {
+        try {
+          _absent = [...await StorageService().absentPoints()];
+        } catch (_) {
+          _absent = []; // unreadable: then the map shows all of them
+        }
+      }();
+
+  bool _isAbsent(ProvidedSign s) => (_absent ?? const []).any((a) {
+        final p = a.split('|');
+        return p[0] == s.kind?.name &&
+            distanceMeters(LatLng(double.parse(p[1]), double.parse(p[2])), s.at) <= absentNear;
+      });
+
+  /// Hides the nearest sign of [kind] for good; returns how to show it again,
+  /// null if there is none near.
+  Future<void Function()?> hide(SignKind kind, WayAhead way, double along) async {
+    if (!_found.any((s) => s.kind == kind)) return null;
+    if (_absent == null) await _read();
+    ProvidedSign? best;
+    var nearest = absentReach;
+    for (final s in _found) {
+      if (s.kind != kind || _isAbsent(s)) continue;
+      final m = _metres(way, along, s)?.abs();
+      if (m != null && m <= nearest) (best, nearest) = (s, m);
+    }
+    if (best == null) return null;
+    final entry = '${kind.name}|${best.at.latitude}|${best.at.longitude}';
+    _absent!.add(entry);
+    await StorageService().setAbsentPoints([..._absent!]);
+    return () {
+      _absent!.remove(entry);
+      StorageService().setAbsentPoints([..._absent!]);
+    };
+  }
+
   List<ProvidedSign> _found = const [];
   Object? _wayKey;
   LatLng? _lookedAt;
@@ -64,6 +109,7 @@ class ProvidedSigns {
   /// when the way leads elsewhere.
   void feed(WayAhead way, double along, LatLng me, Object wayKey, RouteSpeedLimits? limits) {
     _points.load();
+    _read();
     final last = _lookedAt, ways = limits?.loadedWays ?? 0;
     if (last != null &&
         identical(wayKey, _wayKey) &&
@@ -153,7 +199,7 @@ class ProvidedSigns {
     final near = <(double, ProvidedSign)>[];
     for (final s in _found) {
       final m = _metres(way, along, s);
-      if (m == null || m < -behind || m > ahead) continue;
+      if (m == null || m < -behind || m > ahead || _isAbsent(s)) continue;
       final said = s.kind == null
           ? ownLimits.any((o) => distanceMeters(o, s.at) <= ownLimitNear)
           : ownSigns.any((o) => o.kind == s.kind && distanceMeters(o.at, s.at) <= ownSignNear);

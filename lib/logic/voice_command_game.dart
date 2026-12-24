@@ -47,7 +47,10 @@ class TooFarBack extends VoiceCommand {
 /// "Korrektur, Vorfahrt löschen", "Stoppschild weg".
 class RemoveSign extends VoiceCommand {
   final SignKind kind;
-  const RemoveSign(this.kind);
+
+  /// "Ampel gibt es nicht": also the one of the map is wrong.
+  final bool absent;
+  const RemoveSign(this.kind, {this.absent = false});
 
   /// "Vorfahrt" may also mean the priority road.
   Set<SignKind> get matches => kind == SignKind.priority ? {kind, SignKind.priorityRoad} : {kind};
@@ -55,11 +58,11 @@ class RemoveSign extends VoiceCommand {
   /// Meant if none of [matches] is there: "Ampel weg" takes the warning sign.
   Set<SignKind> get otherwise => kind == SignKind.trafficLightHere ? {SignKind.trafficLight} : const {};
   @override
-  bool operator ==(Object other) => other is RemoveSign && other.kind == kind;
+  bool operator ==(Object other) => other is RemoveSign && other.kind == kind && other.absent == absent;
   @override
-  int get hashCode => Object.hash('remove', kind);
+  int get hashCode => Object.hash('remove', kind, absent);
   @override
-  String toString() => 'RemoveSign(${kind.name})';
+  String toString() => absent ? 'RemoveSign(${kind.name}, absent)' : 'RemoveSign(${kind.name})';
 }
 
 /// The words that mark a sign, folded like the heard words
@@ -72,6 +75,9 @@ const _signMarks = {'schild', 'schilder', 'verkehrschild', 'verkehrschilder', 's
 /// talk ("da ist ein Kreisverkehr").
 const _bareFiller = {'hier', 'bitte', 'jetzt', 'und'};
 const _removeWords = {'loschen', 'weg', 'entfernen'};
+/// "Ampel gibt es (hier) nicht (mehr)", "(hier ist) keine Ampel".
+final _absentEnd = RegExp(r"^(?:die |der |den |das )?(.+?) (?:gibt es|gibts|gibt's|existiert|ist)(?: hier| da)* (?:gar )?nicht(?: mehr)?(?: da)?$");
+final _absentStart = RegExp(r"^(?:hier |da )*(?:(?:gibt es|gibts|gibt's|ist|steht) )?(?:hier |da )*(?:kein|keine|keinen) (.+?)(?: mehr| hier| da)*$");
 const _signFiller = {..._filler, 'ein', 'eine', 'das', 'da', 'und', 'noch', 'auch'};
 const _gameWords = {'spielemodus', 'spiele modus', 'spielmodus', 'spiel modus'};
 const _gameOn = {'', 'an', 'ein', 'starten'};
@@ -169,6 +175,11 @@ VoiceCommand? _gameCommand(List<String> heard) {
   if (correction) words = words.sublist(1);
   while (words.isNotEmpty && _signFiller.contains(words.last)) {
     words = words.sublist(0, words.length - 1);
+  }
+  final gone = _absentEnd.firstMatch(words.join(' ')) ?? _absentStart.firstMatch(words.join(' '));
+  if (gone != null) {
+    final kinds = _signList(gone[1]!.split(' '));
+    return kinds?.length == 1 ? RemoveSign(kinds!.first, absent: true) : null;
   }
   if (words.isNotEmpty && _removeWords.contains(words.last)) {
     final kinds = _signList(words.sublist(0, words.length - 1));

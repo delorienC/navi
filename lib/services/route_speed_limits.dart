@@ -148,6 +148,9 @@ class RouteSpeedLimits {
   SpeedLimit limitAt(LatLng position, double heading) =>
       _index.match(position, heading)?.limit ?? SpeedLimit.unknown;
 
+  /// The roads loaded now.
+  Iterable<SpeedWay> get ways => _index.ways;
+
   /// The id of the road under the car, null where none is loaded or matched.
   int? wayIdAt(LatLng position, double? heading) => _index.match(position, heading)?.way.id;
 

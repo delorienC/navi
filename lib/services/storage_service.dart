@@ -30,10 +30,15 @@ class StorageService {
   static const _noteSettingsKey = 'note_settings';
   static const _noteQueueKey = 'note_queue';
   static const _gameKey = 'sign_game';
+  static const _absentKey = 'absent_points';
   static const _tripInputsKey = 'trip_inputs';
   static const maxOwnTrails = 500;
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
+
+  /// Signs of OpenStreetMap that do not exist, as the driver said.
+  Future<List<String>> absentPoints() async => (await _p).getStringList(_absentKey) ?? const [];
+  Future<void> setAbsentPoints(List<String> v) async => (await _p).setStringList(_absentKey, v);
 
   Future<List<Place>> recent() async {
     final raw = (await _p).getStringList(_recentKey) ?? const [];

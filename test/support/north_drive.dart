@@ -58,7 +58,7 @@ class NorthDrive {
 }
 
 /// Runs [body] in a free drive that has begun, with the game mode on.
-void northDrive(void Function(NaviController c, NorthDrive d, FakeAsync a) body) {
+void northDrive(void Function(NaviController c, NorthDrive d, FakeAsync a) body, {OverpassService? overpass}) {
   SharedPreferences.setMockInitialValues({});
   fakeAsync((async) {
     final voice = TestVoice();
@@ -72,7 +72,7 @@ void northDrive(void Function(NaviController c, NorthDrive d, FakeAsync a) body)
               voice: voice,
               speech: d.speech,
               keepAwake: TestKeepAwake(),
-              overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []}))),
+              overpass: overpass ?? OverpassService(client: MockClient((_) async => jsonResponse({'elements': []}))),
               now: () => d.now,
             ));
     d.c.game.setOn(true);
