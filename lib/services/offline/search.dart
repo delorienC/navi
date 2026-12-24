@@ -1,9 +1,8 @@
 import 'dart:typed_data';
 
 import 'graph.dart';
-
-/// Faster than any road is counted, so the estimate of the rest is never too high.
-const _topPace = 130 / 3.6;
+import 'refused.dart';
+import 'route_cost.dart';
 
 /// Seconds lost when turning from [from] into [to].
 double turnCost(Graph g, int from, int to) {
@@ -20,9 +19,12 @@ double turnCost(Graph g, int from, int to) {
   return cost;
 }
 
-/// The fastest way (A*) that starts with one of [first] and ends at [goal], as
+/// The cheapest way (A*; by [cost], else the fastest) that starts with one of [first] and ends at [goal], as
 /// edges; null if there is none.
-List<int>? search(Graph g, Iterable<int> first, int goal) {
+List<int>? search(Graph g, Iterable<int> first, int goal, {RouteCost? cost}) {
+  final by = cost ?? FastestCost(g);
+  final floor = by.floor;
+  double edge(int e) => g.refused.contains(e) ? by.edge(e) * refusedFactor : by.edge(e);
   final best = Float64List(g.edgeCount)..fillRange(0, g.edgeCount, double.infinity);
   final parent = Int32List(g.edgeCount)..fillRange(0, g.edgeCount, -1);
   final done = Uint8List(g.edgeCount);
@@ -35,11 +37,11 @@ List<int>? search(Graph g, Iterable<int> first, int goal) {
     best[edge] = cost;
     parent[edge] = from;
     final k = g.keyOfNode(g.head(edge));
-    open.add(cost + g.metres(k ~/ 100000000, k % 100000000, goalLat, goalLon) / _topPace, edge);
+    open.add(cost + g.metres(k ~/ 100000000, k % 100000000, goalLat, goalLon) * floor, edge);
   }
 
   for (final e in first) {
-    push(e, g.time(e), -1);
+    push(e, edge(e), -1);
   }
   while (open.isNotEmpty) {
     final e = open.takeFirst();
@@ -53,7 +55,7 @@ List<int>? search(Graph g, Iterable<int> first, int goal) {
       return path.reversed.toList();
     }
     for (final n in g.after(e)) {
-      if (done[n] == 0) push(n, best[e] + g.time(n) + turnCost(g, e, n), e);
+      if (done[n] == 0) push(n, best[e] + edge(n) + by.turn(e, n), e);
     }
   }
   return null;

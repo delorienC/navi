@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../route_wish.dart';
 import 'api_config.dart';
 import '../texts_local_route.dart';
 import '../texts_road_data.dart';
@@ -101,6 +102,14 @@ class RoutingService {
       throw RoutingException(e.message, unreachable: e.unreachable, note: e.down ? note : null);
     }
   }
+
+  /// Whether the phone can be asked with [wished].
+  bool get canWish => localRouter != null;
+
+  /// The phone's best route for each of [wishes]; empty if it cannot do it.
+  Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
+          {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const []}) async =>
+      await localRouter?.wished(from, to, wishes, heading: heading, avoid: avoid, refused: refused) ?? const [];
 
   Future<List<RouteResult>> _ask(
     LatLng from,

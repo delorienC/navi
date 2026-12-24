@@ -1,7 +1,9 @@
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../route_wish.dart';
 import '../services/geo_math.dart';
+import 'driven_way.dart';
 
 /// What a new route after turning off the old one must not do in its first
 /// two kilometres, as long as there is a sensible other one: turn round, or
@@ -24,10 +26,24 @@ class RerouteRules {
   /// The driving direction, if known.
   final double? heading;
 
-  const RerouteRules({required this.old, required this.leaveAlong, required this.heading});
+  /// What the driver showed on this drive (see [DrivenWay]).
+  final DrivenWay? driven;
+
+  /// What the driver chose for this drive.
+  final RouteWish wish;
+
+  /// More of a route than this (m) back along the way driven is too much.
+  static const mostBack = 400.0;
+
+  const RerouteRules(
+      {required this.old, required this.leaveAlong, required this.heading, this.driven, this.wish = RouteWish.fastest});
 
   /// True if [r] is fine to follow.
-  bool accepts(RouteResult r) => !_turnsRound(r) && !_leadsBack(r);
+  bool accepts(RouteResult r) => !_turnsRound(r) && !_leadsBack(r) && (driven?.backOn(r) ?? 0) <= mostBack;
+
+  /// True if [r] leads to a stretch the driver left on purpose: another way is
+  /// better, if there is one.
+  bool leadsToLeft(RouteResult r) => (driven?.leftOn(r) ?? 0) > mostBack;
 
   bool _turnsRound(RouteResult r) {
     for (final s in r.steps) {

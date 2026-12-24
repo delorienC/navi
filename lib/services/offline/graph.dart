@@ -33,6 +33,32 @@ class Graph {
   /// Metres per second on [edge]; [paces] holds those that differ from the map.
   double pace(int edge) => paces[edge] ?? road(edge).type.pace;
   final paces = <int, double>{};
+
+  /// Edges the driver does not want, and the traffic lights of every link.
+  Set<int> refused = const {};
+  Uint8List lights = Uint8List(0);
+  int lightsOn(int edge) => lights.isEmpty ? 0 : lights[edge >> 1];
+  final _bends = <int, double>{};
+
+  /// How many degrees the road of [edge] winds in all.
+  double bend(int edge) => _bends[edge >> 1] ??= _bend(edge);
+
+  double _bend(int edge) {
+    final r = road(edge);
+    double? before;
+    var sum = 0.0;
+    int? h;
+    for (final i in points(edge)) {
+      if (h != null) {
+        final course = math.atan2((r.lon[i] - r.lon[h]) * lonMetres, (r.lat[i] - r.lat[h]) * unitMetres) * 180 / math.pi;
+        if (before != null) sum += ((course - before + 540) % 360 - 180).abs();
+        before = course;
+      }
+      h = i;
+    }
+    return sum;
+  }
+
   int keyOfNode(int node) => _nodeKeys[node];
   bool isClosed(int node) => set.closed.contains(_nodeKeys[node]);
 

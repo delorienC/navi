@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 
+import 'route_wish.dart';
 import 'services/geo_math.dart';
 
 /// Fortbewegungsart für die Routenberechnung.
@@ -138,6 +139,12 @@ class RouteResult {
   /// True for a route the phone calculated itself (no server).
   final bool offline;
 
+  /// The wishes this route is the answer to (several: the same way).
+  final Set<RouteWish> wishes;
+
+  /// Traffic lights on the way; null: not counted.
+  final int? lights;
+
   RouteResult({
     required this.points,
     required this.steps,
@@ -147,18 +154,32 @@ class RouteResult {
     required this.cumulative,
     this.stored = false,
     this.offline = false,
+    this.wishes = const {},
+    this.lights,
   });
 
   /// The same route, marked as saved on the phone.
-  RouteResult asStored() => RouteResult(
+  RouteResult asStored() => copyWith(stored: true);
+
+  RouteResult copyWith({
+    List<RouteStep>? steps,
+    double? duration,
+    bool? stored,
+    bool? offline,
+    Set<RouteWish>? wishes,
+    int? lights,
+  }) =>
+      RouteResult(
         points: points,
-        steps: steps,
+        steps: steps ?? this.steps,
         distance: distance,
-        duration: duration,
+        duration: duration ?? this.duration,
         mode: mode,
         cumulative: cumulative,
-        stored: true,
-        offline: offline,
+        stored: stored ?? this.stored,
+        offline: offline ?? this.offline,
+        wishes: wishes ?? this.wishes,
+        lights: lights ?? this.lights,
       );
 
   Map<String, dynamic> toJson() => {

@@ -10,14 +10,13 @@ import '../logic/road_report.dart';
 import '../services/api_config.dart';
 import '../services/map_tiles.dart';
 import '../traffic_models.dart';
+import 'drive_glide.dart';
 import 'map_signs.dart';
+import 'other_routes_layer.dart';
 import 'palette.dart';
 import 'report_marker.dart';
 import 'sign_groups_layer.dart';
 import 'traffic_symbols.dart';
-import 'user_marker.dart';
-
-const _altGrey = Color(0xFF9AA0A6);
 
 /// Most report symbols on the map at once.
 const maxTrafficSymbols = 120;
@@ -34,6 +33,9 @@ class NaviMap extends StatelessWidget {
   /// How the tiles look (blass, normal, Nacht).
   final MapStyle style;
 
+  /// Moves the own position smoothly while driving.
+  final DriveGlide? glide;
+
   const NaviMap({
     super.key,
     required this.controller,
@@ -43,6 +45,7 @@ class NaviMap extends StatelessWidget {
     required this.onTap,
     required this.onTrafficTap,
     this.style = MapStyle.pale,
+    this.glide,
   });
 
   Widget _tiles() {
@@ -72,18 +75,6 @@ class NaviMap extends StatelessWidget {
     final c = controller;
     final r = c.route;
     final polylines = <Polyline>[];
-    if (!c.navigating) {
-      for (var i = 0; i < c.routes.length; i++) {
-        if (i == c.selected) continue;
-        polylines.add(Polyline(
-          points: c.routes[i].points,
-          strokeWidth: 6,
-          color: _altGrey,
-          borderStrokeWidth: 2,
-          borderColor: Colors.white,
-        ));
-      }
-    }
     // Off the route the old line is gone at once: no second line beside the new one.
     final left = c.navigating && (c.nav?.offRoute ?? false);
     if (r != null && !left) {
@@ -144,6 +135,8 @@ class NaviMap extends StatelessWidget {
       ),
       children: [
         _tiles(),
+        if (!c.navigating && c.routes.length > 1)
+          OtherRoutesLayer(routes: c.routes, selected: c.selected, onChoose: c.selectRoute),
         PolylineLayer(polylines: polylines),
         // Signs only while navigating or driving: nothing is computed otherwise.
         if (c.navigating || c.free.active) SignGroupsLayer(signs: mapSigns(c), car: me),
@@ -181,14 +174,8 @@ class NaviMap extends StatelessWidget {
               rotate: true,
               child: const Icon(Icons.location_on, color: Color(0xFFEA4335), size: 44),
             ),
-          if (me != null)
-            Marker(
-              point: me,
-              width: c.heading != null ? 34 : 22,
-              height: c.heading != null ? 34 : 22,
-              child: UserMarker(heading: c.heading, navigating: c.navigating),
-            ),
         ]),
+        CarLayer(glide: glide, me: me, heading: c.heading, navigating: c.navigating),
       ],
     );
   }

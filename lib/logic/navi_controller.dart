@@ -293,7 +293,7 @@ class NaviController extends ChangeNotifier {
     reporter.works.feed(pos, route: engine?.route, along: along, speedMs: speed, wayId: limits.wayId(pos, heading));
     if (engine != null) {
       final st = engine.update(pos, accuracy: accuracy, speed: speed, heading: heading, time: time);
-      session.nav = st;
+      session.moved(st, pos);
       // On the route the arrow and the map follow the road: steadier than
       // the GPS course, which some phones send as 0 (north) when unsure.
       if (!st.offRoute) _heading = st.routeBearing;

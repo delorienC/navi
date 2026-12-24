@@ -7,6 +7,7 @@ import '../models.dart';
 import '../services/navigation_engine.dart';
 import '../texts_offline.dart';
 import 'destination_planner.dart';
+import 'driven_way.dart';
 import 'reroute_rules.dart';
 import 'rerouter.dart';
 import 'road_report.dart';
@@ -58,9 +59,21 @@ class NavigationSession {
   NavigationEngine? engine;
   NavState? nav;
   bool rerouting = false;
+
+  /// The route whose leaving is already noted in [driven].
+  RouteResult? _leftOf;
   bool arrivalHandled = false;
   Simulation? simulation;
   Timer? _arrivalTimer;
+
+  /// The way driven and the stretches left on this drive.
+  final driven = DrivenWay();
+
+  /// Takes the state of the engine for the position [at].
+  void moved(NavState state, LatLng at) {
+    nav = state;
+    driven.add(at);
+  }
 
   bool get active => engine != null;
 
@@ -75,6 +88,8 @@ class NavigationSession {
 
   void begin(RouteResult route, {required void Function(String) onAnnounce}) {
     rerouted = false;
+    driven.clear();
+    _plan.driving();
     engine = NavigationEngine(route, onAnnounce: onAnnounce);
     arrivalHandled = false;
     _rerouter.reset();
@@ -115,12 +130,13 @@ class NavigationSession {
       mode: here.route.mode,
       heading: w.heading,
       onStart: () {
+        if (_leftOf != here.route) driven.left(_leftOf = here.route, along);
         rerouting = true;
         _changed();
       },
       announce: () => _say(OfflineTexts.reroutingSpoken),
       avoid: _reports().blockedPoints,
-      rules: RerouteRules(old: here.route, leaveAlong: along, heading: w.heading),
+      rules: RerouteRules(old: here.route, leaveAlong: along, heading: w.heading, driven: driven, wish: _plan.wish),
     );
     if (!attempt.started) return;
     rerouting = false;

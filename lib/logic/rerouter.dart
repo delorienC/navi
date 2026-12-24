@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../route_wish.dart';
 import '../services/routing_service.dart';
 import 'detour.dart';
 import 'reroute_gate.dart';
@@ -66,12 +67,18 @@ class Rerouter {
   /// With the driving direction first; if a server refuses that, once more without.
   /// With points to [avoid] (closure, jam) alternatives are asked for and the
   /// first that keeps clear of them comes first. With [rules] a route that
-  /// turns round or leads straight back comes last; if there is none else,
+  /// turns round or leads back comes last; if there is none else, the phone
+  /// looks for one, and if it cannot (roads not on the phone)
   /// up to five more tries, a second apart, ask for a way with a stop ahead in
   /// the driving direction (see [ViaAhead]); if they find none either (a dead end) the
   /// first route is taken.
   Future<List<RouteResult>> _fetch(LatLng from, LatLng to, TravelMode mode, double? heading,
       List<LatLng> avoid, RerouteRules? rules) async {
+    // The servers know only the fastest way: any other wish the phone answers.
+    if (rules != null && rules.wish != RouteWish.fastest) {
+      final own = await _onPhone(from, to, mode, heading, avoid, rules, like: rules.old);
+      if (own != null) return [own];
+    }
     final alternatives = avoid.isNotEmpty || rules != null;
     Future<List<RouteResult>> ask({int range = 60, bool withHeading = true}) => range == 60
         ? _router.route(from, to,
@@ -88,6 +95,12 @@ class Rerouter {
     routes = _clearFirst(routes, avoid);
     if (rules == null) return routes;
     var allowed = [for (final r in routes) if (rules.accepts(r)) r];
+    if (allowed.isEmpty || allowed.every(rules.leadsToLeft)) {
+      // The phone knows the way driven and keeps off it. If even its route
+      // leads back there is no other way.
+      final own = await _onPhone(from, to, mode, heading, avoid, rules, like: routes.first);
+      if (own != null) return _clearFirst([own, ...routes], avoid);
+    }
     if (allowed.isEmpty && !_extrasUsed) {
       _extrasUsed = true; // once per time off the route, not in a loop
       final found = await _withStops(from, to, mode, heading, rules, routes.first, avoid);
@@ -96,8 +109,21 @@ class Rerouter {
         routes = found.all;
       }
     }
+    allowed = [
+      ...allowed.where((r) => !rules.leadsToLeft(r)),
+      ...allowed.where(rules.leadsToLeft),
+    ];
     // What the driver reported counts before the rules.
     return _clearFirst([...allowed, ...routes.where((r) => !allowed.contains(r))], avoid);
+  }
+
+  /// The route of the phone that keeps off the way back; null if it has none.
+  Future<RouteResult?> _onPhone(LatLng from, LatLng to, TravelMode mode, double? heading, List<LatLng> avoid,
+      RerouteRules rules, {required RouteResult like}) async {
+    if (mode != TravelMode.car) return null;
+    final found = await _router.wished(from, to, [rules.wish],
+        heading: heading, avoid: avoid, refused: rules.driven?.refused ?? const []);
+    return found.firstOrNull?.copyWith(offline: like.offline);
   }
 
   /// The stops ahead (see [ViaAhead]) are asked for a [stagger] apart, not one

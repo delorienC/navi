@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../route_wish.dart';
 import '../services/geocoding_service.dart';
 import '../services/location_service.dart';
 import '../services/routing_service.dart';
@@ -14,6 +15,7 @@ import '../services/way_store.dart';
 import '../texts_local_route.dart';
 import '../texts_offline.dart';
 import 'return_route.dart';
+import 'route_options.dart';
 import 'camera_request.dart';
 import 'place_search.dart';
 import 'traffic_watch.dart';
@@ -64,6 +66,13 @@ class DestinationPlanner {
   int _retries = 0;
   int _destSeq = 0;
   int _routeSeq = 0;
+
+  /// What the driver chose; also asked for when the route is left.
+  RouteWish wish = RouteWish.fastest;
+
+  /// The phone still looks for the other routes to choose from.
+  bool optionsPending = false;
+  int _optionsSeq = 0;
 
   DestinationPlanner({
     required GeocodingService geocoder,
@@ -143,6 +152,7 @@ class DestinationPlanner {
   void reset() {
     _destSeq++;
     _routeSeq++;
+    driving();
     dest = null;
     routes = [];
     _stopWaiting();
@@ -185,13 +195,13 @@ class DestinationPlanner {
     try {
       final found = await _router.route(from, target.location, mode: mode);
       if (_disposed() || seq != _routeSeq) return; // a newer request has replaced this one
-      routes = found;
-      selected = 0;
+      _take(found);
       routing = false;
       _changed();
       if (found.first.offline) _warn(LocalRouteTexts.spoken);
       unawaited(_traffic.load(found.first));
       if (fit) _camera(CameraAction.fitRoute);
+      if (mode == TravelMode.car && _router.canWish) unawaited(_moreRoutes(from, target.location));
     } catch (e) {
       if (_disposed() || seq != _routeSeq) return;
       routing = false;
@@ -202,6 +212,36 @@ class DestinationPlanner {
       routeError = e.toString();
       _changed();
     }
+  }
+
+  void _take(List<RouteResult> found) {
+    _optionsSeq++;
+    optionsPending = false;
+    routes = nameRoutes(found);
+    selected = 0;
+    wish = RouteWish.fastest;
+  }
+
+  /// The fastest route is on the screen; the phone looks for the shortest, the
+  /// easy and the economical one. If it cannot, the other routes of the server
+  /// are shown.
+  Future<void> _moreRoutes(LatLng from, LatLng to) async {
+    final seq = ++_optionsSeq;
+    final server = routes;
+    routes = [server.first];
+    optionsPending = true;
+    _changed();
+    final wished = await _router.wished(from, to, RouteWish.values);
+    if (_disposed() || seq != _optionsSeq) return;
+    optionsPending = false;
+    routes = wished.isEmpty ? server : mergeOptions(server.first, wished);
+    _changed();
+  }
+
+  /// The drive begins: the routes to choose from do not change any more.
+  void driving() {
+    _optionsSeq++;
+    optionsPending = false;
   }
 
   /// No network: the destination stays. A saved way back is used if it fits;
@@ -243,8 +283,7 @@ class DestinationPlanner {
       if (_disposed() || seq != _routeSeq) return;
       final hadRoute = routes.isNotEmpty;
       _stopWaiting();
-      routes = found;
-      selected = 0;
+      _take(found);
       _changed();
       unawaited(_traffic.load(found.first));
       if (found.first.offline) {
@@ -276,7 +315,9 @@ class DestinationPlanner {
   }
 
   void selectRoute(int index) {
+    if (index >= routes.length) return;
     selected = index;
+    wish = routes[index].wishes.firstOrNull ?? RouteWish.fastest;
     _changed();
     unawaited(_traffic.load(routes[index]));
     _camera(CameraAction.fitRoute);

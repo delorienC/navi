@@ -13,13 +13,13 @@ import '../logic/drive_hints_feed.dart';
 import '../logic/map_view.dart';
 import '../logic/navi_controller.dart';
 import '../logic/test_log_feed.dart';
-import '../services/location_service.dart';
 import '../services/storage_service.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/browse_buttons.dart';
 import '../widgets/destination_sheet.dart';
+import '../widgets/drive_glide.dart';
 import '../widgets/drive_hint_badge.dart';
 import '../widgets/map_corner.dart';
 import '../widgets/map_view_sheet.dart';
@@ -47,14 +47,13 @@ class MapScreen extends StatefulWidget {
   /// Told the appearance the driver chose, so the app can switch its theme.
   final ValueNotifier<Appearance>? appearance;
 
-  const MapScreen(
-      {super.key, this.controller, this.driveHints, this.menu, this.appearance});
+  const MapScreen({super.key, this.controller, this.driveHints, this.menu, this.appearance});
 
   @override
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMixin {
   final _map = MapController();
   final _searchText = TextEditingController();
   final _searchFocus = FocusNode();
@@ -65,6 +64,8 @@ class _MapScreenState extends State<MapScreen> {
   double _mapRotation = 0;
   double _panelHeight = 0;
   double _topInset = 0;
+  late final DriveGlide _glide = DriveGlide(this)..addListener(_place);
+  bool _fitted = false; // the route was fitted and the map not moved since
   late final DriveHints _hints;
   late final AutoClose _menu;
   final _storage = StorageService();
@@ -106,6 +107,7 @@ class _MapScreenState extends State<MapScreen> {
     if (widget.driveHints == null) _hints.dispose();
     if (widget.menu == null) _menu.dispose();
     _c.onCamera = null;
+    _glide.dispose();
     if (_ownsController) _c.dispose();
     _searchText.dispose();
     _searchFocus.dispose();
@@ -118,6 +120,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _feedHints() {
+    if (_mapReady && (_glide.isNew(_c) || !_driving)) _feedGlide();
     feedDriveHints(_c, _hints);
     final closed = _hadDest && _c.dest == null && !_searchFocus.hasFocus;
     _hadDest = _c.dest != null;
@@ -159,25 +162,25 @@ class _MapScreenState extends State<MapScreen> {
   bool get _driving => _c.navigating || _freeView;
 
   void _followMe() {
-    final me = _c.me;
-    if (me == null) return;
+    if (_c.me == null) return;
     if (_driving) {
-      final nav = _c.nav;
-      final bearing = mapBearing(
-          _view.orientation,
-          driveBearing(
-              heading: _c.heading ?? (_freeView ? -_map.camera.rotation : null),
-              routeBearing: nav?.routeBearing,
-              onRoute: nav != null && !nav.offRoute));
-      final pad = MediaQuery.paddingOf(context);
-      final panel = _freeView ? freeDrivePanel(pad.bottom) : _panelHeight;
-      final shift = arrowShift(MediaQuery.sizeOf(context), pad, _topInset, panel);
-      final to = driveCamera(me: me, zoom: _zoom = _navZoom(), bearing: bearing, shift: shift);
-      _map.moveAndRotate(to.center, to.zoom, to.rotation);
+      if (_glide.pose == null) _feedGlide();
+      _place();
     } else {
       _zoom = null; // the next drive starts with its own zoom, north is up
-      _map.moveAndRotate(me, math.max(_map.camera.zoom, 15), 0);
+      _map.moveAndRotate(_c.me!, math.max(_map.camera.zoom, 15), 0);
     }
+  }
+
+  void _feedGlide() => _glide.feed(_c,
+      driving: _driving, zoom: _driving ? _zoom = _navZoom() : 0,
+      bearing: _freeView ? -_map.camera.rotation : null, jump: MediaQuery.disableAnimationsOf(context));
+
+  /// Puts the map where the car is shown now.
+  void _place() {
+    if (!mounted || !_mapReady || !_driving || !_c.follow) return;
+    final pad = MediaQuery.paddingOf(context), panel = _freeView ? freeDrivePanel(pad.bottom) : _panelHeight;
+    _glide.place(_map, _view.orientation, arrowShift(MediaQuery.sizeOf(context), pad, _topInset, panel));
   }
 
   double _navZoom() {
@@ -193,7 +196,9 @@ class _MapScreenState extends State<MapScreen> {
     setState(() => _view = v);
     widget.appearance?.value = v.appearance;
     _storage.setMapView(v);
-    if (_driving && _c.follow) _followMe();
+    if (!_driving || !_c.follow) return;
+    _feedGlide();
+    _followMe();
   }
 
   MapCorner _corner(bool landscape) => MapCorner(
@@ -210,10 +215,9 @@ class _MapScreenState extends State<MapScreen> {
     final r = _c.route;
     if (r == null || !_mapReady) return;
     _map.rotate(0);
-    _map.fitCamera(CameraFit.coordinates(
-      coordinates: r.points,
-      padding: routeFitPadding(MediaQuery.sizeOf(context)),
-    ));
+    final padding = routeFitPadding(MediaQuery.sizeOf(context), sheet: _c.navigating ? 0 : _panelHeight);
+    _map.fitCamera(CameraFit.coordinates(coordinates: r.points, padding: padding));
+    _fitted = !_c.navigating;
   }
 
   void _onMapReady() {
@@ -223,12 +227,16 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _onMapMoved(MapCamera camera, bool byGesture) {
-    if (camera.rotation != _mapRotation) setState(() => _mapRotation = camera.rotation);
-    if (byGesture) _c.stopFollowing();
+    final turned = camera.rotation != _mapRotation;
+    _mapRotation = camera.rotation;
+    if (turned && !_driving) setState(() {}); // nothing shows it while driving
+    if (!byGesture) return;
+    _fitted = false;
+    _c.stopFollowing();
   }
 
-  void _openTraffic(RouteTrafficEvent r) => showTrafficSheet(context, r,
-      along: _c.along, updated: _c.traffic.report.updated);
+  void _openTraffic(RouteTrafficEvent r) =>
+      showTrafficSheet(context, r, along: _c.along, updated: _c.traffic.report.updated);
 
   @override
   Widget build(BuildContext context) {
@@ -257,6 +265,7 @@ class _MapScreenState extends State<MapScreen> {
                   onTap: _mapTapped,
                   onTrafficTap: _openTraffic,
                   style: _view.style,
+                  glide: _glide,
                 ),
               ),
               // The head-up view is not operated: no signs, no slider beneath it.
@@ -310,7 +319,9 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _setPanelHeight(double h) {
+    final taller = h > _panelHeight + 1;
     if (h != _panelHeight && mounted) setState(() => _panelHeight = h);
+    if (taller && _fitted && !_driving && !_c.showSteps) _fitRoute(); // the sheet covers more now
     _setTopInset(_topInset);
   }
 
@@ -336,8 +347,6 @@ class _MapScreenState extends State<MapScreen> {
 
   Widget _browseUi(BuildContext context, bool sideSheet) {
     final pad = MediaQuery.of(context).padding;
-    final showList =
-        _searchFocus.hasFocus || _c.search.results.isNotEmpty || _c.search.error != null;
     final hasSheet = _c.dest != null && !sideSheet;
     final left = sideSheet ? _sheetColumn : 0.0;
     final float = hasSheet ? _panelHeight + 36 : 32 + pad.bottom;
@@ -345,6 +354,7 @@ class _MapScreenState extends State<MapScreen> {
       controller: _c,
       onSaved: (m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))),
       onShowStep: (p) {
+        _fitted = false;
         if (_mapReady) _map.move(p, 17);
       },
     );
@@ -353,15 +363,7 @@ class _MapScreenState extends State<MapScreen> {
         top: pad.top + 10,
         left: left + 12,
         right: 12,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SearchField(controller: _c, text: _searchText, focus: _searchFocus),
-            if (showList && _c.dest == null) SearchList(controller: _c),
-            if (_c.access != null && _c.access != LocationAccess.granted)
-              LocationHint(controller: _c),
-          ],
-        ),
+        child: SearchArea(controller: _c, text: _searchText, focus: _searchFocus),
       ),
       Positioned(
         right: 12,

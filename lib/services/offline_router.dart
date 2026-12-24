@@ -1,14 +1,19 @@
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../route_wish.dart';
 import 'geo_math.dart';
+import 'osm_points.dart';
 import 'own_trail.dart';
 import 'offline/graph.dart';
 import 'offline/own_paces.dart';
+import 'offline/refused.dart';
 import 'offline/roads.dart';
 import 'offline/route_builder.dart';
+import 'offline/route_cost.dart';
 import 'offline/search.dart';
 import 'road_data/road_library.dart';
 import 'road_data/road_packs.dart';
@@ -19,13 +24,28 @@ import 'way_cells.dart';
 /// outside the road file.
 typedef LocalAnswer = ({RouteResult? route, bool outside});
 
+/// What the routes of [OfflineRouter.wished] are asked for with.
+class WishJob {
+  final List<LatLng> stops;
+  final List<RouteWish> wishes;
+  final double? heading;
+  final List<LatLng> avoid;
+
+  /// Ways, in their direction, that are taken only if there is no other.
+  final List<List<LatLng>> refused;
+
+  /// The traffic lights of the region (see [lightsOnLinks]).
+  final List<int> lights;
+  const WishJob(this.stops, this.wishes,
+      {this.heading, this.avoid = const [], this.refused = const [], this.lights = const []});
+}
+
 /// How far a route stays from a place the driver reported as blocked (m), as
 /// `detourClearance` of the detours.
 const _clearance = 50.0;
 
 /// Calculates a car route on the phone, from the road files on the phone. It goes
-/// round the places to avoid and counts the driver's own limits. No traffic,
-/// no alternatives.
+/// round the places to avoid and counts the driver's own limits. No traffic.
 class OfflineRouter {
   final Future<List<String>> Function() _paths;
   final Future<List<OwnTrail>> Function() _trails;
@@ -62,6 +82,88 @@ class OfflineRouter {
           List<LatLng> avoid, List<OwnTrail> trails) =>
       Isolate.run(() => calculate(paths, stops, heading, range, avoid: avoid, trails: trails));
 
+  /// The best route for each of [wishes], in their order; empty if the phone
+  /// cannot do it.
+  Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
+      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const []}) async {
+    try {
+      final paths = await _paths();
+      if (paths.isEmpty) return const [];
+      List<OwnTrail> trails;
+      try {
+        trails = await _trails();
+      } catch (_) {
+        trails = const [];
+      }
+      final job = WishJob([from, to], wishes,
+          heading: heading, avoid: avoid, refused: refused, lights: await _lightsAround(from, to));
+      return await _wishesInIsolate(paths, job, trails);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<List<RouteResult>> _wishesInIsolate(List<String> paths, WishJob job, List<OwnTrail> trails) =>
+      Isolate.run(() => calculateWishes(paths, job, trails: trails));
+
+  static Future<List<int>> _lightsAround(LatLng a, LatLng b) async {
+    await OsmPoints.instance.load();
+    final room = 0.1 + distanceMeters(a, b) / 111195 * 0.3;
+    final lat = [a.latitude, b.latitude]..sort(), lon = [a.longitude, b.longitude]..sort();
+    final found = OsmPoints.instance.around(
+        south: lat.first - room, north: lat.last + room, west: lon.first - room * 1.5, east: lon.last + room * 1.5);
+    return Int32List.fromList([
+      for (final p in found)
+        if (p.kind == OsmPointKind.light) ...[(p.at.latitude * 1e5).round(), (p.at.longitude * 1e5).round()]
+    ]);
+  }
+
+  /// The calculation behind [wished] (public for tests and measurements).
+  static List<RouteResult> calculateWishes(List<String> paths, WishJob job, {List<OwnTrail> trails = const []}) {
+    final pack = RoadPacks.open(paths);
+    if (pack == null) return const [];
+    try {
+      if (job.stops.any((p) => !pack.has(WayCells.keyOf(p.latitude, p.longitude)))) return const [];
+      for (final blocked in [if (job.avoid.isNotEmpty) job.avoid, const <LatLng>[]]) {
+        for (var i = 0; i < _tries.length; i++) {
+          final made = _graph(pack, job.stops, job.heading, i, blocked, trails, DateTime.now());
+          if (made == null) continue;
+          final (g, nodes) = made;
+          g.refused = edgesAlong(g, job.refused);
+          g.lights = lightsOnLinks(g, job.lights);
+          final routes = <RouteResult>[];
+          for (final wish in job.wishes) {
+            final path = _path(g, nodes, job.heading, 60, RouteCost.of(wish, g));
+            if (path == null) break;
+            routes.add(buildRoute(g, path, job.stops.last).copyWith(
+                wishes: {wish}, lights: job.lights.isEmpty ? null : _lightsOf(g, path)));
+          }
+          if (routes.length == job.wishes.length) return routes;
+        }
+      }
+      return const [];
+    } finally {
+      pack.close();
+    }
+  }
+
+  /// The lights of a big junction lie on several links: those close together
+  /// are counted once.
+  static int _lightsOf(Graph g, List<int> path) {
+    var count = 0;
+    var since = double.infinity;
+    for (final e in path) {
+      final here = g.lightsOn(e);
+      if (here > 0) {
+        count += since < 80 ? here - 1 : here;
+        since = 0;
+      } else {
+        since += g.length(e);
+      }
+    }
+    return count;
+  }
+
   /// [near] metres around the stops all roads count, farther away only those
   /// that [far] takes, and only cells are read through which a way no longer
   /// than [stretch] times the straight line (plus [spare] metres) leads.
@@ -96,6 +198,15 @@ class OfflineRouter {
 
   static RouteResult? _try(RoadPacks pack, List<LatLng> stops, double? heading, int range, int attempt,
       List<LatLng> avoid, List<OwnTrail> trails, DateTime now) {
+    final made = _graph(pack, stops, heading, attempt, avoid, trails, now);
+    if (made == null) return null;
+    final path = _path(made.$1, made.$2, heading, range, null);
+    return path == null ? null : buildRoute(made.$1, path, stops.last);
+  }
+
+  /// The roads for one attempt and the node of every stop.
+  static (Graph, List<int>)? _graph(RoadPacks pack, List<LatLng> stops, double? heading, int attempt,
+      List<LatLng> avoid, List<OwnTrail> trails, DateTime now) {
     final t = _tries[attempt];
     final g = Graph(_load(pack, stops, t.near, t.stretch, t.spare, t.all), stops.first.latitude);
     final keys = <int>[];
@@ -113,6 +224,10 @@ class OfflineRouter {
     final nodes = g.build(keys);
     g.block([for (final p in avoid) ((p.latitude * 1e5).round(), (p.longitude * 1e5).round())], _clearance);
     applyOwnLimits(g, trails, now);
+    return (g, nodes);
+  }
+
+  static List<int>? _path(Graph g, List<int> nodes, double? heading, int range, RouteCost? cost) {
     final path = <int>[];
     for (var leg = 0; leg + 1 < nodes.length; leg++) {
       if (nodes[leg] == nodes[leg + 1]) continue;
@@ -123,11 +238,11 @@ class OfflineRouter {
               ? all
               : [for (final e in all) if (angleBetween(heading, g.bearing(e)) <= range) e];
       // If there is no way on in this direction, turning round is allowed.
-      final part = search(g, wanted, nodes[leg + 1]) ?? search(g, all, nodes[leg + 1]);
+      final part = search(g, wanted, nodes[leg + 1], cost: cost) ?? search(g, all, nodes[leg + 1], cost: cost);
       if (part == null) return null;
       path.addAll(part);
     }
-    return path.isEmpty ? null : buildRoute(g, path, stops.last);
+    return path.isEmpty ? null : path;
   }
 
   static RoadSet _load(RoadPacks pack, List<LatLng> stops, double near, double stretch, double spare, bool all) {

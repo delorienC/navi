@@ -214,3 +214,22 @@ class LocationHint extends StatelessWidget {
     );
   }
 }
+
+/// The search field with what belongs below it.
+class SearchArea extends StatelessWidget {
+  final NaviController controller;
+  final TextEditingController text;
+  final FocusNode focus;
+  const SearchArea({super.key, required this.controller, required this.text, required this.focus});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final showList = focus.hasFocus || c.search.results.isNotEmpty || c.search.error != null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SearchField(controller: c, text: text, focus: focus),
+      if (showList && c.dest == null) SearchList(controller: c),
+      if (c.access != null && c.access != LocationAccess.granted) LocationHint(controller: c),
+    ]);
+  }
+}

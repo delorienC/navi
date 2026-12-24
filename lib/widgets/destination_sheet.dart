@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +15,7 @@ import '../texts_offline.dart';
 import '../traffic_models.dart';
 import 'palette.dart';
 import 'road_data_status.dart';
+import 'route_choice.dart';
 import 'start_drive.dart';
 import 'traffic_symbols.dart';
 
@@ -34,6 +37,9 @@ class DestinationSheet extends StatelessWidget {
     final c = controller;
     final r = c.route;
     final bottom = MediaQuery.of(context).padding.bottom;
+    final screen = MediaQuery.sizeOf(context);
+    // Little height: less around the routes, so they and the map stay seen.
+    final low = screen.height < 700;
     return Material(
       elevation: 12,
       color: context.panelColor,
@@ -43,11 +49,17 @@ class DestinationSheet extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + bottom),
-        child: Column(
+        child: ConstrainedBox(
+          // In landscape the sheet stands beside the map, over the whole height.
+          constraints: BoxConstraints(
+              maxHeight: screen.width > screen.height
+                  ? screen.height - MediaQuery.paddingOf(context).vertical - 22
+                  : math.max(260, screen.height - 240)),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
+            if (!low) Center(
               child: Container(
                 width: 36,
                 height: 4,
@@ -57,14 +69,20 @@ class DestinationSheet extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            if (!low) const SizedBox(height: 10),
             _title(context, c.dest!),
             const SizedBox(height: 10),
             SegmentedButton<TravelMode>(
-              segments: const [
-                ButtonSegment(value: TravelMode.car, icon: Icon(Icons.directions_car), label: Text('Auto')),
-                ButtonSegment(value: TravelMode.bike, icon: Icon(Icons.directions_bike), label: Text('Rad')),
-                ButtonSegment(value: TravelMode.foot, icon: Icon(Icons.directions_walk), label: Text('Fuß')),
+              segments: [
+                for (final (mode, icon, label) in const [
+                  (TravelMode.car, Icons.directions_car, 'Auto'),
+                  (TravelMode.bike, Icons.directions_bike, 'Rad'),
+                  (TravelMode.foot, Icons.directions_walk, 'Fuß'),
+                ])
+                  ButtonSegment(
+                      value: mode,
+                      icon: Icon(icon, semanticLabel: low ? label : null),
+                      label: low ? null : Text(label)),
               ],
               selected: {c.mode},
               showSelectedIcon: false,
@@ -96,38 +114,44 @@ class DestinationSheet extends StatelessWidget {
                 trailing: TextButton(onPressed: c.calculateRoute, child: const Text('Erneut')),
               )
             else if (r != null) ...[
-              if (r.stored)
-                Semantics(
-                  label: OfflineTexts.savedSemantics,
-                  excludeSemantics: true,
-                  child: const ListTile(
-                    dense: true,
-                    leading: Icon(Icons.history),
-                    title: Text(OfflineTexts.savedTitle),
-                    subtitle: Text(OfflineTexts.savedDetail),
-                  ),
+              // The middle scrolls if it does not fit; "Starten" always stays.
+              Flexible(
+                child: c.showSteps ? _stepsList(context, r) : SingleChildScrollView(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (r.stored)
+                      Semantics(
+                        label: OfflineTexts.savedSemantics,
+                        excludeSemantics: true,
+                        child: const ListTile(
+                          dense: true,
+                          leading: Icon(Icons.history),
+                          title: Text(OfflineTexts.savedTitle),
+                          subtitle: Text(OfflineTexts.savedDetail),
+                        ),
+                      ),
+                    if (r.offline)
+                      Semantics(
+                        label: LocalRouteTexts.semantics,
+                        excludeSemantics: true,
+                        child: const ListTile(
+                          dense: true,
+                          leading: Icon(Icons.smartphone, size: 20),
+                          title: Text(LocalRouteTexts.banner),
+                          subtitle: Text(LocalRouteTexts.detail),
+                        ),
+                      ),
+                    RouteChoice(controller: c, compact: low),
+                    const SizedBox(height: 8),
+                    ..._closureWarning(context),
+                    const RoadDataLine(),
+                  ]),
                 ),
-              if (r.offline)
-                Semantics(
-                  label: LocalRouteTexts.semantics,
-                  excludeSemantics: true,
-                  child: const ListTile(
-                    dense: true,
-                    leading: Icon(Icons.smartphone, size: 20),
-                    title: Text(LocalRouteTexts.banner),
-                    subtitle: Text(LocalRouteTexts.detail),
-                  ),
-                ),
-              if (c.routes.length > 1) _routeChoice(),
-              const SizedBox(height: 8),
-              ..._closureWarning(context),
-              _summary(context, r),
-              const RoadDataLine(),
+              ),
               const SizedBox(height: 10),
               _actions(context),
-              if (c.showSteps) _stepsList(context, r),
             ],
           ],
+        ),
         ),
       ),
     );
@@ -182,6 +206,12 @@ class DestinationSheet extends StatelessWidget {
   }
 
   Widget _title(BuildContext context, Place dest) {
+    final r = controller.route;
+    final under = [
+      if (r != null && !controller.routing)
+        'Ankunft ${formatClock(DateTime.now().add(Duration(seconds: r.duration.round())))}',
+      if (dest.subtitle.isNotEmpty) dest.subtitle,
+    ].join(' · ');
     return Row(
       children: [
         Expanded(
@@ -192,8 +222,8 @@ class DestinationSheet extends StatelessWidget {
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis),
-              if (dest.subtitle.isNotEmpty)
-                Text(dest.subtitle,
+              if (under.isNotEmpty)
+                Text(under,
                     style: TextStyle(color: context.softTextColor),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
@@ -215,42 +245,6 @@ class DestinationSheet extends StatelessWidget {
     );
   }
 
-  Widget _routeChoice() {
-    final c = controller;
-    return SizedBox(
-      height: 40,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: c.routes.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => ChoiceChip(
-          label: Text('${formatDuration(c.routes[i].duration)} · '
-              '${formatDistance(c.routes[i].distance)}'),
-          selected: i == c.selected,
-          onSelected: (_) => c.selectRoute(i),
-        ),
-      ),
-    );
-  }
-
-  Widget _summary(BuildContext context, RouteResult r) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(formatDuration(r.duration),
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: navGreen)),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            '(${formatDistance(r.distance)}) · Ankunft '
-            '${formatClock(DateTime.now().add(Duration(seconds: r.duration.round())))}',
-            style: TextStyle(color: context.softTextColor),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _actions(BuildContext context) {
     final c = controller;
     return Row(
@@ -264,17 +258,25 @@ class DestinationSheet extends StatelessWidget {
             ),
             onPressed: () => startDrive(context, c),
             icon: const Icon(Icons.navigation),
-            label: const Text('Starten', style: TextStyle(fontSize: 16)),
+            label: const Text('Starten', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 16)),
           ),
         ),
         const SizedBox(width: 8),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12)),
-          onPressed: c.toggleSteps,
-          icon: Icon(c.showSteps ? Icons.map : Icons.list),
-          label: Text(c.showSteps ? 'Karte' : 'Schritte'),
-        ),
+        // Large letters leave room for one word only: "Starten".
+        if (MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.3)
+          IconButton.outlined(
+            tooltip: c.showSteps ? 'Karte' : 'Schritte',
+            onPressed: c.toggleSteps,
+            icon: Icon(c.showSteps ? Icons.map : Icons.list),
+          )
+        else
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12)),
+            onPressed: c.toggleSteps,
+            icon: Icon(c.showSteps ? Icons.map : Icons.list),
+            label: Text(c.showSteps ? 'Karte' : 'Schritte'),
+          ),
         const SizedBox(width: 4),
         IconButton(
           tooltip: 'Fahrt simulieren',
