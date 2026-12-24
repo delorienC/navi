@@ -70,12 +70,15 @@ void main() {
     await Future<void>.delayed(Duration.zero);
   }
 
+  /// Writes a picture for a look by eye, only when NAVI_SHOTS names a folder.
   Future<void> shot(WidgetTester tester, String name) async {
+    final folder = Platform.environment['NAVI_SHOTS'];
+    if (folder == null) return;
     final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
     await tester.runAsync(() async {
       final image = await boundary.toImage(pixelRatio: 2);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      File('/tmp/claude-1000/s/788235219596/scratchpad/bilder/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      File('$folder/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
     });
   }
 
