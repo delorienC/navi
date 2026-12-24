@@ -24,11 +24,11 @@ class RoadDataTexts {
   // (2) Before the first load (dialog)
   static const consentTitle = 'Straßendaten laden?';
   static const consentBody =
-      'Die Daten liegen bei GitHub, einem Dienst in den USA. GitHub sieht deine IP-Adresse und welches Bundesland du lädst. Es sieht nicht, wo du fährst. Navi lädt immer ganze Bundesländer.';
+      'Wenn du zustimmst, lädt Navi auch später fehlende Bundesländer auf deiner Route von selbst, auch über mobile Daten. Die Daten liegen bei GitHub, einem Dienst in den USA. GitHub sieht deine IP-Adresse und welches Bundesland du lädst. Es sieht nicht, wo du fährst. Navi lädt immer ganze Bundesländer.';
   static const consentYes = 'Zustimmen';
   static const consentNo = 'Ablehnen';
   static const consentNoBanner = 'Ohne Straßendaten bleibt Navi bei den Daten, die dabei sind.';
-  static const consentSemantics = 'Frage: Straßendaten laden? GitHub sieht deine IP-Adresse und das Bundesland.';
+  static const consentSemantics = 'Frage: Straßendaten laden? Navi lädt auch später von selbst, auch über mobile Daten. GitHub sieht deine IP-Adresse und das Bundesland.';
 
   // (3) Results
   static String done(String land) => '$land ist geladen';

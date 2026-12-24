@@ -11,7 +11,8 @@ class RoadPackFile {
   static const asset = 'assets/roads/hessen.roads';
 
   /// Changes with every new pack, so an old copy is replaced.
-  static const version = '2026-12-23c';
+  /// A build with other data names it: --dart-define=ROAD_PACK=…
+  static const version = String.fromEnvironment('ROAD_PACK', defaultValue: '2026-12-23c');
 
   Future<String?>? _path;
 

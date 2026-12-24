@@ -92,7 +92,7 @@ class RoutingService {
       note = !answer.outside
           ? LocalRouteTexts.failed
           : ApiConfig.roadDataBase.isEmpty
-              ? LocalRouteTexts.onlyHessen
+              ? RoadDataTexts.notOnPhone
               : '${RoadDataTexts.notOnPhone} ${RoadDataTexts.notOnPhoneHint}';
     }
     try {

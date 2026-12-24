@@ -14,7 +14,6 @@ class LocalRouteTexts {
   static const noWayRoundSemantics = 'Kein anderer Weg gefunden. Die gemeldete Stelle bleibt auf der Route.';
 
   // Limits of the calculation on the phone (shown, not spoken)
-  static const onlyHessen = 'Ohne Netz geht das nur in Hessen.';
   static const onlyCar = 'Ohne Netz geht das nur mit dem Auto.';
   static const failed = 'Ohne Netz keine Route gefunden. Navi versucht es weiter.';
 }

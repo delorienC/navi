@@ -21,6 +21,7 @@ import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:navi/texts_local_route.dart';
+import 'package:navi/texts_road_data.dart';
 import 'package:navi/texts_offline.dart';
 import 'package:navi/widgets/detour_notice.dart';
 import 'package:navi/widgets/destination_sheet.dart';
@@ -107,7 +108,7 @@ void main() {
     Matcher failure(String note) => throwsA(isA<RoutingException>()
         .having((e) => e.unreachable, 'unreachable', isTrue)
         .having((e) => e.note, 'note', note));
-    await expectLater(service(noNet).route(at(0, 0), const LatLng(52, 13)), failure(LocalRouteTexts.onlyHessen));
+    await expectLater(service(noNet).route(at(0, 0), const LatLng(52, 13)), failure(RoadDataTexts.notOnPhone));
     await expectLater(service(noNet).route(at(0, 0), at(2000, 0), mode: TravelMode.bike),
         failure(LocalRouteTexts.onlyCar));
     await expectLater(service(noNet).route(at(0, 0), at(-4000, -3000)), failure(LocalRouteTexts.failed));
@@ -288,7 +289,7 @@ void main() {
           home: Scaffold(
               body: SingleChildScrollView(
                   child: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {})))));
-      expect(find.text(LocalRouteTexts.onlyHessen), findsOneWidget);
+      expect(find.text(RoadDataTexts.notOnPhone), findsOneWidget);
       c.dispose();
       await tester.pumpWidget(const SizedBox());
     });

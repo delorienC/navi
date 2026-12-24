@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/texts_road_data.dart';
 import 'package:navi/logic/road_data.dart';
 import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/models.dart';
@@ -110,6 +111,12 @@ Map<String, dynamic> get _east {
 }
 
 void main() {
+  test('the question before the first load names mobile data and later loads', () {
+    expect(RoadDataTexts.consentBody, contains('auch über mobile Daten'));
+    expect(RoadDataTexts.consentBody, contains('auch später'));
+    expect(RoadDataTexts.consentBody, contains('GitHub sieht deine IP-Adresse'));
+  });
+
   late Directory tmp, folder;
   late Host host;
   late String base, shipped;
