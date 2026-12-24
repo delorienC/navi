@@ -107,9 +107,10 @@ class RoutingService {
   bool get canWish => localRouter != null;
 
   /// The phone's best route for each of [wishes]; empty if it cannot do it.
+  /// [keep]: what was left of the scenic route when the car left it.
   Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
-          {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const []}) async =>
-      await localRouter?.wished(from, to, wishes, heading: heading, avoid: avoid, refused: refused) ?? const [];
+          {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> keep = const []}) async =>
+      await localRouter?.wished(from, to, wishes, heading: heading, avoid: avoid, refused: refused, keep: keep) ?? const [];
 
   Future<List<RouteResult>> _ask(
     LatLng from,

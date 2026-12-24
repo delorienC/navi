@@ -366,8 +366,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         child: SearchArea(controller: _c, text: _searchText, focus: _searchFocus),
       ),
       Positioned(
-        right: 12,
-        bottom: float,
+        top: pad.top + 66, right: 12, bottom: float, // below the search field
         child: BrowseButtons(
           controller: _c,
           onNorth: _mapRotation.abs() > 0.5 ? () => _map.rotate(0) : null,

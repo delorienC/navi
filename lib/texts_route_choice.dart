@@ -7,7 +7,9 @@ class RouteChoiceTexts {
     RouteWish.shortest: 'Kürzeste',
     RouteWish.easy: 'Bequemste',
     RouteWish.economical: 'Sparsamste',
+    RouteWish.scenic: scenic,
   };
+  static const scenic = 'Schönste';
   static const all = 'Alle vier';
   static const other = 'Weitere';
   static const pending = 'Weitere Routen folgen …';
@@ -16,7 +18,7 @@ class RouteChoiceTexts {
 
   static String name(Set<RouteWish> wishes) => wishes.isEmpty
       ? other
-      : wishes.length == RouteWish.values.length
+      : wishes.containsAll(RouteWish.plain)
           ? all
           : [for (final w in RouteWish.values) if (wishes.contains(w)) names[w]].join(' · ');
 
@@ -34,6 +36,17 @@ class RouteChoiceTexts {
 
   static String semantics(Set<RouteWish> wishes,
       {required double seconds, required double metres, int? lights, required bool chosen}) {
+    final spoken = spokenLengths(seconds: seconds, metres: metres);
+    return [
+      '${_spokenName(wishes)} Route',
+      spoken.time,
+      spoken.way,
+      if (lights != null) RouteChoiceTexts.lights(lights),
+    ].join(', ') + (chosen ? '. Ausgewählt.' : '. Tippen zum Auswählen.');
+  }
+
+  /// "1 Stunde 5 Minuten" and "18 Kilometer".
+  static ({String time, String way}) spokenLengths({required double seconds, required double metres}) {
     final minutes = (seconds / 60).round();
     final h = minutes ~/ 60, m = minutes % 60;
     final time = [
@@ -43,11 +56,6 @@ class RouteChoiceTexts {
     final km = metres < 10000
         ? '${(metres / 1000).toStringAsFixed(1).replaceAll('.', ',')} Kilometer'
         : '${(metres / 1000).round()} Kilometer';
-    return [
-      '${_spokenName(wishes)} Route',
-      time,
-      km,
-      if (lights != null) RouteChoiceTexts.lights(lights),
-    ].join(', ') + (chosen ? '. Ausgewählt.' : '. Tippen zum Auswählen.');
+    return (time: time, way: km);
   }
 }

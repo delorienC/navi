@@ -1,0 +1,161 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/route_options.dart';
+import 'package:navi/models.dart';
+import 'package:navi/route_scenes.dart';
+import 'package:navi/route_wish.dart';
+import 'package:navi/services/geo_math.dart';
+import 'package:navi/services/offline_router.dart';
+import 'package:navi/services/scenery.dart';
+import 'package:navi/services/sun.dart';
+import 'package:navi/texts_scenic.dart';
+
+import 'support/pack_writer.dart';
+import 'support/scenery_writer.dart';
+
+void main() {
+  test('the sun over Frankfurt', () {
+    const frankfurt = LatLng(50.11, 8.68);
+    // 24 December: up 8:23, down 16:28; 21 June: up 5:15, down 21:38 (summer time).
+    final down = nextSun(DateTime.utc(2026, 12, 24, 11), DateTime.utc(2026, 12, 24, 20), frankfurt)!;
+    expect(down.rise, isFalse);
+    expect(down.at.difference(DateTime.utc(2026, 12, 24, 15, 28)).inMinutes.abs(), lessThanOrEqualTo(2));
+    expect(sunAt(down.at, frankfurt).azimuth, closeTo(231, 2));
+    final up = nextSun(DateTime.utc(2026, 6, 21, 1), DateTime.utc(2026, 6, 21, 8), frankfurt)!;
+    expect(up.rise, isTrue);
+    expect(up.at.difference(DateTime.utc(2026, 6, 21, 3, 15)).inMinutes.abs(), lessThanOrEqualTo(2));
+    expect(nextSun(DateTime.utc(2026, 6, 21, 10), DateTime.utc(2026, 6, 21, 12), frankfurt), isNull);
+    expect(isLight(DateTime.utc(2026, 12, 24, 15, 45), frankfurt), isTrue, reason: 'twilight');
+    expect(isLight(DateTime.utc(2026, 12, 24, 18), frankfurt), isFalse);
+  });
+
+  test('where a view opens to, also over north', () {
+    expect(view(at(0, 0), from: 200, to: 310).faces(231), isTrue);
+    expect(view(at(0, 0), from: 200, to: 310).faces(90), isFalse);
+    expect(view(at(0, 0), from: 300, to: 60).faces(10), isTrue);
+    expect(view(at(0, 0), from: 0, to: 360).faces(359), isTrue);
+    expect(view(at(0, 0)).faces(231), isFalse, reason: 'not known');
+  });
+
+  group('routes', () {
+    late Directory tmp;
+    late String file;
+    setUp(() {
+      tmp = Directory.systemTemp.createTempSync('navi_scenic');
+      file = '${tmp.path}/a.pack';
+    });
+    tearDown(() => tmp.deleteSync(recursive: true));
+
+    // The main road straight on; a country road by the river beside it.
+    const straight = TestWay(1, [(0, 0), (6000, 0)], tags: {'highway': 'primary'});
+    TestWay river(double aside, {double far = 6000}) =>
+        TestWay(2, [(0, 0), (0, aside), (far, aside), (far, 0)], tags: const {'highway': 'secondary'});
+    final noon = DateTime.utc(2026, 6, 21, 11), night = DateTime.utc(2026, 6, 21, 23);
+
+    RouteResult? ask(List<TestWay> ways, {List<(LatLng, Land)> land = const [], List<Sight> sights = const [], DateTime? start}) {
+      writePack(file, ways);
+      return OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.scenic],
+              scenery: sceneryBytes(land: land, sights: sights), start: start ?? noon))
+          .firstOrNull;
+    }
+
+    double fastest() =>
+        OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.fastest])).single.duration;
+    bool passes(RouteResult r, num n, num e) => projectOnLine(at(n, e), r.points, r.cumulative).offset < 30;
+
+    test('along the water, with what comes on the way', () {
+      final r = ask([straight, river(600)],
+          land: landAlong(at(0, 600), at(6000, 600), Land.water), sights: [Sight(SightKind.castle, at(3000, 800), 'Burg Test')])!;
+      expect(passes(r, 3000, 600), isTrue);
+      expect(r.wishes, {RouteWish.scenic});
+      expect(r.scenes!.lands, {NiceLand.water});
+      expect(r.scenes!.sights.single.name, 'Burg Test');
+      expect(r.scenes!.sights.single.along, closeTo(3600, 100));
+      expect(ScenicTexts.line(r.scenes!), '1 Burg · am Wasser');
+      expect(r.duration, lessThanOrEqualTo(fastest() * 1.5));
+    });
+
+    test('never more than half longer than the fastest', () {
+      expect(ask([straight, river(4000)], land: landAlong(at(0, 4000), at(6000, 4000), Land.water)), isNull);
+    });
+
+    test('nothing nicer: no scenic route', () {
+      expect(ask([straight, river(600)], land: landAlong(at(0, 600), at(6000, 600), Land.industry)), isNull);
+    });
+
+    test('in the dark the view does not count, an old town does', () {
+      final land = landAlong(at(0, 600), at(6000, 600), Land.water);
+      expect(ask([straight, river(600)], land: land, sights: [view(at(3000, 600), name: 'Blick')], start: night), isNull);
+      final sights = [for (var n = 0; n <= 6000; n += 500) Sight(SightKind.town, at(n, 600), n == 3000 ? 'Altenau' : 'Ort $n')];
+      final r = ask([straight, river(600)], land: land, sights: sights, start: night)!;
+      expect(r.scenes!.night, isTrue);
+      expect(ScenicTexts.line(r.scenes!), 'Bei Nacht durch Ort 0 und Ort 500');
+    });
+
+    test('sunset: by a viewpoint that looks there, in time', () {
+      // The sun goes down there at about 19:33 UTC in the north-west.
+      final down = nextSun(DateTime.utc(2026, 6, 21, 17), DateTime.utc(2026, 6, 21, 22), at(3000, 0))!;
+      final sights = [
+        view(at(3000, 600), name: 'Westblick', from: 270, to: 350),
+        view(at(3000, -600), name: 'Ostblick', from: 45, to: 135),
+      ];
+      const east = TestWay(3, [(0, 0), (0, -600), (6000, -600), (6000, 0)], tags: {'highway': 'secondary'});
+      RouteResult? leaving(int minutes) => ask([straight, river(600), east],
+          land: const [], sights: sights, start: down.at.subtract(Duration(minutes: minutes)));
+      final r = leaving(12)!;
+      expect(r.scenes!.sun!.view.name, 'Westblick');
+      expect(r.scenes!.sun!.rise, isFalse);
+      expect(passes(r, 3000, 600), isTrue);
+      expect(ScenicTexts.line(r.scenes!), startsWith('Sonnenuntergang · Westblick, gegen '));
+      expect(leaving(60)?.scenes?.sun, isNull, reason: 'an hour too early');
+      expect(leaving(1)?.scenes?.sun, isNull, reason: 'the sun is gone before the car is there');
+    });
+
+    test('it is one more route, unless it is one of the others', () {
+      final r = ask([straight, river(600)], land: landAlong(at(0, 600), at(6000, 600), Land.water))!;
+      final fast = OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.fastest])).single;
+      final all = withScenic([fast.copyWith(duration: fast.duration * 1.2)], r, fast)!;
+      expect(all, hasLength(2));
+      expect(all.last.duration, closeTo(r.duration * 1.2, 1));
+      expect(all.last.scenes, isNotNull);
+      expect(withScenic([r], r, fast), isNull);
+    });
+  });
+
+  test('after leaving it the way leads back to the scenic route, not to the fastest', () {
+    final tmp = Directory.systemTemp.createTempSync('navi_scenic');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    writePack('${tmp.path}/a.pack', const [
+      TestWay(1, [(0, 0), (3000, 0)], tags: {'highway': 'primary'}),
+      TestWay(4, [(3000, 0), (6000, 0)], tags: {'highway': 'primary'}),
+      TestWay(2, [(0, 0), (0, 600), (3000, 600)], tags: {'highway': 'secondary'}),
+      TestWay(3, [(3000, 600), (6000, 600), (6000, 0)], tags: {'highway': 'secondary'}),
+      TestWay(5, [(3000, 0), (3000, 600)], tags: {'highway': 'secondary'}),
+    ]);
+    List<RouteResult> ask(List<LatLng> keep) => OfflineRouter.calculateWishes(['${tmp.path}/a.pack'],
+        WishJob([at(1000, 0), at(6000, 0)], const [RouteWish.scenic], heading: 0,
+            scenery: sceneryBytes(), start: DateTime.utc(2026, 6, 21, 11), keep: keep));
+    final r = ask([at(0, 600), at(3000, 600), at(6000, 600), at(6000, 0)]).single;
+    expect(projectOnLine(at(4500, 600), r.points, r.cumulative).offset, lessThan(20));
+    expect(r.scenes, isNotNull);
+    expect(ask(const []), isEmpty, reason: 'nothing to see here');
+  });
+
+  test('texts', () {
+    SightOnWay sight(SightKind kind, String name) => (kind: kind, name: name, at: at(0, 0), along: 0);
+    final castle = sight(SightKind.castle, 'Burg Eppstein');
+    expect(ScenicTexts.line(RouteScenes(sights: [castle])), 'Unterwegs: Burg Eppstein');
+    expect(
+        ScenicTexts.line(RouteScenes(sights: [castle, castle, sight(SightKind.view, '')], lands: const {NiceLand.forest, NiceLand.vineyards})),
+        '1 Aussichtspunkt · 2 Burgen · Wald · Weinberge');
+    final time = DateTime(2026, 12, 24, 16, 27);
+    expect(ScenicTexts.line(RouteScenes(sun: (rise: false, at: time, view: sight(SightKind.view, '')))),
+        'Sonnenuntergang am Aussichtspunkt, gegen 16:27');
+    expect(ScenicTexts.line(RouteScenes(sun: (rise: true, at: time, view: sight(SightKind.view, 'Ein viel zu langer Name für die Karte')))),
+        'Sonnenaufgang am Aussichtspunkt, gegen 16:27');
+    expect(ScenicTexts.semantics(RouteScenes(sights: [castle, castle]), time: '5 Minuten', way: '3 Kilometer', chosen: false),
+        'Schönste Route, 5 Minuten, 3 Kilometer, 2 Burgen. Geschätzt. Tippen zum Auswählen.');
+  });
+}

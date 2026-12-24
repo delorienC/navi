@@ -29,11 +29,14 @@ void main() {
         expect(button, findsOneWidget);
         final all = find.byType(RoundButton);
         final rects = [for (var i = 0; i < all.evaluate().length; i++) tester.getRect(all.at(i))];
-        for (var i = 1; i < rects.length; i++) {
-          expect(rects[i].top, greaterThanOrEqualTo(rects[i - 1].bottom));
+        final field = tester.getRect(find.byType(TextField).first), me = tester.getRect(find.byTooltip('Mein Standort'));
+        for (final (i, r) in rects.indexed) {
+          expect(rects.skip(i + 1).any(r.overlaps), isFalse);
+          expect(r.overlaps(field), isFalse);
+          expect(r.top, greaterThanOrEqualTo(0));
+          expect(me.right, greaterThanOrEqualTo(r.right), reason: 'my location stays in the corner');
+          expect(me.bottom, greaterThanOrEqualTo(r.bottom), reason: 'my location stays in the corner');
         }
-        expect(rects.first.top, greaterThanOrEqualTo(0));
-        expect(rects.first.overlaps(tester.getRect(find.byType(TextField).first)), isFalse);
         await tester.tap(button);
         await settle();
         expect(find.byType(ReviewPage), findsOneWidget);
@@ -44,7 +47,7 @@ void main() {
   testWidgets('without open entries there is no button', (tester) async {
     await runNavi(tester, const Size(412, 915), FakeServers(), (gps, settle) async {
       expect(find.byIcon(Icons.fact_check_outlined), findsNothing);
-      expect(find.byType(ReviewButton), findsOneWidget);
+      expect(find.byType(ReviewButton), findsNothing);
     });
   });
 

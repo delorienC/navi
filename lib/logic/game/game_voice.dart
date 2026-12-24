@@ -157,7 +157,7 @@ class GameVoice {
     final show = sign == null || command.absent ? await _actions.hideProvided(command.kind) : null;
     if (sign == null && show == null) {
       if (command.absent) return _show(GameTexts.nothingHere(command.kind.label));
-      return game.on ? _show(GameTexts.nothingToRemove(command.label)) : null;
+      return game.on ? _show(command is RemoveAnySign ? GameTexts.noOldSign : GameTexts.nothingToRemove(command.kind.label)) : null;
     }
     if (sign == null && game.on) game.correct();
     final counted = sign == null && game.on;

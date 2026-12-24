@@ -28,7 +28,7 @@ void main() {
 
   test('every kind of command appears on the page', () {
     final kinds = {for (final e in CommandTexts.entries) e.result.runtimeType};
-    expect(kinds, {UndoLast, SetLimit, LiftLimit, StartRoadworks, EndRoadworks, ReportClosure, ReportJam, TestCall, StartTown, EndTown, SetBack, RoadworksAhead, Advance, RoadworksGone, SetGame, ReportSigns, RemoveSign, Lasting, ExitLimit, RemoveLimit, RemoveTown});
+    expect(kinds, {UndoLast, SetLimit, LiftLimit, StartRoadworks, EndRoadworks, ReportClosure, ReportJam, TestCall, StartTown, EndTown, SetBack, RoadworksAhead, Advance, RoadworksGone, SetGame, ReportSigns, RemoveSign, Lasting, ExitLimit, RemoveAnySign, RemoveLimit, RemoveTown});
     expect(CommandTexts.entries.first.result, const UndoLast());
   });
 
@@ -55,7 +55,7 @@ void main() {
         await tester.pumpWidget(app(b, scale: 1.3));
         expect(find.text('„Zurück“'), findsOneWidget);
         expect(find.text(CommandTexts.intro), findsOneWidget);
-        await tester.scrollUntilVisible(find.text(CommandTexts.closeButton), 800,
+        await tester.scrollUntilVisible(find.text(CommandTexts.closeButton), 600, maxScrolls: 100,
             scrollable: find.byType(Scrollable).first);
         expect(tester.takeException(), isNull);
       });
@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.text(CommandTexts.legendButton));
     await tester.pumpAndSettle();
     expect(find.byType(VoiceCommandsScreen), findsOneWidget);
-    await tester.scrollUntilVisible(find.text(CommandTexts.closeButton), 800,
+    await tester.scrollUntilVisible(find.text(CommandTexts.closeButton), 600, maxScrolls: 100,
         scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(find.text(CommandTexts.closeButton));
     await tester.pumpAndSettle();

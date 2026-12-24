@@ -48,6 +48,6 @@ class SignNames {
   static const limitRemoveEffect = 'Navi löscht das alte gemerkte Limit, an dem du gerade bist oder eben '
       'vorbeigefahren bist. Eben Gesagtes nimmst du mit „Zurück“ weg. Für das Aufhebungsschild sag „Tempolimit Ende“.';
   static String limitRemovedBanner(int kmh) =>
-      kmh < 0 ? 'Altes Tempolimit Ende gelöscht' : 'Altes Limit $kmh gelöscht';
+      kmh < 0 ? 'Alte Aufhebung gelöscht' : 'Altes Limit $kmh gelöscht';
   static const limitNoneBanner = 'Kein altes Limit hier. Eben Gesagtes: „Zurück“';
 }

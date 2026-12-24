@@ -17,6 +17,7 @@ abstract class RouteCost {
         RouteWish.shortest => _ShortestCost(g),
         RouteWish.easy => _EasyCost(g),
         RouteWish.economical => _EconomicalCost(g),
+        RouteWish.scenic => throw ArgumentError('ScenicRoute finds that one'),
       };
 
   /// The least a metre can cost, so the estimate of the rest is never too high.

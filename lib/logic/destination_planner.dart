@@ -11,6 +11,7 @@ import '../services/geocoding_service.dart';
 import '../services/location_service.dart';
 import '../services/routing_service.dart';
 import '../services/storage_service.dart';
+import '../services/sun.dart';
 import '../services/way_store.dart';
 import '../texts_local_route.dart';
 import '../texts_offline.dart';
@@ -19,6 +20,9 @@ import 'route_options.dart';
 import 'camera_request.dart';
 import 'place_search.dart';
 import 'traffic_watch.dart';
+
+/// How far the search for a scenic route is; [off]: the phone cannot look.
+enum ScenicSearch { off, running, found, none, noneInTheDark }
 
 /// The destination and the routes to it: choosing a place, fetching routes,
 /// the travel mode. It knows nothing of the navigation itself; what it needs of
@@ -73,6 +77,9 @@ class DestinationPlanner {
   /// The phone still looks for the other routes to choose from.
   bool optionsPending = false;
   int _optionsSeq = 0;
+
+  /// Whether there is a scenic route; the card shows it.
+  ScenicSearch scenic = ScenicSearch.off;
 
   DestinationPlanner({
     required GeocodingService geocoder,
@@ -217,6 +224,7 @@ class DestinationPlanner {
   void _take(List<RouteResult> found) {
     _optionsSeq++;
     optionsPending = false;
+    scenic = ScenicSearch.off;
     routes = nameRoutes(found);
     selected = 0;
     wish = RouteWish.fastest;
@@ -230,11 +238,24 @@ class DestinationPlanner {
     final server = routes;
     routes = [server.first];
     optionsPending = true;
+    scenic = ScenicSearch.running;
     _changed();
-    final wished = await _router.wished(from, to, RouteWish.values);
+    final wished = await _router.wished(from, to, RouteWish.plain);
     if (_disposed() || seq != _optionsSeq) return;
     optionsPending = false;
     routes = wished.isEmpty ? server : mergeOptions(server.first, wished);
+    if (wished.isEmpty) scenic = ScenicSearch.off; // no roads on the phone here
+    _changed();
+    if (wished.isEmpty) return;
+    // After the others: it takes the longest, and they need not wait for it.
+    final nice = (await _router.wished(from, to, const [RouteWish.scenic])).firstOrNull;
+    if (_disposed() || seq != _optionsSeq) return;
+    final phone = wished.where((r) => r.wishes.contains(RouteWish.fastest)).firstOrNull;
+    final all = nice == null ? null : withScenic(routes, nice, phone);
+    if (all != null) routes = all;
+    scenic = all != null
+        ? ScenicSearch.found
+        : (isLight(DateTime.now(), from) ? ScenicSearch.none : ScenicSearch.noneInTheDark);
     _changed();
   }
 
@@ -242,6 +263,7 @@ class DestinationPlanner {
   void driving() {
     _optionsSeq++;
     optionsPending = false;
+    if (scenic == ScenicSearch.running) scenic = ScenicSearch.off;
   }
 
   /// No network: the destination stays. A saved way back is used if it fits;

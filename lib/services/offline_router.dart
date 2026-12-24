@@ -14,9 +14,11 @@ import 'offline/refused.dart';
 import 'offline/roads.dart';
 import 'offline/route_builder.dart';
 import 'offline/route_cost.dart';
+import 'offline/scenic_route.dart';
 import 'offline/search.dart';
 import 'road_data/road_library.dart';
 import 'road_data/road_packs.dart';
+import 'scenery.dart';
 import 'storage_service.dart';
 import 'way_cells.dart';
 
@@ -36,8 +38,16 @@ class WishJob {
 
   /// The traffic lights of the region (see [lightsOnLinks]).
   final List<int> lights;
+
+  /// The file of [Scenery] and when the drive begins, for the scenic wish.
+  final Uint8List? scenery;
+  final DateTime? start;
+
+  /// The scenic route the car has left, from there on: it leads back to it.
+  final List<LatLng> keep;
   const WishJob(this.stops, this.wishes,
-      {this.heading, this.avoid = const [], this.refused = const [], this.lights = const []});
+      {this.heading, this.avoid = const [], this.refused = const [], this.lights = const [], this.scenery, this.start,
+      this.keep = const []});
 }
 
 /// How far a route stays from a place the driver reported as blocked (m), as
@@ -83,9 +93,9 @@ class OfflineRouter {
       Isolate.run(() => calculate(paths, stops, heading, range, avoid: avoid, trails: trails));
 
   /// The best route for each of [wishes], in their order; empty if the phone
-  /// cannot do it.
+  /// cannot do it, or finds no scenic one.
   Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
-      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const []}) async {
+      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> keep = const []}) async {
     try {
       final paths = await _paths();
       if (paths.isEmpty) return const [];
@@ -96,7 +106,8 @@ class OfflineRouter {
         trails = const [];
       }
       final job = WishJob([from, to], wishes,
-          heading: heading, avoid: avoid, refused: refused, lights: await _lightsAround(from, to));
+          heading: heading, avoid: avoid, refused: refused, lights: await _lightsAround(from, to),
+          scenery: wishes.contains(RouteWish.scenic) ? await Scenery.bytes() : null, start: DateTime.now(), keep: keep);
       return await _wishesInIsolate(paths, job, trails);
     } catch (_) {
       return const [];
@@ -133,6 +144,12 @@ class OfflineRouter {
           g.lights = lightsOnLinks(g, job.lights);
           final routes = <RouteResult>[];
           for (final wish in job.wishes) {
+            if (wish == RouteWish.scenic) {
+              final route = _scenic(g, nodes, job);
+              if (route == null) return const []; // none is worth it: no wider search either
+              routes.add(route.copyWith(wishes: {wish}));
+              continue;
+            }
             final path = _path(g, nodes, job.heading, 60, RouteCost.of(wish, g));
             if (path == null) break;
             routes.add(buildRoute(g, path, job.stops.last).copyWith(
@@ -145,6 +162,22 @@ class OfflineRouter {
     } finally {
       pack.close();
     }
+  }
+
+  static RouteResult? _scenic(Graph g, List<int> nodes, WishJob job) {
+    final file = job.scenery;
+    if (file == null || nodes.first == nodes.last) return null;
+    return ScenicRoute(g, _starts(g, nodes.first, job.heading, 60), nodes.last,
+            from: job.stops.first, to: job.stops.last, file: file, now: job.start ?? DateTime.now(), keep: job.keep)
+        .find();
+  }
+
+  /// The edges out of [node] in the driving direction; all if there are none.
+  static List<int> _starts(Graph g, int node, double? heading, int range) {
+    final all = g.out[node];
+    if (heading == null) return all;
+    final on = [for (final e in all) if (angleBetween(heading, g.bearing(e)) <= range) e];
+    return on.isEmpty ? all : on;
   }
 
   /// The lights of a big junction lie on several links: those close together

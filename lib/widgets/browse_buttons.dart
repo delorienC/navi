@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
 import '../texts.dart';
+import '../logic/trip_review.dart';
 import 'legend_sheet.dart';
 import 'palette.dart';
 import 'review_menu_entry.dart';
 import 'round_button.dart';
 
-/// The round buttons beside the map while no drive is on.
+/// The round buttons beside the map while no drive is on: one below the other,
+/// in two or three columns where the sheet leaves little height.
 class BrowseButtons extends StatelessWidget {
   final NaviController controller;
 
@@ -20,26 +22,24 @@ class BrowseButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    return Column(children: [
-      ReviewButton(c),
-      if (onNorth != null) ...[
-        RoundButton(icon: Icons.explore, tooltip: 'Nach Norden ausrichten', onTap: onNorth!),
-        const SizedBox(height: 10),
-      ],
-      RoundButton(icon: Icons.tune, tooltip: Texts.mapViewTooltip, onTap: onMapView),
-      const SizedBox(height: 10),
-      RoundButton(
-        icon: Icons.help_outline,
-        tooltip: Texts.legendOpen,
-        onTap: () => showLegend(context, trafficUnavailable: c.traffic.report.hasError, mic: c.mic),
-      ),
-      const SizedBox(height: 10),
+    // Built up from the bottom right, so that "my location" always stays there,
+    // under the thumb, however many columns there are.
+    return Align(alignment: Alignment.bottomRight, child: Wrap(direction: Axis.vertical,
+        verticalDirection: VerticalDirection.up, textDirection: TextDirection.rtl, spacing: 10, runSpacing: 10, children: [
       RoundButton(
         icon: c.follow ? Icons.my_location : Icons.location_searching,
         tooltip: 'Mein Standort',
         onTap: c.recenter,
         color: c.follow ? routeBlue : null,
       ),
-    ]);
+      RoundButton(
+        icon: Icons.help_outline,
+        tooltip: Texts.legendOpen,
+        onTap: () => showLegend(context, trafficUnavailable: c.traffic.report.hasError, mic: c.mic),
+      ),
+      RoundButton(icon: Icons.tune, tooltip: Texts.mapViewTooltip, onTap: onMapView),
+      if (onNorth != null) RoundButton(icon: Icons.explore, tooltip: 'Nach Norden ausrichten', onTap: onNorth!),
+      if (TripReview(c).open > 0) ReviewButton(c),
+    ]));
   }
 }

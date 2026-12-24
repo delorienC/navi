@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/destination_planner.dart';
 import '../logic/navi_controller.dart';
 import '../models.dart';
 import '../services/format.dart';
@@ -40,6 +41,10 @@ class DestinationSheet extends StatelessWidget {
     final screen = MediaQuery.sizeOf(context);
     // Little height: less around the routes, so they and the map stay seen.
     final low = screen.height < 700;
+    // The scenic card below the others: a little of it is seen, too.
+    final tight = low &&
+        c.plan.scenic != ScenicSearch.off &&
+        MediaQuery.textScalerOf(context).scale(14) < 14 * 1.3;
     return Material(
       elevation: 12,
       color: context.panelColor,
@@ -54,7 +59,7 @@ class DestinationSheet extends StatelessWidget {
           constraints: BoxConstraints(
               maxHeight: screen.width > screen.height
                   ? screen.height - MediaQuery.paddingOf(context).vertical - 22
-                  : math.max(260, screen.height - 240)),
+                  : math.max(260, screen.height - (tight ? 180 : 240))),
           child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,7 +121,8 @@ class DestinationSheet extends StatelessWidget {
             else if (r != null) ...[
               // The middle scrolls if it does not fit; "Starten" always stays.
               Flexible(
-                child: c.showSteps ? _stepsList(context, r) : SingleChildScrollView(
+                child: c.showSteps ? _stepsList(context, r) : _Scrolled(
+                  bar: c.plan.scenic != ScenicSearch.off,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (r.stored)
                       Semantics(
@@ -308,4 +314,31 @@ class DestinationSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Scrolls; with [bar] one sees that there is more below.
+class _Scrolled extends StatefulWidget {
+  final bool bar;
+  final Widget child;
+  const _Scrolled({required this.bar, required this.child});
+
+  @override
+  State<_Scrolled> createState() => _ScrolledState();
+}
+
+class _ScrolledState extends State<_Scrolled> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+        controller: _scroll,
+        thumbVisibility: widget.bar,
+        child: SingleChildScrollView(controller: _scroll, child: widget.child),
+      );
 }

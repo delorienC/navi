@@ -76,6 +76,23 @@ class Graph {
     }
   }
 
+  /// Places on [edge], in 1e-5 degrees, no more than [step] metres apart:
+  /// long straight roads have points at their ends only.
+  Iterable<(int, int)> places(int edge, double step) sync* {
+    final r = road(edge);
+    int? h;
+    for (final i in points(edge)) {
+      if (h != null) {
+        final n = (metres(r.lat[h], r.lon[h], r.lat[i], r.lon[i]) / step).ceil();
+        for (var k = 1; k < n; k++) {
+          yield (r.lat[h] + (r.lat[i] - r.lat[h]) * k ~/ n, r.lon[h] + (r.lon[i] - r.lon[h]) * k ~/ n);
+        }
+      }
+      yield (r.lat[i], r.lon[i]);
+      h = i;
+    }
+  }
+
   double metres(int lat1, int lon1, int lat2, int lon2) {
     final y = (lat2 - lat1) * unitMetres, x = (lon2 - lon1) * lonMetres;
     return math.sqrt(y * y + x * x);

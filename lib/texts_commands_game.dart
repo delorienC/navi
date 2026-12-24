@@ -70,6 +70,13 @@ const gameCommandEntries = <CommandEntry>[
     result: RemoveSign(SignKind.giveWay),
   ),
   CommandEntry(
+    title: GameTexts.pageRemoveLastTitle,
+    say: GameTexts.pageRemoveLastSay,
+    alsoSay: ['Schild weg', 'Schild entfernen', 'altes Schild löschen'],
+    effect: GameTexts.pageRemoveLastEffect,
+    result: RemoveAnySign(),
+  ),
+  CommandEntry(
     title: GameTexts.pageAbsentTitle,
     say: GameTexts.pageAbsentSay,
     alsoSay: GameTexts.pageAbsentAlso,

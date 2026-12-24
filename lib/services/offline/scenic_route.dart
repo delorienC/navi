@@ -1,0 +1,273 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:latlong2/latlong.dart';
+
+import '../../models.dart';
+import '../../route_scenes.dart';
+import '../geo_math.dart';
+import '../scenery.dart';
+import '../sun.dart';
+import 'graph.dart';
+import 'refused.dart';
+import 'route_builder.dart';
+import 'route_cost.dart';
+import 'scenic_cost.dart';
+import 'search.dart';
+
+/// The scenic route: along nice land and sights, at most [longest] times as
+/// long as the fastest. If the sun rises or sets on the way it leads by a
+/// viewpoint that looks there, in time. Null if none is worth the longer way.
+class ScenicRoute {
+  final Graph g;
+  final List<int> first; // the edges to begin with
+  final int goal;
+  final LatLng from, to;
+  final Uint8List file;
+  final DateTime now;
+
+  /// What is left of the scenic route when the car has turned off it: the way
+  /// leads back onto it further on, instead of a long new search.
+  final List<LatLng> keep;
+  ScenicRoute(this.g, this.first, this.goal,
+      {required this.from, required this.to, required this.file, required this.now, this.keep = const []});
+
+  static const longest = 1.5;
+  static const _strong = 24.0;
+
+  /// How much of a long way may be scenic, the most first.
+  static const _widths = [0.5, 0.32, 0.2];
+
+  /// A route must be this much nicer than the fastest (0 to 1).
+  static const _worth = 0.12;
+
+  /// At the viewpoint this long before the sun's moment at the earliest, and
+  /// this long after it at the latest.
+  static const _before = Duration(minutes: 25), _after = Duration(minutes: 1);
+
+  /// Viewpoints tried for the sun, and how near (m) a road must pass.
+  static const _tries = 4, _beside = 200.0;
+
+  RouteResult? find() {
+    final fast = search(g, first, goal);
+    if (fast == null) return null;
+    final least = _time(fast), most = least * longest;
+    final room = 0.05 + distanceMeters(from, to) / 111195 * 0.4;
+    final scenery = Scenery(file,
+        south: math.min(from.latitude, to.latitude) - room,
+        north: math.max(from.latitude, to.latitude) + room,
+        west: math.min(from.longitude, to.longitude) - room * 1.5,
+        east: math.max(from.longitude, to.longitude) + room * 1.5);
+    if (keep.length > 1) {
+      final path = search(g, first, goal, cost: _KeepCost(g, edgesAlong(g, [keep])));
+      if (path == null) return null;
+      final route = buildRoute(g, path, to);
+      return route.copyWith(scenes: _scenes(route, path, scenery));
+    }
+    final score = SceneScore(g, scenery, lightOnTheWay(from, to, now, least * 1.25));
+
+    final sun = _bySun(scenery, score, least, most);
+    if (sun != null) return sun;
+    final path = _nicest(fast, score, most);
+    if (path == null) return null;
+    final route = buildRoute(g, path, to);
+    final scenes = _scenes(route, path, scenery);
+    if (scenes.isEmpty) return null;
+    if (_niceness(path, score) < _niceness(fast, score) + _worth) {
+      // In the dark one old town more is reason enough.
+      final towns = scenes.night ? _scenes(buildRoute(g, fast, to), fast, scenery).count(SightKind.town) : null;
+      if (towns == null || scenes.count(SightKind.town) <= towns) return null;
+    }
+    return route.copyWith(scenes: scenes);
+  }
+
+  /// The nicest way that stays within the time. On a long drive the whole way
+  /// beside the motorway takes too long: then a part of it is scenic.
+  List<int>? _nicest(List<int> fast, SceneScore score, double most) {
+    List<int>? best;
+    var nicest = 0.0;
+    bool take(ScenicCost cost) {
+      final path = search(g, first, goal, cost: cost);
+      if (path == null || _time(path) > most) return false;
+      final nice = _niceness(path, score);
+      if (nice > nicest) (best, nicest) = (path, nice);
+      return true;
+    }
+
+    if (take(ScenicCost(g, score, _strong)) || take(ScenicCost(g, score, _strong / 4))) return best;
+    for (final width in _widths) {
+      for (var i = 0; i < 3; i++) {
+        final begin = (1 - width) * i / 2;
+        take(ScenicCost.part(g, score, _strong / 2, (begin, begin + width), from, to));
+      }
+      if (nicest >= _niceness(fast, score) + _worth) break;
+    }
+    return best;
+  }
+
+  double _time(List<int> path) {
+    var sum = 0.0;
+    for (var i = 0; i < path.length; i++) {
+      sum += g.time(path[i]) + (i == 0 ? 0 : turnCost(g, path[i - 1], path[i]));
+    }
+    return sum;
+  }
+
+  double _niceness(List<int> path, SceneScore score) {
+    var sum = 0.0, length = 0.0;
+    for (final e in path) {
+      sum += g.length(e) * score.of(e);
+      length += g.length(e);
+    }
+    return length == 0 ? 0 : sum / length;
+  }
+
+  // --- the sun -------------------------------------------------------------
+
+  RouteResult? _bySun(Scenery scenery, SceneScore score, double least, double most) {
+    final sun = nextSun(now, now.add(Duration(seconds: most.round()) + _before), from);
+    if (sun == null) return null;
+    final azimuth = sunAt(sun.at, from).azimuth;
+    final whole = distanceMeters(from, to), pace = whole / least;
+    final wanted = sun.at.difference(now).inSeconds - 600.0;
+    final all = <(Sight, double)>[];
+    for (final s in scenery.sights) {
+      if (s.kind != SightKind.view || !s.faces(azimuth)) continue;
+      final there = distanceMeters(from, s.at), on = distanceMeters(s.at, to);
+      if ((there + on) / pace > most * 1.1) continue;
+      final off = (there / pace * 1.2 - wanted).abs();
+      if (off < 1800) all.add((s, off + (s.name.isEmpty ? 600 : 0)));
+    }
+    all.sort((a, b) => a.$2.compareTo(b.$2));
+    final near = _edgesAt([for (final a in all.take(40)) a.$1]);
+    var tried = 0;
+    for (final (s, _) in all) {
+      final edge = near[s];
+      if (edge == null) continue;
+      if (tried++ == _tries) break;
+      for (final weight in [8.0, 2.0, 0.3]) {
+        final path = _via(edge, ScenicCost(g, score, weight));
+        if (path == null) break;
+        final (edges, at) = path;
+        if (_time(edges) > most) continue;
+        final route = buildRoute(g, edges, to), view = _onWay(s, route);
+        final before = edges.sublist(0, at);
+        final part = view.along - before.fold(0.0, (m, e) => m + g.length(e));
+        final arrival = now.add(Duration(seconds: (_time(before) + part / g.pace(edges[at])).round()));
+        if (arrival.isBefore(sun.at.subtract(_before)) || arrival.isAfter(sun.at.add(_after))) continue;
+        final more = _scenes(route, edges, scenery);
+        return route.copyWith(
+            scenes: RouteScenes(
+                sun: (rise: sun.rise, at: sun.at, view: view), sights: more.sights, lands: more.lands));
+      }
+    }
+    return null;
+  }
+
+  /// The edge that passes each of [places], in the direction away from the start.
+  Map<Sight, int> _edgesAt(List<Sight> places) {
+    final best = <Sight, (double, int)>{};
+    const cell = 400;
+    final at = <int, List<Sight>>{};
+    for (final s in places) {
+      final y = (s.at.latitude * 1e5).round() ~/ cell, x = (s.at.longitude * 1e5).round() ~/ cell;
+      for (var i = -1; i <= 1; i++) {
+        for (var j = -1; j <= 1; j++) {
+          (at[(y + i) * 100000 + x + j] ??= []).add(s);
+        }
+      }
+    }
+    for (var link = 0; link < g.edgeCount >> 1; link++) {
+      final edge = link * 2, kind = g.road(edge).type.kind;
+      if (kind.isHighway || kind.isRamp) continue;
+      for (final (lat, lon) in g.places(edge, 100)) {
+        for (final s in at[lat ~/ cell * 100000 + lon ~/ cell] ?? const <Sight>[]) {
+          final d = g.metres(lat, lon, (s.at.latitude * 1e5).round(), (s.at.longitude * 1e5).round());
+          if (d <= _beside && d < (best[s]?.$1 ?? double.infinity)) best[s] = (d, edge);
+        }
+      }
+    }
+    return {for (final MapEntry(:key, :value) in best.entries) key: value.$2};
+  }
+
+  /// The way over [link] and the place of it in the way; either direction.
+  (List<int>, int)? _via(int link, ScenicCost cost) {
+    (List<int>, int)? best;
+    for (final edge in [link, link ^ 1]) {
+      final tail = g.tail(edge);
+      if (!g.out[tail].contains(edge)) continue; // one way
+      final begins = first.contains(edge);
+      final there = begins ? const <int>[] : search(g, first, tail, cost: cost);
+      if (there == null || (!begins && !g.after(there.last).contains(edge))) continue;
+      final on = g.head(edge) == goal ? const <int>[] : search(g, g.after(edge), goal, cost: cost);
+      if (on == null) continue;
+      final path = [...there, edge, ...on];
+      if (best == null || _time(path) < _time(best.$1)) best = (path, there.length);
+    }
+    return best;
+  }
+
+  // --- what comes on the way ------------------------------------------------
+
+  static const _reach = {SightKind.view: 150.0, SightKind.castle: 400.0, SightKind.town: 450.0};
+
+  SightOnWay _onWay(Sight s, RouteResult r) =>
+      (kind: s.kind, name: s.name, at: s.at, along: projectOnLine(s.at, r.points, r.cumulative).along);
+
+  RouteScenes _scenes(RouteResult route, List<int> path, Scenery scenery) {
+    // Only where the car drives on roads one can look around on.
+    final beside = <int>{};
+    final metres = <Land, double>{};
+    var gone = 0.0, seen = 0.0, dark = true;
+    const cell = 600;
+    for (final e in path) {
+      final kind = g.road(e).type.kind;
+      final places = g.places(e, 200).toList(), middle = places[places.length ~/ 2];
+      final time = now.add(Duration(seconds: (route.duration * gone / math.max(1, route.distance)).round()));
+      final light = isLight(time, LatLng(middle.$1 / 1e5, middle.$2 / 1e5));
+      dark = dark && !light;
+      gone += g.length(e);
+      if (kind.isHighway || kind.isRamp) continue;
+      for (final (lat, lon) in places) {
+        beside.add(lat ~/ cell * 100000 + lon ~/ cell);
+      }
+      if (!light) continue;
+      seen += g.length(e);
+      final land = scenery.land(middle.$1, middle.$2);
+      metres[land] = (metres[land] ?? 0) + g.length(e);
+    }
+    final sights = <SightOnWay>[];
+    for (final s in scenery.sights) {
+      final y = (s.at.latitude * 1e5).round() ~/ cell, x = (s.at.longitude * 1e5).round() ~/ cell;
+      var close = false;
+      for (var i = -1; i <= 1; i++) {
+        for (var j = -1; j <= 1; j++) {
+          close = close || beside.contains((y + i) * 100000 + x + j);
+        }
+      }
+      if (!close) continue;
+      final p = projectOnLine(s.at, route.points, route.cumulative);
+      if (p.offset > _reach[s.kind]!) continue;
+      final time = now.add(Duration(seconds: (route.duration * p.along / route.distance).round()));
+      if (s.kind != SightKind.town && !isLight(time, s.at)) continue;
+      // The same place is often on the map twice.
+      if (sights.any((o) => o.kind == s.kind && o.name == s.name && distanceMeters(o.at, s.at) < 500)) continue;
+      sights.add((kind: s.kind, name: s.name, at: s.at, along: p.along));
+    }
+    sights.sort((a, b) => a.along.compareTo(b.along));
+    bool much(Land land, double part) => seen > 0 && (metres[land] ?? 0) >= math.max(1500, gone * part);
+    return RouteScenes(sights: sights, night: dark, lands: {
+      if (much(Land.forest, 0.25)) NiceLand.forest,
+      if (much(Land.vineyard, 0.08)) NiceLand.vineyards,
+      if (much(Land.water, 0.12)) NiceLand.water,
+    });
+  }
+}
+
+/// Seconds, on roads beside the chosen scenic route three times as many.
+class _KeepCost extends FastestCost {
+  final Set<int> _kept;
+  const _KeepCost(super.g, this._kept);
+  @override
+  double edge(int e) => _kept.contains(e) ? g.time(e) : g.time(e) * 3;
+}

@@ -15,6 +15,7 @@ import 'map_signs.dart';
 import 'other_routes_layer.dart';
 import 'palette.dart';
 import 'report_marker.dart';
+import 'sights_layer.dart';
 import 'sign_groups_layer.dart';
 import 'traffic_symbols.dart';
 
@@ -146,6 +147,7 @@ class NaviMap extends StatelessWidget {
         if (!c.navigating && c.routes.length > 1)
           OtherRoutesLayer(routes: c.routes, selected: c.selected, onChoose: c.selectRoute),
         PolylineLayer(polylines: polylines),
+        SightsLayer(controller: c),
         // Signs only while navigating or driving: nothing is computed otherwise.
         if (c.navigating || c.free.active) SignGroupsLayer(signs: mapSigns(c), car: me),
         MarkerLayer(markers: [

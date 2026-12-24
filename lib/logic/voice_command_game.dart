@@ -52,8 +52,6 @@ class RemoveSign extends VoiceCommand {
   final bool absent;
   const RemoveSign(this.kind, {this.absent = false});
 
-  String get label => kind.label;
-
   /// "Vorfahrt" may also mean the priority road.
   Set<SignKind> get matches => kind == SignKind.priority ? {kind, SignKind.priorityRoad} : {kind};
 
@@ -70,8 +68,6 @@ class RemoveSign extends VoiceCommand {
 /// "Schild löschen" without a name: the old sign the car passed last.
 class RemoveAnySign extends RemoveSign {
   const RemoveAnySign() : super(SignKind.stop);
-  @override
-  String get label => 'Schild';
   @override
   Set<SignKind> get matches => {...SignKind.values};
   @override

@@ -121,8 +121,12 @@ class Rerouter {
   Future<RouteResult?> _onPhone(LatLng from, LatLng to, TravelMode mode, double? heading, List<LatLng> avoid,
       RerouteRules rules, {required RouteResult like}) async {
     if (mode != TravelMode.car) return null;
+    final old = rules.old;
     final found = await _router.wished(from, to, [rules.wish],
-        heading: heading, avoid: avoid, refused: rules.driven?.refused ?? const []);
+        heading: heading, avoid: avoid, refused: rules.driven?.refused ?? const [],
+        keep: rules.wish == RouteWish.scenic
+            ? [for (var i = 0; i < old.points.length; i++) if (old.cumulative[i] >= rules.leaveAlong) old.points[i]]
+            : const []);
     return found.firstOrNull?.copyWith(offline: like.offline);
   }
 

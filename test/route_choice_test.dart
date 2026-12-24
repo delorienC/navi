@@ -12,6 +12,11 @@ import 'package:navi/route_wish.dart';
 import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
+import 'package:navi/services/scenery.dart';
+import 'package:navi/route_scenes.dart';
+import 'package:navi/texts_scenic.dart';
+import 'package:navi/logic/destination_planner.dart';
+import 'package:navi/widgets/scenic_card.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/texts_route_choice.dart';
@@ -20,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 import 'support/pack_writer.dart';
+import 'support/scenery_writer.dart';
 import 'support/wish_phone.dart';
 
 void main() {
@@ -35,10 +41,13 @@ void main() {
       TestWay(1, [(0, 0), (3000, 0)], tags: {'highway': 'primary'}),
       TestWay(2, [(0, 0), (0, 150), (3000, 150), (3000, 0)], tags: {'highway': 'primary'}),
       TestWay(3, [(0, 0), (1500, -30), (3000, 0)], tags: {'highway': 'residential'}),
+      TestWay(4, [(0, 0), (0, -300), (3000, -300), (3000, 0)], tags: {'highway': 'secondary'}),
     ]);
     phone = WishPhone('${tmp.path}/a.pack', lights: [
       for (final (n, e) in lights) ...[(at(n, e).latitude * 1e5).round(), (at(n, e).longitude * 1e5).round()]
-    ]);
+    ], scenery: sceneryBytes(land: landAlong(at(0, -300), at(3000, -300), Land.water), sights: [
+      view(at(700, -300)), view(at(1500, -300)), Sight(SightKind.castle, at(2000, -350), 'Burg Test'),
+    ]), start: DateTime.utc(2026, 6, 21, 11));
     final off = MockClient((_) async => throw const SocketException('no network'));
     c = NaviController(
       location: TestLocation(),
@@ -66,6 +75,9 @@ void main() {
     await choose();
     expect(c.plan.optionsPending, isFalse);
     expect({for (final r in c.routes) ...r.wishes}, RouteWish.values.toSet());
+    expect(c.plan.scenic, ScenicSearch.found);
+    expect(c.routes.last.wishes, {RouteWish.scenic});
+    expect(phone.asked, [RouteWish.plain, [RouteWish.scenic]]);
     expect(c.selected, 0);
     expect(c.route!.wishes, contains(RouteWish.fastest));
     final easy = c.routes.indexWhere((r) => r.wishes.contains(RouteWish.easy));
@@ -75,6 +87,14 @@ void main() {
     c.startNavigation();
     expect(c.engine!.route.wishes, contains(RouteWish.easy));
     expect(c.plan.wish, RouteWish.easy);
+  });
+
+  test('the scenic route is kept for the drive', () async {
+    await choose();
+    c.selectRoute(c.routes.length - 1);
+    expect(c.plan.wish, RouteWish.scenic);
+    c.startNavigation();
+    expect(c.engine!.route.scenes!.count(SightKind.view), 2);
   });
 
   test('what comes after the start changes nothing', () async {
@@ -93,12 +113,23 @@ void main() {
 
   test('texts: names, lights, read aloud', () {
     expect(RouteChoiceTexts.name({RouteWish.easy, RouteWish.fastest}), 'Schnellste · Bequemste');
-    expect(RouteChoiceTexts.name(RouteWish.values.toSet()), 'Alle vier');
+    expect(RouteChoiceTexts.name(RouteWish.plain.toSet()), 'Alle vier');
     expect([for (final n in [0, 1, 7]) RouteChoiceTexts.lights(n)], ['ohne Ampeln', '1 Ampel', '7 Ampeln']);
     expect(
         RouteChoiceTexts.semantics({RouteWish.fastest, RouteWish.shortest},
             seconds: 3660, metres: 18400, lights: 1, chosen: true),
         'Schnellste und kürzeste Route, 1 Stunde 1 Minute, 18 Kilometer, 1 Ampel. Ausgewählt.');
+  });
+
+  testWidgets('while it is looked for and when there is none the place stays as high', (tester) async {
+    for (final (searching, dark, text) in [
+      (true, false, ScenicTexts.pending), (false, false, ScenicTexts.none), (false, true, ScenicTexts.noneDark),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(body: Center(child: ScenicPlace(searching: searching, dark: dark, height: 84)))));
+      expect(find.text(text), findsOneWidget);
+      expect(tester.getSize(find.byType(ScenicPlace)).height, 84);
+    }
   });
 
   for (final (size, scale, dark) in [
@@ -148,6 +179,16 @@ void main() {
       await tester.tap(easy);
       await tester.pump();
       expect(c.route!.wishes, contains(RouteWish.easy));
+      final nice = find.byType(ScenicCard);
+      expect(tester.getSize(nice).width, greaterThan(size.width - 60), reason: 'the whole width');
+      await tester.ensureVisible(nice);
+      await tester.pump();
+      expect(find.text('2 Aussichtspunkte · 1 Burg · am Wasser'), findsOneWidget);
+      await tester.tap(nice);
+      await tester.pump();
+      expect(c.route!.wishes, {RouteWish.scenic});
+      expect(find.text(ScenicTexts.note), findsOneWidget);
+      expect(tester.takeException(), isNull);
       if (shots != null) {
         await tester.runAsync(() async {
           final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(Offset.zero & size);

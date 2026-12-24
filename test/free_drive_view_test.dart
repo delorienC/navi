@@ -14,6 +14,8 @@ import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/speedometer.dart';
 import 'package:navi/widgets/sign_groups_layer.dart';
 
+import 'package:navi/texts.dart';
+import 'package:navi/widgets/destination_sheet.dart';
 import 'support/harness.dart';
 
 Position _at(double lat, int second, {double speed = 14}) => Position(
@@ -119,6 +121,26 @@ void main() {
       await settle();
       expect(find.byType(FreeDriveOverlay), findsOneWidget);
       expect(map().mapController!.camera.center.latitude, closeTo(50.0016, 0.002));
+    });
+  });
+
+  testWidgets('small screen: the map buttons never cover the search field or the sheet', (tester) async {
+    await runNavi(tester, const Size(360, 640), FakeServers(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      await tester.tap(find.byTooltip(FreeDriveTexts.searchTooltip));
+      await settle();
+      tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
+          const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+      await settle();
+      await settle();
+      final sheet = tester.getRect(find.byType(DestinationSheet)), field = tester.getRect(find.byTooltip('Löschen'));
+      final me = tester.getRect(find.byTooltip('Mein Standort'));
+      for (final tip in ['Mein Standort', Texts.legendOpen, Texts.mapViewTooltip]) {
+        final button = tester.getRect(find.byTooltip(tip));
+        expect(button.top, greaterThanOrEqualTo(field.bottom), reason: tip);
+        expect(button.bottom, lessThanOrEqualTo(sheet.top), reason: tip);
+        expect(me.right >= button.right && me.bottom >= button.bottom, isTrue, reason: 'my location in the corner');
+      }
     });
   });
 

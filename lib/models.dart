@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 
+import 'route_scenes.dart';
 import 'route_wish.dart';
 import 'services/geo_math.dart';
 
@@ -145,6 +146,9 @@ class RouteResult {
   /// Traffic lights on the way; null: not counted.
   final int? lights;
 
+  /// What there is to see, for the scenic route.
+  final RouteScenes? scenes;
+
   RouteResult({
     required this.points,
     required this.steps,
@@ -156,6 +160,7 @@ class RouteResult {
     this.offline = false,
     this.wishes = const {},
     this.lights,
+    this.scenes,
   });
 
   /// The same route, marked as saved on the phone.
@@ -168,6 +173,7 @@ class RouteResult {
     bool? offline,
     Set<RouteWish>? wishes,
     int? lights,
+    RouteScenes? scenes,
   }) =>
       RouteResult(
         points: points,
@@ -180,6 +186,7 @@ class RouteResult {
         offline: offline ?? this.offline,
         wishes: wishes ?? this.wishes,
         lights: lights ?? this.lights,
+        scenes: scenes ?? this.scenes,
       );
 
   Map<String, dynamic> toJson() => {

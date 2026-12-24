@@ -32,19 +32,16 @@ class ReviewButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final open = TripReview(controller).open;
     if (open == 0) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Badge(
-        label: ExcludeSemantics(child: Text(open > 9 ? '9+' : '$open')),
-        backgroundColor: hazardRed,
-        textColor: Colors.white,
-        largeSize: 24,
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-        child: RoundButton(
-          icon: Icons.fact_check_outlined,
-          tooltip: '${ReviewTexts.title}, ${ReviewTexts.menuLine(open)}',
-          onTap: () => controller.tripInputs.want(true),
-        ),
+    return Badge(
+      label: ExcludeSemantics(child: Text(open > 9 ? '9+' : '$open')),
+      backgroundColor: hazardRed,
+      textColor: Colors.white,
+      largeSize: 24,
+      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      child: RoundButton(
+        icon: Icons.fact_check_outlined,
+        tooltip: '${ReviewTexts.title}, ${ReviewTexts.menuLine(open)}',
+        onTap: () => controller.tripInputs.want(true),
       ),
     );
   }

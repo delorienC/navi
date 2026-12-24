@@ -15,6 +15,7 @@ class GameTexts {
   static const already = 'Schon gespeichert';
   static String removed(String name) => 'Altes Schild „$name“ gelöscht';
   static String nothingToRemove(String name) => 'Nichts Altes hier: $name';
+  static const noOldSign = 'Kein altes Schild hier. Eben Gesagtes: „Zurück“';
   static String nothingHere(String name) => 'Hier ist nichts eingetragen: $name';
   static const noPosition = 'Noch keine Position';
 
@@ -95,6 +96,9 @@ class GameTexts {
   static const pageRemoveAlso = ['Vorfahrt achten weg', 'Schild Vorfahrt achten löschen'];
   static const pageRemoveEffect = 'Navi löscht das alte passende Schild, an dem du gerade bist oder eben vorbeigefahren bist, '
       'und gibt 1 Punkt. Eben Gesagtes nimmst du mit „Zurück“ weg.';
+  static const pageRemoveLastTitle = 'Letztes Schild löschen';
+  static const pageRemoveLastSay = 'Schild löschen';
+  static const pageRemoveLastEffect = 'Navi löscht das alte Schild, an dem du zuletzt vorbeigefahren bist.';
   static const pageAbsentTitle = 'Schild gibt es nicht';
   static const pageAbsentSay = 'Ampel gibt es nicht';
   static const pageAbsentAlso = ['keine Ampel', 'Ampel gibt es hier nicht'];

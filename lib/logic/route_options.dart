@@ -27,7 +27,7 @@ List<RouteResult> mergeOptions(RouteResult first, List<RouteResult> wished) {
   if (fastest == null) return nameRoutes([first]);
   final scale = fastest.duration <= 0 ? 1.0 : (first.duration / fastest.duration).clamp(0.6, 1.6);
   final out = [first.copyWith(wishes: {RouteWish.fastest}, lights: sameWay(first, fastest) ? fastest.lights : lightsAlong(first, OsmPoints.instance))];
-  for (final w in RouteWish.values) {
+  for (final w in RouteWish.plain) {
     final r = of(w);
     if (w == RouteWish.fastest || r == null) continue;
     // The server may know a shorter way than the phone.
@@ -41,6 +41,16 @@ List<RouteResult> mergeOptions(RouteResult first, List<RouteResult> wished) {
     }
   }
   return out;
+}
+
+/// [routes] with the phone's scenic route behind them, its time brought to the
+/// scale of the server as well; null if it is one of them. [fastest]: the
+/// phone's fastest route.
+List<RouteResult>? withScenic(List<RouteResult> routes, RouteResult scenic, RouteResult? fastest) {
+  if (routes.any((r) => sameWay(r, scenic))) return null;
+  final first = routes.first;
+  final scale = fastest == null || fastest.duration <= 0 ? 1.0 : (first.duration / fastest.duration).clamp(0.6, 1.6);
+  return [...routes, _scaled(scenic, scale).copyWith(offline: first.offline)];
 }
 
 int? _lightsIf(RouteResult a, RouteResult b) => sameWay(a, b) ? b.lights : null;

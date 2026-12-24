@@ -8,3 +8,8 @@ road servers as before.
 `points.bin` holds the traffic lights, zebra crossings and rail crossings of the
 country (1.2 MB, not in git), made with `tool/build_points.py` from the same
 extracts. Without it the map shows none of them.
+
+`scenery.bin` holds what the land beside the roads looks like, and viewpoints,
+castles and old towns of the country (3.3 MB, not in git), made with
+`tool/build_scenery.py` from the same extracts. Without it there is no scenic
+route.
