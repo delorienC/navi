@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/ahead_scan.dart';
 import '../logic/game/road_sign.dart';
 import '../logic/game/sign_kind.dart';
 import '../logic/game/sign_spots.dart';
@@ -14,11 +15,13 @@ import '../services/format.dart';
 import '../services/geo_math.dart';
 import '../services/road_class.dart';
 import '../texts_game.dart';
+import '../texts_junction.dart';
 import '../texts_length.dart';
 import '../texts_voice_ahead.dart';
 import 'app_theme.dart';
 import 'mic_status.dart';
 import 'palette.dart';
+import 'sign_glow.dart';
 import 'sign_icon.dart';
 import 'speed_widgets.dart';
 import 'time_board.dart';
@@ -84,6 +87,27 @@ int signSlots(double room, TextScaler scaler, double size, int max, {bool twoBoa
     ((room - limitRoom(size) - (twoBoards ? secondBoardRoom : 0)) / signSlotHeight(scaler, size))
         .floor()
         .clamp(0, max);
+
+/// The signs of the game in the list when it has [places] for them.
+List<SignSpot> _listedSpots(NaviController c, int places) {
+  final me = c.me;
+  if (me == null || places <= 0) return const [];
+  return c.game.spotsNear(me, c.heading, inTown: c.limits.inTown,
+      max: places,
+      before: c.limits.roadClass == RoadClass.motorway ? showBeforeOnMotorway : null,
+      onWay: c.way.ahead);
+}
+
+/// The sign of the hint "Einmündung voraus" stands here (whole or as the small one).
+bool _isJunctionAhead(NaviController c, SignSpot spot) {
+  final key = c.ahead.junctionHint?.spot.key;
+  return key != null && spot.signs.take(2).any((s) => AheadScan.junctionKey(s) == key);
+}
+
+/// True if the list with [slots] places shows the sign of the hint
+/// "Einmündung voraus": then it glows there and no strip says it again.
+bool junctionInList(NaviController c, int slots) =>
+    _listedSpots(c, slots - (slots > 0 && c.ahead.listed != null ? 1 : 0)).any((s) => _isJunctionAhead(c, s));
 
 /// The list of signs: the speed limit at the top, below it the signs of the
 /// game that are coming up, nearest first. It is not operated.
@@ -156,12 +180,7 @@ class _SignColumnState extends State<SignColumn> {
     final ahead = slots > 0 ? c.ahead.listed : null;
     final off = ahead == null ? 0 : 1;
     final places = c.game.on ? slots : off;
-    var spots = me == null || places - off == 0
-        ? const <SignSpot>[]
-        : c.game.spotsNear(me, c.heading, inTown: c.limits.inTown,
-            max: places - off,
-            before: c.limits.roadClass == RoadClass.motorway ? showBeforeOnMotorway : null,
-            onWay: c.way.ahead);
+    var spots = _listedSpots(c, places - off);
     // Signs just put behind the car stand in the first free place, the lowest
     // one if all are taken, and not a second time among the others.
     final put = placed != null && placed.kinds.isNotEmpty && places - off > 0 ? placed : null;
@@ -216,7 +235,7 @@ class _SignColumnState extends State<SignColumn> {
                   child: i < off
                       ? _LimitAhead(key: ValueKey('ahead${ahead!.kmh}'), limit: ahead, size: size)
                       : i - off < spots.length
-                      ? _Spot(key: ValueKey(spots[i - off].signs.first.id), spot: spots[i - off], size: size)
+                      ? _Spot(key: ValueKey(spots[i - off].signs.first.id), spot: spots[i - off], size: size, glows: _isJunctionAhead(c, spots[i - off]))
                       : put != null && i - off == spots.length
                           ? _Put(key: ValueKey('put${put.id}'), entry: put, behind: behind, size: size)
                           : const SizedBox.shrink(),
@@ -306,7 +325,10 @@ class _Spot extends StatelessWidget {
   final SignSpot spot;
   final double size;
 
-  const _Spot({super.key, required this.spot, required this.size});
+  /// "Einmündung voraus": the sign glows amber.
+  final bool glows;
+
+  const _Spot({super.key, required this.spot, required this.size, required this.glows});
 
   String get _label {
     final names = spot.signs.map((s) => s.kind.semantics).join(' und ');
@@ -319,13 +341,15 @@ class _Spot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final signs = _signs([for (final sign in spot.signs) sign.kind], size);
     return Semantics(
       container: true,
-      label: _label,
+      liveRegion: glows,
+      label: glows ? JunctionTexts.semantics((spot.meters / 10).round() * 10) : _label,
       excludeSemantics: true,
       child: Column(children: [
         const SizedBox(height: slotGap),
-        _signs([for (final sign in spot.signs) sign.kind], size),
+        glows ? SignGlow(size: size, child: signs) : signs,
         // A sign that holds now counts down; one ahead shows the way to it.
         if (spot.left case final left?)
           RestBoard(left: left)
@@ -336,13 +360,14 @@ class _Spot extends StatelessWidget {
   }
 
   Widget _distance(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(color: context.panelColor, borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: glows ? warnAmber : context.panelColor, borderRadius: BorderRadius.circular(6)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: _maxTextScale,
             child: Text(formatDistance(spot.meters),
-                maxLines: 1, style: TextStyle(fontSize: 12, height: 1.25, color: context.textColor)),
+                maxLines: 1,
+                style: TextStyle(fontSize: 12, height: 1.25, color: glows ? ink : context.textColor)),
           ),
         ),
       );

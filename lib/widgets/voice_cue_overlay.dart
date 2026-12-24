@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/voice_control.dart';
@@ -12,19 +14,22 @@ import 'traffic_symbols.dart';
 
 /// Timing of the sign (layout by Susi): pops in, stands, flies to its place
 /// in the list of signs.
-const cuePopIn = Duration(milliseconds: 200);
-const cueHold = Duration(milliseconds: 1000);
-const cueFlight = Duration(milliseconds: 450);
+const cuePopIn = Duration(milliseconds: 150);
+const cueHold = Duration(milliseconds: 600);
+const cueFlight = Duration(milliseconds: 350);
 
 /// Reduced motion: only fades, in the middle. Also how a sign goes when the
 /// list has no place for it.
 const cueFade = Duration(milliseconds: 200);
 
-/// Size of the sign in the middle.
-const cueSize = 96.0;
+/// Size of the sign in the middle: three times the former 96, but short, so
+/// the map is soon seen again (a trial, Dimitrios 2026-12-24). It never takes
+/// more than [cueShare] of the shorter side of the free map.
+const cueSize = 288.0;
+const cueShare = 0.85;
 
-/// After an understood voice command: a big sign in the middle of the map for
-/// a second, then it flies to its place in the list of signs: the limit to the
+/// After an understood voice command: a very big sign in the middle of the map for
+/// about half a second, then it flies to its place in the list of signs: the limit to the
 /// top, a sign of the game to where it stands, the rest to the first free
 /// place. Never takes touches, never read out (the banner and the voice
 /// already say it).
@@ -152,9 +157,11 @@ class _VoiceCueOverlayState extends State<VoiceCueOverlay>
               widget.leftInset + (box.maxWidth - widget.leftInset) / 2,
               box.maxHeight / 2,
             );
+            final size = math.min(
+                cueSize, cueShare * math.min(box.maxWidth - widget.leftInset, box.maxHeight));
             return AnimatedBuilder(
               animation: _ctrl,
-              builder: (context, _) => _frame(cue, centre),
+              builder: (context, _) => _frame(cue, centre, size),
             );
           },
         ),
@@ -162,8 +169,7 @@ class _VoiceCueOverlayState extends State<VoiceCueOverlay>
     );
   }
 
-  Widget _frame(VoiceCue cue, Offset centre) {
-    const size = cueSize;
+  Widget _frame(VoiceCue cue, Offset centre, double size) {
     final total = _ctrl.duration!.inMilliseconds;
     final t = _ctrl.value * total;
     final fade = cueFade.inMilliseconds;

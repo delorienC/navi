@@ -195,13 +195,14 @@ class NavigationOverlay extends StatelessWidget {
       liftLabel: c.limits.autoTownEndedNow ? TownTexts.townEndedAutoSemantics : null,
     );
     // The signs stand under the limit, above [bottom] and under [top].
-    Widget signColumn(double top, double bottom, int max) => SignColumn(
+    SignColumn signColumn(double top, double bottom, int max) => SignColumn(
         controller: c,
         limit: limitSign,
         size: signSize,
         slots: signSlots(height - top - bottom, scaler, signSize, max,
             twoBoards: c.limits.shownWindow != null && c.limits.limitLeft != null));
     final rightPad = 12 + pad.right;
+    final column = signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape); // landscape
     return Stack(children: [
       if (landscape)
         Positioned(
@@ -249,7 +250,7 @@ class NavigationOverlay extends StatelessWidget {
             mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
             menu: menuButton,
             below: [
-              StatusStrips(controller: c, onOpen: onTraffic, capsule: true),
+              StatusStrips(controller: c, onOpen: onTraffic, capsule: true, listSlots: column.slots),
               DetourNotice(controller: c),
               MicPills(mic: c.mic, align: CrossAxisAlignment.end),
             ],
@@ -287,7 +288,7 @@ class NavigationOverlay extends StatelessWidget {
                 onHeight: (h) => reportTop(pad.top + 8 + h + 8 + MapMenu.size),
                 child: Column(children: [
                   banner(),
-                  StatusStrips(controller: c, onOpen: onTraffic),
+                  StatusStrips(controller: c, onOpen: onTraffic, listSlots: places),
                   DetourNotice(controller: c),
                 ]),
               ),
@@ -318,7 +319,7 @@ class NavigationOverlay extends StatelessWidget {
         Positioned(
           left: left + 12,
           top: pad.top + 8,
-          child: signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape),
+          child: column,
         ),
         Positioned(
             left: left + 12 + 72 + 8,

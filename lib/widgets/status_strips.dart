@@ -17,6 +17,7 @@ import '../texts_junction.dart';
 import 'ahead_sign.dart';
 import 'junction_symbol.dart';
 import 'road_data_status.dart';
+import 'sign_column.dart';
 import 'strip_capsule.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
@@ -49,11 +50,16 @@ class StatusStrips extends StatelessWidget {
   final void Function(RouteTrafficEvent report) onOpen;
   final bool capsule;
 
+  /// Places of the list of signs on this screen: "Einmündung voraus" is only
+  /// a strip while its sign is not in the list (Dimitrios).
+  final int listSlots;
+
   const StatusStrips({
     super.key,
     required this.controller,
     required this.onOpen,
     this.capsule = false,
+    this.listSlots = 0,
   });
 
   List<_Warning> _warnings({bool large = false}) {
@@ -73,7 +79,7 @@ class StatusStrips extends StatelessWidget {
 
     final arrived = c.nav?.arrived ?? false;
     final limit = arrived ? null : c.ahead.limitHint;
-    final junction = arrived ? null : c.ahead.junctionHint;
+    final junction = arrived || junctionInList(c, listSlots) ? null : c.ahead.junctionHint;
     final accidents = accidentJams(ahead);
     final joined = {for (final a in accidents) if (a.jam != null) a.jam!.event.id};
     final accident = accidents.where((a) => a.alongStart - along <= 20000).firstOrNull;

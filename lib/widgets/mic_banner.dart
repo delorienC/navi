@@ -28,7 +28,7 @@ class MicBanner extends StatelessWidget {
               icon: unclear ? Icons.help_outline : Icons.check,
               text: text,
               color: unclear ? unclearAmber : navGreen,
-              maxLines: unclear ? 3 : null,
+              maxLines: unclear ? 4 : null,
               fontSize: fontSize,
               minHeight: 44,
             ),

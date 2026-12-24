@@ -98,12 +98,12 @@ void main() {
       await start(tester, app());
       expect(sign(), findsNothing);
       await say(tester, 'Tempolimit 50');
-      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 200));
       expect(tester.getCenter(sign()), const Offset(180, 380));
-      expect(tester.getSize(sign()).width, cueSize - 6);
-      await tester.pump(const Duration(milliseconds: 900));
+      expect(tester.getSize(sign()).width, 288 - 6, reason: 'three times the former 96');
+      await tester.pump(const Duration(milliseconds: 540));
       expect(tester.getCenter(sign()), const Offset(180, 380));
-      await tester.pump(const Duration(milliseconds: 380));
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
         (tester.getCenter(sign()) - const Offset(60, 694)).distance,
         lessThan(40),
@@ -141,9 +141,9 @@ void main() {
         const FakeAccessibilityFeatures(disableAnimations: true);
     await start(tester, app());
     await say(tester, 'Tempolimit 50');
-    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump(const Duration(milliseconds: 900));
     expect(tester.getCenter(sign()), const Offset(180, 380));
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 150));
     expect(sign(), findsNothing);
   });
 
@@ -156,6 +156,25 @@ void main() {
     await say(tester, 'Tempolimit 50');
     await tester.pump(const Duration(milliseconds: 250));
     expect(tester.getCenter(sign()), const Offset(550, 180));
+    expect(tester.getSize(sign()).width, 288 - 6);
+  });
+
+  testWidgets('a small map: never more than 85 % of its shorter side', (tester) async {
+    tester.view.physicalSize = const Size(800, 300);
+    tester.view.devicePixelRatio = 1;
+    await start(tester, app(leftInset: 300));
+    await say(tester, 'Tempolimit 50');
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.getSize(sign()).width, closeTo(300 * 0.85 - 6, 0.1));
+  });
+
+  testWidgets('the map is free again after 1.1 seconds', (tester) async {
+    await start(tester, app());
+    await say(tester, 'Tempolimit 50');
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(sign(), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 110));
+    expect(sign(), findsNothing);
   });
 
   testWidgets('a missing place: the sign fades in place, no crash', (
@@ -171,9 +190,9 @@ void main() {
   Future<Offset> midFlight(WidgetTester tester, Widget w, String words) async {
     await start(tester, w);
     await say(tester, words);
-    await tester.pump(const Duration(milliseconds: 1200));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 340));
+    await tester.pump(const Duration(milliseconds: 740));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 280));
     final at = tester.getCenter(
         find.descendant(of: find.byType(VoiceCueOverlay), matching: find.byType(Transform)).first);
     await tester.pump(const Duration(seconds: 1));

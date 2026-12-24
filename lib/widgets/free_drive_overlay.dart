@@ -192,7 +192,7 @@ class FreeDriveOverlay extends StatelessWidget {
     final rightPad = 12 + pad.right;
     final rowBottom = 16 + pad.bottom;
     // The signs stand under the limit, above [bottom] and under [top].
-    Widget signColumn(double top, double bottom, int max) => SignColumn(
+    SignColumn signColumn(double top, double bottom, int max) => SignColumn(
         controller: c,
         limit: limitSign,
         size: signSize,
@@ -202,6 +202,7 @@ class FreeDriveOverlay extends StatelessWidget {
     final roomBelow = size.height - topInset - columnBottom;
     final places = rowSlots(roomBelow), tight = roomBelow < roomForMessages;
     if (landscape) {
+      final column = signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape);
       final left = math.min(math.min(320, size.width * 0.55), math.max(size.width * 0.36, 300)) + pad.left;
       return Stack(children: [
         Positioned(
@@ -239,7 +240,7 @@ class FreeDriveOverlay extends StatelessWidget {
             menu: menuButton,
             // Hints ahead as a small pill, as in the navigation.
             below: [
-              StatusStrips(controller: c, onOpen: (_) {}, capsule: true),
+              StatusStrips(controller: c, onOpen: (_) {}, capsule: true, listSlots: column.slots),
               MicPills(mic: c.mic, align: CrossAxisAlignment.end),
             ],
           ),
@@ -253,7 +254,7 @@ class FreeDriveOverlay extends StatelessWidget {
         Positioned(
           left: left + 12,
           top: pad.top + 8,
-          child: signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape),
+          child: column,
         ),
         Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: left)),
       ]);
@@ -283,7 +284,7 @@ class FreeDriveOverlay extends StatelessWidget {
                 FadesUnderMicBanner(mic: c.mic, child: const FreeDriveStrip()),
                 MicBanner(mic: c.mic),
               ]),
-              StatusStrips(controller: c, onOpen: (_) {}),
+              StatusStrips(controller: c, onOpen: (_) {}, listSlots: places),
             ]),
           ),
           TopCorners(

@@ -97,6 +97,9 @@ class AheadScan {
     return out;
   }
 
+  /// The key of the hint for the sign [s].
+  static String junctionKey(RoadSign s) => 'junction:${s.id}';
+
   /// Saved "Vorfahrt" signs that lie ahead on the route in the direction of
   /// travel: a road joins there, so someone may come out of it.
   List<AheadSpot> junctions(List<RoadSign> signs, RouteResult route, double along) {
@@ -108,7 +111,7 @@ class AheadScan {
       final a = pointAlong(route.points, route.cumulative, p.along);
       final b = pointAlong(route.points, route.cumulative, p.along + 15);
       if (distanceMeters(a, b) < 1 || !RoadSign.sameWay(s.bearing, bearingDegrees(a, b))) continue;
-      out.add(AheadSpot('junction:${s.id}', AheadKind.junction, p.along));
+      out.add(AheadSpot(junctionKey(s), AheadKind.junction, p.along));
     }
     return out;
   }
