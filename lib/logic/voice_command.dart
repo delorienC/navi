@@ -211,7 +211,7 @@ const _testWords = {
   'testansage', 'testansagen', 'testdurchsage', 'testdurchsagen', 'testfrage', 'testfragen', 'mikrofontest', 'test', //
 };
 const _townStart = {'ortschaft', 'ort', 'ortseingang', 'ortsanfang'};
-const _townEnd = {'ortsende', 'ortsausgang'};
+const _townEnd = {'ortsende', 'ortsausgang', 'ortschaftende', 'ortschaftsende'};
 const _closureWords = {'sperre', 'sperrung', 'strasensperre'};
 const _undoWords = {'zuruck', 'ruckgangig', 'abbrechen', 'loschen'};
 /// Little words around the value that change nothing: "Tempolimit auf 50 bitte".
@@ -327,6 +327,8 @@ VoiceCommand? _phrase(List<String> words) {
   if (head == 'uhrzeit') return _hoursOnly(rest);
   if (head == 'test' && rest.length == 1 && rest.first == 'an') return const TestCall(false);
   if (words.join(' ') == 'horst du mich') return const TestCall();
+  final town = _removeTown(words) ?? _endOfTown(words) ?? _bareTimedLimit(words);
+  if (town != null) return town;
   if (_townStart.contains(head)) return _town(rest);
   if (_townEnd.contains(head)) return [for (final w in rest) if (!_filler.contains(w)) w].isEmpty ? const EndTown() : null;
   if (rest.isNotEmpty) return null;

@@ -60,11 +60,21 @@ extension VoiceControlAdvance on VoiceControl {
   }
 
   /// "Tempolimit löschen": a correction like "Baustelle löschen".
-  void _removeLimit(int? kmh) {
+  void _removeRemembered(VoiceCommand command) {
     final before = _actions.inputs;
-    if (!_actions.removeLimit(kmh)) return _show(SignNames.limitNoneBanner);
-    _show(SignNames.limitRemovedBanner);
-    unawaited(_game.correction(before));
+    final String text;
+    if (command is RemoveTown) {
+      text = switch (_actions.removeTown(end: command.end)) {
+        null => TownTexts.removeNoneBanner,
+        true => TownTexts.removedBanner,
+        false => TownTexts.endRemovedBanner,
+      };
+    } else {
+      final done = _actions.removeLimit(command is RemoveLimit ? command.kmh : null);
+      text = done ? SignNames.limitRemovedBanner : SignNames.limitNoneBanner;
+    }
+    _show(text);
+    if (_actions.inputs != before) unawaited(_game.correction(before));
   }
 
   Future<void> _advance(Advance command) async {

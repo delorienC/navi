@@ -69,7 +69,7 @@ class SentenceCollector {
     final next = _words.substring(_taken.length);
     final midWord = !next.startsWith(' ');
     return midWord || _wantsValue.hasMatch(_taken.toLowerCase()) || _continuesSigns(next) || _completesLength(next) ||
-        _completesAdvance(next) || _completesBack(next);
+        _completesAdvance(next) || _completesBack(next) || _completesTownEnd(next) || _completesHours(next);
   }
 
   /// "Schild Wild 800" ... "Meter": only together it is a length.
@@ -80,12 +80,27 @@ class SentenceCollector {
   bool _completesAdvance(String next) {
     if (parseVoiceCommand(next) != null) return false;
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
-    return whole is Advance || whole is RoadworksAhead || whole is ExitLimit || whole is RemoveLimit || whole is RemoveSign; // "Tempo 60" ... "rechts"
+    return whole is Advance || whole is RoadworksAhead || whole is ExitLimit || whole is RemoveLimit || whole is RemoveSign || whole is RemoveTown; // "Tempo 60" ... "rechts"
   }
 
   /// "Ortschaft" ... "minus 200" without "Meter": only together it is a command.
   bool _completesBack(String next) =>
       parseVoiceCommand(next) == null && parseVoiceCommand(_words.substring(_takenFrom)) is SetBack;
+
+  /// "Ende" ... "Ortschaft": the second word alone would begin a town.
+  bool _completesTownEnd(String next) =>
+      _taken.substring(_takenFrom).trim().toLowerCase() == 'ende' &&
+      parseVoiceCommand(_words.substring(_takenFrom)) is EndTown;
+
+  /// "30" ... "von 7 bis 20 Uhr", "Kinder 30 von 7 bis 20" ... "Uhr": only
+  /// together it is a limit. What was a command already is not done again.
+  bool _completesHours(String next) {
+    final taken = _taken.substring(_takenFrom);
+    if (parseVoiceCommand(next) != null || parseVoiceCommand(taken) != null) return false;
+    final whole = _words.substring(_takenFrom);
+    bool timed(VoiceCommand? c) => c is SetLimit && c.window != null;
+    return timed(parseVoiceCommand(whole)) || (severalCommands(whole)?.any(timed) ?? false);
+  }
 
   /// "Schild Ampel" ... "Vorfahrtsstraße", or "rechts vor links" ... "Schild":
   /// the signs belong together.

@@ -111,6 +111,7 @@ class _CommandCard extends StatelessWidget {
   Widget _symbol(VoiceCommand c) => switch (c) {
         UndoLast() => const Icon(Icons.undo),
         StartTown() => const TownSign(width: 36),
+        RemoveTown(:final end) => TownSign(width: 36, ended: end),
         EndTown() => const TownSign(width: 36, ended: true),
         TestCall() => const Icon(Icons.campaign),
         SetGame() => const Icon(Icons.emoji_events),

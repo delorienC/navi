@@ -105,6 +105,14 @@ class DriveActions {
     return back != null;
   }
 
+  /// "Ortschaft löschen": the border remembered here. True if a town began
+  /// there, false if one ended, null if there is none.
+  bool? removeTown({required bool end}) {
+    final gone = _c.limits.removeTownHere(end: end);
+    if (gone != null) remember(() async => gone.back());
+    return gone?.start;
+  }
+
   /// "Tempo 60 rechts": the limit for the exit, made when the car takes it.
   void exitLimit(int kmh, {bool left = false}) {
     final heard = _c.tripInputs.heardNow;

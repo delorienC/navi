@@ -83,3 +83,15 @@ VoiceCommand? _hoursOnly(List<String> all) {
   final w = _window(words);
   return w == null ? null : AddHours(w);
 }
+
+/// "30 von 7 bis 20 Uhr" without "Tempo", as the plate under the sign reads.
+/// Nothing but a real limit with whole hours up to "Uhr" counts, so that a
+/// number in talk stays talk.
+VoiceCommand? _bareTimedLimit(List<String> all) {
+  final words = _signMarks.contains(all.first) ? all.sublist(1) : all;
+  final n = _number(words);
+  if (n == null || n.used >= words.length) return null;
+  if (!_timeIntro.contains(words[n.used]) || !words.contains('bis') || words.last != 'uhr') return null;
+  final limit = _timedLimit(words);
+  return limit is SetLimit ? limit : null;
+}

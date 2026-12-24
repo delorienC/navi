@@ -77,12 +77,14 @@ List<VoiceCommand>? _splitAround(List<String> words) {
 }
 
 /// One part. The parser skips talk before "Tempo"; here it would swallow the
-/// sign said before, so a limit must begin with its own word.
+/// sign said before, so a limit must begin with its own word or, with hours,
+/// with its number.
 VoiceCommand? _part(List<String> words) {
   final command = parseVoiceCommand(words.join(' '));
   final rank = _rank(command);
   if (rank == null) return null;
   if (rank != 1) return command;
   final first = _words(words.join(' ')).where((w) => !_signFiller.contains(w)).firstOrNull;
-  return _limitWords.contains(first) ? command : null;
+  if (_limitWords.contains(first)) return command;
+  return command is SetLimit && command.window != null && first != null && _number([first]) != null ? command : null;
 }

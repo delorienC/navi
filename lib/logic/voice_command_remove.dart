@@ -23,3 +23,34 @@ VoiceCommand? _removeLimit(List<String> all) {
   if (n == null || n.used != rest.length || n.value < 10 || n.value > 130 || n.value % 10 != 0) return null;
   return RemoveLimit(n.value);
 }
+
+/// "Ortschaft löschen", "Korrektur Ortschaft Ende löschen": the border
+/// remembered here is wrong and goes.
+class RemoveTown extends VoiceCommand {
+  /// Only the end of a town is meant.
+  final bool end;
+  const RemoveTown({this.end = false});
+  @override
+  bool operator ==(Object other) => other is RemoveTown && other.end == end;
+  @override
+  int get hashCode => Object.hash('remove town', end);
+  @override
+  String toString() => end ? 'RemoveTown(end)' : 'RemoveTown';
+}
+
+VoiceCommand? _removeTown(List<String> all) {
+  final words = [for (final w in all) if (!_filler.contains(w)) w];
+  if (words.firstOrNull == 'korrektur') words.removeAt(0);
+  if (words.length < 2 || !_removeWords.contains(words.removeLast())) return null;
+  return switch (_phrase(words)) {
+    StartTown() => const RemoveTown(),
+    EndTown() => const RemoveTown(end: true),
+    _ => null,
+  };
+}
+
+/// "Ende Ortschaft", "Ende der Ortschaft": the other way round.
+VoiceCommand? _endOfTown(List<String> all) {
+  final words = [for (final w in all) if (!_filler.contains(w) && w != 'der') w];
+  return words.length == 2 && words.first == 'ende' && _townStart.contains(words.last) ? const EndTown() : null;
+}

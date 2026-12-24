@@ -104,8 +104,8 @@ class CommandTexts {
     CommandEntry(
       title: 'Limit mit Uhrzeit',
       say: 'Tempo 80 Uhrzeit 6 bis 22',
-      alsoSay: [],
-      effect: 'Das Limit gilt nur in dieser Zeit, auch über Mitternacht (22 bis 6). Auf dem Schild steht „6–22 Uhr“.',
+      alsoSay: ['80 von 6 bis 22 Uhr'],
+      effect: 'Das Limit gilt nur in dieser Zeit, auch über Mitternacht (22 bis 6). Auf dem Schild steht „6–22 Uhr“. „Tempo“ kannst du weglassen, auch nach Schildern.',
       result: SetLimit(80, TimeWindow(360, 1320)),
     ),
     CommandEntry(
@@ -135,6 +135,20 @@ class CommandTexts {
       alsoSay: TownTexts.endAlso,
       effect: TownTexts.endEffect,
       result: EndTown(),
+    ),
+    CommandEntry(
+      title: TownTexts.removeTitle,
+      say: TownTexts.removeSay,
+      alsoSay: TownTexts.removeAlso,
+      effect: TownTexts.removeEffect,
+      result: RemoveTown(),
+    ),
+    CommandEntry(
+      title: TownTexts.endRemoveTitle,
+      say: TownTexts.endRemoveSay,
+      alsoSay: TownTexts.endRemoveAlso,
+      effect: TownTexts.endRemoveEffect,
+      result: RemoveTown(end: true),
     ),
     CommandEntry(
       title: 'Baustelle melden',
