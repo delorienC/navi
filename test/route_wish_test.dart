@@ -141,9 +141,11 @@ void main() {
       }
     });
 
-    Future<List<RouteResult>> reroute({RouteWish wish = RouteWish.fastest, required WishPhone phone}) async {
+    Future<List<RouteResult>> reroute({RouteWish wish = RouteWish.fastest, required WishPhone phone, bool serverOn = false}) async {
       // The server only knows the way back.
-      final back = [at(1000, 1700), at(1000, 0), at(4000, 0)];
+      final answer = serverOn
+          ? [at(1000, 1700), at(1000, 3400), at(4000, 3400), at(4000, 0)]
+          : [at(1000, 1700), at(1000, 0), at(4000, 0)];
       final service = RoutingService(
           localRouter: phone,
           client: MockClient((_) async => jsonResponse({
@@ -152,7 +154,7 @@ void main() {
                   {
                     'distance': 4700,
                     'duration': 300,
-                    'geometry': {'coordinates': [for (final p in back) [p.longitude, p.latitude]]},
+                    'geometry': {'coordinates': [for (final p in answer) [p.longitude, p.latitude]]},
                     'legs': [{'steps': <Object>[]}],
                   }
                 ],
@@ -187,9 +189,15 @@ void main() {
 
     test('the chosen wish is asked for again', () async {
       final phone = WishPhone(file);
-      final r = (await reroute(wish: RouteWish.shortest, phone: phone)).first;
+      final r = (await reroute(wish: RouteWish.shortest, phone: phone, serverOn: true)).first;
       expect(phone.asked, [[RouteWish.shortest]]);
       expect(r.wishes, {RouteWish.shortest});
+    });
+
+    test('a fine route of the server is taken without the phone', () async {
+      final phone = WishPhone(file);
+      await reroute(phone: phone, serverOn: true);
+      expect(phone.asked, isEmpty);
     });
   });
 }
