@@ -41,7 +41,7 @@ String formatClock(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// Size of a file, e.g. "85 MB".
-String formatSize(int bytes) => bytes < 1000000 ? '1 MB' : '${(bytes / 1000000).round()} MB';
+String formatSize(int bytes) => bytes == 0 ? '0 MB' : bytes < 1000000 ? '1 MB' : '${(bytes / 1000000).round()} MB';
 
 /// Month of a day "2026-12-23": "12.2026".
 String formatMonth(String date) {

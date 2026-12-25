@@ -3,8 +3,9 @@ part of 'road_data.dart';
 /// How long "… ist geladen" stays.
 const _newsFor = Duration(seconds: 3);
 
-/// How long after a broken connection the next try starts.
-const _retryAfter = Duration(seconds: 60);
+/// How long after a broken connection the next try starts: soon at first, the
+/// connection is often back at once; later rarely.
+const _retryAfter = [Duration(seconds: 2), Duration(seconds: 10), Duration(seconds: 60)];
 
 /// One state after the other, never one twice.
 mixin _Queue on ChangeNotifier {
@@ -26,6 +27,7 @@ mixin _Queue on ChangeNotifier {
   ({RoadNews news, String? state})? news;
 
   bool _running = false, _stop = false, _closed = false;
+  int _breaks = 0; // in a row, without anything arriving
   Timer? _newsTimer, _retry;
   Map<String, RemoteState>? _index;
   DateTime? _indexAt;
@@ -121,8 +123,11 @@ mixin _Queue on ChangeNotifier {
         loading = null;
         _index = null;
         if (queue.isNotEmpty) {
-          tell(RoadNews.interrupted, id);
-          _retry = Timer(_retryAfter, () => unawaited(_run()));
+          // A short break is not worth a message.
+          if (_breaks > 0) tell(RoadNews.interrupted, id);
+          final wait = _retryAfter[_breaks < _retryAfter.length ? _breaks : _retryAfter.length - 1];
+          _breaks++;
+          _retry = Timer(wait, () => unawaited(_run()));
         }
         break;
       }
@@ -143,6 +148,7 @@ mixin _Queue on ChangeNotifier {
     await downloadState(client, Uri.parse('$base/${remote.file}'), remote, folder, ApiConfig.userAgent,
         cancelled: () => _stop || _closed, onProgress: (bytes) {
       progress = bytes / remote.size;
+      _breaks = 0;
       final percent = (progress * 100).floor();
       if (percent != shown) {
         shown = percent;

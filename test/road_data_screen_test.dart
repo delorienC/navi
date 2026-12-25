@@ -130,6 +130,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: RoadDataPage()));
     double below() => tester.getTopLeft(find.text(RoadDataTexts.allHint)).dy;
     final high = below();
+    expect(find.bySemanticsLabel('Die fehlenden Bundesländer laden, noch 200 MB.'), findsOneWidget);
     await tester.tap(find.text('Ganz Deutschland laden, noch 200 MB'));
     await tester.pumpAndSettle();
     expect(find.text('Ohne WLAN laden?'), findsOneWidget);

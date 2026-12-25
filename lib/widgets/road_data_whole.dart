@@ -104,6 +104,7 @@ class _WholeCountryState extends State<WholeCountry> {
               maintainAnimation: true,
               maintainState: true,
               child: Semantics(
+                container: true,
                 label: RoadDataTexts.deleteAllSemantics,
                 button: true,
                 excludeSemantics: true,
@@ -126,6 +127,7 @@ class _WholeCountryState extends State<WholeCountry> {
   Widget _button() {
     final size = formatSize(_data.missingSize), some = _data.present.isNotEmpty;
     return Semantics(
+      container: true,
       label: some ? RoadDataTexts.loadRestSemantics(size) : RoadDataTexts.loadAllSemantics(size),
       button: true,
       excludeSemantics: true,
@@ -145,6 +147,7 @@ class _WholeCountryState extends State<WholeCountry> {
       child: Row(children: [
         Expanded(
           child: Semantics(
+            container: true,
             label: RoadDataTexts.allLoadingSemantics(land, done),
             excludeSemantics: true,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -157,6 +160,7 @@ class _WholeCountryState extends State<WholeCountry> {
           ),
         ),
         Semantics(
+          container: true,
           label: RoadDataTexts.cancelAllSemantics,
           button: true,
           excludeSemantics: true,

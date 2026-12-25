@@ -46,6 +46,7 @@ class Host {
   final asked = <String>[];
   final ranges = <String?>[];
   String date = '2026-12-23';
+  int breaks = 0; // so many answers end in the middle
   String? wrongSum; // the file whose checksum in the list is wrong
 
   Future<String> start() async {
@@ -71,7 +72,17 @@ class Host {
         ranges.add(range);
         final from = range == null ? 0 : int.parse(range.substring(6, range.length - 1));
         if (range != null) req.response.statusCode = 206;
-        req.response.add(files[name]!.sublist(from));
+        final rest = files[name]!.sublist(from);
+        if (breaks > 0) {
+          breaks--;
+          req.response.contentLength = rest.length;
+          final socket = await req.response.detachSocket();
+          socket.add(rest.sublist(0, rest.length ~/ 2));
+          await socket.flush();
+          socket.destroy();
+          return;
+        }
+        req.response.add(rest);
       }
       await req.response.close();
     });
@@ -271,6 +282,24 @@ void main() {
     expect(host.ranges, ['bytes=100-']);
     expect(File('${folder.path}/bayern.roads').readAsBytesSync(), whole);
     expect(folder.listSync(), hasLength(1));
+  });
+
+  test('a short break of the connection: goes on by itself within seconds, without a message', () async {
+    host.breaks = 1;
+    SharedPreferences.setMockInitialValues({'roadData.consent': true});
+    final data = build();
+    await data.init();
+    final told = <RoadNews>[];
+    data.addListener(() => told.addAll([?data.news?.news]));
+    final watch = Stopwatch()..start();
+    await data.want(['bayern']);
+    while (data.present['bayern'] == null) {
+      if (watch.elapsed > const Duration(seconds: 10)) fail('it does not go on');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(host.ranges.first, isNull);
+    expect(host.ranges.last, startsWith('bytes='));
+    expect(told, isNot(contains(RoadNews.interrupted)));
   });
 
   test('a file with a wrong checksum is not taken; the old one stays', () async {

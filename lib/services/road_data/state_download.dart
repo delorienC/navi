@@ -17,7 +17,7 @@ class CorruptDownload implements Exception {}
 class CancelledDownload implements Exception {}
 
 /// No answer for this long: the connection is gone.
-const _stall = Duration(seconds: 30);
+const _stall = Duration(seconds: 12);
 
 final _fileName = RegExp(r'^[a-z-]+\.roads$');
 final _checksum = RegExp(r'^[0-9a-f]{64}$');
