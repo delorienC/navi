@@ -165,6 +165,16 @@ void main() {
     expect(data.deleted, 1);
   });
 
+  testWidgets('a state that waits for another one says so', (tester) async {
+    data.consent = true;
+    await data.init();
+    data.states.add(StateInfo('sachsen', 'Sachsen', 9000000, const []));
+    data.queue.addAll(['bayern']);
+    await tester.pumpWidget(const MaterialApp(home: RoadDataPage()));
+    expect(find.text('wartet, 200 MB'), findsOneWidget);
+    expect(find.text('nicht geladen, 9 MB'), findsOneWidget);
+  });
+
   testWidgets('a state without its map says so and can load the rest', (tester) async {
     data.consent = true;
     data.states = [StateInfo('hessen', 'Hessen', 10000000, const [], land: 7000000)];

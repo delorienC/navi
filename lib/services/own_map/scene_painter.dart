@@ -77,7 +77,7 @@ Future<ui.Image> paintScene(MapScene scene, int pixels) async {
     if (kind == MapKind.stream || kind == MapKind.river) {
       canvas.drawPath(path, pen(_areas[MapKind.water]!, lineWidth(kind, z)));
     } else if (kind == MapKind.rail && z >= 10) {
-      canvas.drawPath(path, pen(const Color(0xFF8A8A8A), z >= 14 ? 2 : 1));
+      canvas.drawPath(path, pen(const Color(0xFFAAA7A2), z >= 14 ? 1.5 : 1));
     }
   }
   // All edges first: where roads meet no edge runs across.

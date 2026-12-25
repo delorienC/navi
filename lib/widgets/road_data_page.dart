@@ -47,7 +47,7 @@ class RoadDataPage extends StatelessWidget {
     final sizeText = size > 0 ? formatSize(size) : '?';
     final text = loading
         ? RoadDataTexts.loadingPercent(s.name, (data.progress * 100).floor())
-        : waiting && data.wholeWanted
+        : waiting
             ? RoadDataTexts.stateWaiting(s.name, sizeText)
         : have == null
             ? RoadDataTexts.stateNotLoaded(s.name, sizeText)

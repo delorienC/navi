@@ -45,7 +45,7 @@ MapLabel? refLabel(MapKind kind, String ref, Float32List line, int zoom) {
   final i = line.length ~/ 4 * 2;
   // "A 3;E 35": the German number is enough.
   final text = ref.split(';').first.trim();
-  return MapLabel(LabelKind.ref, text, (line[i - 2] + line[i]) / 2, (line[i - 1] + line[i + 1]) / 2, 9,
+  return MapLabel(LabelKind.ref, text, (line[i - 2] + line[i]) / 2, (line[i - 1] + line[i + 1]) / 2, 11,
       70 + kind.index.toDouble(), road: kind);
 }
 
@@ -53,7 +53,7 @@ MapLabel? refLabel(MapKind kind, String ref, Float32List line, int zoom) {
 MapLabel? lineLabel(MapKind kind, String name, Float32List line, int zoom) {
   final least = kind.index >= MapKind.tertiary.index ? 14 : 15;
   if (zoom < (kind.isRoad ? least : 13)) return null;
-  final font = zoom >= 17 ? 12.0 : 10.0, room = name.length * font * 0.56 + 6;
+  final font = zoom >= 17 ? 13.0 : 11.0, room = name.length * font * 0.56 + 6;
   var best = 0.0, at = -1, to = -1;
   for (var i = 0; i + 3 < line.length;) {
     var k = i + 2;
