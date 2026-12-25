@@ -5,9 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/place_search.dart';
+import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/own_map/land_pack.dart';
+import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/town_middle.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/land_writer.dart';
 
@@ -76,6 +80,20 @@ void main() {
                   '"addresstype":"municipality","boundingbox":["49.97","50.08","7.83","7.94"]}]', 200)),
           town: (name, area) async => inArea(const LatLng(49.98, 7.92), area) ? const LatLng(49.98, 7.92) : null);
       expect((await service.search('Neustadt', submitted: true)).single.location, const LatLng(49.98, 7.92));
+    });
+
+    test('towns saved earlier are put right once, streets stay', () async {
+      const wrong = Place(name: 'Neustadt am Fluss', subtitle: '65385, Deutschland', location: LatLng(50.03, 7.89));
+      const street = Place(name: 'Hauptstraße 1', subtitle: '65385 Neustadt, Deutschland', location: LatLng(50.03, 7.89));
+      const near = Place(name: 'Altstadt', subtitle: 'Deutschland', location: LatLng(49.981, 7.921));
+      SharedPreferences.setMockInitialValues({});
+      final storage = StorageService();
+      await storage.setRecent([wrong, street, near]);
+      final s = PlaceSearch(GeocodingService(client: MockClient((_) async => http.Response('', 503))), storage, () => null,
+          mend: (places) => mendTowns(places, town: (_, _) async => const LatLng(49.98, 7.92)));
+      await s.loadSaved();
+      expect([for (final p in s.recent) p.location], [const LatLng(49.98, 7.92), street.location, near.location]);
+      expect(await storage.recent(), s.recent);
     });
 
     test('found in a map file', () {

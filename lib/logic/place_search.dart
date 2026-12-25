@@ -9,6 +9,7 @@ import '../texts.dart';
 import '../texts_offline.dart';
 import 'saved_places.dart';
 import '../services/storage_service.dart';
+import '../services/town_middle.dart';
 
 /// The search field: what was typed, the hits, and the saved places.
 class PlaceSearch extends ChangeNotifier {
@@ -18,7 +19,10 @@ class PlaceSearch extends ChangeNotifier {
   /// Where to look first; the position, else the map centre.
   final LatLng? Function() _near;
 
-  PlaceSearch(this._geocoder, this._storage, this._near);
+  final Future<List<Place>> Function(List<Place>) _mendTowns;
+
+  PlaceSearch(this._geocoder, this._storage, this._near, {Future<List<Place>> Function(List<Place>) mend = mendTowns})
+      : _mendTowns = mend;
 
   Timer? _debounce;
   int _seq = 0;
@@ -52,6 +56,23 @@ class PlaceSearch extends ChangeNotifier {
     this.home = home;
     this.work = work;
     _changed();
+    if (!_mended) await _mend();
+  }
+
+  bool _mended = false;
+
+  /// Puts towns right that were saved with their middle in the woods.
+  Future<void> _mend() async {
+    _mended = true;
+    try {
+      final before = recent, after = await _mendTowns(before);
+      if (_disposed || !identical(recent, before) || listEquals(before, after)) return;
+      await _storage.setRecent(after);
+      recent = after;
+      _changed();
+    } catch (_) {
+      // They stay as they are.
+    }
   }
 
   /// A broken entry in the store must not stop the app.

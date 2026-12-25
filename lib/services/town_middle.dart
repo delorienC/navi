@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
+import '../models.dart';
+import 'geo_math.dart';
 import 'own_map/land_pack.dart';
 import 'road_data/road_library.dart';
 
@@ -15,6 +17,30 @@ typedef Area = ({double south, double west, double north, double east});
 Future<LatLng?> townOnPhone(String name, Area area) async {
   final packs = await RoadLibrary.instance.lands();
   return packs.isEmpty ? null : Isolate.run(() => townIn(packs, name, area));
+}
+
+/// Towns searched for earlier, before Navi knew this: those that lie far from
+/// the town of their name are moved there. Streets and houses stay.
+Future<List<Place>> mendTowns(List<Place> places,
+    {Future<LatLng?> Function(String name, Area area) town = townOnPhone}) async {
+  final only = RegExp(r'^(\d{5}|(\d{5}, )?Deutschland)$');
+  return [
+    for (final p in places)
+      if (only.hasMatch(p.subtitle)) await _mended(p, town) else p,
+  ];
+}
+
+Future<Place> _mended(Place p, Future<LatLng?> Function(String name, Area area) town) async {
+  const room = 0.08;
+  final at = p.location;
+  final found = await town(p.name, (
+    south: at.latitude - room,
+    west: at.longitude - room * 1.5,
+    north: at.latitude + room,
+    east: at.longitude + room * 1.5
+  ));
+  if (found == null || distanceMeters(found, at) < 1000) return p;
+  return Place(name: p.name, subtitle: p.subtitle, location: found);
 }
 
 /// The calculation behind [townOnPhone] (public for tests).

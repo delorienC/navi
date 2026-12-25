@@ -49,9 +49,11 @@ class StorageService {
     final list = await recent();
     list.remove(place);
     list.insert(0, place);
-    await (await _p).setStringList(
-        _recentKey, list.take(15).map((p) => jsonEncode(p.toJson())).toList());
+    await setRecent(list.take(15).toList());
   }
+
+  Future<void> setRecent(List<Place> places) async =>
+      (await _p).setStringList(_recentKey, [for (final p in places) jsonEncode(p.toJson())]);
 
   Future<void> clearRecent() async => (await _p).remove(_recentKey);
 
