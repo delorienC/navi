@@ -4,7 +4,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/arrow_anchor.dart';
-export '../logic/arrow_anchor.dart' show routeFitPadding;
 import '../logic/auto_close.dart';
 import '../logic/camera_request.dart';
 import '../logic/drive_camera.dart';
@@ -35,6 +34,7 @@ import '../widgets/head_up_builder.dart';
 import '../widgets/navi_map.dart';
 import '../widgets/navigation_overlay.dart';
 import '../widgets/note_snack.dart';
+import '../widgets/on_turn.dart';
 import '../widgets/search_panel.dart';
 
 class MapScreen extends StatefulWidget {
@@ -63,8 +63,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   late final bool _ownsController;
   bool _mapReady = false, _hadDest = false;
   bool _searching = false; // free drive: the search is open
-  double _mapRotation = 0;
-  double _panelHeight = 0, _topInset = 0;
+  double _mapRotation = 0, _panelHeight = 0, _topInset = 0;
   late final DriveGlide _glide = DriveGlide(this)..addListener(_place);
   bool _fitted = false; // the route was fitted and the map not moved since
   late final DriveHints _hints;
@@ -220,6 +219,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _fitted = !_c.navigating;
   }
 
+  void _refit() => _fitted && !_driving && !_c.showSteps ? _fitRoute() : null;
+
   void _onMapReady() {
     _mapReady = true;
     final me = _c.me;
@@ -250,7 +251,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             ? 0.0
             : _driving
                 ? bannerColumnWidth(size.width, MediaQuery.paddingOf(context).left)
-                : (sideSheet ? _sheetColumn + MediaQuery.paddingOf(context).left : 0.0);
+                : (sideSheet ? sheetColumn + MediaQuery.paddingOf(context).left : 0.0);
         return Scaffold(
           resizeToAvoidBottomInset: false,
           body: Stack(
@@ -312,6 +313,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
               TripScoreWindow.of(_c), ReviewGate(_c), RoadDataGate(_c), // check first, then points
               _attribution(context, column, landscape),
+              Positioned(top: 0, child: OnTurn(onTurned: _refit, child: const SizedBox.shrink())),
             ],
           ),
         );
@@ -322,7 +324,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   void _setPanelHeight(double h) {
     final taller = h > _panelHeight + 1;
     if (h != _panelHeight && mounted) setState(() => _panelHeight = h);
-    if (taller && _fitted && !_driving && !_c.showSteps) _fitRoute(); // the sheet covers more now
+    if (taller) _refit(); // the sheet covers more now
     _setTopInset(_topInset);
   }
 
@@ -349,7 +351,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   Widget _browseUi(BuildContext context, bool sideSheet) {
     final pad = MediaQuery.of(context).padding;
     final hasSheet = _c.dest != null && !sideSheet;
-    final left = sideSheet ? _sheetColumn + pad.left : 0.0;
+    final left = sideSheet ? sheetColumn + pad.left : 0.0;
     final float = hasSheet ? _panelHeight + 36 : 32 + pad.bottom;
     final sheet = DestinationSheet(
       controller: _c,
@@ -396,5 +398,3 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     ]);
   }
 }
-
-const _sheetColumn = 340.0;

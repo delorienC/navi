@@ -44,15 +44,16 @@ class DestinationSheet extends StatelessWidget {
   Widget _beside(BuildContext context) {
     final c = controller, r = c.route;
     final large = MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.3;
+    const beside = EdgeInsets.only(right: 8); // room for the scroll bar
     final ready = r != null && !c.routing && c.routeError == null;
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 8, 8, 8 + MediaQuery.paddingOf(context).bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (!large) ...[_title(context, c.dest!, small: true), const SizedBox(height: 8)],
+        if (!large) Padding(padding: beside.copyWith(bottom: 8), child: _title(context, c.dest!, small: true)),
         Expanded(
           child: _Scrolled(
             bar: ready,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child: Padding(padding: beside, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (large) ...[_title(context, c.dest!, small: true), const SizedBox(height: 8)],
               _modes(iconsOnly: true),
               const SizedBox(height: 8),
@@ -62,10 +63,10 @@ class DestinationSheet extends StatelessWidget {
                 _stepsList(context, r, whole: true)
               else
                 _routes(context, r, compact: true),
-            ]),
+            ])),
           ),
         ),
-        if (ready) ...[const SizedBox(height: 8), _actions(context)],
+        if (ready) Padding(padding: beside.copyWith(top: 8), child: _actions(context)),
       ]),
     );
   }

@@ -55,6 +55,9 @@ double arrowShift(
   double panelHeight,
 ) => arrowY(screen, safe, topInset, panelHeight) - screen.height / 2;
 
+/// Landscape: width of the column with the destination, without the notch.
+const sheetColumn = 340.0;
+
 /// Space around the route when it is fitted into view. On wide screens the
 /// destination sheet sits beside the map, so little room is needed at the
 /// bottom; a padding taller than the map would zoom out to the whole world.
