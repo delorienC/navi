@@ -26,7 +26,7 @@ ModalBottomSheetRoute<bool> roadDataConsentRoute(RoadData data, List<String> ids
           children: [
             const Text(RoadDataTexts.consentTitle, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 10),
-            Text('${ids.map(data.nameOf).join(', ')}${size > 0 ? ' · ${formatSize(size)}' : ''}',
+            Text('${ids.length > 1 && ids.length == data.missing.length ? RoadDataTexts.whole : ids.map(data.nameOf).join(', ')}${size > 0 ? ' · ${formatSize(size)}' : ''}',
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             const Text(RoadDataTexts.consentBody),
@@ -59,6 +59,28 @@ ModalBottomSheetRoute<bool> roadDataConsentRoute(RoadData data, List<String> ids
     ),
   );
 }
+
+/// A question with two answers; true for [yes].
+Future<bool> askRoadData(BuildContext context, String title, String body, String yes) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+              style: TextButton.styleFrom(minimumSize: _narrow),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text(RoadDataTexts.deleteConfirmNo)),
+          FilledButton(
+              style: FilledButton.styleFrom(minimumSize: _narrow),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(yes)),
+        ],
+      ),
+    ) ??
+    false;
 
 /// A newer version, suggested only (no Wi-Fi). True: load.
 DialogRoute<bool> roadDataUpdateRoute(BuildContext context, RoadData data, List<String> ids) {

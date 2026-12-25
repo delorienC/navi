@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -197,6 +198,7 @@ void main() {
   });
 
   test('asks first, requests nothing before the yes, then installs the whole state', () async {
+    File('${folder.path}/hessen.roads').writeAsBytesSync(pack('2026-12-23'));
     final data = build();
     await data.route([inHessen, inBayern]);
     expect(data.question, ['bayern']);
@@ -204,13 +206,50 @@ void main() {
     await data.answer(true);
     await idle(data);
     expect(host.asked, ['index.json', 'bayern.roads']);
-    expect(data.present['bayern']!.shipped, isFalse);
     expect(File('${folder.path}/bayern.roads').readAsBytesSync(), host.files['bayern.roads']);
-    expect((await library.paths()).length, 2);
+    expect((await library.paths()).length, 3);
     // once there, never loaded again
     await data.route([inHessen, inBayern]);
     await build().route([inHessen, inBayern]);
     expect(host.asked.where((n) => n == 'bayern.roads'), hasLength(1));
+  });
+
+  test('the file in the app is no state: it may hold only a part of one', () async {
+    final data = build();
+    await data.route([inHessen, inBayern]);
+    expect(data.question, ['hessen', 'bayern']);
+    expect((await library.paths()).length, 1, reason: 'it is used all the same');
+  });
+
+  test('the whole country: loaded one after the other, goes on after a new start, deleted at once', () async {
+    for (final id in ['hessen', 'sachsen']) {
+      host.files['$id.roads'] = pack('2026-12-23');
+    }
+    SharedPreferences.setMockInitialValues({'roadData.consent': true});
+    final first = build();
+    await first.init();
+    expect((first.missing.length, first.missingSize, first.wholeWanted), (3, 60, false));
+    final seen = <double>[];
+    first.addListener(() => seen.add(first.wholeProgress));
+    unawaited(first.want(first.missing));
+    await Future<void>.delayed(Duration.zero);
+    expect(first.wholeWanted, isTrue);
+    while (first.present.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    first.dispose(); // the app is closed
+    made.remove(first);
+    expect(seen.first, 0);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final second = build();
+    await second.init();
+    await idle(second);
+    expect((second.missing.length, second.wholeProgress, second.present.length), (0, 1.0, 3));
+    File('${folder.path}/bayern.0123.part').writeAsBytesSync([1]);
+    await second.deleteAll();
+    expect(folder.listSync(), isEmpty);
+    expect((second.missing.length, second.wholeProgress), (3, 0.0));
+    expect(File(shipped).existsSync(), isTrue);
   });
 
   test('after a no nothing is requested and nothing asked again', () async {
@@ -267,7 +306,6 @@ void main() {
     await data.checkUpdates();
     await idle(data);
     expect(data.present['bayern']!.date, '2026-12-23');
-    expect(data.present['hessen']!.shipped, isTrue, reason: 'the server has no Hessen');
   });
 
   test("the driver's own limit goes before the loaded data, also after a new version", () async {

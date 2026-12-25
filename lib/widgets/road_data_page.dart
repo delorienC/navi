@@ -7,6 +7,7 @@ import '../texts_road_data.dart';
 import 'app_theme.dart';
 import 'map_menu.dart';
 import 'road_data_questions.dart';
+import 'road_data_whole.dart';
 
 /// The page with all states: what is on the phone, load and delete.
 class RoadDataPage extends StatelessWidget {
@@ -23,19 +24,14 @@ class RoadDataPage extends StatelessWidget {
       body: ListenableBuilder(
         listenable: data,
         builder: (context, _) {
-          final states = [...data.states]..sort((a, b) {
-              if (a.id == RoadData.shippedState) return -1;
-              if (b.id == RoadData.shippedState) return 1;
-              return a.name.compareTo(b.name);
-            });
+          final states = [...data.states]..sort((a, b) => a.name.compareTo(b.name));
           final used = data.present.values.fold<int>(0, (a, s) => a + s.size);
           return ListView(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.paddingOf(context).bottom),
             children: [
               const Text(RoadDataTexts.intro),
-              const SizedBox(height: 8),
-              Text(RoadDataTexts.used(formatSize(used)), style: const TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
+              WholeCountry(data, used: used),
               for (final s in states) _row(context, data, s),
             ],
           );
@@ -52,18 +48,20 @@ class RoadDataPage extends StatelessWidget {
     final sizeText = size > 0 ? formatSize(size) : '?';
     final text = loading
         ? RoadDataTexts.loadingPercent(s.name, (data.progress * 100).floor())
+        : waiting && data.wholeWanted
+            ? RoadDataTexts.stateWaiting(s.name, sizeText)
         : have == null
             ? RoadDataTexts.stateNotLoaded(s.name, sizeText)
-            : have.shipped
-                ? RoadDataTexts.stateInApp(s.name)
-                : RoadDataTexts.stateLoaded(s.name, sizeText, formatMonth(have.date));
-    final Widget? action = loading || waiting
+            : RoadDataTexts.stateLoaded(s.name, sizeText, formatMonth(have.date));
+    // While the whole country is loaded there is one place to stop it, above.
+    final Widget? action = (loading || waiting) && data.wholeWanted
+        ? null
+        : loading || waiting
         ? IconButton(icon: const Icon(Icons.close), tooltip: RoadDataTexts.cancel, onPressed: data.cancel)
         : have == null
             ? _button(RoadDataTexts.load, () => _load(context, data, s.id))
-            : have.shipped
-                ? null
-                : _button(RoadDataTexts.delete, () => _delete(context, data, s));
+            : _button(RoadDataTexts.delete, () => _delete(context, data, s));
+    final large = MediaQuery.textScalerOf(context).scale(10) >= 13;
     // Two lines (Susi): the name, and under it what the sentence says about it.
     final state = text.startsWith('${s.name}: ') ? text.substring(s.name.length + 2) : text;
     return Semantics(
@@ -78,10 +76,11 @@ class RoadDataPage extends StatelessWidget {
               children: [
                 Text(s.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 Text(state, style: TextStyle(color: context.softTextColor)),
+                if (large && action != null) Padding(padding: const EdgeInsets.only(top: 4, bottom: 8), child: action),
               ],
             ),
           ),
-          SizedBox(width: _actionWidth, child: action == null ? null : Center(child: action)),
+          if (!large) SizedBox(width: _actionWidth, child: action == null ? null : Center(child: action)),
         ]),
       ),
     );
@@ -90,7 +89,7 @@ class RoadDataPage extends StatelessWidget {
   static const _actionWidth = 104.0;
 
   Widget _button(String text, VoidCallback onTap) => OutlinedButton(
-      style: OutlinedButton.styleFrom(fixedSize: const Size(96, 56), padding: const EdgeInsets.symmetric(horizontal: 4)),
+      style: OutlinedButton.styleFrom(minimumSize: const Size(96, 56), padding: const EdgeInsets.symmetric(horizontal: 4)),
       onPressed: onTap,
       child: Text(text, maxLines: 1, softWrap: false));
 
@@ -105,24 +104,9 @@ class RoadDataPage extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context, RoadData data, StateInfo s) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(RoadDataTexts.deleteConfirmTitle(s.name)),
-        content: const Text(RoadDataTexts.deleteConfirmBody),
-        actions: [
-          TextButton(
-              style: TextButton.styleFrom(minimumSize: const Size(96, 56)),
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text(RoadDataTexts.deleteConfirmNo)),
-          FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(96, 56)),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text(RoadDataTexts.deleteConfirmYes)),
-        ],
-      ),
-    );
-    if (yes == true) await data.delete(s.id);
+    final yes = await askRoadData(context, RoadDataTexts.deleteConfirmTitle(s.name), RoadDataTexts.deleteConfirmBody,
+        RoadDataTexts.deleteConfirmYes);
+    if (yes) await data.delete(s.id);
   }
 }
 

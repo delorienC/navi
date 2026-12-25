@@ -24,7 +24,12 @@ class RoadPackFile {
       final dir = await getApplicationSupportDirectory();
       final file = File('${dir.path}/roads-$version.pack');
       if (await file.exists()) return file.path;
-      final data = await rootBundle.load(asset);
+      final ByteData data;
+      try {
+        data = await rootBundle.load(asset);
+      } catch (_) {
+        return await _older(dir); // this app comes without one
+      }
       final tmp = File('${file.path}.tmp');
       await tmp.writeAsBytes(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
       await tmp.rename(file.path); // a broken copy is never taken for the file
@@ -37,5 +42,14 @@ class RoadPackFile {
     } catch (_) {
       return null; // the servers are asked as before
     }
+  }
+
+  /// What an app before this one brought: better than nothing.
+  static Future<String?> _older(Directory dir) async {
+    await for (final old in dir.list()) {
+      final name = old.uri.pathSegments.last;
+      if (old is File && name.startsWith('roads-') && name.endsWith('.pack')) return old.path;
+    }
+    return null;
   }
 }

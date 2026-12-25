@@ -19,16 +19,13 @@ part 'road_data_queue.dart';
 /// What happened last, to tell the driver once.
 enum RoadNews { done, interrupted, corrupt, failed, updated, declined }
 
-/// A road file of a state on the phone; [shipped]: it came with the app.
-typedef LocalState = ({String date, int size, bool shipped});
+/// A road file of a state on the phone.
+typedef LocalState = ({String date, int size});
 
 /// The road data of the states: which are on the phone, which are loaded next,
 /// and the two questions to the driver. Off without a base address.
 class RoadData extends ChangeNotifier with _Queue {
   static RoadData instance = RoadData();
-
-  /// Hessen comes with the app.
-  static const shippedState = 'hessen';
 
   @override
   final String base;
@@ -93,22 +90,21 @@ class RoadData extends ChangeNotifier with _Queue {
     unawaited(checkUpdates());
   }
 
-  /// Looks which files are there.
+  /// Looks which states are there. A file that came with the app is used, but
+  /// is no state: it may hold only a part of one.
   @override
   Future<void> scan() async {
     final found = <String, LocalState>{};
-    Future<void> add(String id, String path, {required bool shipped}) async {
+    Future<void> add(String id, String path) async {
       final pack = RoadPack.open(path);
       if (pack == null) return;
       final date = pack.date;
       pack.close();
-      found[id] = (date: date, size: await File(path).length(), shipped: shipped);
+      found[id] = (date: date, size: await File(path).length());
     }
 
-    final shipped = await library.bundled();
-    if (shipped != null) await add(shippedState, shipped, shipped: true);
     for (final f in (await library.loaded()).entries) {
-      await add(f.key, f.value.path, shipped: false);
+      await add(f.key, f.value.path);
     }
     present
       ..clear()
@@ -169,12 +165,10 @@ class RoadData extends ChangeNotifier with _Queue {
     _changed();
   }
 
-  /// The shipped file is only replaced by one four weeks younger: an app update
-  /// brings a new one anyway.
   static bool _isNewer(String date, LocalState have) {
     final a = DateTime.tryParse(date), b = DateTime.tryParse(have.date);
     if (a == null || b == null) return false;
-    return a.difference(b) > Duration(days: have.shipped ? 28 : 0);
+    return a.isAfter(b);
   }
 
   Future<void> acceptOffer() async {
@@ -189,7 +183,32 @@ class RoadData extends ChangeNotifier with _Queue {
     await (await SharedPreferences.getInstance()).setInt('roadData.later', now().millisecondsSinceEpoch);
   }
 
-  /// Removes a loaded state (the shipped one stays).
+  /// The states not on the phone yet, and their size in bytes together.
+  List<String> get missing => [for (final s in states) if (!present.containsKey(s.id)) s.id];
+  int get missingSize => [for (final id in missing) state(id)!.size].fold(0, (a, b) => a + b);
+
+  /// Every state that is missing is on its way.
+  bool get wholeWanted => missing.isNotEmpty && missing.every(queue.contains);
+
+  /// How much of the whole country is on the phone, 0 to 1.
+  double get wholeProgress {
+    final all = states.fold<int>(0, (a, s) => a + s.size);
+    final now = loading == null || present.containsKey(loading) ? 0.0 : (state(loading!)?.size ?? 0) * progress;
+    return all == 0 ? 0 : (1 - (missingSize - now) / all).clamp(0, 1);
+  }
+
+  /// Removes all states, also what arrived of an unfinished one.
+  Future<void> deleteAll() async {
+    await cancel();
+    await library.refresh();
+    await for (final f in (await library.folder).list()) {
+      if (f is File) await f.delete();
+    }
+    await scan();
+    _changed();
+  }
+
+  /// Removes a loaded state.
   Future<void> delete(String id) async {
     await library.refresh();
     final file = (await library.loaded())[id];

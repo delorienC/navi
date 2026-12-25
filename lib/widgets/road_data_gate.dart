@@ -8,6 +8,7 @@ import '../logic/navi_controller.dart';
 import '../logic/road_data.dart';
 import '../models.dart';
 import '../services/geo_math.dart';
+import '../services/road_data/state_info.dart';
 import '../texts_road_data.dart';
 import 'road_data_questions.dart';
 import 'trip_score_window.dart';
@@ -32,6 +33,7 @@ class _RoadDataGateState extends State<RoadDataGate> {
   Route<bool>? _open;
   List<String> _asked = const []; // closed without an answer: not again now
   bool _due = false;
+  int _had = 0; // states on the phone when the routes were looked for
 
   @override
   void initState() {
@@ -62,6 +64,7 @@ class _RoadDataGateState extends State<RoadDataGate> {
     _due = false;
     if (!mounted) return;
     final route = _c.route, me = _c.me;
+    _again(route);
     if (route != null) {
       if (!identical(route, _route)) unawaited(_data.route((_route = route).points));
     } else if (me != null && (_place == null || distanceMeters(_place!, me) > 1000)) {
@@ -75,6 +78,20 @@ class _RoadDataGateState extends State<RoadDataGate> {
     } else if (_data.offer.isNotEmpty) {
       unawaited(_update(_data.offer));
     }
+  }
+
+  /// The states for the chosen destination have arrived: now there are more
+  /// routes to choose from, so they are looked for again.
+  void _again(RouteResult? route) {
+    final have = _data.present.length;
+    if (have <= _had) {
+      _had = have;
+      return;
+    }
+    if (route != null && statesAlong(_data.states, route.points, _data.present.keys.toSet()).isNotEmpty) return;
+    _had = have;
+    if (route == null || _c.navigating || _c.selected != 0 || _c.plan.mode != TravelMode.car) return;
+    unawaited(_c.plan.calculateRoute(fit: false));
   }
 
   /// The car moves: the question goes away and comes again later.

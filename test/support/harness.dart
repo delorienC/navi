@@ -35,6 +35,7 @@ class FakeGeolocator extends GeolocatorPlatform {
 class FakeServers {
   /// Autobahn API lists by road and list, e.g. `A8/closure`.
   final Map<String, Object> autobahn = {};
+  int routeRequests = 0;
   bool photonDown = false;
 
   /// Overpass elements (roads) along the test route; none by default.
@@ -45,6 +46,7 @@ class FakeServers {
 
   http.Response answer(http.Request request) {
     final host = request.url.host;
+    if (request.url.path.contains('/route/')) routeRequests++;
     if (host.startsWith('tile')) return http.Response('', 404);
     if (host.contains('overpass')) return jsonResponse({'elements': overpassWays});
     if (host == 'verkehr.autobahn.de') {
