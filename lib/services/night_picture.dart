@@ -19,17 +19,18 @@ void nightPixels(Uint8List points) {
   for (var i = 0; i < points.length; i += 4) {
     final r = points[i] / 255, g = points[i + 1] / 255, b = points[i + 2] / 255;
     final light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    // How dark by day; grey letters and the soft edges of letters count too, or
+    // they would fall apart.
+    final ink = above(1 - light / 0.9);
     final night = math.min(
         _brightest,
         0.115 // the ground
             // Streets: white, a little more than the light yellow of schools.
-            + above(4.5 * r + 3 * b - 7.1)
+            + above(2.6 * r + 1.75 * b - 4.11)
             // Bigger roads: yellow to red.
-            + above(1.6 * (r - b) - 0.2)
-            // Letters, rails and edges: what is dark by day.
-            + above(0.8 - 1.3 * light)
-            // Water, forest and houses: just above the ground.
-            + above(0.2 - 0.21 * light));
+            + above(1.4 * (r - b) - 0.12)
+            // Letters, rails and edges; a little also water, forest and houses.
+            + ink * (0.3 + 0.35 * ink));
     // The hue on that brightness, paler where it would leave the range.
     var stays = _colour;
     for (final c in [r, g, b]) {
