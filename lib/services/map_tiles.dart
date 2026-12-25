@@ -6,8 +6,11 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 
-/// The map pictures. A tile that cannot be loaded (dead spot) is replaced by
-/// an enlarged part of a coarser tile that the cache holds from earlier (up to
+import 'own_map/own_map.dart';
+
+/// The map pictures. A tile that cannot be loaded (dead spot), or not soon, is
+/// drawn on the phone from the loaded states ([OwnMap]); without them it is
+/// replaced by an enlarged part of a coarser tile that the cache holds from earlier (up to
 /// two zoom levels up; more would be a blur in huge letters), and tiles that failed are asked for again by
 /// themselves, slowly, while the map is shown. Nothing is loaded in advance:
 /// only what the screen shows is ever asked for, as the OpenStreetMap tile
@@ -24,6 +27,9 @@ class MapTiles {
   /// True while the map is coarse or empty because there is no network.
   static final ValueNotifier<bool> missing = ValueNotifier(false);
 
+  /// True from a tile that failed without an answer until one is loaded.
+  static bool offline = false;
+
   /// So long after asking again without a failure the map counts as whole.
   static const wholeAfter = Duration(seconds: 10);
   Timer? _whole;
@@ -37,22 +43,29 @@ class MapTiles {
     MapCachingProvider? cache,
     http.Client? client,
     this.waits = const [Duration(seconds: 15), Duration(seconds: 30), Duration(seconds: 60)],
+    OwnTile? own,
   }) {
     final cachePort = cache ?? BuiltInMapCachingProvider.getOrCreateInstance();
     provider = CoarseTileProvider(
       cache: cachePort,
       inner: NetworkTileProvider(cachingProvider: cachePort, httpClient: client),
       onFailed: _failed,
-      onLoaded: () => _step = 0,
+      onLoaded: () {
+        _step = 0;
+        offline = false;
+      },
+      own: own ?? (z, x, y) => OwnMap.instance.tile(z, x, y),
     );
   }
 
   /// Tells the tile layer to load the failed tiles again.
   Stream<void> get reset => _reset.stream;
 
-  void _failed(Object error) {
-    // An answer of the server, even a bad one, is no dead spot.
-    if (error is! NetworkImageLoadException) {
+  void _failed(Object error, {required bool drawn}) {
+    // An answer of the server, even a bad one, is no dead spot; and a tile
+    // drawn on the phone is a whole one.
+    if (error is! NetworkImageLoadException) offline = true;
+    if (error is! NetworkImageLoadException && !drawn) {
       _whole?.cancel();
       missing.value = true;
     }
@@ -77,20 +90,32 @@ class MapTiles {
   }
 }
 
-/// Network tiles with a replacement from coarser cached tiles.
+/// Draws a tile on the phone; null if the phone does not know the place.
+typedef OwnTile = Future<ui.Image?> Function(int zoom, int x, int y);
+typedef TileFailed = void Function(Object error, {required bool drawn});
+
+/// Network tiles with a replacement drawn on the phone or from coarser cached
+/// tiles.
 class CoarseTileProvider extends TileProvider {
   static const _levels = 2;
 
+  /// With a poor network a tile can take very long: after this time the own
+  /// one is shown until it comes.
+  /// Null: never (widget tests, whose tiles never come).
+  static Duration? patience = const Duration(milliseconds: 1500);
+
   final MapCachingProvider cache;
   final NetworkTileProvider inner;
-  final void Function(Object error) onFailed;
+  final TileFailed onFailed;
   final void Function() onLoaded;
+  final OwnTile? own;
 
   CoarseTileProvider({
     required this.cache,
     required this.inner,
     required this.onFailed,
     required this.onLoaded,
+    this.own,
   });
 
   @override
@@ -109,13 +134,31 @@ class CoarseTileProvider extends TileProvider {
                 TileCoordinates(coordinates.x >> k, coordinates.y >> k, coordinates.z - k), options),
           ),
       ],
+      zoom: coordinates.z,
       column: coordinates.x,
       row: coordinates.y,
       size: options.tileDimension,
       cache: cache,
       onFailed: onFailed,
       onLoaded: onLoaded,
+      own: own,
     );
+  }
+}
+
+/// Shows a first picture until the real one comes.
+class _TwoFrames extends ImageStreamCompleter {
+  bool _done = false;
+
+  /// [load] may hand in a picture for the meantime.
+  _TwoFrames(Future<ImageInfo> Function(void Function(ImageInfo) meanwhile) load) {
+    load((info) => _done ? info.dispose() : setImage(info)).then((info) {
+      _done = true;
+      setImage(info);
+    }, onError: (Object e, StackTrace s) {
+      _done = true;
+      reportError(exception: e, stack: s, silent: true);
+    });
   }
 }
 
@@ -123,21 +166,24 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
   final String url;
   final ImageProvider primary;
   final List<(int, String)> parents;
-  final int column, row, size;
+  final int zoom, column, row, size;
   final MapCachingProvider cache;
-  final void Function(Object error) onFailed;
+  final TileFailed onFailed;
   final void Function() onLoaded;
+  final OwnTile? own;
 
   const _CoarseImage({
     required this.url,
     required this.primary,
     required this.parents,
+    required this.zoom,
     required this.column,
     required this.row,
     required this.size,
     required this.cache,
     required this.onFailed,
     required this.onLoaded,
+    required this.own,
   });
 
   @override
@@ -151,9 +197,18 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
 
   @override
   ImageStreamCompleter loadImage(_CoarseImage key, ImageDecoderCallback decode) =>
-      OneFrameImageStreamCompleter(_load(key));
+      _TwoFrames((meanwhile) => _load(key, meanwhile));
 
-  Future<ImageInfo> _load(_CoarseImage key) async {
+  Future<ImageInfo?> _own() async {
+    try {
+      final image = await own?.call(zoom, column, row);
+      return image == null ? null : ImageInfo(image: image);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<ImageInfo> _load(_CoarseImage key, void Function(ImageInfo) meanwhile) async {
     final stream = primary.resolve(ImageConfiguration.empty);
     final done = Completer<ImageInfo>();
     final listener = ImageStreamListener(
@@ -165,16 +220,25 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
       },
     );
     stream.addListener(listener);
+    // Where the network is known to be gone, at once.
+    final wait = MapTiles.offline ? Duration.zero : CoarseTileProvider.patience;
+    final slow = wait == null ? null : Timer(wait, () async {
+      final drawn = await _own();
+      if (drawn == null) return;
+      done.isCompleted ? drawn.dispose() : meanwhile(drawn);
+    });
     try {
       final info = await done.future;
       onLoaded();
       return info;
     } catch (e) {
-      onFailed(e);
+      final drawn = await _own();
+      onFailed(e, drawn: drawn != null);
       // Not kept: when the layer asks again, the network is asked again.
       scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(key));
-      return await _coarse() ?? await _empty();
+      return drawn ?? await _coarse() ?? await _empty();
     } finally {
+      slow?.cancel();
       stream.removeListener(listener);
     }
   }

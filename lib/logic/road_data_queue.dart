@@ -14,6 +14,7 @@ mixin _Queue on ChangeNotifier {
   RoadLibrary get library;
   DateTime Function() get now;
   PhoneNetwork get network;
+  Map<String, LocalState> get present;
   Future<void> scan();
 
   final queue = <String>[];
@@ -97,7 +98,7 @@ mixin _Queue on ChangeNotifier {
       final id = queue.first;
       try {
         final remote = (await index())[id];
-        if (remote != null) await _load(remote);
+        if (remote != null) await _load(remote, whole: _updates.contains(id));
         if (_stop) continue;
         final update = _updates.remove(id);
         queue.remove(id);
@@ -137,26 +138,41 @@ mixin _Queue on ChangeNotifier {
     _changed();
   }
 
-  Future<void> _load(RemoteState remote) async {
+  /// Loads the files of a state that are not on the phone, with [whole] both.
+  Future<void> _load(RemoteState remote, {required bool whole}) async {
     final folder = await library.folder;
     await network.noBackup(folder.path);
     if (_stop) return;
     loading = remote.id;
     progress = 0;
     _changed();
-    var shown = 0;
-    await downloadState(client, Uri.parse('$base/${remote.file}'), remote, folder, ApiConfig.userAgent,
-        cancelled: () => _stop || _closed, onProgress: (bytes) {
-      progress = bytes / remote.size;
-      _breaks = 0;
-      final percent = (progress * 100).floor();
-      if (percent != shown) {
-        shown = percent;
-        _changed();
+    final roads = whole && present[remote.id]?.date != remote.date || !(await library.loaded()).containsKey(remote.id);
+    final land = whole || !(await library.landFiles()).containsKey(remote.id);
+    // Both already there: asked for again on purpose.
+    final files = [if (roads || !land) remote.roads, if (land || !roads) ?remote.land];
+    final size = files.fold(0, (a, f) => a + f.size);
+    var shown = 0, before = 0;
+    try {
+      for (final file in files) {
+        await downloadFile(client, Uri.parse('$base/${file.name}'), file, folder, ApiConfig.userAgent,
+            cancelled: () => _stop || _closed, onProgress: (bytes) {
+          progress = (before + bytes) / size;
+          _breaks = 0;
+          final percent = (progress * 100).floor();
+          if (percent != shown) {
+            shown = percent;
+            _changed();
+          }
+        });
+        before += file.size;
       }
-    });
-    await library.refresh();
-    await scan();
+    } finally {
+      // The roads are of use even if the land did not arrive.
+      if (before > 0) {
+        await library.refresh();
+        await scan();
+      }
+    }
   }
 
   @override

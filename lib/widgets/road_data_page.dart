@@ -42,7 +42,8 @@ class RoadDataPage extends StatelessWidget {
     final have = data.present[s.id];
     final loading = data.loading == s.id;
     final waiting = !loading && data.queue.contains(s.id);
-    final size = have?.size ?? s.size;
+    final whole = data.complete(s.id);
+    final size = whole ? have!.size : data.missingOf(s);
     final sizeText = size > 0 ? formatSize(size) : '?';
     final text = loading
         ? RoadDataTexts.loadingPercent(s.name, (data.progress * 100).floor())
@@ -50,13 +51,15 @@ class RoadDataPage extends StatelessWidget {
             ? RoadDataTexts.stateWaiting(s.name, sizeText)
         : have == null
             ? RoadDataTexts.stateNotLoaded(s.name, sizeText)
-            : RoadDataTexts.stateLoaded(s.name, sizeText, formatMonth(have.date));
+            : !whole
+                ? RoadDataTexts.stateMapMissing(s.name, sizeText)
+                : RoadDataTexts.stateLoaded(s.name, sizeText, formatMonth(have.date));
     // While the whole country is loaded there is one place to stop it, above.
     final Widget? action = (loading || waiting) && data.wholeWanted
         ? null
         : loading || waiting
         ? IconButton(icon: const Icon(Icons.close), tooltip: RoadDataTexts.cancel, onPressed: data.cancel)
-        : have == null
+        : !whole
             ? _button(RoadDataTexts.load, () => _load(context, data, s.id))
             : _button(RoadDataTexts.delete, () => _delete(context, data, s));
     final large = MediaQuery.textScalerOf(context).scale(10) >= 13;

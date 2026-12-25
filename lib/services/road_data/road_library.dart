@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../own_map/own_map.dart';
 import '../road_pack_file.dart';
 import '../way_store.dart';
 import 'road_packs.dart';
@@ -26,16 +27,23 @@ class RoadLibrary {
   Future<Directory> get folder => _folder();
 
   /// The loaded state files by id.
-  Future<Map<String, File>> loaded() async {
+  Future<Map<String, File>> loaded() => _files('.roads');
+
+  /// The files with land and places for the own map, by id of the state.
+  Future<Map<String, File>> landFiles() => _files('.land');
+
+  Future<Map<String, File>> _files(String ending) async {
     try {
       return {
         await for (final f in (await _folder()).list())
-          if (f is File && f.path.endsWith('.roads')) f.uri.pathSegments.last.replaceFirst('.roads', ''): f,
+          if (f is File && f.path.endsWith(ending)) f.uri.pathSegments.last.replaceFirst(ending, ''): f,
       };
     } catch (_) {
       return {};
     }
   }
+
+  Future<List<String>> lands() async => [for (final f in (await landFiles()).values) f.path];
 
   Future<String?> bundled() => _bundled();
 
@@ -52,5 +60,6 @@ class RoadLibrary {
     final old = _packs;
     _packs = null;
     (await old)?.close();
+    await OwnMap.instance.refresh();
   }
 }

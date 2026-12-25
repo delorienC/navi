@@ -22,6 +22,7 @@ import 'package:navi/services/road_data/state_info.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
+import 'support/land_writer.dart';
 import 'support/pack_writer.dart';
 
 /// Two states side by side, the border at longitude 9.04.
@@ -57,13 +58,19 @@ class Host {
       if (name == 'index.json') {
         req.response.write(jsonEncode({
           'states': [
-            for (final f in files.entries)
+            for (final f in files.entries.where((f) => f.key.endsWith('.roads')))
               {
                 'id': f.key.replaceFirst('.roads', ''),
                 'file': f.key,
                 'size': f.value.length,
                 'sha256': f.key == wrongSum ? '0' * 64 : sha256.convert(f.value).toString(),
                 'date': date,
+                if (files[f.key.replaceFirst('.roads', '.land')] case final land?)
+                  'land': {
+                    'file': f.key.replaceFirst('.roads', '.land'),
+                    'size': land.length,
+                    'sha256': sha256.convert(land).toString(),
+                  },
               }
           ]
         }));
@@ -261,6 +268,59 @@ void main() {
     expect(folder.listSync(), isEmpty);
     expect((second.missing.length, second.wholeProgress), (3, 0.0));
     expect(File(shipped).existsSync(), isTrue);
+  });
+
+  /// Bavaria with 20 bytes of roads and 5 of land, as the app knows it.
+  RoadData withLand() {
+    final list = jsonDecode(states) as Map;
+    (list['states'] as List)[1]['land'] = 5;
+    final data = RoadData(base: base, library: library, network: network, list: () async => jsonEncode(list));
+    made.add(data);
+    return data;
+  }
+
+  test('a state comes with its land for the own map, and both are deleted together', () async {
+    final land = '${tmp.path}/bayern.land';
+    writeLand(land, const {});
+    host.files['bayern.land'] = File(land).readAsBytesSync();
+    SharedPreferences.setMockInitialValues({'roadData.consent': true});
+    final data = withLand();
+    await data.init();
+    await data.want(['bayern']);
+    await idle(data);
+    expect(host.asked.where((n) => n != 'index.json'), ['bayern.roads', 'bayern.land']);
+    expect(await library.lands(), ['${folder.path}/bayern.land']);
+    expect(data.complete('bayern'), isTrue);
+    await data.delete('bayern');
+    expect(folder.listSync(), isEmpty);
+  });
+
+  test('a state loaded before there was an own map: only the land is loaded, by itself on a route', () async {
+    final land = '${tmp.path}/bayern.land';
+    writeLand(land, const {});
+    host.files['bayern.land'] = File(land).readAsBytesSync();
+    File('${folder.path}/bayern.roads').writeAsBytesSync(host.files['bayern.roads']!);
+    SharedPreferences.setMockInitialValues({'roadData.consent': true});
+    final data = withLand();
+    await data.init();
+    expect((data.complete('bayern'), data.missingOf(data.state('bayern')!)), (false, 5));
+    await data.route([inBayern]);
+    await idle(data);
+    expect(host.asked.where((n) => n != 'index.json'), ['bayern.land']);
+    expect(data.complete('bayern'), isTrue);
+    await data.route([inBayern]);
+    expect(host.asked.where((n) => n == 'bayern.land'), hasLength(1));
+  });
+
+  test('a file that is no land file is not taken', () async {
+    host.files['bayern.land'] = [1, 2, 3];
+    SharedPreferences.setMockInitialValues({'roadData.consent': true});
+    final data = withLand();
+    await data.init();
+    await data.want(['bayern']);
+    await idle(data);
+    expect(await library.lands(), isEmpty);
+    expect(data.present['bayern']!.land, isFalse, reason: 'the roads are of use all the same');
   });
 
   test('after a no nothing is requested and nothing asked again', () async {

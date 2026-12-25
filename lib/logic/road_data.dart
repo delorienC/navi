@@ -19,8 +19,8 @@ part 'road_data_queue.dart';
 /// What happened last, to tell the driver once.
 enum RoadNews { done, interrupted, corrupt, failed, updated, declined }
 
-/// A road file of a state on the phone.
-typedef LocalState = ({String date, int size});
+/// A state on the phone: its roads and, with [land], what the own map needs.
+typedef LocalState = ({String date, int size, bool land});
 
 /// The road data of the states: which are on the phone, which are loaded next,
 /// and the two questions to the driver. Off without a base address.
@@ -40,6 +40,7 @@ class RoadData extends ChangeNotifier with _Queue {
   final DateTime Function() now;
 
   List<StateInfo> states = [];
+  @override
   final present = <String, LocalState>{};
 
   /// The driver's answer to the question before the first load; null: not asked.
@@ -95,12 +96,14 @@ class RoadData extends ChangeNotifier with _Queue {
   @override
   Future<void> scan() async {
     final found = <String, LocalState>{};
+    final lands = await library.landFiles();
     Future<void> add(String id, String path) async {
       final pack = RoadPack.open(path);
       if (pack == null) return;
       final date = pack.date;
       pack.close();
-      found[id] = (date: date, size: await File(path).length());
+      final land = await lands[id]?.length();
+      found[id] = (date: date, size: await File(path).length() + (land ?? 0), land: land != null);
     }
 
     for (final f in (await library.loaded()).entries) {
@@ -116,7 +119,7 @@ class RoadData extends ChangeNotifier with _Queue {
   Future<void> route(List<LatLng> line) async {
     if (!enabled) return;
     await init();
-    final need = statesAlong(states, line, present.keys.toSet());
+    final need = statesAlong(states, line, {for (final id in present.keys) if (complete(id)) id});
     if (need.isEmpty || consent == false) return;
     if (consent == null) {
       if (listEquals(question, need)) return;
@@ -183,9 +186,19 @@ class RoadData extends ChangeNotifier with _Queue {
     await (await SharedPreferences.getInstance()).setInt('roadData.later', now().millisecondsSinceEpoch);
   }
 
-  /// The states not on the phone yet, and their size in bytes together.
-  List<String> get missing => [for (final s in states) if (!present.containsKey(s.id)) s.id];
-  int get missingSize => [for (final id in missing) state(id)!.size].fold(0, (a, b) => a + b);
+  /// Both files of a state are on the phone. Those loaded before the app drew
+  /// maps itself have only the roads.
+  bool complete(String id) => switch (present[id]) {
+        null => false,
+        final have => have.land || (state(id)?.land ?? 0) == 0,
+      };
+
+  /// How much of a state is still to be loaded, in bytes.
+  int missingOf(StateInfo s) => complete(s.id) ? 0 : (present.containsKey(s.id) ? s.land : s.size);
+
+  /// The states not wholly on the phone yet, and what is missing together.
+  List<String> get missing => [for (final s in states) if (!complete(s.id)) s.id];
+  int get missingSize => states.fold(0, (a, s) => a + missingOf(s));
 
   /// Every state that is missing is on its way.
   bool get wholeWanted => missing.isNotEmpty && missing.every(queue.contains);
@@ -193,26 +206,27 @@ class RoadData extends ChangeNotifier with _Queue {
   /// How much of the whole country is on the phone, 0 to 1.
   double get wholeProgress {
     final all = states.fold<int>(0, (a, s) => a + s.size);
-    final now = loading == null || present.containsKey(loading) ? 0.0 : (state(loading!)?.size ?? 0) * progress;
+    final s = loading == null ? null : state(loading!);
+    final now = s == null ? 0.0 : missingOf(s) * progress;
     return all == 0 ? 0 : (1 - (missingSize - now) / all).clamp(0, 1);
   }
 
   /// Removes all states, also what arrived of an unfinished one.
   Future<void> deleteAll() async {
     await cancel();
-    await library.refresh();
     await for (final f in (await library.folder).list()) {
       if (f is File) await f.delete();
     }
+    await library.refresh();
     await scan();
     _changed();
   }
 
   /// Removes a loaded state.
   Future<void> delete(String id) async {
+    await (await library.loaded())[id]?.delete();
+    await (await library.landFiles())[id]?.delete();
     await library.refresh();
-    final file = (await library.loaded())[id];
-    if (file != null) await file.delete();
     await scan();
     _changed();
   }

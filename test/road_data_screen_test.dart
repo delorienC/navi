@@ -33,7 +33,7 @@ class _Data extends RoadData {
   @override
   Future<void> init() async {
     states = [StateInfo('bayern', 'Bayern', 200000000, const []), StateInfo('hessen', 'Hessen', 10000000, const [])];
-    present['hessen'] = (date: '2026-12-23', size: 10000000);
+    present['hessen'] = (date: '2026-12-23', size: 10000000, land: false);
   }
 
   @override
@@ -93,13 +93,13 @@ void main() {
       gps.positions.add(at(50, 0, 0));
       await settle();
       await settle();
-      expect(find.text('Straßendaten laden?'), findsOneWidget);
+      expect(find.text('Offline-Karten laden?'), findsOneWidget);
       expect(find.textContaining('Bayern · 200 MB'), findsOneWidget);
       // driving off takes the question away
       gps.positions.add(at(50.0002, 14, 1));
       await settle();
       await settle();
-      expect(find.text('Straßendaten laden?'), findsNothing);
+      expect(find.text('Offline-Karten laden?'), findsNothing);
       gps.positions.add(at(50.0004, 0, 2));
       await settle();
       await settle();
@@ -130,7 +130,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: RoadDataPage()));
     double below() => tester.getTopLeft(find.text(RoadDataTexts.allHint)).dy;
     final high = below();
-    expect(find.bySemanticsLabel('Die fehlenden Bundesländer laden, noch 200 MB.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Die fehlenden Daten laden, noch 200 MB.'), findsOneWidget);
     await tester.tap(find.text('Ganz Deutschland laden, noch 200 MB'));
     await tester.pumpAndSettle();
     expect(find.text('Ohne WLAN laden?'), findsOneWidget);
@@ -151,7 +151,7 @@ void main() {
     await tester.tap(find.byTooltip('Laden abbrechen'));
     expect(data.stopped, 1);
     data.queue.clear();
-    data.present['bayern'] = (date: '2026-12-23', size: 200000000);
+    data.present['bayern'] = (date: '2026-12-23', size: 200000000, land: false);
     data.load('');
     data.loading = null;
     await tester.pump();
@@ -165,6 +165,22 @@ void main() {
     expect(data.deleted, 1);
   });
 
+  testWidgets('a state without its map says so and can load the rest', (tester) async {
+    data.consent = true;
+    data.states = [StateInfo('hessen', 'Hessen', 10000000, const [], land: 7000000)];
+    data.present['hessen'] = (date: '2026-12-23', size: 10000000, land: false);
+    await tester.pumpWidget(const MaterialApp(home: RoadDataPage()));
+    expect(find.text('Karte fehlt noch, 7 MB'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Laden'));
+    expect(data.wanted, ['hessen']);
+    data.present['hessen'] = (date: '2026-12-23', size: 17000000, land: true);
+    data.load('');
+    data.loading = null;
+    await tester.pump();
+    expect(find.textContaining('geladen, Stand'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Löschen'), findsOneWidget);
+  });
+
   testWidgets('when the state of the destination has arrived the routes are looked for again', (tester) async {
     final servers = FakeServers();
     await runNavi(tester, const Size(412, 915), servers, (gps, settle) async {
@@ -176,7 +192,7 @@ void main() {
       await settle();
       await settle();
       final before = servers.routeRequests;
-      data.present['bayern'] = (date: '2026-12-23', size: 200000000);
+      data.present['bayern'] = (date: '2026-12-23', size: 200000000, land: false);
       data.load('');
       await settle();
       await settle();
@@ -226,7 +242,7 @@ void main() {
       await shot('laedt');
       data.queue.clear();
       for (final s in data.states) {
-        data.present[s.id] = (date: '2026-12-22', size: s.size);
+        data.present[s.id] = (date: '2026-12-22', size: s.size, land: false);
       }
       data.load('');
       data.loading = null;

@@ -94,6 +94,16 @@ class BorderTest(unittest.TestCase):
             self.assertEqual([s['id'] for s in listed], ['bayern', 'hessen'])
             self.assertEqual(listed[1]['sha256'], road_index.sha256(f'{tmp}/hessen.roads'))
 
+            with open(f'{tmp}/hessen.land', 'wb') as f:
+                f.write(b'land')
+            road_index.write(tmp, tmp)
+            with open(f'{tmp}/index.json') as f:
+                listed = json.load(f)['states']
+            self.assertNotIn('land', listed[0])
+            self.assertEqual((listed[1]['land']['file'], listed[1]['land']['size']), ('hessen.land', 4))
+            with open(f'{tmp}/states.json') as f:
+                self.assertEqual([s['land'] for s in json.load(f)['states']], [0, 4])
+
 
 if __name__ == '__main__':
     unittest.main()

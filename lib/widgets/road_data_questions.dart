@@ -14,7 +14,7 @@ const _narrow = Size(96, 56);
 /// The question before the first load, a sheet from the bottom. True: load;
 /// false: do not; null: closed without an answer.
 ModalBottomSheetRoute<bool> roadDataConsentRoute(RoadData data, List<String> ids) {
-  final size = ids.fold<int>(0, (a, id) => a + (data.state(id)?.size ?? 0));
+  final size = ids.fold<int>(0, (a, id) => a + switch (data.state(id)) { null => 0, final s => data.missingOf(s) });
   return ModalBottomSheetRoute<bool>(
     isScrollControlled: true,
     builder: (context) => SafeArea(

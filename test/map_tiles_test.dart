@@ -71,27 +71,37 @@ void main() {
   late int failed, loaded;
   late TileLayer layer;
   late Uint8List quarters;
-  late bool online;
+  late bool online, wasDrawn;
+  Completer<void>? answer; // the network waits for it
   late Uint8List networkTile;
 
   setUp(() {
-    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
     cache = _Cache();
     failed = loaded = 0;
     online = false;
+    answer = null;
+    MapTiles.offline = false;
     layer = TileLayer(urlTemplate: ApiConfig.tileUrl, userAgentPackageName: ApiConfig.packageName);
   });
 
-  CoarseTileProvider provider() => CoarseTileProvider(
+  CoarseTileProvider provider({OwnTile? own}) => CoarseTileProvider(
+        own: own,
         cache: cache,
         inner: NetworkTileProvider(
           cachingProvider: cache,
           httpClient: MockClient((r) async {
+            await answer?.future;
             if (!online) throw const SocketException('no network');
             return http.Response.bytes(networkTile, 200);
           }),
         ),
-        onFailed: (_) => failed++,
+        onFailed: (_, {required drawn}) {
+          failed++;
+          wasDrawn = drawn;
+        },
         onLoaded: () => loaded++,
       );
 
@@ -147,12 +157,12 @@ void main() {
     final p = tiles.provider as CoarseTileProvider;
     addTearDown(tiles.dispose);
     addTearDown(() => MapTiles.missing.value = false);
-    p.onFailed(NetworkImageLoadException(statusCode: 404, uri: Uri.parse('https://example.org')));
+    p.onFailed(NetworkImageLoadException(statusCode: 404, uri: Uri.parse('https://example.org')), drawn: false);
     expect(MapTiles.missing.value, isFalse, reason: 'the server answered');
-    p.onFailed(const SocketException('no network'));
+    p.onFailed(const SocketException('no network'), drawn: false);
     expect(MapTiles.missing.value, isTrue);
     await t.pump(const Duration(seconds: 15)); // asked again
-    p.onFailed(const SocketException('no network'));
+    p.onFailed(const SocketException('no network'), drawn: false);
     await t.pump(const Duration(seconds: 12));
     expect(MapTiles.missing.value, isTrue);
     await t.pump(const Duration(seconds: 18)); // asked again, nothing fails
@@ -167,6 +177,62 @@ void main() {
       expect(await _pixel(image, 100, 100), 0x00000000);
       expect(failed, 1);
     });
+  });
+
+  Future<ui.Image> grey() {
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawColor(const ui.Color(0xFF808080), ui.BlendMode.src);
+    return recorder.endRecording().toImage(512, 512);
+  }
+
+  testWidgets('without a network the tile is drawn on the phone, before any coarser one', (t) async {
+    await t.runAsync(() async {
+      cache.tiles[url(3, 1, 0)] = await _quarters();
+      final asked = <(int, int, int)>[];
+      final p = provider(own: (z, x, y) {
+        asked.add((z, x, y));
+        return grey();
+      });
+      expect(await _pixel(await tile(p, 4, 3, 1), 20, 20), 0xFF808080);
+      expect(asked, [(4, 3, 1)]);
+      expect(wasDrawn, isTrue);
+      // a place the phone does not know, or a broken file: the coarser one
+      expect(await _pixel(await tile(provider(own: (_, _, _) async => null), 4, 3, 1), 20, 20), 0xFFFFFF00);
+      expect(wasDrawn, isFalse);
+      expect(await _pixel(await tile(provider(own: (_, _, _) => throw StateError('x')), 4, 3, 1), 20, 20), 0xFFFFFF00);
+    });
+  });
+
+  testWidgets('a slow network: the own tile first, then the one of the server', (t) async {
+    await t.runAsync(() async {
+      networkTile = await _quarters();
+      online = true;
+      answer = Completer();
+      CoarseTileProvider.patience = const Duration(milliseconds: 20);
+      addTearDown(() => CoarseTileProvider.patience = null);
+      final seen = <int>[];
+      final both = Completer<void>();
+      provider(own: (_, _, _) => grey())
+          .getImage(const TileCoordinates(3, 1, 4), layer)
+          .resolve(ImageConfiguration.empty)
+          .addListener(ImageStreamListener((info, _) async {
+        seen.add(await _pixel(info.image, 20, 20));
+        if (seen.length == 1) answer!.complete();
+        if (seen.length == 2) both.complete();
+      }));
+      await both.future.timeout(const Duration(seconds: 5));
+      expect(seen, [0xFF808080, 0xFFFF0000]);
+      expect((failed, loaded), (0, 1));
+    });
+  });
+
+  testWidgets('a tile drawn on the phone is no gap in the map, but is asked for again', (t) async {
+    final tiles = MapTiles(cache: _Cache());
+    addTearDown(tiles.dispose);
+    (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'), drawn: true);
+    expect((MapTiles.missing.value, MapTiles.offline, tiles.retrying), (false, true, true));
+    (tiles.provider as CoarseTileProvider).onLoaded();
+    expect(MapTiles.offline, isFalse);
   });
 
   testWidgets('a tile that loads is shown as it is and tells so', (t) async {
@@ -204,21 +270,21 @@ void main() {
       var resets = 0;
       tiles.reset.listen((_) => resets++);
       await t.runAsync(() async {
-        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'));
-        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network')); // one wait, not two
+        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'), drawn: false);
+        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'), drawn: false); // one wait, not two
         expect(tiles.retrying, isTrue);
         await Future<void>.delayed(const Duration(milliseconds: 30));
         expect(resets, 1);
         expect(tiles.retrying, isFalse); // nothing failed since: stays quiet
         await Future<void>.delayed(const Duration(milliseconds: 60));
         expect(resets, 1);
-        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network')); // fails again: the longer wait
+        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'), drawn: false); // fails again: the longer wait
         await Future<void>.delayed(const Duration(milliseconds: 25));
         expect(resets, 1);
         await Future<void>.delayed(const Duration(milliseconds: 30));
         expect(resets, 2);
         (tiles.provider as CoarseTileProvider).onLoaded(); // network is back: short wait again
-        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'));
+        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'), drawn: false);
         await Future<void>.delayed(const Duration(milliseconds: 30));
         expect(resets, 3);
       });

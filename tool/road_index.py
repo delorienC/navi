@@ -1,4 +1,4 @@
-"""The list beside the road packs: index.json for the download, states.json
+"""The list beside the packs of roads and land: index.json for the download, states.json
 for the app's assets (which states a route goes through, known without asking
 any server) and the README with the licence."""
 import hashlib
@@ -20,18 +20,21 @@ NAMES = {
 
 README = """# Straßendaten für Navi, je Bundesland
 
-Diese Dateien (*.roads, index.json, states.json) sind eine abgeleitete
+Diese Dateien (*.roads, *.land, index.json, states.json) sind eine abgeleitete
 Datenbank aus OpenStreetMap und stehen unter der
 Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 
 - Daten: © OpenStreetMap-Mitwirkende, https://www.openstreetmap.org/copyright
 - Auszüge: Geofabrik GmbH, https://download.geofabrik.de
 - Stand der Daten: {date}
-- Änderungen: nur Straßen für Autos mit wenigen Merkmalen (Tempolimit, Name,
+- Änderungen (*.roads): nur Straßen für Autos mit wenigen Merkmalen (Tempolimit, Name,
   Einbahnstraße, Zufahrt, Abbiegeverbote, Sperrpfosten), ohne Feld- und
   Waldwege, Linien leicht vereinfacht, in Zellen von etwa 1 km in ein eigenes
   Format gepackt; Zellen an Landesgrenzen aus beiden Ländern zusammengesetzt.
-- Erzeugt mit tool/build_roads.py aus dem Navi-Quellcode.
+- Änderungen (*.land): nur Flächen (Siedlung, Gewerbe, Wald, Grün, Wasser),
+  Flüsse, Bahnstrecken, größere Straßen und Ortsnamen, vereinfacht und in
+  Kacheln für drei Maßstäbe geteilt; daraus zeichnet Navi die Karte ohne Netz.
+- Erzeugt mit tool/build_roads.py und tool/build_map.py aus dem Navi-Quellcode.
 
 Die Lizenz des Navi-Quellcodes (PolyForm Noncommercial) gilt für diese Dateien
 nicht. Ohne Gewähr: Die Angaben können falsch oder veraltet sein, es gelten
@@ -59,14 +62,19 @@ def write(raw, out):
     for state, name in NAMES.items():
         pack = os.path.join(out, state + '.roads')
         poly = os.path.join(raw, state + '.poly')
-        size = 0
+        land = os.path.join(out, state + '.land')
+        size = land_size = 0
         if os.path.exists(pack):
             size = os.path.getsize(pack)
-            listed.append({'id': state, 'file': state + '.roads', 'size': size,
-                           'sha256': sha256(pack), 'date': pack_date(pack)})
+            entry = {'id': state, 'file': state + '.roads', 'size': size,
+                     'sha256': sha256(pack), 'date': pack_date(pack)}
+            if os.path.exists(land):
+                land_size = os.path.getsize(land)
+                entry['land'] = {'file': state + '.land', 'size': land_size, 'sha256': sha256(land)}
+            listed.append(entry)
         if os.path.exists(poly):
             rings = [[[round(a, 4), round(b, 4)] for a, b in r] for r in road_extract.outline(poly)]
-            known.append({'id': state, 'name': name, 'size': size, 'outline': rings})
+            known.append({'id': state, 'name': name, 'size': size, 'land': land_size, 'outline': rings})
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump({'v': 1, 'states': listed}, f, separators=(',', ':'))
     with open(os.path.join(out, 'states.json'), 'w') as f:

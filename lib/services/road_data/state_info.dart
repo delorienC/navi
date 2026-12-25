@@ -8,10 +8,14 @@ import '../geo_math.dart';
 class StateInfo {
   final String id, name;
 
-  /// Size of its road file in bytes when the app was built (0: unknown).
-  final int size;
+  /// Size of its road file and of the one with the land for the own map, in
+  /// bytes when the app was built (0: unknown, or there is none).
+  final int roads, land;
   final List<List<LatLng>> outline;
-  StateInfo(this.id, this.name, this.size, this.outline);
+  StateInfo(this.id, this.name, this.roads, this.outline, {this.land = 0});
+
+  /// Both files together.
+  int get size => roads + land;
 
   /// The list of tool/build_roads.py (states.json); empty if it is broken.
   static List<StateInfo> parse(String text) {
@@ -21,7 +25,7 @@ class StateInfo {
           StateInfo(s['id'] as String, s['name'] as String, (s['size'] as num).toInt(), [
             for (final ring in s['outline'] as List)
               [for (final p in ring as List) LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble())],
-          ]),
+          ], land: (s['land'] as num? ?? 0).toInt()),
       ];
     } catch (_) {
       return const [];

@@ -145,7 +145,7 @@ class _WholeCountryState extends State<WholeCountry> {
   }
 
   Widget _progress() {
-    final land = _data.nameOf(_data.loading ?? _data.queue.firstOrNull ?? ''), done = _data.present.length;
+    final land = _data.nameOf(_data.loading ?? _data.queue.firstOrNull ?? ''), done = _data.states.length - _data.missing.length;
     return ConstrainedBox(
       constraints: _least,
       child: Row(children: [
