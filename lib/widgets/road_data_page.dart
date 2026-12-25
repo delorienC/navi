@@ -29,8 +29,6 @@ class RoadDataPage extends StatelessWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.paddingOf(context).bottom),
             children: [
-              const Text(RoadDataTexts.intro),
-              const SizedBox(height: 12),
               WholeCountry(data, used: used),
               for (final s in states) _row(context, data, s),
             ],

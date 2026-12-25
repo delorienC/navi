@@ -218,6 +218,7 @@ void main() {
         });
       }
 
+      expect(tester.getRect(find.byType(FilledButton)).bottom, lessThan(size.height), reason: 'seen without scrolling');
       await shot('knopf');
       data.queue.addAll(data.missing);
       data.load('bayern');

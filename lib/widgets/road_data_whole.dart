@@ -81,7 +81,10 @@ class _WholeCountryState extends State<WholeCountry> {
   Widget build(BuildContext context) {
     final running = _data.wholeWanted, there = _data.states.isNotEmpty && _data.missing.isEmpty;
     unawaited(_hold(running));
+    // With large letters the introduction would push the button off the screen.
+    final large = MediaQuery.textScalerOf(context).scale(10) >= 13;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (!large) const Padding(padding: EdgeInsets.only(bottom: 12), child: Text(RoadDataTexts.intro)),
       IndexedStack(
         index: running ? 1 : (there ? 2 : 0),
         sizing: StackFit.passthrough,
@@ -90,6 +93,7 @@ class _WholeCountryState extends State<WholeCountry> {
       ),
       const SizedBox(height: 8),
       Text(RoadDataTexts.allHint, style: TextStyle(fontSize: 13, color: context.softTextColor)),
+      if (large) const Padding(padding: EdgeInsets.only(top: 12), child: Text(RoadDataTexts.intro)),
       const SizedBox(height: 8),
       ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
