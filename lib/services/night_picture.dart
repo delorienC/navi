@@ -1,56 +1,67 @@
-import 'dart:ui';
-
-import 'own_map/map_palette.dart';
-
-const _r = 0.2126, _g = 0.7152, _b = 0.0722;
-
-/// How bright a point is at night: [r], [g] and [b] of the day picture and
-/// [plus], less than nothing counts as nothing.
-ColorFilter _light(double r, double g, double b, double plus) => ColorFilter.matrix([
-      for (var i = 0; i < 3; i++) ...[r, g, b, 0, plus * 255],
-      0, 0, 0, 1, 0, //
-    ]);
-
-/// Added up they give the brightness of the night. A picture that is only
-/// inverted has roads darker than the ground, and brown water.
-final _lights = [
-  // Streets: white, a little more than the light yellow of schools.
-  _light(4.5, 0, 3, -7.1),
-  // Bigger roads: yellow to red.
-  _light(1.6, 0, -1.6, -0.2),
-  // Letters, rails and edges: what is dark by day.
-  _light(-1.3 * _r, -1.3 * _g, -1.3 * _b, 0.8),
-  // Water, forest and houses: just above the ground.
-  _light(-0.21 * _r, -0.21 * _g, -0.21 * _b, 0.2),
-];
+import 'dart:isolate';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 /// Nothing gets brighter than this: it must not dazzle (Susi).
-const _brightest = Color(0xFFB8B8B8);
+const _brightest = 0.72;
 
-/// The colours themselves stay as by day, so water is blue and forest green.
+/// How much of the colours stays; the hues are those of the day, so water is
+/// blue and forest green.
 const _colour = 0.4;
-final _paler = ColorFilter.matrix([
-  for (var i = 0; i < 3; i++) ...[
-    for (final (k, l) in const [_r, _g, _b].indexed) l * (1 - _colour) + (i == k ? _colour : 0),
-    0,
-    0,
-  ],
-  0, 0, 0, 1, 0, //
-]);
 
-/// A picture of the map server in the colours of the night. This runs once
-/// per picture, not on every frame.
-Future<Image> nightPicture(Image day) async {
-  final recorder = PictureRecorder();
-  final canvas = Canvas(recorder)..drawColor(MapPalette.night.ground, BlendMode.src);
-  for (final light in _lights) {
-    canvas.drawImage(day, Offset.zero, Paint()..colorFilter = light..blendMode = BlendMode.plus);
+/// Turns the points of a picture of the map server (red, green, blue, alpha)
+/// into those of the night. A picture that is only inverted would have roads
+/// darker than the ground and brown water; so the brightness is made anew.
+void nightPixels(Uint8List points) {
+  double above(double v) => v > 0 ? v : 0;
+  int byte(double v) => (v * 255).round().clamp(0, 255);
+  for (var i = 0; i < points.length; i += 4) {
+    final r = points[i] / 255, g = points[i + 1] / 255, b = points[i + 2] / 255;
+    final light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    final night = math.min(
+        _brightest,
+        0.115 // the ground
+            // Streets: white, a little more than the light yellow of schools.
+            + above(4.5 * r + 3 * b - 7.1)
+            // Bigger roads: yellow to red.
+            + above(1.6 * (r - b) - 0.2)
+            // Letters, rails and edges: what is dark by day.
+            + above(0.8 - 1.3 * light)
+            // Water, forest and houses: just above the ground.
+            + above(0.2 - 0.21 * light));
+    // The hue on that brightness, paler where it would leave the range.
+    var stays = _colour;
+    for (final c in [r, g, b]) {
+      final away = c - light;
+      if (away < 0) stays = math.min(stays, night / -away);
+      if (away > 0) stays = math.min(stays, (1 - night) / away);
+    }
+    points[i] = byte(night + stays * (r - light));
+    points[i + 1] = byte(night + stays * (g - light));
+    points[i + 2] = byte(night + stays * (b - light));
   }
-  canvas
-    ..drawColor(_brightest, BlendMode.darken)
-    ..drawImage(day, Offset.zero, Paint()..colorFilter = _paler..blendMode = BlendMode.color);
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(day.width, day.height);
+}
+
+/// A picture of the map server in the colours of the night. Reckoned once per
+/// picture, away from the screen's thread; not by the graphics chip, which
+/// mixes colours differently from phone to phone.
+Future<ui.Image> nightPicture(ui.Image day) async {
+  final width = day.width, height = day.height;
+  final points = (await day.toByteData())!.buffer.asUint8List();
+  final dark = await _reckon(points);
+  final buffer = await ui.ImmutableBuffer.fromUint8List(dark);
+  final picture = ui.ImageDescriptor.raw(buffer, width: width, height: height, pixelFormat: ui.PixelFormat.rgba8888);
+  final codec = await picture.instantiateCodec();
+  final image = (await codec.getNextFrame()).image;
+  codec.dispose();
   picture.dispose();
+  buffer.dispose();
   return image;
 }
+
+// Its own function, so the isolate is handed the points and nothing else.
+Future<Uint8List> _reckon(Uint8List points) => Isolate.run(() {
+      nightPixels(points);
+      return points;
+    });
