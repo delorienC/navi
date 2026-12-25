@@ -24,7 +24,7 @@ UP, RIGHT = ROWS * 10, COLS * 10  # cells in a degree
 FOREST, VINEYARD, WATER, MEADOW, BUILT, INDUSTRY, SCENIC = 1, 2, 3, 4, 5, 6, 7
 # What counts if a cell has several.
 RANK = {0: 0, MEADOW: 1, FOREST: 2, BUILT: 3, INDUSTRY: 4, VINEYARD: 5, WATER: 6, SCENIC: 7}
-VIEW, CASTLE, TOWN = 0, 1, 2
+VIEW, CASTLE, TOWN, MONUMENT = 0, 1, 2, 3
 UNKNOWN = 65535
 POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
 # An old town: at least this many monuments within this many units of its middle.
@@ -153,6 +153,9 @@ def read(path):
         elif name and (history in ('castle', 'monastery') or (history == 'ruins' and t.get('ruins') in ('castle', 'monastery'))) \
                 and t.get('castle_type') not in ('manor', 'fortress_wall', 'hillfort'):
             places[(o.id, o.is_area())] = (CASTLE, *spot, UNKNOWN, UNKNOWN, name)
+        elif name and history == 'monument' and ('wikidata' in t or 'wikipedia' in t or t.get('tourism') == 'attraction'):
+            # Known ones only: every village has a stone with a name.
+            places[(o.id, o.is_area())] = (MONUMENT, *spot, UNKNOWN, UNKNOWN, name)
         if o.is_node() and name and t.get('place') in ('city', 'town', 'village', 'suburb', 'quarter', 'neighbourhood'):
             towns.append((*spot, name, t.get('place')))
         if 'heritage' in t or (history and history not in SMALL):
@@ -201,7 +204,7 @@ def join(target, parts):
         for kind, lat, lon, a, b, name in out:
             raw = name.encode()[:200].decode(errors='ignore').encode()
             f.write(struct.pack('<BiiHHB', kind, lat, lon, a, b, len(raw)) + raw)
-    print(len(tiles), 'tiles,', {k: sum(p[0] == k for p in out) for k in (VIEW, CASTLE, TOWN)})
+    print(len(tiles), 'tiles,', {k: sum(p[0] == k for p in out) for k in (VIEW, CASTLE, TOWN, MONUMENT)})
     print('towns:', ', '.join(p[5] for p in kept[:80]))
 
 

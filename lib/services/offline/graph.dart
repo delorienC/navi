@@ -101,11 +101,13 @@ class Graph {
   /// Makes a point on the road segment nearest to the place and returns its
   /// key; null if no road is within [reach] metres. [heading] is the driving
   /// direction of the car, [penalty] metres added for a kind of road.
-  int? snap(int lat, int lon, {double? heading, double Function(RoadKind)? penalty, double reach = 1000}) {
+  int? snap(int lat, int lon, {double? heading, double Function(RoadKind)? penalty, double reach = 1000,
+      Set<Road> without = const {}}) {
     Road? best;
     var at = 0, bestScore = double.infinity, bestY = 0, bestX = 0;
     final dLat = (reach / unitMetres).ceil(), dLon = (reach / lonMetres).ceil();
     for (final r in set.roads) {
+      if (without.contains(r)) continue;
       final extra = penalty?.call(r.type.kind) ?? 0;
       for (var i = 0; i + 1 < r.length; i++) {
         final ay = r.lat[i] - lat, by = r.lat[i + 1] - lat;

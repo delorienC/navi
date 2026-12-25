@@ -113,6 +113,41 @@ void main() {
       expect(leaving(1)?.scenes?.sun, isNull, reason: 'the sun is gone before the car is there');
     });
 
+    // The fastest runs by the river for the first half: nice in parts itself.
+    test('nicer than a fastest that is nice in parts, and also a tour past places beside it', () {
+      final water = [...landAlong(at(0, 0), at(3000, 0), Land.water), ...landAlong(at(0, 600), at(6000, 600), Land.water)];
+      final r = ask([straight, river(600)], land: water)!;
+      expect(passes(r, 4500, 600), isTrue);
+    });
+
+    test('past monuments and castles off the way, if the time allows it, never there and back', () {
+      const main = TestWay(1, [(0, 0), (2000, 0), (3000, 0), (4000, 0), (6000, 0)], tags: {'highway': 'primary'});
+      const loop = TestWay(3, [(2000, 0), (2000, 500), (4000, 500), (4000, 0)], tags: {'highway': 'secondary'});
+      const dead = TestWay(3, [(3000, 0), (3000, 500)], tags: {'highway': 'secondary'});
+      final sights = [
+        Sight(SightKind.monument, at(2100, 550), 'Säule'),
+        Sight(SightKind.castle, at(3950, 550), 'Burg Ost'),
+        Sight(SightKind.monument, at(3000, 2050), 'Zu weit'),
+        Sight(SightKind.castle, at(3000, 550), 'Burg Mitte'),
+      ];
+      final r = ask([main, loop], sights: sights)!;
+      expect(passes(r, 3000, 500), isTrue);
+      expect(ScenicTexts.line(r.scenes!), '2 Burgen · 1 Denkmal');
+      expect(ask([main, dead], sights: sights), isNull);
+    });
+
+    test('a start in a yard behind a gate: the way begins on the next road', () {
+      writePack(file, [
+        straight,
+        const TestWay(7, [(1000, 40), (1000, 90), (1100, 90)], tags: {'highway': 'residential'}),
+      ]);
+      final r = OfflineRouter.calculateWishes([file], WishJob([at(1000, 80), at(6000, 0)], const [RouteWish.fastest]));
+      expect(r.single.distance, closeTo(5000, 100));
+      // Also a destination there.
+      final there = OfflineRouter.calculateWishes([file], WishJob([at(6000, 0), at(1000, 80)], const [RouteWish.fastest]));
+      expect(there.single.distance, closeTo(5000, 100));
+    });
+
     test('it is one more route, unless it is one of the others', () {
       final r = ask([straight, river(600)], land: landAlong(at(0, 600), at(6000, 600), Land.water))!;
       final fast = OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.fastest])).single;
@@ -145,6 +180,17 @@ void main() {
     expect(projectOnLine(at(4500, 600), r.points, r.cumulative).offset, lessThan(20));
     expect(r.scenes, isNotNull);
     expect(ask(const []), isEmpty, reason: 'nothing to see here');
+  });
+
+  test('signs for the map: spread over the way, monuments first', () {
+    SightOnWay sight(double km, [SightKind kind = SightKind.castle, String? name]) =>
+        (kind: kind, name: name ?? '$km', at: at(km * 10, 0), along: km * 1000);
+    final scenes = RouteScenes(sights: [
+      for (var i = 0; i < 8; i++) sight(i / 10),
+      sight(1, SightKind.monument, 'Denkmal'), sight(20), sight(35, SightKind.view, ''), sight(48), sight(50),
+    ]);
+    expect([for (final s in scenes.forMap()) s.name], ['Denkmal', '20.0', '', '48.0', '0.0']);
+    expect([for (final s in scenes.forMap(from: 30000)) s.name], ['', '48.0', '50.0']);
   });
 
   test('texts', () {

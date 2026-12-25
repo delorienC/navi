@@ -32,10 +32,12 @@ class ScenicTexts {
     if (s.sights.length == 1 && s.lands.isEmpty && fits(s.sights.single.name)) {
       return 'Unterwegs: ${s.sights.single.name}';
     }
-    final views = s.count(SightKind.view), castles = s.count(SightKind.castle), towns = s.count(SightKind.town);
+    final views = s.count(SightKind.view), castles = s.count(SightKind.castle);
+    final monuments = s.count(SightKind.monument), towns = s.count(SightKind.town);
     return [
       if (views > 0) _count(views, 'Aussichtspunkt', 'Aussichtspunkte'),
       if (castles > 0) _count(castles, 'Burg', 'Burgen'),
+      if (monuments > 0) _count(monuments, 'Denkmal', 'Denkmäler'),
       if (towns > 0) _count(towns, 'Altstadt', 'Altstädte'),
       if (s.lands.contains(NiceLand.forest)) 'Wald',
       if (s.lands.contains(NiceLand.vineyards)) 'Weinberge',

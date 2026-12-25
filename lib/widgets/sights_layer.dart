@@ -13,18 +13,24 @@ class SightsLayer extends StatelessWidget {
 
   static const _near = 13.0;
 
+  /// The signs are chosen anew every so many metres, not all the time: they
+  /// would come and go.
+  static const _anew = 5000;
+
   static const _icons = {
     SightKind.view: Icons.landscape,
     SightKind.castle: Icons.castle,
     SightKind.town: Icons.location_city,
+    SightKind.monument: Icons.account_balance,
   };
 
   @override
   Widget build(BuildContext context) {
     final c = controller, scenes = c.route?.scenes;
     if (scenes == null || (c.navigating && MapCamera.of(context).zoom < _near)) return const SizedBox.shrink();
+    final from = c.navigating ? (c.along ~/ _anew * _anew).toDouble() : 0.0;
     return MarkerLayer(markers: [
-      for (final s in scenes.forMap())
+      for (final s in scenes.forMap(from: from))
         if (!c.navigating || s.along > c.along)
           Marker(
             point: s.at,

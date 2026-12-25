@@ -38,8 +38,17 @@ class ScenicRoute {
   /// How much of a long way may be scenic, the most first.
   static const _widths = [0.5, 0.32, 0.2];
 
-  /// A route must be this much nicer than the fastest (0 to 1).
-  static const _worth = 0.12;
+  /// How often the weight of the scenery is narrowed down, and how many tours
+  /// past other places are tried.
+  static const _steps = 5, _tours = 10;
+
+  /// No new tour is tried after this time: a slow phone shows what it has.
+  static const _patience = Duration(seconds: 12);
+
+  /// A route must be this much nicer than the fastest (0 to 1). If that is nice
+  /// in parts itself, as beside a river: nice enough and so many times nicer,
+  /// or with so many more places.
+  static const _worth = 0.12, _fair = 0.25, _better = 1.3, _moreSights = 3;
 
   /// At the viewpoint this long before the sun's moment at the earliest, and
   /// this long after it at the latest.
@@ -68,41 +77,94 @@ class ScenicRoute {
 
     final sun = _bySun(scenery, score, least, most);
     if (sun != null) return sun;
-    final path = _nicest(fast, score, most);
-    if (path == null) return null;
-    final route = buildRoute(g, path, to);
-    final scenes = _scenes(route, path, scenery);
-    if (scenes.isEmpty) return null;
-    if (_niceness(path, score) < _niceness(fast, score) + _worth) {
-      // In the dark one old town more is reason enough.
-      final towns = scenes.night ? _scenes(buildRoute(g, fast, to), fast, scenery).count(SightKind.town) : null;
-      if (towns == null || scenes.count(SightKind.town) <= towns) return null;
-    }
-    return route.copyWith(scenes: scenes);
+    final plain = _rate(fast, score, scenery);
+    final best = _nicest(plain, score, scenery, most);
+    if (best == null || best.scenes.isEmpty || !_worthIt(best, plain)) return null;
+    return best.route.copyWith(scenes: best.scenes);
   }
 
-  /// The nicest way that stays within the time. On a long drive the whole way
-  /// beside the motorway takes too long: then a part of it is scenic.
-  List<int>? _nicest(List<int> fast, SceneScore score, double most) {
-    List<int>? best;
-    var nicest = 0.0;
-    bool take(ScenicCost cost) {
-      final path = search(g, first, goal, cost: cost);
+  _Rated _rate(List<int> path, SceneScore score, Scenery scenery) {
+    final route = buildRoute(g, path, to);
+    return _Rated(path, route, _scenes(route, path, scenery), _niceness(path, score));
+  }
+
+  static bool _worthIt(_Rated r, _Rated fast) {
+    final towns = r.scenes.count(SightKind.town) - fast.scenes.count(SightKind.town);
+    // In the dark one old town more is reason enough.
+    if (r.scenes.night) return r.nice >= fast.nice + _worth || towns > 0;
+    return r.nice >= fast.nice + _worth ||
+        (r.nice >= _fair && r.nice >= fast.nice * _better) ||
+        (r.nice >= fast.nice && r.places >= fast.places + _moreSights);
+  }
+
+  /// The nicest way that stays within the time. Counting the scenery less makes
+  /// it shorter, so the weight is narrowed down to what just fits. On a long
+  /// drive even that may be no better than the motorway: then a part of it is
+  /// scenic. By day a tour past places that lie off this way may be nicer still.
+  _Rated? _nicest(_Rated fast, SceneScore score, Scenery scenery, double most) {
+    final clock = Stopwatch()..start();
+    _Rated? best;
+    bool take(List<int>? path) {
       if (path == null || _time(path) > most) return false;
-      final nice = _niceness(path, score);
-      if (nice > nicest) (best, nicest) = (path, nice);
+      final r = _rate(path, score, scenery);
+      if (best == null || r.value > best!.value) best = r;
       return true;
     }
 
-    if (take(ScenicCost(g, score, _strong)) || take(ScenicCost(g, score, _strong / 4))) return best;
-    for (final width in _widths) {
-      for (var i = 0; i < 3; i++) {
-        final begin = (1 - width) * i / 2;
-        take(ScenicCost.part(g, score, _strong / 2, (begin, begin + width), from, to));
+    var weight = _strong, step = 4.0;
+    for (var i = 0; i < _steps; i++) {
+      final fits = take(search(g, first, goal, cost: ScenicCost(g, score, weight)));
+      if (fits && i == 0) break;
+      weight = fits ? weight * step : weight / step;
+      if (i > 0) step = math.sqrt(step);
+    }
+    if (best == null || !_worthIt(best!, fast)) {
+      for (final width in _widths) {
+        for (var i = 0; i < 3; i++) {
+          final begin = (1 - width) * i / 2;
+          take(search(g, first, goal, cost: ScenicCost.part(g, score, _strong / 2, (begin, begin + width), from, to)));
+        }
+        if (best != null && _worthIt(best!, fast)) break;
       }
-      if (nicest >= _niceness(fast, score) + _worth) break;
+    }
+    if (!fast.scenes.night) {
+      for (final edge in _places(best ?? fast, scenery, most / _time(fast.path))) {
+        if (clock.elapsed > _patience) break;
+        // The shortest first: if that takes too long, the others do as well.
+        for (final weight in const [1.0, 4.0, _strong]) {
+          final path = _via(edge, ScenicCost(g, score, weight))?.$1;
+          if (path == null || _time(path) > most) break;
+          if (!_turnsBack(path)) take(path);
+        }
+      }
     }
     return best;
+  }
+
+  /// Roads to try a tour over: where the most places are close together that
+  /// [on] does not pass, and that are not too far off for [longer] the time.
+  List<int> _places(_Rated on, Scenery scenery, double longer) {
+    final whole = distanceMeters(from, to), seen = {for (final s in on.scenes.sights) s.at};
+    final groups = <int, List<Sight>>{};
+    for (final s in scenery.sights) {
+      if (s.name.isEmpty || s.kind == SightKind.town || seen.contains(s.at)) continue;
+      if (distanceMeters(from, s.at) + distanceMeters(s.at, to) > whole * math.sqrt(longer)) continue;
+      (groups[(s.at.latitude * 25).floor() * 10000 + (s.at.longitude * 16).floor()] ??= []).add(s);
+    }
+    int spots(List<Sight> group) => {for (final s in group) _spot(s.at)}.length;
+    final most = groups.values.toList()..sort((a, b) => spots(b).compareTo(spots(a)));
+    final edges = _edgesAt([for (final group in most.take(_tours * 2)) ...group]);
+    return [for (final group in most.take(_tours * 2)) ?group.map((s) => edges[s]).nonNulls.firstOrNull].take(_tours).toList();
+  }
+
+  /// Whether the way drives a stretch there and back, or twice.
+  bool _turnsBack(List<int> path) {
+    final links = <int>{};
+    var twice = 0.0;
+    for (final e in path) {
+      if (!links.add(e >> 1)) twice += g.length(e);
+    }
+    return twice > 300;
   }
 
   double _time(List<int> path) {
@@ -209,7 +271,7 @@ class ScenicRoute {
 
   // --- what comes on the way ------------------------------------------------
 
-  static const _reach = {SightKind.view: 150.0, SightKind.castle: 400.0, SightKind.town: 450.0};
+  static const _reach = {SightKind.view: 150.0, SightKind.castle: 400.0, SightKind.town: 450.0, SightKind.monument: 400.0};
 
   SightOnWay _onWay(Sight s, RouteResult r) =>
       (kind: s.kind, name: s.name, at: s.at, along: projectOnLine(s.at, r.points, r.cumulative).along);
@@ -262,6 +324,24 @@ class ScenicRoute {
       if (much(Land.water, 0.12)) NiceLand.water,
     });
   }
+}
+
+/// The square of about a kilometre a place lies in.
+int _spot(LatLng at) => (at.latitude * 100).floor() * 100000 + (at.longitude * 64).floor();
+
+/// A way with what comes on it.
+class _Rated {
+  final List<int> path;
+  final RouteResult route;
+  final RouteScenes scenes;
+  final double nice;
+  _Rated(this.path, this.route, this.scenes, this.nice);
+
+  /// The sights, but those close together (the palaces of a town) are one.
+  late final int places = {for (final s in scenes.sights) _spot(s.at)}.length;
+
+  /// A place counts like a hundredth nicer, up to twenty of them.
+  double get value => nice + math.min(20, places) * 0.01;
 }
 
 /// Seconds, on roads beside the chosen scenic route three times as many.

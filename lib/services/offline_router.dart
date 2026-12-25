@@ -16,6 +16,7 @@ import 'offline/route_builder.dart';
 import 'offline/route_cost.dart';
 import 'offline/scenic_route.dart';
 import 'offline/search.dart';
+import 'offline/yard.dart';
 import 'road_data/road_library.dart';
 import 'road_data/road_packs.dart';
 import 'scenery.dart';
@@ -145,6 +146,8 @@ class OfflineRouter {
           final routes = <RouteResult>[];
           for (final wish in job.wishes) {
             if (wish == RouteWish.scenic) {
+              // No way at all: the wider search, which also leaves yards.
+              if (_path(g, nodes, job.heading, 60, null) == null) break;
               final route = _scenic(g, nodes, job);
               if (route == null) return const []; // none is worth it: no wider search either
               routes.add(route.copyWith(wishes: {wish}));
@@ -200,7 +203,9 @@ class OfflineRouter {
   /// [near] metres around the stops all roads count, farther away only those
   /// that [far] takes, and only cells are read through which a way no longer
   /// than [stretch] times the straight line (plus [spare] metres) leads.
+  /// The second try is as small as the first, but leaves yards (see [_graph]).
   static const _tries = [
+    (near: 5000.0, stretch: 1.25, spare: 20000.0, all: false),
     (near: 5000.0, stretch: 1.25, spare: 20000.0, all: false),
     (near: 15000.0, stretch: 1.8, spare: 60000.0, all: true),
   ];
@@ -241,23 +246,47 @@ class OfflineRouter {
   static (Graph, List<int>)? _graph(RoadPacks pack, List<LatLng> stops, double? heading, int attempt,
       List<LatLng> avoid, List<OwnTrail> trails, DateTime now) {
     final t = _tries[attempt];
-    final g = Graph(_load(pack, stops, t.near, t.stretch, t.spare, t.all), stops.first.latitude);
+    final set = _load(pack, stops, t.near, t.stretch, t.spare, t.all);
+    var made = _snapped(set, stops, heading, attempt, const {});
+    // A yard behind a gate has roads, too, but no way out of it. If the first
+    // try found no way, the stops go to the next road that leads on.
+    final yards = <Road>{};
+    for (var i = 0; attempt > 0 && made != null && i < _yards; i++) {
+      if (_path(made.$1, made.$2, null, 0, null) != null || made.$2.toSet().length == 1) break;
+      final here = [for (final node in made.$2) ?yardAround(made.$1, node)]..sort((a, b) => a.$2.compareTo(b.$2));
+      if (here.isEmpty) break;
+      yards.addAll(here.first.$1); // the smallest first
+      final next = _snapped(set, stops, heading, attempt, yards);
+      if (next == null) break;
+      made = next;
+    }
+    if (made == null) return null;
+    final (g, nodes) = made;
+    g.block([for (final p in avoid) ((p.latitude * 1e5).round(), (p.longitude * 1e5).round())], _clearance);
+    applyOwnLimits(g, trails, now);
+    return (g, nodes);
+  }
+
+  /// How many yards are left, also one inside the other.
+  static const _yards = 6;
+
+  static (Graph, List<int>)? _snapped(
+      RoadSet set, List<LatLng> stops, double? heading, int attempt, Set<Road> without) {
+    final g = Graph(set, stops.first.latitude);
     final keys = <int>[];
     for (var i = 0; i < stops.length; i++) {
       final key = g.snap((stops[i].latitude * 1e5).round(), (stops[i].longitude * 1e5).round(),
           heading: i == 0 ? heading : null,
+          without: without,
           // A place beside the motorway is reached from the road, not from the
-          // motorway. The second try also leaves driveways that lead nowhere.
+          // motorway. The later tries also leave driveways that lead nowhere.
           penalty: i == 0
               ? null
-              : (kind) => kind.isHighway || kind.isRamp ? 150 : (kind == RoadKind.service ? 30 + 500.0 * attempt : 0));
+              : (kind) => kind.isHighway || kind.isRamp ? 150 : (kind == RoadKind.service ? attempt == 0 ? 30 : 530 : 0));
       if (key == null) return null;
       keys.add(key);
     }
-    final nodes = g.build(keys);
-    g.block([for (final p in avoid) ((p.latitude * 1e5).round(), (p.longitude * 1e5).round())], _clearance);
-    applyOwnLimits(g, trails, now);
-    return (g, nodes);
+    return (g, g.build(keys));
   }
 
   static List<int>? _path(Graph g, List<int> nodes, double? heading, int range, RouteCost? cost) {

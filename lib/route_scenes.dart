@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
-enum SightKind { view, castle, town }
+/// In the order of the file (tool/build_scenery.py).
+enum SightKind { view, castle, town, monument }
 
 /// A place worth seeing on the way; [along] the route in metres.
 typedef SightOnWay = ({SightKind kind, String name, LatLng at, double along});
@@ -27,14 +28,27 @@ class RouteScenes {
   bool get isEmpty => sun == null && sights.isEmpty && lands.isEmpty;
   int count(SightKind kind) => sights.where((s) => s.kind == kind).length;
 
-  /// Up to [max] sights for the map: the sun's first, then those with a name.
-  List<SightOnWay> forMap([int max = 5]) {
+  /// Up to [max] sights for the map from [from] metres on, spread over the
+  /// way: the sun's, and one out of each of [max] equal parts of it. Known
+  /// monuments go first, then places with a name.
+  List<SightOnWay> forMap({int max = 5, double from = 0}) {
     final sunAt = sun?.view;
-    final rest = [for (final s in sights) if (s.at != sunAt?.at) s];
-    return [
-      ?sunAt,
-      ...rest.where((s) => s.name.isNotEmpty),
-      ...rest.where((s) => s.name.isEmpty),
-    ].take(max).toList();
+    final rest = [for (final s in sights) if (s.at != sunAt?.at && s.along >= from) s];
+    final out = [if (sunAt != null && sunAt.along >= from) sunAt];
+    if (rest.isEmpty) return out;
+    int rank(SightOnWay s) => s.name.isEmpty ? 2 : (s.kind == SightKind.monument ? 0 : 1);
+    final part = (rest.last.along - rest.first.along) / max + 1;
+    final parts = [for (var i = 0; i < max; i++) <SightOnWay>[]];
+    for (final s in rest) {
+      parts[(s.along - rest.first.along) ~/ part].add(s);
+    }
+    for (final p in parts) {
+      p.sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.along.compareTo(b.along));
+    }
+    // The best of every part, then the second best, until there are enough.
+    for (var i = 0; out.length < max && parts.any((p) => p.length > i); i++) {
+      out.addAll([for (final p in parts) if (p.length > i) p[i]].take(max - out.length));
+    }
+    return out;
   }
 }
