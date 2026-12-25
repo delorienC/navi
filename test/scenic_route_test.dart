@@ -7,6 +7,7 @@ import 'package:navi/models.dart';
 import 'package:navi/route_scenes.dart';
 import 'package:navi/route_wish.dart';
 import 'package:navi/services/geo_math.dart';
+import 'package:navi/services/moon.dart';
 import 'package:navi/services/offline_router.dart';
 import 'package:navi/services/scenery.dart';
 import 'package:navi/services/sun.dart';
@@ -30,6 +31,18 @@ void main() {
     expect(nextSun(DateTime.utc(2026, 6, 21, 10), DateTime.utc(2026, 6, 21, 12), frankfurt), isNull);
     expect(isLight(DateTime.utc(2026, 12, 24, 15, 45), frankfurt), isTrue, reason: 'twilight');
     expect(isLight(DateTime.utc(2026, 12, 24, 18), frankfurt), isFalse);
+  });
+
+  test('the moon over Frankfurt', () {
+    const frankfurt = LatLng(50.11, 8.68);
+    // Full on 24 December 2026, high in the evening; new on 12 August (eclipse).
+    final full = moonAt(DateTime.utc(2026, 12, 24, 21), frankfurt);
+    expect(full.lit, greaterThan(0.97));
+    expect(full.height, closeTo(45, 3));
+    expect(moonAt(DateTime.utc(2026, 8, 12, 17, 46), frankfurt).lit, lessThan(0.01));
+    expect(isMoonlit(DateTime.utc(2026, 12, 24, 21), frankfurt), isTrue);
+    expect(isMoonlit(DateTime.utc(2026, 12, 24, 12), frankfurt), isFalse, reason: 'below the horizon');
+    expect(isMoonlit(DateTime.utc(2026, 12, 9, 21), frankfurt), isFalse, reason: 'new moon');
   });
 
   test('where a view opens to, also over north', () {
@@ -75,10 +88,10 @@ void main() {
       expect(r.scenes!.sights.single.name, 'Burg Test');
       expect(r.scenes!.sights.single.along, closeTo(3600, 100));
       expect(ScenicTexts.line(r.scenes!), '1 Burg · am Wasser');
-      expect(r.duration, lessThanOrEqualTo(fastest() * 1.5));
+      expect(r.duration, lessThanOrEqualTo(fastest() * 2));
     });
 
-    test('never more than half longer than the fastest', () {
+    test('never more than twice as long as the fastest', () {
       expect(ask([straight, river(4000)], land: landAlong(at(0, 4000), at(6000, 4000), Land.water)), isNull);
     });
 
@@ -93,6 +106,15 @@ void main() {
       final r = ask([straight, river(600)], land: land, sights: sights, start: night)!;
       expect(r.scenes!.night, isTrue);
       expect(ScenicTexts.line(r.scenes!), 'Bei Nacht durch Ort 0 und Ort 500');
+    });
+
+    test('by bright moonlight the view counts as by day', () {
+      final r = ask([straight, river(600)],
+          land: landAlong(at(0, 600), at(6000, 600), Land.water),
+          sights: [view(at(3000, 600), name: 'Blick')],
+          start: DateTime.utc(2026, 12, 24, 21))!;
+      expect(r.scenes!.night, isFalse);
+      expect(ScenicTexts.line(r.scenes!), 'Bei Mondlicht: 1 Aussichtspunkt · am Wasser');
     });
 
     test('sunset: by a viewpoint that looks there, in time', () {
@@ -207,6 +229,8 @@ void main() {
     expect(
         ScenicTexts.line(RouteScenes(sights: [castle, castle, sight(SightKind.view, '')], lands: const {NiceLand.forest, NiceLand.vineyards})),
         '1 Aussichtspunkt · 2 Burgen · Wald · Weinberge');
+    expect(ScenicTexts.line(RouteScenes(sights: [castle], moonlit: true)), 'Bei Mondlicht: Burg Eppstein');
+    expect(ScenicTexts.line(RouteScenes(sights: [sight(SightKind.town, 'Bingen')], moonlit: true)), 'Bei Nacht durch Bingen');
     final time = DateTime(2026, 12, 24, 16, 27);
     expect(ScenicTexts.line(RouteScenes(sun: (rise: false, at: time, view: sight(SightKind.view, '')))),
         'Sonnenuntergang am Aussichtspunkt, gegen 16:27');

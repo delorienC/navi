@@ -23,7 +23,10 @@ class RouteScenes {
 
   /// The whole drive is in the dark: only places with lights count.
   final bool night;
-  const RouteScenes({this.sun, this.sights = const [], this.lands = const {}, this.night = false});
+
+  /// The drive is by night, but the moon is bright on it: the view counts.
+  final bool moonlit;
+  const RouteScenes({this.sun, this.sights = const [], this.lands = const {}, this.night = false, this.moonlit = false});
 
   bool get isEmpty => sun == null && sights.isEmpty && lands.isEmpty;
   int count(SightKind kind) => sights.where((s) => s.kind == kind).length;

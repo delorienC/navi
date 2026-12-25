@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import '../../models.dart';
 import '../../route_scenes.dart';
 import '../geo_math.dart';
+import '../moon.dart';
 import '../scenery.dart';
 import '../sun.dart';
 import 'graph.dart';
@@ -32,7 +33,7 @@ class ScenicRoute {
   ScenicRoute(this.g, this.first, this.goal,
       {required this.from, required this.to, required this.file, required this.now, this.keep = const []});
 
-  static const longest = 1.5;
+  static const longest = 2.0;
   static const _strong = 24.0;
 
   /// How much of a long way may be scenic, the most first.
@@ -280,13 +281,15 @@ class ScenicRoute {
     // Only where the car drives on roads one can look around on.
     final beside = <int>{};
     final metres = <Land, double>{};
-    var gone = 0.0, seen = 0.0, dark = true;
+    var gone = 0.0, seen = 0.0, dark = true, day = false;
     const cell = 600;
     for (final e in path) {
       final kind = g.road(e).type.kind;
       final places = g.places(e, 200).toList(), middle = places[places.length ~/ 2];
       final time = now.add(Duration(seconds: (route.duration * gone / math.max(1, route.distance)).round()));
-      final light = isLight(time, LatLng(middle.$1 / 1e5, middle.$2 / 1e5));
+      final here = LatLng(middle.$1 / 1e5, middle.$2 / 1e5), sun = isLight(time, here);
+      final light = sun || isMoonlit(time, here);
+      day = day || sun;
       dark = dark && !light;
       gone += g.length(e);
       if (kind.isHighway || kind.isRamp) continue;
@@ -311,14 +314,14 @@ class ScenicRoute {
       final p = projectOnLine(s.at, route.points, route.cumulative);
       if (p.offset > _reach[s.kind]!) continue;
       final time = now.add(Duration(seconds: (route.duration * p.along / route.distance).round()));
-      if (s.kind != SightKind.town && !isLight(time, s.at)) continue;
+      if (s.kind != SightKind.town && !canSee(time, s.at)) continue;
       // The same place is often on the map twice.
       if (sights.any((o) => o.kind == s.kind && o.name == s.name && distanceMeters(o.at, s.at) < 500)) continue;
       sights.add((kind: s.kind, name: s.name, at: s.at, along: p.along));
     }
     sights.sort((a, b) => a.along.compareTo(b.along));
     bool much(Land land, double part) => seen > 0 && (metres[land] ?? 0) >= math.max(1500, gone * part);
-    return RouteScenes(sights: sights, night: dark, lands: {
+    return RouteScenes(sights: sights, night: dark, moonlit: !dark && !day, lands: {
       if (much(Land.forest, 0.25)) NiceLand.forest,
       if (much(Land.vineyard, 0.08)) NiceLand.vineyards,
       if (much(Land.water, 0.12)) NiceLand.water,
@@ -340,8 +343,8 @@ class _Rated {
   /// The sights, but those close together (the palaces of a town) are one.
   late final int places = {for (final s in scenes.sights) _spot(s.at)}.length;
 
-  /// A place counts like a hundredth nicer, up to twenty of them.
-  double get value => nice + math.min(20, places) * 0.01;
+  /// A place counts like a hundredth nicer, up to forty of them.
+  double get value => nice + math.min(40, places) * 0.01;
 }
 
 /// Seconds, on roads beside the chosen scenic route three times as many.

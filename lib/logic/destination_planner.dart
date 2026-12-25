@@ -11,7 +11,7 @@ import '../services/geocoding_service.dart';
 import '../services/location_service.dart';
 import '../services/routing_service.dart';
 import '../services/storage_service.dart';
-import '../services/sun.dart';
+import '../services/moon.dart';
 import '../services/way_store.dart';
 import '../texts_local_route.dart';
 import '../texts_offline.dart';
@@ -255,7 +255,7 @@ class DestinationPlanner {
     if (all != null) routes = all;
     scenic = all != null
         ? ScenicSearch.found
-        : (isLight(DateTime.now(), from) ? ScenicSearch.none : ScenicSearch.noneInTheDark);
+        : (canSee(DateTime.now(), from) ? ScenicSearch.none : ScenicSearch.noneInTheDark);
     _changed();
   }
 

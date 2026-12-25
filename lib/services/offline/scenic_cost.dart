@@ -1,17 +1,18 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
 
 import '../../route_scenes.dart';
+import '../moon.dart';
 import '../scenery.dart';
-import '../sun.dart';
 import 'graph.dart';
 import 'roads.dart';
 import 'route_cost.dart';
 import 'search.dart';
 
 /// How nice the drive over a link is, from 0 to 1: the land beside it, the
-/// road and the sights. In the dark only old towns with their lights count.
+/// road and the sights. In the dark without a bright moon only old towns with their lights count.
 class SceneScore {
   final Graph g;
   final Scenery _scenery;
@@ -117,23 +118,24 @@ class ScenicCost extends RouteCost {
   }
 }
 
-/// Light at a place, when the car drives from [a] to [b] in [seconds] from
-/// [now] on: asked of the sun once if the whole drive is light or dark.
+/// Whether the land can be seen at a place, when the car drives from [a] to [b]
+/// in [seconds] from [now] on: by the sun or the moon, asked for [_steps] parts
+/// of the way.
 bool Function(LatLng) lightOnTheWay(LatLng a, LatLng b, DateTime now, double seconds) {
-  final end = now.add(Duration(seconds: seconds.round()));
-  final first = isLight(now, a), last = isLight(end, b);
-  if (first == last) return (_) => first;
-  // It gets dark (or light) at this part of the way.
-  var part = 0.0;
-  while (part < 1 && isLight(now.add(Duration(seconds: (seconds * part).round())), a) == first) {
-    part += 0.02;
+  final parts = [
+    for (var i = 0; i <= _steps; i++)
+      canSee(now.add(Duration(seconds: (seconds * i / _steps).round())), i * 2 < _steps ? a : b)
+  ];
+  if (parts.every((p) => p == parts.first)) return (_) => parts.first;
+  double far(LatLng p, LatLng q) {
+    final y = p.latitude - q.latitude, x = (p.longitude - q.longitude) * 0.64;
+    return math.sqrt(y * y + x * x);
   }
+
   return (p) {
-    final dy = p.latitude - a.latitude, dx = (p.longitude - a.longitude) * 0.64;
-    final ey = p.latitude - b.latitude, ex = (p.longitude - b.longitude) * 0.64;
-    final da = dy * dy + dx * dx, db = ey * ey + ex * ex;
-    final done = da + db == 0 ? 0 : da / (da + db); // squares: enough for near or far
-    final limit = part * part / (part * part + (1 - part) * (1 - part));
-    return done < limit ? first : last;
+    final gone = far(p, a), left = far(p, b);
+    return parts[gone + left == 0 ? 0 : (gone / (gone + left) * _steps).round()];
   };
 }
+
+const _steps = 50;

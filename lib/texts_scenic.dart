@@ -10,9 +10,10 @@ class ScenicTexts {
   static const noneDarkSemantics =
       'Schönste Route: Im Dunkeln zählt die Aussicht nicht. Keine schönere Strecke gefunden.';
   static const note = 'Aus Kartendaten geschätzt. Ob Bäume oder Wolken die Sicht verdecken, weiß Navi nicht.';
-  static const legend = 'Schönste Route: höchstens die Hälfte länger als die schnellste. $note';
+  static const legend = 'Schönste Route: dauert höchstens doppelt so lange wie die schnellste. $note';
 
   static const _longestName = 25;
+  static const _moon = 'Bei Mondlicht: ';
 
   static String _count(int n, String one, String more) => n == 1 ? '1 $one' : '$n $more';
 
@@ -25,16 +26,18 @@ class ScenicTexts {
       final time = formatClock(sun.at.toLocal()), name = sun.view.name;
       return fits(name) ? '$what · $name, gegen $time' : '$what am Aussichtspunkt, gegen $time';
     }
-    if (s.night) {
+    // By moonlight with nothing but towns it is the same as in the dark.
+    final onlyTowns = s.lands.isEmpty && s.sights.every((t) => t.kind == SightKind.town);
+    if (s.night || (s.moonlit && onlyTowns)) {
       final towns = [for (final t in s.sights) if (t.kind == SightKind.town) t.name];
       if (towns.isNotEmpty) return 'Bei Nacht durch ${towns.take(2).join(' und ')}';
     }
     if (s.sights.length == 1 && s.lands.isEmpty && fits(s.sights.single.name)) {
-      return 'Unterwegs: ${s.sights.single.name}';
+      return '${s.moonlit ? _moon : 'Unterwegs: '}${s.sights.single.name}';
     }
     final views = s.count(SightKind.view), castles = s.count(SightKind.castle);
     final monuments = s.count(SightKind.monument), towns = s.count(SightKind.town);
-    return [
+    return (s.moonlit ? _moon : '') + [
       if (views > 0) _count(views, 'Aussichtspunkt', 'Aussichtspunkte'),
       if (castles > 0) _count(castles, 'Burg', 'Burgen'),
       if (monuments > 0) _count(monuments, 'Denkmal', 'Denkmäler'),
