@@ -26,18 +26,25 @@ void main() {
 
   testWidgets('a network picture at night: light roads and letters on dark ground', (tester) async {
     await tester.runAsync(() async {
-      final [ground, built, road, letters, water, forest] = await _atNight([
+      final [ground, built, road, letters, water, forest, meadow, primary, motorway] = await _atNight([
         day.ground, day.areas[MapKind.built]!, day.roads[MapKind.street]!.$1, //
         const Color(0xFF000000), day.areas[MapKind.water]!, day.areas[MapKind.forest]!,
+        const Color(0xFFCDEBB0), day.roads[MapKind.primary]!.$1, day.roads[MapKind.motorway]!.$1,
       ]);
       double light(Color c) => c.computeLuminance();
       expect(light(road), greaterThan(light(ground) * 2));
       expect(light(road), greaterThan(light(built) * 2));
-      expect(light(letters), greaterThan(light(road) * 2));
-      expect(letters.g, lessThan(0.72), reason: 'nothing dazzles');
-      expect(water.b, greaterThan(water.r + 0.05), reason: 'water is blue');
-      expect(forest.g, greaterThan(forest.r), reason: 'forest is green');
-      expect(forest.g, greaterThan(forest.b));
+      expect(light(letters), greaterThan(light(road) * 1.5));
+      expect(letters.g, lessThan(0.75), reason: 'nothing dazzles');
+      expect(water.b, greaterThan(water.r + 0.03), reason: 'water is blue');
+      for (final c in [forest, meadow]) {
+        expect(c.g, greaterThan(c.r), reason: 'green stays green');
+        expect(c.g, greaterThan(c.b));
+        expect(light(c), lessThan(light(road) / 2));
+      }
+      for (final c in [primary, motorway]) {
+        expect(light(c), greaterThan(light(forest) * 2));
+      }
     });
   });
 

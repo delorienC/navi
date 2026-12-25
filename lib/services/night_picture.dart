@@ -1,50 +1,54 @@
 import 'dart:ui';
 
-// How far a colour is from this light grey, the ground of the OpenStreetMap
-// picture: the ground gets dark, white roads and black letters both get light.
-const _grey = Color(0xFFE0E0E0);
+import 'own_map/map_palette.dart';
 
-/// So many times that distance.
-const _gain = 3.0;
+const _r = 0.2126, _g = 0.7152, _b = 0.0722;
 
-/// How much of the colours stays; they are turned round, so that water is
-/// blue again and forest green (values by Susi).
-const _colour = 0.4;
-
-/// Nothing is brighter than this, so nothing dazzles; the ground is that of
-/// the own map at night (1B1E22).
-const _brightest = 0.70;
-const _ground = [0x1B / 255, 0x1E / 255, 0x22 / 255];
-
-const _light = [0.2126, 0.7152, 0.0722];
-
-final _dark = ImageFilter.compose(
-  outer: ColorFilter.matrix([
-    for (final g in _ground) ...[
-      for (var k = 0; k < 3; k++) g == _ground[k] ? _brightest - g : 0.0,
-      0,
-      g * 255,
-    ],
-    0, 0, 0, 1, 0, //
-  ]),
-  inner: ImageFilter.compose(
-    outer: ColorFilter.matrix([
-      for (var i = 0; i < 3; i++) ...[
-        for (var k = 0; k < 3; k++) _gain * (_light[k] * (1 + _colour) - (i == k ? _colour : 0)),
-        0,
-        0,
-      ],
+/// How bright a point is at night: [r], [g] and [b] of the day picture and
+/// [plus], less than nothing counts as nothing.
+ColorFilter _light(double r, double g, double b, double plus) => ColorFilter.matrix([
+      for (var i = 0; i < 3; i++) ...[r, g, b, 0, plus * 255],
       0, 0, 0, 1, 0, //
-    ]),
-    inner: const ColorFilter.mode(_grey, BlendMode.difference),
-  ),
-);
+    ]);
 
-/// A picture of the map server in the colours of the night. The filter runs
-/// once per picture, not on every frame.
+/// Added up they give the brightness of the night. A picture that is only
+/// inverted has roads darker than the ground, and brown water.
+final _lights = [
+  // Streets: white, a little more than the light yellow of schools.
+  _light(4.5, 0, 3, -7.1),
+  // Bigger roads: yellow to red.
+  _light(1.6, 0, -1.6, -0.2),
+  // Letters, rails and edges: what is dark by day.
+  _light(-1.3 * _r, -1.3 * _g, -1.3 * _b, 0.8),
+  // Water, forest and houses: just above the ground.
+  _light(-0.21 * _r, -0.21 * _g, -0.21 * _b, 0.2),
+];
+
+/// Nothing gets brighter than this: it must not dazzle (Susi).
+const _brightest = Color(0xFFB8B8B8);
+
+/// The colours themselves stay as by day, so water is blue and forest green.
+const _colour = 0.4;
+final _paler = ColorFilter.matrix([
+  for (var i = 0; i < 3; i++) ...[
+    for (final (k, l) in const [_r, _g, _b].indexed) l * (1 - _colour) + (i == k ? _colour : 0),
+    0,
+    0,
+  ],
+  0, 0, 0, 1, 0, //
+]);
+
+/// A picture of the map server in the colours of the night. This runs once
+/// per picture, not on every frame.
 Future<Image> nightPicture(Image day) async {
   final recorder = PictureRecorder();
-  Canvas(recorder).drawImage(day, Offset.zero, Paint()..imageFilter = _dark);
+  final canvas = Canvas(recorder)..drawColor(MapPalette.night.ground, BlendMode.src);
+  for (final light in _lights) {
+    canvas.drawImage(day, Offset.zero, Paint()..colorFilter = light..blendMode = BlendMode.plus);
+  }
+  canvas
+    ..drawColor(_brightest, BlendMode.darken)
+    ..drawImage(day, Offset.zero, Paint()..colorFilter = _paler..blendMode = BlendMode.color);
   final picture = recorder.endRecording();
   final image = await picture.toImage(day.width, day.height);
   picture.dispose();
