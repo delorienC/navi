@@ -250,7 +250,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             ? 0.0
             : _driving
                 ? bannerColumnWidth(size.width, MediaQuery.paddingOf(context).left)
-                : (sideSheet ? _sheetColumn : 0.0);
+                : (sideSheet ? _sheetColumn + MediaQuery.paddingOf(context).left : 0.0);
         return Scaffold(
           resizeToAvoidBottomInset: false,
           body: Stack(
@@ -349,7 +349,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   Widget _browseUi(BuildContext context, bool sideSheet) {
     final pad = MediaQuery.of(context).padding;
     final hasSheet = _c.dest != null && !sideSheet;
-    final left = sideSheet ? _sheetColumn : 0.0;
+    final left = sideSheet ? _sheetColumn + pad.left : 0.0;
     final float = hasSheet ? _panelHeight + 36 : 32 + pad.bottom;
     final sheet = DestinationSheet(
       controller: _c,
@@ -379,11 +379,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
           left: 0,
           top: 0,
           bottom: 0,
-          width: _sheetColumn,
+          width: left,
           child: Material(
             elevation: 8,
             color: context.panelColor,
-            child: SafeArea(right: false, child: SingleChildScrollView(child: sheet)),
+            child: SafeArea(right: false, bottom: false, child: sheet), // the sheet keeps the bottom free itself
           ),
         )
       else if (hasSheet)

@@ -427,7 +427,8 @@ void main() {
     });
 
     testWidgets('the preview says "Kein Netz" while waiting, and marks a saved route', (t) async {
-      Widget sheet() => DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {});
+      Widget sheet() => SizedBox(
+          height: 600, child: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}));
       await t.runAsync(() async {
         online = false;
         c.applyPosition(_start);

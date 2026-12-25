@@ -35,6 +35,42 @@ class DestinationSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    return screen.width > screen.height ? _beside(context) : _below(context);
+  }
+
+  /// Landscape: a column beside the map, as high as the parent allows. The
+  /// buttons always stay, everything between title and buttons scrolls (Susi).
+  Widget _beside(BuildContext context) {
+    final c = controller, r = c.route;
+    final large = MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.3;
+    final ready = r != null && !c.routing && c.routeError == null;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + MediaQuery.paddingOf(context).bottom),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (!large) ...[_title(context, c.dest!, small: true), const SizedBox(height: 8)],
+        Expanded(
+          child: _Scrolled(
+            bar: ready,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (large) ...[_title(context, c.dest!, small: true), const SizedBox(height: 8)],
+              _modes(iconsOnly: true),
+              const SizedBox(height: 8),
+              if (!ready)
+                ?_state(context)
+              else if (c.showSteps)
+                _stepsList(context, r, whole: true)
+              else
+                _routes(context, r, compact: true),
+            ]),
+          ),
+        ),
+        if (ready) ...[const SizedBox(height: 8), _actions(context)],
+      ]),
+    );
+  }
+
+  Widget _below(BuildContext context) {
     final c = controller;
     final r = c.route;
     final bottom = MediaQuery.of(context).padding.bottom;
@@ -55,11 +91,7 @@ class DestinationSheet extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + bottom),
         child: ConstrainedBox(
-          // In landscape the sheet stands beside the map, over the whole height.
-          constraints: BoxConstraints(
-              maxHeight: screen.width > screen.height
-                  ? screen.height - MediaQuery.paddingOf(context).vertical - 22
-                  : math.max(260, screen.height - (tight ? 180 : 240))),
+          constraints: BoxConstraints(maxHeight: math.max(260, screen.height - (tight ? 180 : 240))),
           child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,80 +109,16 @@ class DestinationSheet extends StatelessWidget {
             if (!low) const SizedBox(height: 10),
             _title(context, c.dest!),
             const SizedBox(height: 10),
-            SegmentedButton<TravelMode>(
-              segments: [
-                for (final (mode, icon, label) in const [
-                  (TravelMode.car, Icons.directions_car, 'Auto'),
-                  (TravelMode.bike, Icons.directions_bike, 'Rad'),
-                  (TravelMode.foot, Icons.directions_walk, 'Fuß'),
-                ])
-                  ButtonSegment(
-                      value: mode,
-                      icon: Icon(icon, semanticLabel: low ? label : null),
-                      label: low ? null : Text(label)),
-              ],
-              selected: {c.mode},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) => c.setMode(s.first),
-            ),
+            _modes(iconsOnly: low),
             const SizedBox(height: 10),
-            if (c.routing)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (c.waitingForNet && r == null)
-              Semantics(
-                liveRegion: true,
-                label: c.netNote == null
-                    ? OfflineTexts.noNetSemantics
-                    : '${OfflineTexts.noNetTitle}. ${c.netNote}',
-                excludeSemantics: true,
-                child: ListTile(
-                  leading: const Icon(Icons.cloud_off),
-                  title: const Text(OfflineTexts.noNetTitle),
-                  subtitle: Text(c.netNote ?? OfflineTexts.noNetDetail),
-                ),
-              )
-            else if (c.routeError != null)
-              ListTile(
-                leading: const Icon(Icons.error_outline, color: Colors.red),
-                title: Text(c.routeError!),
-                trailing: TextButton(onPressed: c.calculateRoute, child: const Text('Erneut')),
-              )
+            if (_state(context) case final state?)
+              state
             else if (r != null) ...[
               // The middle scrolls if it does not fit; "Starten" always stays.
               Flexible(
                 child: c.showSteps ? _stepsList(context, r) : _Scrolled(
                   bar: c.plan.scenic != ScenicSearch.off,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    if (r.stored)
-                      Semantics(
-                        label: OfflineTexts.savedSemantics,
-                        excludeSemantics: true,
-                        child: const ListTile(
-                          dense: true,
-                          leading: Icon(Icons.history),
-                          title: Text(OfflineTexts.savedTitle),
-                          subtitle: Text(OfflineTexts.savedDetail),
-                        ),
-                      ),
-                    if (r.offline)
-                      Semantics(
-                        label: LocalRouteTexts.semantics,
-                        excludeSemantics: true,
-                        child: const ListTile(
-                          dense: true,
-                          leading: Icon(Icons.smartphone, size: 20),
-                          title: Text(LocalRouteTexts.banner),
-                          subtitle: Text(LocalRouteTexts.detail),
-                        ),
-                      ),
-                    RouteChoice(controller: c, compact: low),
-                    const SizedBox(height: 8),
-                    ..._closureWarning(context),
-                    const RoadDataLine(),
-                  ]),
+                  child: _routes(context, r, compact: low),
                 ),
               ),
               const SizedBox(height: 10),
@@ -162,6 +130,86 @@ class DestinationSheet extends StatelessWidget {
       ),
     );
   }
+
+  Widget _modes({required bool iconsOnly}) => SegmentedButton<TravelMode>(
+      segments: [
+        for (final (mode, icon, label) in const [
+          (TravelMode.car, Icons.directions_car, 'Auto'),
+          (TravelMode.bike, Icons.directions_bike, 'Rad'),
+          (TravelMode.foot, Icons.directions_walk, 'Fuß'),
+        ])
+          ButtonSegment(
+              value: mode,
+              icon: Icon(icon, semanticLabel: iconsOnly ? label : null),
+              label: iconsOnly ? null : Text(label)),
+      ],
+      selected: {controller.mode},
+      showSelectedIcon: false,
+      onSelectionChanged: (s) => controller.setMode(s.first),
+    );
+
+  /// Instead of the routes: calculating, no network, an error. Else null.
+  Widget? _state(BuildContext context) {
+    final c = controller;
+    if (c.routing) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (c.waitingForNet && c.route == null) {
+      return Semantics(
+        liveRegion: true,
+        label: c.netNote == null
+            ? OfflineTexts.noNetSemantics
+            : '${OfflineTexts.noNetTitle}. ${c.netNote}',
+        excludeSemantics: true,
+        child: ListTile(
+          leading: const Icon(Icons.cloud_off),
+          title: const Text(OfflineTexts.noNetTitle),
+          subtitle: Text(c.netNote ?? OfflineTexts.noNetDetail),
+        ),
+      );
+    }
+    if (c.routeError != null) {
+      return ListTile(
+        leading: const Icon(Icons.error_outline, color: Colors.red),
+        title: Text(c.routeError!),
+        trailing: TextButton(onPressed: c.calculateRoute, child: const Text('Erneut')),
+      );
+    }
+    return null;
+  }
+
+  Widget _routes(BuildContext context, RouteResult r, {required bool compact}) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (r.stored)
+          Semantics(
+            label: OfflineTexts.savedSemantics,
+            excludeSemantics: true,
+            child: const ListTile(
+              dense: true,
+              leading: Icon(Icons.history),
+              title: Text(OfflineTexts.savedTitle),
+              subtitle: Text(OfflineTexts.savedDetail),
+            ),
+          ),
+        if (r.offline)
+          Semantics(
+            label: LocalRouteTexts.semantics,
+            excludeSemantics: true,
+            child: const ListTile(
+              dense: true,
+              leading: Icon(Icons.smartphone, size: 20),
+              title: Text(LocalRouteTexts.banner),
+              subtitle: Text(LocalRouteTexts.detail),
+            ),
+          ),
+        RouteChoice(controller: controller, compact: compact),
+        const SizedBox(height: 8),
+        ..._closureWarning(context),
+        const RoadDataLine(),
+      ]);
 
   /// Warns before the start when the route runs into a closure.
   List<Widget> _closureWarning(BuildContext context) {
@@ -211,7 +259,7 @@ class DestinationSheet extends StatelessWidget {
     ];
   }
 
-  Widget _title(BuildContext context, Place dest) {
+  Widget _title(BuildContext context, Place dest, {bool small = false}) {
     final r = controller.route;
     final under = [
       if (r != null && !controller.routing)
@@ -225,12 +273,12 @@ class DestinationSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(dest.name,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: small ? 18 : 20, fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis),
               if (under.isNotEmpty)
                 Text(under,
-                    style: TextStyle(color: context.softTextColor),
+                    style: TextStyle(fontSize: small ? 13 : null, color: context.softTextColor),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
             ],
@@ -293,12 +341,15 @@ class DestinationSheet extends StatelessWidget {
     );
   }
 
-  Widget _stepsList(BuildContext context, RouteResult r) {
+  Widget _stepsList(BuildContext context, RouteResult r, {bool whole = false}) {
     return Container(
       margin: const EdgeInsets.only(top: 8),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.35),
+      // [whole]: the column around it scrolls.
+      constraints: whole ? null : BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.35),
       child: ListView.separated(
         shrinkWrap: true,
+        padding: whole ? EdgeInsets.zero : null,
+        physics: whole ? const NeverScrollableScrollPhysics() : null,
         itemCount: r.steps.length,
         separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (_, i) {

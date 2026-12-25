@@ -156,8 +156,7 @@ void main() {
       expect(voice.said.where((t) => t == LocalRouteTexts.spoken), hasLength(1));
       await tester.pumpWidget(MaterialApp(
           home: Scaffold(
-              body: SingleChildScrollView(
-                  child: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {})))));
+              body: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}))));
       expect(find.text(LocalRouteTexts.banner), findsOneWidget);
       expect(find.text(LocalRouteTexts.detail), findsOneWidget);
       expect(find.byIcon(Icons.smartphone), findsOneWidget);
@@ -287,8 +286,7 @@ void main() {
       expect(c.waitingForNet, isTrue);
       await tester.pumpWidget(MaterialApp(
           home: Scaffold(
-              body: SingleChildScrollView(
-                  child: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {})))));
+              body: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}))));
       expect(find.text(RoadDataTexts.notOnPhone), findsOneWidget);
       c.dispose();
       await tester.pumpWidget(const SizedBox());
