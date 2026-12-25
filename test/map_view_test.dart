@@ -53,21 +53,26 @@ void main() {
   test('each style has its own colour filter, the normal map has none', () {
     expect(mapStyleMatrix(MapStyle.pale), isNotNull);
     expect(mapStyleMatrix(MapStyle.normal), isNull);
-    expect(mapStyleMatrix(MapStyle.night), isNotNull);
-    expect(mapStyleMatrix(MapStyle.night), isNot(mapStyleMatrix(MapStyle.pale)));
   });
 
   test('settings survive as names and fall back to the default', () {
     final s = MapViewSettings.decode(const MapViewSettings(
-            zoom: MapZoom.far, orientation: MapOrientation.north, style: MapStyle.night)
+            zoom: MapZoom.far, orientation: MapOrientation.north, style: MapStyle.normal, night: NightMap.never)
         .encode());
     expect(s.zoom, MapZoom.far);
     expect(s.orientation, MapOrientation.north);
-    expect(s.style, MapStyle.night);
+    expect(s.style, MapStyle.normal);
+    expect(s.night, NightMap.never);
     final broken = MapViewSettings.decode('kaputt');
     expect(broken.zoom, MapZoom.normal);
     expect(broken.orientation, MapOrientation.heading);
     expect(broken.style, MapStyle.pale);
+    expect(broken.night, NightMap.automatic);
+  });
+
+  test('who had chosen the old night style gets it by itself, over the pale map', () {
+    final s = MapViewSettings.decode('{"zoom":"far","style":"night"}');
+    expect((s.zoom, s.style, s.night), (MapZoom.far, MapStyle.pale, NightMap.automatic));
   });
 
   group('appearance', () {
@@ -96,6 +101,8 @@ void main() {
       }
       expect(isDarkAppearance(Appearance.system, Brightness.dark), isTrue);
       expect(isDarkAppearance(Appearance.system, Brightness.light), isFalse);
+      expect(isDarkAppearance(Appearance.system, Brightness.light, darkMap: true), isTrue);
+      expect(isDarkAppearance(Appearance.light, Brightness.light, darkMap: true), isFalse);
     });
   });
 }

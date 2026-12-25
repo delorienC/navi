@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +11,9 @@ import '../logic/navi_controller.dart';
 import '../logic/road_report.dart';
 import '../services/api_config.dart';
 import '../services/map_tiles.dart';
+import '../services/own_map/map_palette.dart';
 import '../traffic_models.dart';
+import 'app_theme.dart';
 import 'drive_glide.dart';
 import 'map_signs.dart';
 import 'other_routes_layer.dart';
@@ -39,8 +43,11 @@ class NaviMap extends StatelessWidget {
   final VoidCallback onTap;
   final void Function(RouteTrafficEvent report) onTrafficTap;
 
-  /// How the tiles look (blass, normal, Nacht).
+  /// How the tiles look by day (blass, normal).
   final MapStyle style;
+
+  /// True while the map is dark.
+  final ValueListenable<bool>? night;
 
   /// Moves the own position smoothly while driving.
   final DriveGlide? glide;
@@ -54,18 +61,20 @@ class NaviMap extends StatelessWidget {
     required this.onTap,
     required this.onTrafficTap,
     this.style = MapStyle.pale,
+    this.night,
     this.glide,
   });
 
-  Widget _tiles() {
+  Widget _tiles(bool night) {
     final tiles = TileLayer(
+      key: ValueKey(night), // other pictures: load them anew
       urlTemplate: ApiConfig.tileUrl,
       userAgentPackageName: ApiConfig.packageName,
       maxNativeZoom: 19,
-      tileProvider: MapTiles.shared.provider,
+      tileProvider: night ? MapTiles.shared.nightProvider : MapTiles.shared.provider,
       reset: MapTiles.shared.reset,
     );
-    final matrix = mapStyleMatrix(style);
+    final matrix = night ? null : mapStyleMatrix(style);
     if (matrix == null) return tiles;
     return ColorFiltered(colorFilter: ColorFilter.matrix(matrix), child: tiles);
   }
@@ -81,6 +90,19 @@ class NaviMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final night = this.night;
+    if (night == null) return _map(context, false);
+    return ValueListenableBuilder(
+      valueListenable: night,
+      builder: (context, dark, _) => AnnotatedRegion<SystemUiOverlayStyle>(
+        // The clock and the battery stand on the map.
+        value: systemBarsFor(dark ? Brightness.dark : Brightness.light),
+        child: _map(context, dark),
+      ),
+    );
+  }
+
+  Widget _map(BuildContext context, bool dark) {
     final c = controller;
     final r = c.route;
     final polylines = <Polyline>[];
@@ -90,7 +112,6 @@ class NaviMap extends StatelessWidget {
       // The ways round at the next junctions, under the route: thinner and
       // lighter. No line there means: no way round (colours by Susi).
       if (c.navigating) {
-        final dark = style == MapStyle.night;
         for (final line in c.sideRoads.ahead(c.along)) {
           polylines.add(Polyline(
             points: line,
@@ -135,7 +156,7 @@ class NaviMap extends StatelessWidget {
         initialZoom: 6,
         maxZoom: 19,
         // What a missing tile leaves free (Susi).
-        backgroundColor: style == MapStyle.night ? const Color(0xFF1F2328) : const Color(0xFFE8EAED),
+        backgroundColor: dark ? MapPalette.night.ground : const Color(0xFFE8EAED),
         minZoom: 3,
         onMapReady: onReady,
         onLongPress: (_, point) => c.setDestinationAt(point),
@@ -143,7 +164,7 @@ class NaviMap extends StatelessWidget {
         onPositionChanged: onMoved,
       ),
       children: [
-        _tiles(),
+        _tiles(dark),
         if (!c.navigating && c.routes.length > 1)
           OtherRoutesLayer(routes: c.routes, selected: c.selected, onChoose: c.selectRoute),
         PolylineLayer(polylines: polylines),

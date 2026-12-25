@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 
+import 'night_picture.dart';
 import 'own_map/own_map.dart';
 
 /// The map pictures. A tile that cannot be loaded (dead spot), or not soon, is
@@ -37,7 +38,8 @@ class MapTiles {
   Timer? _timer;
   int _step = 0;
 
-  late final TileProvider provider;
+  /// The pictures for the day and those for the night.
+  late final TileProvider provider, nightProvider;
 
   MapTiles({
     MapCachingProvider? cache,
@@ -46,16 +48,20 @@ class MapTiles {
     OwnTile? own,
   }) {
     final cachePort = cache ?? BuiltInMapCachingProvider.getOrCreateInstance();
-    provider = CoarseTileProvider(
-      cache: cachePort,
-      inner: NetworkTileProvider(cachingProvider: cachePort, httpClient: client),
-      onFailed: _failed,
-      onLoaded: () {
-        _step = 0;
-        offline = false;
-      },
-      own: own ?? (z, x, y) => OwnMap.instance.tile(z, x, y),
-    );
+    final inner = NetworkTileProvider(cachingProvider: cachePort, httpClient: client);
+    CoarseTileProvider make({required bool night}) => CoarseTileProvider(
+          cache: cachePort,
+          inner: inner,
+          onFailed: _failed,
+          onLoaded: () {
+            _step = 0;
+            offline = false;
+          },
+          own: own ?? (z, x, y) => OwnMap.instance.tile(z, x, y, night: night),
+          night: night,
+        );
+    provider = make(night: false);
+    nightProvider = make(night: true);
   }
 
   /// Tells the tile layer to load the failed tiles again.
@@ -110,12 +116,17 @@ class CoarseTileProvider extends TileProvider {
   final void Function() onLoaded;
   final OwnTile? own;
 
+  /// Pictures from the network are turned into dark ones; [own] draws dark
+  /// ones itself.
+  final bool night;
+
   CoarseTileProvider({
     required this.cache,
     required this.inner,
     required this.onFailed,
     required this.onLoaded,
     this.own,
+    this.night = false,
   });
 
   @override
@@ -142,6 +153,7 @@ class CoarseTileProvider extends TileProvider {
       onFailed: onFailed,
       onLoaded: onLoaded,
       own: own,
+      night: night,
     );
   }
 }
@@ -171,6 +183,7 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
   final TileFailed onFailed;
   final void Function() onLoaded;
   final OwnTile? own;
+  final bool night;
 
   const _CoarseImage({
     required this.url,
@@ -184,16 +197,17 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
     required this.onFailed,
     required this.onLoaded,
     required this.own,
+    required this.night,
   });
 
   @override
   Future<_CoarseImage> obtainKey(ImageConfiguration configuration) => SynchronousFuture(this);
 
   @override
-  bool operator ==(Object other) => other is _CoarseImage && other.url == url;
+  bool operator ==(Object other) => other is _CoarseImage && other.url == url && other.night == night;
 
   @override
-  int get hashCode => url.hashCode;
+  int get hashCode => Object.hash(url, night);
 
   @override
   ImageStreamCompleter loadImage(_CoarseImage key, ImageDecoderCallback decode) =>
@@ -230,17 +244,26 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
     try {
       final info = await done.future;
       onLoaded();
-      return info;
+      return await _shaded(info);
     } catch (e) {
       final drawn = await _own();
       onFailed(e, drawn: drawn != null);
       // Not kept: when the layer asks again, the network is asked again.
       scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(key));
-      return drawn ?? await _coarse() ?? await _empty();
+      if (drawn != null) return drawn;
+      final coarse = await _coarse();
+      return coarse == null ? await _empty() : await _shaded(coarse);
     } finally {
       slow?.cancel();
       stream.removeListener(listener);
     }
+  }
+
+  Future<ImageInfo> _shaded(ImageInfo info) async {
+    if (!night) return info;
+    final dark = await nightPicture(info.image);
+    info.dispose();
+    return ImageInfo(image: dark);
   }
 
   /// The part of a coarser cached tile that covers this tile, enlarged.

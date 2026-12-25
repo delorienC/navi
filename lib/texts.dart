@@ -80,7 +80,7 @@ class Texts {
   static const menuMapView = 'Karte';
   static const menuHeadUp = 'Fahrtrichtung';
   static const menuHeadUpSemantics = 'Head-up-Anzeige';
-  static const mapViewSemantics = 'Kartenansicht einstellen. Öffnet Zoom, Ausrichtung, Kartenstil und Darstellung.';
+  static const mapViewSemantics = 'Kartenansicht einstellen. Öffnet Zoom, Ausrichtung, Kartenstil, Nachtkarte und Darstellung.';
   static const mapZoomHeading = 'Zoom';
   static const mapZoomNear = 'Näher';
   static const mapZoomNormal = 'Normal';
@@ -98,9 +98,20 @@ class Texts {
   static const mapStyleHeading = 'Kartenstil';
   static const mapStylePale = 'Blass';
   static const mapStyleNormal = 'Normal';
-  static const mapStyleNight = 'Nacht';
   static const mapStyleNote =
-      'Blass: Route und Schilder treten hervor. Normal: bunte Karte. Nacht: dunkel.';
+      'Blass: Route und Schilder treten hervor. Normal: bunte Karte.';
+  static const mapNightHeading = 'Nachtkarte';
+  static const mapNightAutomatic = 'Automatisch';
+  static const mapNightAutomaticLabel = 'Nachtkarte automatisch';
+  static const mapNightAlways = 'Immer';
+  static const mapNightAlwaysLabel = 'Nachtkarte immer an';
+  static const mapNightNever = 'Nie';
+  static const mapNightNeverLabel = 'Nachtkarte nie';
+  static const mapNightNote = 'Automatisch: dunkel von Sonnenuntergang bis Sonnenaufgang an deinem Ort.';
+  static String mapDarkFrom(String time) => 'Heute dunkel ab $time';
+  static String mapDarkFromLabel(String time) => 'Die Karte wird heute um $time Uhr dunkel.';
+  static String mapLightFrom(String time) => 'Wieder hell ab $time';
+  static String mapLightFromLabel(String time) => 'Die Karte wird um $time Uhr wieder hell.';
 
   // "What it would cost" in the LED display (Diana, specs/diana-strafe.md)
   static const fineUnitPoints = 'P';
@@ -134,14 +145,14 @@ class Texts {
   static const appearanceHeading = 'Darstellung';
   static const appearanceLight = 'Hell';
   static const appearanceDark = 'Dunkel';
-  static const appearanceSystem = 'Wie Handy';
+  static const appearanceSystem = 'Automatisch';
   static const appearanceLightLabel = 'Darstellung hell';
   static const appearanceDarkLabel = 'Darstellung dunkel';
-  static const appearanceSystemLabel = 'Darstellung wie am Handy eingestellt';
+  static const appearanceSystemLabel = 'Darstellung automatisch';
   static const appearanceNote =
-      'Wie Handy: Die App wird dunkel, wenn dein Handy dunkel eingestellt ist. Der Kartenstil bleibt, wie du ihn gewählt hast.';
+      'Automatisch: Die App wird dunkel, wenn dein Handy oder die Karte dunkel ist.';
   static const legendAppearance =
-      'Darstellung: Hell, Dunkel oder Wie Handy. Das gilt für die ganze App. Verkehrsschilder bleiben weiß mit rotem Rand.';
+      'Darstellung: Hell, Dunkel oder Automatisch. Gilt für die App, nicht für die Karte. Verkehrsschilder bleiben weiß mit rotem Rand.';
 
   // Menu top left, end button, speedometer (Diana, specs/diana-umbau.md)
   static const menuOpen = 'Menü';

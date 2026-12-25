@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/day_night.dart';
 import '../logic/map_view.dart';
 import '../logic/note_center.dart';
 import '../logic/note_settings.dart';
 import '../logic/road_data.dart';
+import '../services/format.dart';
 import '../texts.dart';
 import '../texts_road_data.dart';
 import 'app_theme.dart';
@@ -16,6 +18,7 @@ Future<void> showMapViewSheet(
   BuildContext context, {
   required MapViewSettings settings,
   required ValueChanged<MapViewSettings> onChanged,
+  DayNight? night,
   NoteSettings notes = const NoteSettings(),
   ValueChanged<NoteSettings>? onNotes,
 }) {
@@ -29,18 +32,21 @@ Future<void> showMapViewSheet(
       maxWidth: landscape ? size.width * 0.6 : size.width,
       maxHeight: size.height * (landscape ? 0.9 : 0.55),
     ),
-    builder: (_) => MapViewPanel(settings: settings, onChanged: onChanged, notes: notes, onNotes: onNotes),
+    builder: (_) => MapViewPanel(settings: settings, onChanged: onChanged, night: night, notes: notes, onNotes: onNotes),
   );
 }
 
 class MapViewPanel extends StatefulWidget {
   final MapViewSettings settings;
   final ValueChanged<MapViewSettings> onChanged;
+
+  /// Tells when the map gets dark or light by itself.
+  final DayNight? night;
   final NoteSettings notes;
   final ValueChanged<NoteSettings>? onNotes;
 
   const MapViewPanel(
-      {super.key, required this.settings, required this.onChanged, this.notes = const NoteSettings(), this.onNotes});
+      {super.key, required this.settings, required this.onChanged, this.night, this.notes = const NoteSettings(), this.onNotes});
 
   @override
   State<MapViewPanel> createState() => _MapViewPanelState();
@@ -77,6 +83,24 @@ class _MapViewPanelState extends State<MapViewPanel> {
         padding: const EdgeInsets.only(top: 6),
         child: Text(text, style: TextStyle(color: context.softTextColor)),
       );
+
+  Widget _nextChange() {
+    final night = widget.night;
+    if (night == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: night,
+      builder: (context, _) {
+        final next = night.next;
+        if (next == null) return const SizedBox.shrink();
+        final time = formatClock(next.at);
+        return Semantics(
+          label: next.dark ? Texts.mapDarkFromLabel(time) : Texts.mapLightFromLabel(time),
+          excludeSemantics: true,
+          child: _note(next.dark ? Texts.mapDarkFrom(time) : Texts.mapLightFrom(time)),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -119,9 +143,16 @@ class _MapViewPanelState extends State<MapViewPanel> {
                 _segments([
                   (MapStyle.pale, Texts.mapStylePale, Texts.mapStylePale),
                   (MapStyle.normal, Texts.mapStyleNormal, Texts.mapStyleNormal),
-                  (MapStyle.night, Texts.mapStyleNight, Texts.mapStyleNight),
                 ], _s.style, (v) => _set(_s.copyWith(style: v))),
                 _note(Texts.mapStyleNote),
+                _heading(Texts.mapNightHeading),
+                _segments([
+                  (NightMap.automatic, Texts.mapNightAutomatic, Texts.mapNightAutomaticLabel),
+                  (NightMap.always, Texts.mapNightAlways, Texts.mapNightAlwaysLabel),
+                  (NightMap.never, Texts.mapNightNever, Texts.mapNightNeverLabel),
+                ], _s.night, (v) => _set(_s.copyWith(night: v))),
+                if (_s.night == NightMap.automatic) _nextChange(),
+                _note(Texts.mapNightNote),
                 _heading(Texts.appearanceHeading),
                 _segments([
                   (Appearance.light, Texts.appearanceLight, Texts.appearanceLightLabel),

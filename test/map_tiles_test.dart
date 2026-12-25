@@ -87,8 +87,9 @@ void main() {
     layer = TileLayer(urlTemplate: ApiConfig.tileUrl, userAgentPackageName: ApiConfig.packageName);
   });
 
-  CoarseTileProvider provider({OwnTile? own}) => CoarseTileProvider(
+  CoarseTileProvider provider({OwnTile? own, bool night = false}) => CoarseTileProvider(
         own: own,
+        night: night,
         cache: cache,
         inner: NetworkTileProvider(
           cachingProvider: cache,
@@ -131,6 +132,22 @@ void main() {
       // tile 4/3/0 is the top right: green; 4/2/1 bottom left: blue
       expect(await _pixel(await tile(provider(), 4, 3, 0), 128, 128), 0xFF00FF00);
       expect(await _pixel(await tile(provider(), 4, 2, 1), 128, 128), 0xFF0000FF);
+    });
+  });
+
+  testWidgets('at night pictures of the server get dark, the own ones are dark already', (t) async {
+    await t.runAsync(() async {
+      networkTile = await _quarters();
+      online = true;
+      final day = await _pixel(await tile(provider(), 4, 3, 1), 20, 20);
+      final night = await _pixel(await tile(provider(night: true), 4, 3, 1), 20, 20);
+      expect((day, night == day), (0xFFFF0000, false), reason: 'nor is the day picture taken again');
+      online = false;
+      cache.tiles[url(3, 2, 2)] = networkTile;
+      expect(await _pixel(await tile(provider(night: true), 4, 4, 4), 20, 20), night, reason: 'a coarse one too');
+      final own = await tile(
+          provider(night: true, own: (_, _, _) async => await decodeImageFromList(networkTile)), 5, 1, 1);
+      expect(await _pixel(own, 20, 20), 0xFFFF0000);
     });
   });
 

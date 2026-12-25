@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:ui' as ui;
 
 import '../road_data/road_library.dart';
+import 'map_palette.dart';
 import 'scene_maker.dart';
 import 'scene_painter.dart';
 
@@ -17,8 +18,8 @@ class OwnMap {
   static const _most = 48;
 
   final Future<(List<String>, List<String>)> Function() _files;
-  final _drawn = <(int, int, int), ui.Image?>{};
-  final _waiting = <(int, int, int), Completer<ui.Image?>>{};
+  final _drawn = <(int, int, int, bool), ui.Image?>{};
+  final _waiting = <(int, int, int, bool), Completer<ui.Image?>>{};
   Future<SendPort?>? _worker;
   bool _busy = false;
   int _round = 0; // counts how often the files changed
@@ -32,9 +33,9 @@ class OwnMap {
   }
 
   /// The picture of a tile, a copy that belongs to the caller; null if no
-  /// loaded state holds it.
-  Future<ui.Image?> tile(int zoom, int x, int y) async {
-    final key = (zoom, x, y);
+  /// loaded state holds it. With [night] in the colours for the dark.
+  Future<ui.Image?> tile(int zoom, int x, int y, {bool night = false}) async {
+    final key = (zoom, x, y, night);
     if (_drawn.containsKey(key)) {
       final image = _drawn.remove(key);
       _drawn[key] = image;
@@ -65,8 +66,9 @@ class OwnMap {
       final key = _waiting.keys.last, round = _round;
       ui.Image? image;
       try {
-        final scene = await _scene(key);
-        if (scene != null) image = await paintScene(scene, pixels);
+        final (z, x, y, night) = key;
+        final scene = await _scene((z, x, y));
+        if (scene != null) image = await paintScene(scene, pixels, colours: night ? MapPalette.night : MapPalette.day);
       } catch (_) {
         image = null;
       }

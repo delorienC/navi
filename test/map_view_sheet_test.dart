@@ -15,17 +15,17 @@ void main() {
     final seen = <MapViewSettings>[];
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(body: MapViewPanel(settings: const MapViewSettings(), onChanged: seen.add))));
-    await tester.tap(find.text(Texts.mapStyleNight));
+    await tester.tap(find.text(Texts.mapNightAlways));
     await tester.pump();
-    expect(seen.last.style, MapStyle.night);
+    expect(seen.last.night, NightMap.always);
     await tester.tap(find.text(Texts.mapOrientationNorth));
     await tester.pump();
     expect(seen.last.orientation, MapOrientation.north);
-    expect(seen.last.style, MapStyle.night);
+    expect(seen.last.night, NightMap.always);
     await tester.tap(find.text(Texts.mapZoomFar));
     await tester.pump();
     expect(seen.last.zoom, MapZoom.far);
-    for (final b in tester.widgetList(find.byType(SegmentedButton<MapStyle>))) {
+    for (final b in tester.widgetList(find.byWidgetPredicate((w) => w is SegmentedButton))) {
       expect(tester.getSize(find.byWidget(b)).height, greaterThanOrEqualTo(48));
     }
   });
@@ -46,12 +46,12 @@ void main() {
       await tester.tap(find.text(Texts.menuMapView));
       await settle();
       expect(find.text(Texts.mapViewTitle), findsOneWidget);
-      await tester.ensureVisible(find.text(Texts.mapStyleNight)); // the sheet scrolls
+      await tester.ensureVisible(find.text(Texts.mapNightAlways)); // the sheet scrolls
       await tester.pump();
-      await tester.tap(find.text(Texts.mapStyleNight));
+      await tester.tap(find.text(Texts.mapNightAlways));
       await settle();
-      expect(tester.widget<NaviMap>(find.byType(NaviMap)).style, MapStyle.night);
-      expect((await StorageService().mapView()).style, MapStyle.night);
+      expect(tester.widget<NaviMap>(find.byType(NaviMap)).night!.value, isTrue);
+      expect((await StorageService().mapView()).night, NightMap.always);
     });
   });
 }

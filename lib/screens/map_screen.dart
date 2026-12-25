@@ -10,6 +10,7 @@ import '../logic/camera_request.dart';
 import '../logic/drive_camera.dart';
 import '../logic/drive_hints.dart';
 import '../logic/drive_hints_feed.dart';
+import '../logic/day_night.dart';
 import '../logic/map_view.dart';
 import '../logic/navi_controller.dart';
 import '../logic/test_log_feed.dart';
@@ -46,8 +47,9 @@ class MapScreen extends StatefulWidget {
 
   /// Told the appearance the driver chose, so the app can switch its theme.
   final ValueNotifier<Appearance>? appearance;
+  final DayNight? night;
 
-  const MapScreen({super.key, this.controller, this.driveHints, this.menu, this.appearance});
+  const MapScreen({super.key, this.controller, this.driveHints, this.menu, this.appearance, this.night});
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -62,8 +64,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   bool _mapReady = false, _hadDest = false;
   bool _searching = false; // free drive: the search is open
   double _mapRotation = 0;
-  double _panelHeight = 0;
-  double _topInset = 0;
+  double _panelHeight = 0, _topInset = 0;
   late final DriveGlide _glide = DriveGlide(this)..addListener(_place);
   bool _fitted = false; // the route was fitted and the map not moved since
   late final DriveHints _hints;
@@ -120,6 +121,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   }
 
   void _feedHints() {
+    widget.night?.at = _c.me;
     if (_mapReady && (_glide.isNew(_c) || !_driving)) _feedGlide();
     feedDriveHints(_c, _hints);
     final closed = _hadDest && _c.dest == null && !_searchFocus.hasFocus;
@@ -184,17 +186,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   }
 
   double _navZoom() {
-    final target = navZoom(
-        mode: _c.engine?.route.mode ?? _c.mode, kmh: _c.speed * 3.6, choice: _view.zoom);
+    final target = navZoom(mode: _c.engine?.route.mode ?? _c.mode, kmh: _c.speed * 3.6, choice: _view.zoom);
     final now = _zoom;
     return now == null ? target : glideZoom(current: now, target: target);
   }
 
-  void _openMapView() => showMapViewSheet(context, settings: _view, notes: _c.noteSettings, onNotes: _c.setNoteSettings, onChanged: _setView);
+  void _openMapView() => showMapViewSheet(context, settings: _view, night: widget.night, notes: _c.noteSettings, onNotes: _c.setNoteSettings, onChanged: _setView);
 
   void _setView(MapViewSettings v) {
     setState(() => _view = v);
     widget.appearance?.value = v.appearance;
+    widget.night?.choice = v.night;
     _storage.setMapView(v);
     if (!_driving || !_c.follow) return;
     _feedGlide();
@@ -202,14 +204,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   }
 
   MapCorner _corner(bool landscape) => MapCorner(
-      compact: landscape,
-      orientation: _view.orientation,
+      compact: landscape, orientation: _view.orientation,
       onOrientation: (o) {
         _setView(_view.copyWith(orientation: o));
         _c.recenter(); // also when the map was moved by hand: a tap must turn it
       },
-      follow: _c.follow,
-      onRecenter: _c.recenter);
+      follow: _c.follow, onRecenter: _c.recenter);
 
   void _fitRoute() {
     final r = _c.route;
@@ -265,6 +265,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   onTap: _mapTapped,
                   onTrafficTap: _openTraffic,
                   style: _view.style,
+                  night: widget.night,
                   glide: _glide,
                 ),
               ),

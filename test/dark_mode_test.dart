@@ -66,7 +66,7 @@ void main() {
     });
   });
 
-  testWidgets('Wie Handy follows the phone', (tester) async {
+  testWidgets('Automatisch follows the phone', (tester) async {
     await runNavi(tester, const Size(412, 915), FakeServers(), (gps, settle) async {
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -90,14 +90,16 @@ void main() {
     expect(((ring.decoration as BoxDecoration).border as Border).top.color, const Color(0xFFD93025));
   });
 
-  testWidgets('the choice row offers Hell, Dunkel, Wie Handy with the words of Diana', (tester) async {
+  testWidgets('the choice row offers Hell, Dunkel, Automatisch with the words of Diana', (tester) async {
     final seen = <MapViewSettings>[];
     await tester.pumpWidget(MaterialApp(
         theme: darkTheme(),
         home: Scaffold(body: MapViewPanel(settings: const MapViewSettings(), onChanged: seen.add))));
     for (final t in [Texts.appearanceLight, Texts.appearanceDark, Texts.appearanceSystem]) {
-      await tester.ensureVisible(find.text(t));
-      expect(find.text(t), findsOneWidget);
+      // The night map has an "Automatisch" too.
+      final field = find.descendant(of: find.byType(SegmentedButton<Appearance>), matching: find.text(t));
+      await tester.ensureVisible(field);
+      expect(field, findsOneWidget);
     }
     await tester.tap(find.text(Texts.appearanceDark));
     await tester.pump();

@@ -10,17 +10,21 @@ enum MapZoom { near, normal, far }
 /// Which way is up on the map while driving.
 enum MapOrientation { heading, north }
 
-/// How the map tiles look.
-enum MapStyle { pale, normal, night }
+/// How the map tiles look by day.
+enum MapStyle { pale, normal }
 
-/// Whether the app is light or dark: fixed by the driver or following the phone.
+/// When the dark map is shown; automatic: from sunset to sunrise.
+enum NightMap { automatic, always, never }
+
+/// Whether the app is light or dark: fixed by the driver or by itself.
 enum Appearance { light, dark, system }
 
-/// True when the app should be dark, given the choice and the phone's own mode.
-bool isDarkAppearance(Appearance choice, Brightness system) => switch (choice) {
+/// True when the app should be dark, given the choice, the phone's own mode and
+/// whether the map is dark: white panels beside a dark map would dazzle.
+bool isDarkAppearance(Appearance choice, Brightness system, {bool darkMap = false}) => switch (choice) {
       Appearance.light => false,
       Appearance.dark => true,
-      Appearance.system => system == Brightness.dark,
+      Appearance.system => darkMap || system == Brightness.dark,
     };
 
 /// The map view the driver chose; kept on the phone.
@@ -28,6 +32,7 @@ class MapViewSettings {
   final MapZoom zoom;
   final MapOrientation orientation;
   final MapStyle style;
+  final NightMap night;
   final Appearance appearance;
 
   /// Show what being too fast would cost (the "fine" lines of the LED display).
@@ -37,16 +42,18 @@ class MapViewSettings {
     this.zoom = MapZoom.normal,
     this.orientation = MapOrientation.heading,
     this.style = MapStyle.pale,
+    this.night = NightMap.automatic,
     this.appearance = Appearance.system,
     this.showFine = true,
   });
 
   MapViewSettings copyWith(
-          {MapZoom? zoom, MapOrientation? orientation, MapStyle? style, Appearance? appearance, bool? showFine}) =>
+          {MapZoom? zoom, MapOrientation? orientation, MapStyle? style, NightMap? night, Appearance? appearance, bool? showFine}) =>
       MapViewSettings(
         zoom: zoom ?? this.zoom,
         orientation: orientation ?? this.orientation,
         style: style ?? this.style,
+        night: night ?? this.night,
         appearance: appearance ?? this.appearance,
         showFine: showFine ?? this.showFine,
       );
@@ -55,6 +62,7 @@ class MapViewSettings {
         'zoom': zoom.name,
         'orientation': orientation.name,
         'style': style.name,
+        'night': night.name,
         'appearance': appearance.name,
         'showFine': showFine,
       });
@@ -72,7 +80,9 @@ class MapViewSettings {
     return MapViewSettings(
       zoom: pick(MapZoom.values, m['zoom'], MapZoom.normal),
       orientation: pick(MapOrientation.values, m['orientation'], MapOrientation.heading),
+      // Night used to be a style; it now comes by itself, over the pale map.
       style: pick(MapStyle.values, m['style'], MapStyle.pale),
+      night: pick(NightMap.values, m['night'], NightMap.automatic),
       appearance: pick(Appearance.values, m['appearance'], Appearance.system),
       showFine: m['showFine'] is bool ? m['showFine'] as bool : true,
     );
@@ -108,11 +118,10 @@ double? driveBearing({double? heading, double? routeBearing, required bool onRou
 double mapBearing(MapOrientation o, double? heading) =>
     o == MapOrientation.north ? 0 : (heading ?? 0);
 
-/// The colour filter for the map tiles; null for the plain map.
+/// The colour filter for the map tiles by day; null for the plain map.
 List<double>? mapStyleMatrix(MapStyle style) => switch (style) {
       MapStyle.pale => paleMapMatrix,
       MapStyle.normal => null,
-      MapStyle.night => nightMapMatrix,
     };
 
 /// Greys the map tiles a little and lightens them, so the motorways are no
@@ -124,13 +133,3 @@ const paleMapMatrix = <double>[
   0.1021, 0.3433, 0.3546, 0, 51, //
   0, 0, 0, 1, 0,
 ];
-
-/// Night: the tiles inverted, 40 % less colour, 15 % darker and a little blue,
-/// so the screen does not glare in the dark.
-const nightMapMatrix = <double>[
-  -0.612, -0.2006, -0.0374, 0, 216.75, //
-  -0.102, -0.7106, -0.0374, 0, 216.75, //
-  -0.102, -0.2006, -0.5474, 0, 226.75, //
-  0, 0, 0, 1, 0,
-];
-
