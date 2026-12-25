@@ -11,6 +11,7 @@ import 'package:navi/services/offline_router.dart';
 import 'package:navi/services/scenery.dart';
 import 'package:navi/services/sun.dart';
 import 'package:navi/texts_scenic.dart';
+import 'package:navi/widgets/sights_layer.dart';
 
 import 'support/pack_writer.dart';
 import 'support/scenery_writer.dart';
@@ -191,6 +192,12 @@ void main() {
     ]);
     expect([for (final s in scenes.forMap()) s.name], ['Denkmal', '20.0', '', '48.0', '0.0']);
     expect([for (final s in scenes.forMap(from: 30000)) s.name], ['', '48.0', '50.0']);
+  });
+
+  test('signs that would lie on each other: only the first', () {
+    SightOnWay sight(String name, double lon) => (kind: SightKind.castle, name: name, at: LatLng(50, lon), along: 0);
+    final shown = SightsLayer.apart([sight('A', 1), sight('B', 31), sight('C', 40)], (p) => Offset(p.longitude, 0));
+    expect([for (final s in shown) s.name], ['A', 'C']);
   });
 
   test('texts', () {

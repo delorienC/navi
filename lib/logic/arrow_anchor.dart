@@ -58,9 +58,10 @@ double arrowShift(
 /// Space around the route when it is fitted into view. On wide screens the
 /// destination sheet sits beside the map, so little room is needed at the
 /// bottom; a padding taller than the map would zoom out to the whole world.
-/// In portrait the [sheet] (its height) covers the bottom.
+/// In portrait the [sheet] (its height) covers the bottom, and the round
+/// buttons stand on the right (Susi).
 EdgeInsets routeFitPadding(Size size, {double sheet = 0}) {
   if (size.width > size.height) return const EdgeInsets.fromLTRB(40, 110, 90, 80);
   final bottom = math.min(math.max(320.0, sheet + 24), math.max(320.0, size.height - 140 - 120));
-  return EdgeInsets.fromLTRB(40, 140, 40, bottom);
+  return EdgeInsets.fromLTRB(40, 140, 112, bottom);
 }
