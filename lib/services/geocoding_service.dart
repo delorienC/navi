@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import 'api_config.dart';
+import 'town_middle.dart';
 
 /// Thrown when Photon cannot give suggestions while typing; the search can
 /// still be sent off with Enter (then Nominatim is asked).
@@ -22,7 +23,10 @@ class SuggestionsUnavailableException implements Exception {
 /// Ortssuche und Adressermittlung (Photon, Ersatz: Nominatim).
 class GeocodingService {
   final http.Client _client;
-  GeocodingService({http.Client? client}) : _client = client ?? http.Client();
+  final Future<LatLng?> Function(String name, Area area) _town;
+  GeocodingService({http.Client? client, Future<LatLng?> Function(String name, Area area)? town})
+      : _client = client ?? http.Client(),
+        _town = town ?? townOnPhone;
 
   Map<String, String> get _headers => {
         'User-Agent': ApiConfig.userAgent,
@@ -45,13 +49,49 @@ class GeocodingService {
       final uri = Uri.parse('${ApiConfig.photonBase}/api/').replace(queryParameters: params);
       final res = await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
-        return parsePhoton(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
+        final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        await _toTowns(json);
+        return parsePhoton(json);
       }
     } catch (e) {
       offline = isConnectionError(e);
     }
     if (!submitted) throw SuggestionsUnavailableException(offline: offline);
     return _nominatimSearch(q, near);
+  }
+
+  /// Moves a municipality to the town it is named after: one of the other hits,
+  /// or a place on the maps of the phone. If there is none it stays.
+  Future<void> _toTowns(Map<String, dynamic> json) async {
+    final all = [for (final f in (json['features'] as List? ?? const [])) (f as Map).cast<String, dynamic>()];
+    LatLng at(Map f) {
+      final c = f['geometry']['coordinates'] as List;
+      return LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble());
+    }
+
+    for (final f in all) {
+      try {
+        final p = f['properties'] as Map, name = p['name'], box = p['extent'];
+        if (p['osm_value'] != 'municipality' || name is! String || box is! List) continue;
+        final [west, north, east, south] = [for (final v in box) (v as num).toDouble()];
+        final area = (south: south, west: west, north: north, east: east);
+        LatLng? town;
+        for (final o in all) {
+          final q = o['properties'] as Map;
+          if (q['osm_key'] == 'place' &&
+              const {'city', 'town', 'village'}.contains(q['osm_value']) &&
+              q['name'] is String &&
+              sameTown(name, q['name'] as String) &&
+              inArea(at(o), area)) {
+            town ??= at(o);
+          }
+        }
+        town ??= await _town(name, area);
+        if (town != null) f['geometry'] = {'coordinates': [town.longitude, town.latitude]};
+      } catch (_) {
+        // The middle of the municipality then.
+      }
+    }
   }
 
   /// No connection (as opposed to a server that answered badly).
@@ -74,16 +114,28 @@ class GeocodingService {
     final res = await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 10));
     if (res.statusCode != 200) throw Exception('Suche fehlgeschlagen (${res.statusCode})');
     final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
-    return list.map((e) {
+    return Future.wait(list.map((e) async {
       final display = (e['display_name'] as String?) ?? '';
       final parts = display.split(', ');
       final name = (e['name'] as String?)?.isNotEmpty == true ? e['name'] as String : parts.first;
       return Place(
         name: name,
         subtitle: parts.skip(1).take(3).join(', '),
-        location: LatLng(double.parse(e['lat'] as String), double.parse(e['lon'] as String)),
+        location: await _nominatimTown(e as Map, name) ??
+            LatLng(double.parse(e['lat'] as String), double.parse(e['lon'] as String)),
       );
-    }).toList();
+    }));
+  }
+
+  /// As [_toTowns], for a hit of Nominatim.
+  Future<LatLng?> _nominatimTown(Map hit, String name) async {
+    try {
+      if (hit['addresstype'] != 'municipality') return null;
+      final [south, north, west, east] = [for (final v in hit['boundingbox'] as List) double.parse('$v')];
+      return await _town(name, (south: south, west: west, north: north, east: east));
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Adresse zu einer Koordinate (z. B. nach langem Drücken auf die Karte).
