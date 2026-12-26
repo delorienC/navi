@@ -118,7 +118,7 @@ class ManeuverBanner extends StatelessWidget {
             ],
           ),
         ),
-        if (showsThen(step, after, quiet: nav.quietAfter))
+        if (showsThen(step, after, quiet: nav.quietAfter, speed: nav.speed))
           Container(
             margin: const EdgeInsets.only(top: 2, left: 6),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

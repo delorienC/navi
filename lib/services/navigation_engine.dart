@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import 'announce_lead.dart';
 import 'format.dart';
 import 'geo_math.dart';
 import '../texts.dart';
@@ -25,6 +26,9 @@ class NavState {
   final bool quietNext;
   final bool quietAfter;
 
+  /// In m/s: the faster, the earlier the manoeuvre after the next is shown.
+  final double speed;
+
   const NavState({
     required this.nextStep,
     required this.stepAfter,
@@ -37,6 +41,7 @@ class NavState {
     required this.arrived,
     this.quietNext = false,
     this.quietAfter = false,
+    this.speed = 0,
   });
 }
 
@@ -90,13 +95,6 @@ class NavigationEngine {
       _quietUTurn && s != null && s.maneuver.modifier == 'uturn' && s.alongRoute < _quietFor;
 
   bool get arrived => _arrived;
-
-  /// Ansageschwellen in Metern (weit, nah, jetzt) je nach Fortbewegungsart.
-  List<double> get _thresholds => switch (route.mode) {
-        TravelMode.car => const [1500, 400, 60],
-        TravelMode.bike => const [400, 120, 25],
-        TravelMode.foot => const [200, 50, 12],
-      };
 
   double get _offRouteLimit => switch (route.mode) {
         TravelMode.car => 45,
@@ -171,6 +169,7 @@ class NavigationEngine {
       arrived: _arrived,
       quietNext: _isQuiet(next),
       quietAfter: _isQuiet(after),
+      speed: speed,
     );
   }
 
@@ -247,41 +246,40 @@ class NavigationEngine {
   void _announce(int idx, RouteStep? next, RouteStep? after, double dist, double speed) {
     if (next == null || _isQuiet(next)) return;
     final mode = route.mode;
+    final lead = announceLead(mode, speed, next.maneuver);
     if (!_departAnnounced) {
       _departAnnounced = true;
       final first = route.steps.isNotEmpty ? route.steps.first : null;
       final start = first != null ? instructionFor(first, mode: mode) : 'Route gestartet';
       final then = '${spokenDistance(dist)} ${_lower(instructionFor(next, mode: mode))}';
       onAnnounce?.call('$start. Dann nach $then');
-      _announced.putIfAbsent(idx, () => {}).add(0);
+      // Far away it is said once more in time.
+      if (dist <= lead.early * 1.5) _announced.putIfAbsent(idx, () => {}).add(0);
       return;
     }
-    final th = _thresholds;
-    // Bei hoher Geschwindigkeit früher ansagen (ca. 6 s Vorlauf für "jetzt").
-    final nowLimit = math.max(th[2], speed * 6);
     final done = _announced.putIfAbsent(idx, () => {});
     final isArrive = next.maneuver.type == 'arrive';
     final text = isArrive ? 'erreichen Sie Ihr Ziel' : instructionFor(next, mode: mode);
 
-    if (dist <= nowLimit) {
+    if (dist <= lead.now) {
       if (done.add(2)) {
         done.addAll({0, 1});
         if (isArrive) return; // "Ziel erreicht" kommt separat
         var t = text;
         if (after != null &&
-            (after.alongRoute - next.alongRoute) < 150 &&
+            (after.alongRoute - next.alongRoute) < math.max(150, speed * 6) &&
             after.maneuver.type != 'arrive' &&
             !_isQuiet(after)) {
           t += ', danach ${_lower(instructionFor(after, mode: mode))}';
         }
         onAnnounce?.call(t);
       }
-    } else if (dist <= th[1]) {
+    } else if (dist <= lead.again) {
       if (done.add(1)) {
         done.add(0);
         onAnnounce?.call('In ${spokenDistance(dist)} ${_lower(text)}');
       }
-    } else if (dist <= th[0] && dist > th[1] * 1.5) {
+    } else if (dist <= lead.early && dist > lead.again * 1.5) {
       if (done.add(0)) onAnnounce?.call('In ${spokenDistance(dist)} ${_lower(text)}');
     }
   }

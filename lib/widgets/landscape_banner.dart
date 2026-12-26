@@ -50,7 +50,7 @@ class LandscapeBanner extends StatelessWidget {
     final step = nav.nextStep;
     final after = nav.stepAfter;
     final text = nav.quietNext ? OfflineTexts.keepGoing : nextInstruction(step, mode: mode);
-    final showThen = maxHeight >= thenMinHeight && showsThen(step, after, quiet: nav.quietAfter);
+    final showThen = maxHeight >= thenMinHeight && showsThen(step, after, quiet: nav.quietAfter, speed: nav.speed);
     return LayoutBuilder(builder: (context, box) {
       final textWidth = box.maxWidth - 20 - 64 - 10;
       final thenHeight = showThen ? 28.0 : 0.0;

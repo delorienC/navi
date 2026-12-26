@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models.dart';
 
 /// Erzeugt deutsche Fahranweisungen aus OSRM-Manövern.
@@ -22,11 +24,11 @@ String _side(String? modifier) {
 
 /// "Dann" with a small sign: only for what comes at once, and only if there is
 /// something to do; an arrow straight ahead would say nothing (Susi).
-bool showsThen(RouteStep? step, RouteStep? after, {required bool quiet}) =>
+bool showsThen(RouteStep? step, RouteStep? after, {required bool quiet, double speed = 0}) =>
     step != null &&
     after != null &&
     !quiet &&
-    after.alongRoute - step.alongRoute < 200 &&
+    after.alongRoute - step.alongRoute < math.max(200, speed * 8) &&
     iconNameFor(after.maneuver) != 'straight';
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
