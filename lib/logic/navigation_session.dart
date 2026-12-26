@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../services/geo_math.dart';
 import '../services/navigation_engine.dart';
 import '../texts_offline.dart';
 import 'destination_planner.dart';
@@ -112,7 +113,7 @@ class NavigationSession {
     rerouted = false;
     final w = _where();
     final e = engine!;
-    e.replaceRoute(route);
+    e.replaceRoute(route, at: NavigationEngine.placeOn(route, me, accuracy: w.accuracy, heading: w.heading));
     nav = e.update(me, accuracy: w.accuracy, speed: w.speed);
     _limits.start(route);
     unawaited(_traffic.load(route, keepRefreshing: true));
@@ -132,7 +133,8 @@ class NavigationSession {
   }
 
   /// Off the route: asks for a new one, if the wait since the last try is over.
-  Future<void> reroute() async {
+  /// If the car has left the way of the answer meanwhile, [more] times again.
+  Future<void> reroute({int more = 2}) async {
     final w = _where(), dest = _plan.dest, here = engine;
     if (dest == null || w.me == null || here == null) return;
     final attempt = await _rerouter.attempt(
@@ -153,9 +155,20 @@ class NavigationSession {
     rerouting = false;
     final routes = attempt.routes;
     if (!_disposed() && routes != null && engine == here) {
+      final now = _where(), me = now.me!;
+      final driven = distanceMeters(w.me!, me);
+      if (more > 0 && driven > 50 &&
+          NavigationEngine.placeOn(routes.first, me, accuracy: now.accuracy, heading: now.heading) == null) {
+        // Back on the old route it stays; else from where the car is now.
+        if (nav?.offRoute ?? true) {
+          _rerouter.again();
+          return reroute(more: more - 1);
+        }
+        return _changed();
+      }
       _plan.routes = routes;
       _plan.selected = 0;
-      adopt(routes.first, w.me!);
+      adopt(routes.first, me);
       rerouted = true;
       // Only one of the two is said: a second sentence would cut off the first.
       if (!_blocked(routes.first)) _say(OfflineTexts.reroutedSpoken);

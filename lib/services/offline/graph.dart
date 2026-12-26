@@ -49,6 +49,17 @@ class Graph {
   /// Edges the driver does not want, and the traffic lights of every link.
   Set<int> refused = const {};
 
+  /// The way driven, the other way round.
+  Set<int> back = const {};
+
+  /// The car is on its way: turning round costs [turningRound].
+  bool get moving => _moving;
+  bool _moving = false;
+  set moving(bool on) {
+    _moving = on;
+    _turns = null;
+  }
+
   /// Closed to the vehicle: taken only where nothing else leads there.
   Set<int> closed = const {};
   Uint8List lights = Uint8List(0);

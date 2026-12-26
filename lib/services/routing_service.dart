@@ -109,6 +109,14 @@ class RoutingService {
     }
   }
 
+  /// For a caller that asks the phone itself: the servers' answer alone (by
+  /// motorbike as [route], which knows the closed roads).
+  Future<List<RouteResult>> fromServers(LatLng from, LatLng to, {required TravelMode mode, double? startBearing}) =>
+      mode == TravelMode.motorbike
+          ? route(from, to, mode: mode, startBearing: startBearing)
+          : _ask(from, to,
+              mode: mode, alternatives: true, startBearing: startBearing, bearingRange: 60, via: const []);
+
   /// As by car, without the roads closed to motorbikes. The servers do not know
   /// them: where all their routes run along one, the phone looks for another.
   Future<List<RouteResult>> _byMotorbike(LatLng from, LatLng to,
@@ -133,10 +141,10 @@ class RoutingService {
   /// The phone's best route for each of [wishes]; empty if it cannot do it.
   /// [keep]: what was left of the scenic route when the car left it.
   Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
-          {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> keep = const [],
+          {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> back = const [], List<LatLng> keep = const [],
           TravelMode mode = TravelMode.car}) async =>
       await localRouter?.wished(from, to, wishes, heading: heading, avoid: avoid,
-          refused: refused, closed: mode == TravelMode.motorbike ? await _closed(from, to) : const [], keep: keep) ?? const [];
+          refused: refused, back: back, closed: mode == TravelMode.motorbike ? await _closed(from, to) : const [], keep: keep) ?? const [];
 
   /// All of the phone's routes to choose from (see [OfflineRouter.options]).
   Stream<List<RouteResult>> options(LatLng from, LatLng to, {TravelMode mode = TravelMode.car}) async* {

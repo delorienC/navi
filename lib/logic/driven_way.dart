@@ -50,9 +50,9 @@ class DrivenWay {
     if (_left.length > _mostLeft) _left.removeAt(0);
   }
 
-  /// The ways not wanted, in their direction: back along the way driven, and on
-  /// along the stretches left.
-  List<List<LatLng>> get refused => [if (_way.length > 1) _way.reversed.toList(), ..._meant];
+  /// Back along the way driven, and on along the stretches left: not wanted.
+  List<LatLng> get back => _way.length > 1 ? _way.reversed.toList() : const [];
+  List<List<LatLng>> get refused => _meant.toList();
 
   Iterable<List<LatLng>> get _meant => [for (final l in _left) if (_odometer - l.at >= meant) l.way];
 

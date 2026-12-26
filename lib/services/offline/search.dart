@@ -12,6 +12,7 @@ double turnCost(Graph g, int from, int to) => turnSeconds(g, from, to).toDouble(
 double edgeCost(Graph g, RouteCost by, int edge) {
   final cost = by.edge(edge);
   if (g.closed.isNotEmpty && g.closed.contains(edge)) return cost * closedFactor;
+  if (g.back.isNotEmpty && g.back.contains(edge)) return cost * backFactor;
   return g.refused.isNotEmpty && g.refused.contains(edge) ? cost * refusedFactor : cost;
 }
 

@@ -15,6 +15,9 @@ class RerouteGate {
   void begin(DateTime now) =>
       _nextAt = now.add(_waits[_failures < _waits.length ? _failures : _waits.length - 1]);
 
+  /// The next try need not wait.
+  void open() => _nextAt = null;
+
   void fail() => _failures++;
 
   /// True the first time it is asked after a [reset].

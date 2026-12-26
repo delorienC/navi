@@ -19,6 +19,10 @@ class NavState {
   final LatLng snappedPosition;
   final double routeBearing;
   final bool offRoute;
+
+  /// The car is not on the route or drives away from it, even if that is not
+  /// yet believed ([offRoute]): the arrow shows where it really goes.
+  final bool beside;
   final bool arrived;
 
   /// The next / the following step is a U-turn that is not shown for now (the
@@ -38,6 +42,7 @@ class NavState {
     required this.snappedPosition,
     required this.routeBearing,
     required this.offRoute,
+    this.beside = false,
     required this.arrived,
     this.quietNext = false,
     this.quietAfter = false,
@@ -58,6 +63,10 @@ class NavigationEngine {
   static const _divergeAngle = 50.0;
   static const _divergeShare = 0.5;
 
+  /// Driving away counts for the arrow from this distance (m): on the line
+  /// itself a different course is an error of the GPS.
+  static const _besideFrom = 8.0;
+
   RouteResult route;
   final void Function(String text)? onAnnounce;
 
@@ -73,12 +82,25 @@ class NavigationEngine {
 
   NavigationEngine(this.route, {this.onAnnounce});
 
-  /// Neue Route nach Neuberechnung übernehmen.
-  void replaceRoute(RouteResult r) {
+  /// Metres along [r] of the car at [me], if it is on the first stretch of it:
+  /// it drives on while a route is worked out. Null if it is not.
+  static LineProjection? placeOn(RouteResult r, LatLng me, {double accuracy = 10, double? heading}) {
+    const first = 3000.0;
+    if (r.points.length < 2) return null;
+    var to = 0;
+    while (to < r.points.length - 2 && r.cumulative[to + 1] < first) {
+      to++;
+    }
+    final at = projectOnLine(me, r.points, r.cumulative, fromSegment: 0, toSegment: to, heading: heading);
+    return at.offset <= 25 + math.min(accuracy, 50) ? at : null;
+  }
+
+  /// Neue Route nach Neuberechnung übernehmen. [at]: where the car is on it.
+  void replaceRoute(RouteResult r, {LineProjection? at}) {
     route = r;
     _arrived = false; // on to a car park
-    _along = 0;
-    _segment = 0;
+    _along = at?.along ?? 0;
+    _segment = at?.segment ?? 0;
     _offRouteCount = 0;
     _jumpCount = 0;
     _announced.clear();
@@ -167,6 +189,7 @@ class NavigationEngine {
       snappedPosition: onRoute ? proj.point : position,
       routeBearing: bearing,
       offRoute: offRoute,
+      beside: !onRoute || (diverging && proj.offset > _besideFrom),
       arrived: _arrived,
       quietNext: _isQuiet(next),
       quietAfter: _isQuiet(after),

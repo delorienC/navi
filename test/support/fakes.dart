@@ -72,9 +72,9 @@ http.Response jsonResponse(Object body, [int status = 200]) => http.Response.byt
     headers: {'content-type': 'application/json'});
 
 /// An OSRM answer for a way straight north from 50.0, 10.0 (2 km for the default end).
-Map<String, dynamic> osrmNorth({double end = 50.018, String? ref}) {
-  const start = [10.0, 50.0];
-  final stop = [10.0, end];
+Map<String, dynamic> osrmNorth({double end = 50.018, String? ref, double east = 0}) {
+  final lon = 10 + east / (111195 * 0.6428); // [east]: metres beside it
+  final start = [lon, 50.0], stop = [lon, end];
   Map<String, Object> step(String type, List<double> at, double distance) => {
         'distance': distance,
         'duration': distance / 14,
@@ -89,11 +89,11 @@ Map<String, dynamic> osrmNorth({double end = 50.018, String? ref}) {
         'distance': 2000.0,
         'duration': 143.0,
         'geometry': {
-          'coordinates': [start, [10.0, (50.0 + end) / 2], stop]
+          'coordinates': [start, [lon, (50.0 + end) / 2], stop]
         },
         'legs': [
           {
-            'steps': [step('depart', [10.0, 50.0], 2000), step('arrive', stop, 0)]
+            'steps': [step('depart', start, 2000), step('arrive', stop, 0)]
           }
         ],
       }

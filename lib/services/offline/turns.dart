@@ -2,8 +2,12 @@ import 'dart:typed_data';
 
 import 'graph.dart';
 
+/// What turning round counts on the way (s): any sensible way on is better.
+const turningRound = 900;
+
 /// Seconds lost when turning from [from] into [to].
 int turnSeconds(Graph g, int from, int to) {
+  if (g.moving && to == (from ^ 1)) return turningRound;
   if (g.out[g.head(from)].length < 2) return 0;
   final angle = g.turn(from, to).abs();
   var cost = angle > 150 ? 30 : (angle > 45 ? 6 : 0);
@@ -20,7 +24,7 @@ class Turns {
   final Int32List _begin;
   final Uint8List _many;
   var _next = Int32List(1024);
-  var _seconds = Uint8List(1024);
+  var _seconds = Uint16List(1024);
   var _used = 0;
   Turns(this.g)
       : _begin = Int32List(g.edgeCount)..fillRange(0, g.edgeCount, -1),
@@ -34,7 +38,7 @@ class Turns {
     final after = g.after(edge);
     if (_used + after.length > _next.length) {
       _next = Int32List(_next.length * 2)..setRange(0, _used, _next);
-      _seconds = Uint8List(_next.length)..setRange(0, _used, _seconds);
+      _seconds = Uint16List(_next.length)..setRange(0, _used, _seconds);
     }
     final begin = _begin[edge] = _used;
     _many[edge] = after.length;
@@ -57,7 +61,7 @@ class Turns {
 class TurnsInto {
   final Int32List _begin;
   late final Int32List _from;
-  late final Uint8List _seconds;
+  late final Uint16List _seconds;
   TurnsInto._(Turns t) : _begin = Int32List(t.g.edgeCount + 1) {
     final edges = [for (final out in t.g.out) ...out];
     for (final e in edges) {
@@ -71,7 +75,7 @@ class TurnsInto {
     }
     final at = Int32List.fromList(_begin);
     _from = Int32List(_begin.last);
-    _seconds = Uint8List(_begin.last);
+    _seconds = Uint16List(_begin.last);
     for (final e in edges) {
       final begin = t.begin(e);
       for (var i = begin; i < begin + t.many(e); i++) {

@@ -35,7 +35,7 @@ class DriveGlide extends ChangeNotifier {
       return;
     }
     final nav = c.nav;
-    final on = c.navigating && nav != null && !nav.offRoute;
+    final on = c.navigating && nav != null && !nav.offRoute && !nav.beside;
     _fix = me;
     _glide.fix(_now, on ? nav.snappedPosition : me,
         bearing: driveBearing(heading: c.heading ?? bearing, routeBearing: nav?.routeBearing, onRoute: on) ?? 0,

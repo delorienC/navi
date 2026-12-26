@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../../route_wish.dart';
 import 'graph.dart';
 import 'roads.dart';
+import 'turns.dart';
 
 /// What driving costs for a wish. The unit differs from wish to wish (seconds,
 /// metres, millilitres): costs of two wishes are never compared.
@@ -51,7 +52,8 @@ class _ShortestCost extends RouteCost {
   }
 
   @override
-  double turn(int from, int to, double seconds) => seconds >= 30 ? 300 : 0;
+  double turn(int from, int to, double seconds) =>
+      seconds >= turningRound ? seconds * 11 : (seconds >= 30 ? 300 : 0);
 }
 
 /// Seconds, weighted: what asks for steering, stopping or care counts more.
@@ -101,7 +103,8 @@ class _EconomicalCost extends RouteCost {
   double edge(int e) => g.length(e) * _perMetre(g.pace(e)) + g.lightsOn(e) * _light;
 
   @override
-  double turn(int from, int to, double seconds) => seconds >= 30 ? 20 : (seconds > 0 ? 8 : 0);
+  double turn(int from, int to, double seconds) =>
+      seconds >= turningRound ? seconds * 0.9 : (seconds >= 30 ? 20 : (seconds > 0 ? 8 : 0));
 }
 
 /// Counts the traffic lights on every link. [lights]: lat, lon, lat, lon … in

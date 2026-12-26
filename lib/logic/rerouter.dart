@@ -23,7 +23,14 @@ class Rerouter {
   /// Pause between the extra requests (the server allows one per second).
   final Duration stagger;
 
-  Rerouter(this._router, this._now, {this.stagger = const Duration(seconds: 1)});
+  /// So long the servers have before the phone looks for a way as well.
+  final Duration headStart;
+
+  /// The servers did not answer in time the last time: the phone starts at once.
+  bool _deaf = false;
+
+  Rerouter(this._router, this._now,
+      {this.stagger = const Duration(seconds: 1), this.headStart = const Duration(seconds: 1)});
 
   /// The last tries failed; the old route stays.
   bool get failed => _gate.failed;
@@ -33,6 +40,9 @@ class Rerouter {
     _gate.reset();
     _extrasUsed = false;
   }
+
+  /// The car has left the way of the last answer: the next try need not wait.
+  void again() => _gate.open();
 
   /// One try, if none is running and the wait is over. [started] is false when
   /// nothing was asked; [routes] is null when it failed. [onStart] runs before
@@ -79,6 +89,12 @@ class Rerouter {
       final own = await _onPhone(from, to, mode, heading, avoid, rules, like: rules.old);
       if (own != null) return [own];
     }
+    Future<List<RouteResult>>? servers;
+    if (rules != null && avoid.isEmpty && mode.motor && _router.canWish) {
+      final first = await _first(from, to, mode, heading, rules);
+      if (first.own != null) return [first.own!];
+      servers = first.servers;
+    }
     final alternatives = avoid.isNotEmpty || rules != null;
     Future<List<RouteResult>> ask({int range = 60, bool withHeading = true}) => range == 60
         ? _router.route(from, to,
@@ -87,7 +103,7 @@ class Rerouter {
             mode: mode, alternatives: alternatives, startBearing: heading, bearingRange: range, avoid: avoid);
     List<RouteResult> routes;
     try {
-      routes = await ask();
+      routes = await (servers ?? ask());
     } on RoutingException catch (e) {
       if (heading == null || e.unreachable) rethrow;
       routes = await ask(withHeading: false);
@@ -117,6 +133,26 @@ class Rerouter {
     return _clearFirst([...allowed, ...routes.where((r) => !allowed.contains(r))], avoid);
   }
 
+  /// Without a network every second counts: the car drives on meanwhile. So
+  /// after [headStart] the phone looks for a way, too, and the first answer is
+  /// taken: [own] of the phone or that of the [servers]; neither if both fail.
+  Future<({RouteResult? own, Future<List<RouteResult>>? servers})> _first(
+      LatLng from, LatLng to, TravelMode mode, double? heading, RerouteRules rules) async {
+    var answered = false;
+    final servers = _router.fromServers(from, to, mode: mode, startBearing: heading);
+    final heard = servers
+        .then((r) => !(r.firstOrNull?.offline ?? false), onError: (Object e) => !(e is RoutingException && e.down))
+        .then((ok) {
+      _deaf = !ok;
+      return answered = ok;
+    });
+    if (!_deaf && await heard.timeout(headStart, onTimeout: () => false)) return (own: null, servers: servers);
+    final own = await _onPhone(from, to, mode, heading, const [], rules, like: rules.old);
+    if (answered) return (own: null, servers: servers);
+    if (own != null) return (own: own.copyWith(offline: _deaf = true), servers: null);
+    return (own: null, servers: await heard ? servers : null);
+  }
+
   /// The route of the phone that keeps off the way back; null if it has none.
   Future<RouteResult?> _onPhone(LatLng from, LatLng to, TravelMode mode, double? heading, List<LatLng> avoid,
       RerouteRules rules, {required RouteResult like}) async {
@@ -124,6 +160,7 @@ class Rerouter {
     final old = rules.old;
     final found = await _router.wished(from, to, [rules.wish], mode: mode,
         heading: heading, avoid: avoid, refused: rules.driven?.refused ?? const [],
+        back: rules.driven?.back ?? const [],
         keep: rules.wish == RouteWish.scenic
             ? [for (var i = 0; i < old.points.length; i++) if (old.cumulative[i] >= rules.leaveAlong) old.points[i]]
             : const []);

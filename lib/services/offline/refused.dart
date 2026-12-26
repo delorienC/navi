@@ -6,6 +6,10 @@ import 'graph.dart';
 /// three times as long, or where there is none (a dead end).
 const refusedFactor = 3.0;
 
+/// How much dearer the way back along the road just driven is: who took
+/// another road on purpose wants to go on.
+const backFactor = 10.0;
+
 /// How much dearer a road closed to the vehicle is.
 const closedFactor = 50.0;
 

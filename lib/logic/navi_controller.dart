@@ -288,7 +288,7 @@ class NaviController extends ChangeNotifier {
       session.moved(st, pos);
       // On the route the arrow and the map follow the road: steadier than
       // the GPS course, which some phones send as 0 (north) when unsure.
-      if (!st.offRoute) _heading = st.routeBearing;
+      if (!st.offRoute && !st.beside) _heading = st.routeBearing;
       if (!st.offRoute) _rerouter.reset();
       limits.onRouteState(offRoute: st.offRoute);
       limits.update(pos, heading, speed, along: along);
