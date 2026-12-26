@@ -9,6 +9,7 @@ import 'package:navi/logic/voice_command.dart';
 import 'package:navi/logic/saved_places.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
+import 'package:navi/services/phone_search/phone_search.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/texts_offline.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,6 +50,7 @@ void main() {
         GeocodingService(client: MockClient((_) async => throw failure)),
         StorageService(),
         () => null,
+        onPhone: (_, _) async => (hits: const <PhoneHit>[], house: false, noData: false),
       );
     }
 

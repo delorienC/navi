@@ -9,6 +9,8 @@ import '../texts.dart';
 import '../texts_offline.dart';
 import 'saved_places.dart';
 import '../services/storage_service.dart';
+import '../services/own_map/land_pack.dart' show PlaceKind;
+import '../services/phone_search/phone_search.dart';
 import '../services/town_middle.dart';
 
 /// The search field: what was typed, the hits, and the saved places.
@@ -21,7 +23,14 @@ class PlaceSearch extends ChangeNotifier {
 
   final Future<List<Place>> Function(List<Place>) _mendTowns;
 
-  PlaceSearch(this._geocoder, this._storage, this._near, {Future<List<Place>> Function(List<Place>) mend = mendTowns})
+  /// Towns and streets on the phone, and what makes them quick to search.
+  final Future<PhoneHits> Function(String query, LatLng? near) _onPhone;
+  final Future<void> Function() _prepare;
+
+  PlaceSearch(this._geocoder, this._storage, this._near,
+      {Future<List<Place>> Function(List<Place>) mend = mendTowns,
+      this._onPhone = searchOnPhone,
+      this._prepare = prepareSearch})
       : _mendTowns = mend;
 
   Timer? _debounce;
@@ -73,6 +82,11 @@ class PlaceSearch extends ChangeNotifier {
     } catch (_) {
       // They stay as they are.
     }
+    try {
+      await _prepare();
+    } catch (_) {
+      // Done at the first search then.
+    }
   }
 
   /// A broken entry in the store must not stop the app.
@@ -100,21 +114,58 @@ class PlaceSearch extends ChangeNotifier {
     _debounce = Timer(const Duration(milliseconds: 450), () => run(text));
   }
 
-  /// No network: the hits are only the saved places.
+  /// No network: the hits are from the phone.
   bool offline = false;
 
-  /// Without network only the saved places are searched.
-  void _offlineFallback(String text) {
+  /// Offline: a house number was typed, which the phone does not know.
+  bool noHouses = false;
+
+  /// Offline: nothing was found because no state is on the phone.
+  bool noState = false;
+
+  /// So long the network may take while typing and after Enter; then the
+  /// phone searches.
+  static const patience = Duration(seconds: 4), _afterEnter = Duration(seconds: 12);
+  static const _most = 10;
+
+  /// Without network: the saved places, then towns and streets on the phone.
+  Future<void> _offlineFallback(String text, int seq) async {
     if (!offline) return;
-    results = SavedPlaces.search(text, home: home, work: work, recent: recent);
-    error = results.isEmpty ? OfflineTexts.searchOfflineEmpty : OfflineTexts.searchOfflineNote;
+    final saved = SavedPlaces.search(text, home: home, work: work, recent: recent);
+    PhoneHits found;
+    try {
+      found = await _onPhone(text, _near());
+    } catch (_) {
+      found = (hits: const [], house: false, noData: false);
+    }
+    if (_disposed || seq != _seq) return;
+    results = [...saved, ...found.hits.map(_place).where((p) => !saved.contains(p))].take(_most).toList();
+    noHouses = found.house;
+    noState = results.isEmpty && found.noData;
+    error = results.isNotEmpty
+        ? OfflineTexts.searchOfflineNote
+        : (noState ? OfflineTexts.searchNoState : OfflineTexts.searchOfflineEmpty);
+  }
+
+  static Place _place(PhoneHit h) {
+    final kind = switch (h.kind) {
+      PlaceKind.city || PlaceKind.town => OfflineTexts.city,
+      PlaceKind.village || PlaceKind.hamlet => OfflineTexts.village,
+      PlaceKind.suburb => OfflineTexts.suburb,
+      null => null,
+    };
+    final town = h.town, part = h.part;
+    final subtitle = kind == null
+        ? (town == null ? '' : OfflineTexts.streetIn(part == null ? town : '$part, $town'))
+        : (town == null ? kind : OfflineTexts.kindNear(kind, town));
+    return Place(name: h.name, subtitle: subtitle, location: h.at, sign: kind == null ? PlaceSign.street : PlaceSign.town);
   }
 
   Future<void> run(String text, {bool submitted = false}) async {
     final seq = ++_seq;
-    offline = false;
+    offline = noHouses = noState = false;
     try {
-      final res = await _geocoder.search(text, near: _near(), submitted: submitted);
+      final res = await _geocoder.search(text, near: _near(), submitted: submitted).timeout(submitted ? _afterEnter : patience);
       if (_disposed || seq != _seq) return;
       results = res;
       error = res.isEmpty ? 'Nichts gefunden' : null;
@@ -127,14 +178,17 @@ class PlaceSearch extends ChangeNotifier {
       offline = GeocodingService.isConnectionError(e);
       error = offline ? Texts.searchErrorOffline : Texts.searchErrorFailed;
     }
-    _offlineFallback(text);
+    await _offlineFallback(text, seq);
+    if (_disposed || seq != _seq) return;
     searching = false;
     _changed();
   }
 
   /// Enter in the field: the first hit if there is one, else a real search.
+  /// Several of one name from the phone: the driver has to choose.
   Place? submit(String text) {
     _debounce?.cancel();
+    if (offline && results.where((p) => p.name == results.first.name).length > 1) return null;
     if (results.isNotEmpty) return results.first;
     run(text, submitted: true);
     return null;

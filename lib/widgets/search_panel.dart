@@ -9,6 +9,7 @@ import '../texts.dart';
 import '../texts_offline.dart';
 import 'app_theme.dart';
 import 'palette.dart';
+import 'road_data_page.dart';
 
 /// Search field with the button to clear it.
 class SearchField extends StatelessWidget {
@@ -91,28 +92,34 @@ class SearchList extends StatelessWidget {
       }
       if (s.recent.isNotEmpty) items.add(_clearHistory(context));
     } else if (s.error != null && s.results.isEmpty) {
-      items.add(ListTile(leading: const Icon(Icons.search_off), title: Text(s.error!)));
+      items.add(ListTile(
+        leading: Icon(s.noState ? Icons.download_for_offline_outlined : Icons.search_off),
+        title: Text(s.error!),
+        trailing: s.noState ? const Icon(Icons.chevron_right) : null,
+        onTap: s.noState ? () => RoadDataPage.open(context) : null,
+      ));
     } else {
       final me = controller.me;
       if (s.offline) {
         items.add(Semantics(
-          label: OfflineTexts.searchOfflineSemantics,
+          label: s.noHouses ? OfflineTexts.searchNoHousesSemantics : OfflineTexts.searchOfflineSemantics,
           excludeSemantics: true,
-          child: const ListTile(
+          child: ListTile(
             dense: true,
-            leading: Icon(Icons.cloud_off),
-            title: Text(OfflineTexts.searchOfflineNote),
+            leading: const Icon(Icons.cloud_off),
+            title: Text(s.noHouses ? OfflineTexts.searchNoHouses : OfflineTexts.searchOfflineNote),
           ),
         ));
       }
       for (final p in s.results) {
         final d = me == null ? null : distanceMeters(me, p.location);
-        items.add(_tile(context, p, icon: Icons.place, trailing: d == null ? null : formatDistance(d)));
+        items.add(_tile(context, p, icon: _sign(p), trailing: d == null ? null : formatDistance(d)));
       }
     }
+    final free = MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom;
     return Container(
       margin: const EdgeInsets.only(top: 8),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.55),
+      constraints: BoxConstraints(maxHeight: free * 0.55),
       child: Material(
         elevation: 4,
         borderRadius: BorderRadius.circular(16),
@@ -123,6 +130,15 @@ class SearchList extends StatelessWidget {
     );
   }
 
+  static IconData _sign(Place p) => switch (p.sign) {
+        PlaceSign.home => Icons.home,
+        PlaceSign.work => Icons.work,
+        PlaceSign.saved => Icons.history,
+        PlaceSign.town => Icons.location_city,
+        PlaceSign.street => Icons.signpost,
+        null => Icons.place,
+      };
+
   Widget _tile(BuildContext context, Place p, {required IconData icon, String? title, String? trailing}) {
     return ListTile(
       leading: CircleAvatar(
@@ -131,10 +147,10 @@ class SearchList extends StatelessWidget {
       ),
       title: Text(title ?? p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(title != null ? p.name : p.subtitle,
-          maxLines: 1, overflow: TextOverflow.ellipsis),
+          maxLines: MediaQuery.textScalerOf(context).scale(10) >= 13 ? 2 : 1, overflow: TextOverflow.ellipsis),
       trailing: trailing == null
           ? null
-          : Text(trailing, style: TextStyle(color: context.softTextColor, fontSize: 12)),
+          : Text(trailing, style: TextStyle(color: context.softTextColor, fontSize: 14)),
       onTap: () => controller.selectPlace(p),
     );
   }

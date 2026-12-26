@@ -136,8 +136,8 @@ class RoadSet {
   }
 
   /// Adds the roads of one cell of [pack] (see [RoadPack.raw]) that [wanted]
-  /// takes.
-  void add(RoadPack pack, Uint8List bytes, bool Function(RoadKind) wanted) {
+  /// takes; with [named] only those whose name (its number) it takes, too.
+  void add(RoadPack pack, Uint8List bytes, bool Function(RoadKind) wanted, {bool Function(int name)? named}) {
     final types = _types[pack] ??= [for (final t in pack.tags) RoadType.of(t)];
     final names = pack.names, b = _Numbers(bytes);
     // Asked once for every kind, not for every road.
@@ -146,7 +146,7 @@ class RoadSet {
     for (var ways = b.next(); ways > 0; ways--) {
       id += b.next();
       final type = types[b.next()], name = b.next(), ref = b.next(), n = b.next();
-      if (type == null || !takes[type.kind.index] || !_seen.add(id)) {
+      if (type == null || !takes[type.kind.index] || (named != null && !named(name)) || !_seen.add(id)) {
         b.skip(2 * n);
         continue;
       }

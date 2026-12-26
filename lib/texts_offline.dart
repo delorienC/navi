@@ -13,10 +13,17 @@ class OfflineTexts {
   static const savedRouteSemantics = 'Gespeicherte Route. Navi hat sie vorher auf dem Handy abgelegt.';
   static const savedRouteReplaced = 'Neue Route geladen';
 
-  // Search without network: only saved places
-  static const searchOfflineNote = 'Kein Netz. Hier siehst du nur gespeicherte Orte.';
-  static const searchOfflineEmpty = 'Kein Netz und kein gespeicherter Ort passt.';
-  static const searchOfflineSemantics = 'Kein Netz. Die Suche zeigt nur gespeicherte Orte.';
+  // Search without network: saved places, towns and streets of the states loaded
+  static const searchOfflineNote = 'Kein Netz. Navi sucht auf dem Handy.';
+  static const searchOfflineEmpty = 'Kein Netz. Auf dem Handy nichts gefunden.';
+  static const searchOfflineSemantics = 'Kein Netz. Navi sucht in gespeicherten Orten und geladenen Bundesländern.';
+  static const searchNoHouses = 'Kein Netz, keine Hausnummern. Navi führt zur Straße.';
+  static const searchNoHousesSemantics =
+      'Kein Netz. Hausnummern kennt Navi jetzt nicht. Es führt etwa zur Mitte der Straße.';
+  static const searchNoState = 'Kein Netz. Für die Suche fehlt das Bundesland.';
+  static String streetIn(String place) => 'Straße in $place';
+  static String kindNear(String kind, String place) => '$kind bei $place';
+  static const city = 'Stadt', village = 'Dorf', suburb = 'Ortsteil';
 
   // Coarse map in a dead zone
   static const mapCoarse = 'Karte ohne Netz, gröber';

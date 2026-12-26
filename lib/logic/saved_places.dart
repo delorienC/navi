@@ -24,16 +24,18 @@ class SavedPlaces {
     if (words.isEmpty) return const [];
     final seen = <String>{};
     final out = <Place>[];
-    void add(Place? p, [String extra = '']) {
+    void add(Place? p, PlaceSign sign, [String extra = '']) {
       if (p == null) return;
       final hay = normalize('${p.name} ${p.subtitle} $extra');
-      if (words.every(hay.contains) && seen.add('${p.name}|${p.subtitle}')) out.add(p);
+      if (words.every(hay.contains) && seen.add('${p.name}|${p.subtitle}')) {
+        out.add(Place(name: p.name, subtitle: p.subtitle, location: p.location, sign: sign));
+      }
     }
 
-    add(home, 'zuhause daheim home');
-    add(work, 'arbeit work');
+    add(home, PlaceSign.home, 'zuhause daheim home');
+    add(work, PlaceSign.work, 'arbeit work');
     for (final p in recent) {
-      add(p);
+      add(p, PlaceSign.saved);
     }
     return out;
   }

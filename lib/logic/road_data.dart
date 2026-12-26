@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_config.dart';
 import '../services/road_data/phone_network.dart';
+import '../services/phone_search/town_list.dart';
 import '../services/road_data/road_library.dart';
 import '../services/road_data/state_download.dart';
 import '../services/road_data/state_info.dart';
@@ -226,7 +227,10 @@ class RoadData extends ChangeNotifier with _Queue {
   /// Removes a loaded state.
   Future<void> delete(String id) async {
     await (await library.loaded())[id]?.delete();
-    await (await library.landFiles())[id]?.delete();
+    final land = (await library.landFiles())[id];
+    await land?.delete();
+    final towns = File('${land?.path}${TownList.ending}');
+    if (await towns.exists()) await towns.delete();
     await library.refresh();
     await scan();
     _changed();

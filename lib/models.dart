@@ -25,12 +25,17 @@ extension TravelModeX on TravelMode {
 }
 
 /// Ein gefundener oder gewählter Ort.
+enum PlaceSign { home, work, saved, town, street }
+
 class Place {
   final String name;
   final String subtitle;
   final LatLng location;
 
-  const Place({required this.name, required this.subtitle, required this.location});
+  /// For its sign in the list; not saved.
+  final PlaceSign? sign;
+
+  const Place({required this.name, required this.subtitle, required this.location, this.sign});
 
   Map<String, dynamic> toJson() => {
         'name': name,

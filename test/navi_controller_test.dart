@@ -296,7 +296,7 @@ void main() {
       searchAnswer = (_) async => throw const SocketException('no network');
       await c.search.run('Rathaus');
       expect(c.search.offline, isTrue);
-      expect(c.search.error, OfflineTexts.searchOfflineEmpty); // nothing saved fits
+      expect(c.search.error, OfflineTexts.searchNoState); // nothing saved fits, no state loaded
     });
 
     test('a server error on a sent search is not called a missing connection', () async {
