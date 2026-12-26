@@ -114,12 +114,12 @@ void main() {
     tearDown(() => tmp.deleteSync(recursive: true));
     const straight = TestWay(1, [(0, 0), (6000, 0)], tags: {'highway': 'primary'});
 
-    test('a longer way that is hardly nicer is no scenic route', () {
+    test('a longer way that is hardly nicer is no outing', () {
       // Vineyards all the way; the loop only passes some castles more.
       const road = TestWay(1, [(0, 0), (1000, 0), (5000, 0), (6000, 0)], tags: {'highway': 'secondary'});
       const loop = TestWay(2, [(1000, 0), (1000, 900), (5000, 900), (5000, 0)], tags: {'highway': 'secondary'});
       writePack('${tmp.path}/a.pack', const [road, loop]);
-      final r = OfflineRouter.calculateWishes(['${tmp.path}/a.pack'], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.scenic],
+      final r = OfflineRouter.calculateWishes(['${tmp.path}/a.pack'], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.outing],
           start: DateTime.utc(2026, 6, 21, 11),
           scenery: sceneryBytes(
               land: [for (var e = 0; e <= 1000; e += 100) ...landAlong(at(0, e), at(6000, e), Land.vineyard)],
@@ -133,10 +133,10 @@ void main() {
       writePack('${tmp.path}/a.pack', const [straight, river]);
       final given = <List<RouteResult>>[];
       OfflineRouter.calculateWishes(['${tmp.path}/a.pack'],
-          WishJob([at(0, 0), at(6000, 0)], const [...RouteWish.plain, RouteWish.scenic],
+          WishJob([at(0, 0), at(6000, 0)], const [...RouteWish.plain, ...RouteWish.nice],
               start: DateTime.utc(2026, 6, 21, 11), scenery: sceneryBytes(land: landAlong(at(0, 600), at(6000, 600), Land.water))),
           give: given.add);
-      expect([for (final g in given) [for (final r in g) r.wishes.single]], [RouteWish.plain, [RouteWish.scenic]]);
+      expect([for (final g in given) [for (final r in g) r.wishes.single]], [RouteWish.plain, [RouteWish.scenic], [RouteWish.outing]]);
     });
 
     test('the options reach the app from their isolate', () async {
@@ -148,7 +148,7 @@ void main() {
           sights: [for (var n = 0; n <= 6000; n += 500) Sight(SightKind.town, at(n, 600), 'Ort $n')]);
       addTearDown(() => Scenery.override = null);
       final given = await OfflineRouter(() async => ['${tmp.path}/a.pack']).options(at(0, 0), at(6000, 0)).toList();
-      expect([for (final g in given) [for (final r in g) r.wishes.single]], [RouteWish.plain, [RouteWish.scenic]]);
+      expect([for (final g in given) [for (final r in g) r.wishes.single]], [RouteWish.plain, [RouteWish.scenic], [RouteWish.outing]]);
     });
 
     test('a damaged file is left out, the newest that knows a cell is asked', () {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../../route_wish.dart';
+import '../route_lights.dart';
 import 'graph.dart';
 import 'roads.dart';
 import 'turns.dart';
@@ -17,7 +18,7 @@ abstract class RouteCost {
         RouteWish.shortest => _ShortestCost(g),
         RouteWish.easy => _EasyCost(g),
         RouteWish.economical => _EconomicalCost(g),
-        RouteWish.scenic => throw ArgumentError('ScenicRoute finds that one'),
+        RouteWish.scenic || RouteWish.outing => throw ArgumentError('ScenicRoute finds that one'),
       };
 
   /// The least a metre can cost, so the estimate of the rest is never too high.
@@ -108,7 +109,7 @@ class _EconomicalCost extends RouteCost {
 }
 
 /// Counts the traffic lights on every link. [lights]: lat, lon, lat, lon … in
-/// 1e-5 degrees. Lights less than [_one] metres apart on a link are one.
+/// 1e-5 degrees. Those of one junction ([junctionLength]) are one.
 Uint8List lightsOnLinks(Graph g, List<int> lights) {
   final out = Uint8List(g.edgeCount >> 1);
   if (lights.isEmpty) return out;
@@ -121,7 +122,7 @@ Uint8List lightsOnLinks(Graph g, List<int> lights) {
   for (var link = 0; link < out.length; link++) {
     final r = g.road(link * 2);
     final p = g.points(link * 2).toList();
-    var gone = 0.0, last = -_one;
+    var gone = 0.0, last = -junctionLength;
     for (var k = 0; k + 1 < p.length; k++) {
       final ay = r.lat[p[k]], ax = r.lon[p[k]], by = r.lat[p[k + 1]], bx = r.lon[p[k + 1]];
       final length = g.metres(ay, ax, by, bx);
@@ -141,7 +142,7 @@ Uint8List lightsOnLinks(Graph g, List<int> lights) {
       }
       near.sort();
       for (final m in near) {
-        if (m - last < _one) continue;
+        if (m - last < junctionLength) continue;
         last = m;
         if (out[link] < 255) out[link]++;
       }
@@ -151,4 +152,3 @@ Uint8List lightsOnLinks(Graph g, List<int> lights) {
   return out;
 }
 
-const _one = 80.0;

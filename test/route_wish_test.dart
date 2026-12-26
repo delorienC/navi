@@ -13,6 +13,7 @@ import 'package:navi/route_wish.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/offline_router.dart';
 import 'package:navi/services/osm_points.dart';
+import 'package:navi/services/route_lights.dart';
 import 'package:navi/services/routing_service.dart';
 
 import 'support/fakes.dart';
@@ -90,6 +91,22 @@ void main() {
     expect(passes(ask(RouteWish.fastest, const [middle, big], refused: [there]), 1500, 400), isTrue);
     expect(passes(ask(RouteWish.fastest, const [middle, big], refused: [there.reversed.toList()]), 1500, 0), isTrue);
     expect(passes(ask(RouteWish.fastest, const [middle], refused: [there]), 1500, 0), isTrue);
+  });
+
+  test('every junction of a town counts, though each piece of road has lights', () {
+    // Side roads cut the road into pieces; at every one lights before and behind.
+    final ways = [
+      const TestWay(1, [(0, 0), (300, 0), (600, 0), (900, 0), (1200, 0), (3000, 0)], tags: {'highway': 'primary'}),
+      for (final (i, n) in const [300, 600, 900, 1200].indexed) TestWay(10 + i, [(n, 0), (n, 400)], tags: const {'highway': 'residential'}),
+    ];
+    final lights = [for (final n in const [300, 600, 900, 1200]) ...[(n - 15, 0), (n + 15, 0), (n, 8)]];
+    expect(ask(RouteWish.fastest, ways, lights: lights).lights, 4);
+  });
+
+  test('lights close behind each other are not one all along the street', () {
+    expect(junctionsAt([0, 30, 60, 90, 120, 150]), 3);
+    expect(junctionsAt([700, 100, 130, 160]), 3);
+    expect(junctionsAt([]), 0);
   });
 
   test('the lights on a route of the server are counted, one junction once', () async {
@@ -222,6 +239,14 @@ void main() {
       final r = (await reroute(wish: RouteWish.shortest, phone: phone, serverOn: true)).first;
       expect(phone.asked, [[RouteWish.shortest]]);
       expect(r.wishes, {RouteWish.shortest});
+    });
+
+    test('a scenic route and an outing are kept for the rest of the way', () async {
+      for (final wish in RouteWish.values) {
+        final phone = WishPhone(file);
+        await reroute(wish: wish, phone: phone, serverOn: true);
+        expect(phone.kept, wish.isNice ? isNotEmpty : isEmpty, reason: wish.name);
+      }
     });
 
     test('a fine route of the server is taken without the phone', () async {

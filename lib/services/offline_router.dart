@@ -7,6 +7,7 @@ import '../models.dart';
 import '../route_wish.dart';
 import 'geo_math.dart';
 import 'osm_points.dart';
+import 'route_lights.dart';
 import 'own_trail.dart';
 import 'parking.dart';
 import 'offline/graph.dart';
@@ -120,11 +121,11 @@ class OfflineRouter {
     }
   }
 
-  /// All routes to choose from: first those of [RouteWish.plain], then the
-  /// scenic one, each empty if there is none. Both on the same roads, read
+  /// All routes to choose from: first those of [RouteWish.plain], then
+  /// those of [RouteWish.nice], each empty if there is none. All on the same roads, read
   /// once. Who stops listening stops the calculation.
   Stream<List<RouteResult>> options(LatLng from, LatLng to, {List<List<LatLng>> closed = const []}) => inIsolate(() async {
-        final asked = await _job(from, to, const [...RouteWish.plain, RouteWish.scenic], closed: closed);
+        final asked = await _job(from, to, const [...RouteWish.plain, ...RouteWish.nice], closed: closed);
         return asked == null ? null : _optionsOf(asked);
       });
 
@@ -145,8 +146,8 @@ class OfflineRouter {
     }
     final job = WishJob([from, to], wishes,
         heading: heading, avoid: avoid, refused: refused, back: back, closed: closed, lights: await _lightsAround(from, to),
-        scenery: wishes.contains(RouteWish.scenic) ? await Scenery.bytes() : null,
-        parking: wishes.contains(RouteWish.scenic) ? await ParkingFile.bytes() : null, start: DateTime.now(), keep: keep);
+        scenery: wishes.any((w) => w.isNice) ? await Scenery.bytes() : null,
+        parking: wishes.any((w) => w.isNice) ? await ParkingFile.bytes() : null, start: DateTime.now(), keep: keep);
     return (paths: paths, job: job, trails: trails);
   }
 
@@ -167,7 +168,7 @@ class OfflineRouter {
 
   /// The calculation behind [wished] and [options] (public for tests and
   /// measurements). With [give] the plain routes are given as soon as they are
-  /// there, then the scenic one.
+  /// there, then each of the nice ones.
   static List<RouteResult> calculateWishes(List<String> paths, WishJob job,
       {List<OwnTrail> trails = const [], void Function(List<RouteResult>)? give}) {
     final pack = RoadPacks.open(paths);
@@ -186,25 +187,27 @@ class OfflineRouter {
           g.lights = lightsOnLinks(g, job.lights);
           final routes = <RouteResult>[];
           List<int>? fast; // looked for once
+          var given = false, none = 0;
           for (final wish in job.wishes) {
-            if (wish == RouteWish.scenic) {
+            if (wish.isNice) {
               // No way at all: the wider search, which also leaves yards.
               fast ??= _path(g, nodes, job.heading, 60, null);
               if (fast == null) break;
-              give?.call([...routes]);
-              final route = _scenic(g, nodes, job, fast)?.copyWith(wishes: {wish});
+              if (!given) give?.call([...routes]);
+              given = true;
+              final route = _scenic(g, nodes, job, fast, onlySeen: wish == RouteWish.scenic)?.copyWith(wishes: {wish});
               give?.call([?route]);
-              if (route == null) return const []; // none is worth it: no wider search either
-              routes.add(route);
+              // None is worth it: no wider search either.
+              route == null ? none++ : routes.add(route);
               continue;
             }
             final path = _path(g, nodes, job.heading, 60, RouteCost.of(wish, g));
             if (path == null) break;
             if (wish == RouteWish.fastest) fast = path;
-            routes.add(buildRoute(g, path, job.stops.last).copyWith(
-                wishes: {wish}, lights: job.lights.isEmpty ? null : _lightsOf(g, path)));
+            final route = buildRoute(g, path, job.stops.last);
+            routes.add(route.copyWith(wishes: {wish}, lights: job.lights.isEmpty ? null : lightsOnRoute(route, job.lights)));
           }
-          if (routes.length == job.wishes.length) return routes;
+          if (routes.length + none == job.wishes.length) return routes;
         }
       }
       return const [];
@@ -213,11 +216,11 @@ class OfflineRouter {
     }
   }
 
-  static RouteResult? _scenic(Graph g, List<int> nodes, WishJob job, List<int> fast) {
+  static RouteResult? _scenic(Graph g, List<int> nodes, WishJob job, List<int> fast, {required bool onlySeen}) {
     final file = job.scenery;
     if (file == null || nodes.first == nodes.last) return null;
     return ScenicRoute(g, _starts(g, nodes.first, job.heading, 60), nodes.last, fast,
-            from: job.stops.first, to: job.stops.last, file: file, parking: job.parking, now: job.start ?? DateTime.now(), keep: job.keep)
+            from: job.stops.first, to: job.stops.last, file: file, parking: job.parking, now: job.start ?? DateTime.now(), keep: job.keep, onlySeen: onlySeen)
         .find();
   }
 
@@ -231,21 +234,6 @@ class OfflineRouter {
 
   /// The lights of a big junction lie on several links: those close together
   /// are counted once.
-  static int _lightsOf(Graph g, List<int> path) {
-    var count = 0;
-    var since = double.infinity;
-    for (final e in path) {
-      final here = g.lightsOn(e);
-      if (here > 0) {
-        count += since < 80 ? here - 1 : here;
-        since = 0;
-      } else {
-        since += g.length(e);
-      }
-    }
-    return count;
-  }
-
   /// The second try is as small as the first, but leaves yards (see [_graph]).
   static const _tries = [
     (near: 5000.0, stretch: 1.25, spare: 20000.0, all: false),

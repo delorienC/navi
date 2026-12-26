@@ -1,16 +1,53 @@
 import 'route_scenes.dart';
+import 'route_wish.dart';
 import 'services/format.dart';
 
-/// Texts for the scenic route (Diana).
+typedef _Place = ({String shown, String spoken});
+
+/// Texts for the scenic route and the outing (Diana).
 class ScenicTexts {
-  static const pending = 'Suche eine schöne Strecke …';
-  static const none = 'Keine schönere Strecke gefunden';
-  static const noneSemantics = 'Schönste Route: Diesmal keine schönere Strecke gefunden.';
-  static const noneDark = 'Im Dunkeln keine schönere Strecke';
-  static const noneDarkSemantics =
-      'Schönste Route: Im Dunkeln zählt die Aussicht nicht. Keine schönere Strecke gefunden.';
+  static const _pending = {
+    RouteWish.scenic: 'Suche eine schöne Strecke …',
+    RouteWish.outing: 'Suche einen schönen Ausflug …',
+  };
+  static const _none = <RouteWish, _Place>{
+    RouteWish.scenic: (
+      shown: 'Keine schönere Strecke gefunden',
+      spoken: 'Schönste Route: Diesmal keine schönere Strecke gefunden.',
+    ),
+    RouteWish.outing: (shown: 'Keinen Ausflug gefunden', spoken: 'Ausflug: Diesmal keinen gefunden.'),
+  };
+  static const _dark = <RouteWish, _Place>{
+    RouteWish.scenic: (
+      shown: 'Zu dunkel für eine schöne Strecke',
+      spoken: 'Schönste Route: Im Dunkeln sieht man unterwegs nichts. Keine schönere Strecke gefunden.',
+    ),
+    RouteWish.outing: (
+      shown: 'Im Dunkeln kein Ausflug',
+      spoken: 'Ausflug: Im Dunkeln zählt die Aussicht nicht. Keinen Ausflug gefunden.',
+    ),
+  };
+  static const _Place _neither = (
+    shown: 'Keine schöne Strecke, kein Ausflug',
+    spoken: 'Schönste Route und Ausflug: Diesmal nichts gefunden.',
+  );
+  static const _Place _neitherDark = (
+    shown: 'Zu dunkel für Aussicht und Ausflug',
+    spoken: 'Schönste Route und Ausflug: Im Dunkeln zählt die Aussicht nicht. Nichts gefunden.',
+  );
+
+  /// While the routes of [wishes] are looked for, or when there is none.
+  static ({String shown, String spoken}) place(List<RouteWish> wishes, {required bool searching, required bool dark}) {
+    final one = wishes.first;
+    if (searching) return (shown: _pending[one]!, spoken: _pending[one]!);
+    if (wishes.length > 1) return dark ? _neitherDark : _neither;
+    return (dark ? _dark : _none)[one]!;
+  }
+
   static const note = 'Aus Kartendaten geschätzt. Ob Bäume oder Wolken die Sicht verdecken, weiß Navi nicht.';
-  static const legend = 'Schönste Route: dauert höchstens doppelt so lange wie die schnellste. $note';
+  static const legend = 'Ausflug: führt auch abseits zu Burgen, Altstädten und Aussichtspunkten, mit Halt und '
+      'kurzem Fußweg. Schönste: Sehenswertes vom Auto aus und schöne Landstraßen. '
+      'Beide dauern höchstens doppelt so lange wie die schnellste. $note';
 
   static const _longestName = 25;
   static const _moon = 'Bei Mondlicht: ';
@@ -64,6 +101,7 @@ class ScenicTexts {
     final views = s.count(SightKind.view), castles = s.count(SightKind.castle);
     final monuments = s.count(SightKind.monument), towns = s.count(SightKind.town);
     return (s.moonlit ? _moon : '') + [
+      if (s.country && s.sights.isEmpty) 'Landstraßen, wenig Ortschaften',
       if (views > 0) _count(views, 'Aussichtspunkt', 'Aussichtspunkte'),
       if (castles > 0) _count(castles, 'Burg', 'Burgen'),
       if (monuments > 0) _count(monuments, 'Denkmal', 'Denkmäler'),
@@ -74,8 +112,13 @@ class ScenicTexts {
     ].join(' · ');
   }
 
+  static String _spokenName(Set<RouteWish> wishes) => [
+        if (wishes.contains(RouteWish.scenic)) 'Schönste Route',
+        if (wishes.contains(RouteWish.outing)) 'Ausflug',
+      ].join(' und ');
+
   /// [time] and [way] as they are read aloud.
-  static String semantics(RouteScenes s, {required String time, required String way, required bool chosen}) =>
-      'Schönste Route, $time, $way, ${line(s).replaceAll(' ·', ',')}. Geschätzt. '
+  static String semantics(RouteScenes s, Set<RouteWish> wishes, {required String time, required String way, required bool chosen}) =>
+      '${_spokenName(wishes)}, $time, $way, ${line(s).replaceAll(' ·', ',')}. Geschätzt. '
       '${chosen ? 'Ausgewählt.' : 'Tippen zum Auswählen.'}';
 }

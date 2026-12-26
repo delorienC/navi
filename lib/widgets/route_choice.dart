@@ -63,40 +63,59 @@ class RouteChoice extends StatelessWidget {
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
       for (final (i, row) in rows.indexed) ...[if (i > 0) const SizedBox(height: _gap), row],
-      ..._scenic(context),
+      ..._nice(context),
     ]);
   }
 
-  /// Always the last, over the whole width.
-  List<Widget> _scenic(BuildContext context) {
-    final c = controller, search = c.plan.scenic;
-    final at = c.routes.indexWhere((r) => r.scenes != null);
-    if (at < 0 && (search == ScenicSearch.off || search == ScenicSearch.found)) return const [];
-    final height = compact ? 80.0 : 84.0, chosen = at >= 0 && at == c.selected;
+  /// The scenic route and the outing: always the last, over the whole width.
+  /// What belongs to the chosen one comes below both, so no card moves away.
+  List<Widget> _nice(BuildContext context) {
+    final c = controller, plan = c.plan;
+    const none = {ScenicSearch.none, ScenicSearch.noneInTheDark};
+    final done = RouteWish.nice.every((w) => plan.nice(w) != ScenicSearch.running);
+    final height = compact ? 80.0 : 84.0;
+    final cards = <Widget>[];
+    if (RouteWish.nice.every((w) => none.contains(plan.nice(w)))) {
+      cards.add(ScenicPlace(wishes: RouteWish.nice, searching: false,
+          dark: RouteWish.nice.every((w) => plan.nice(w) == ScenicSearch.noneInTheDark), height: _line));
+    } else {
+      for (final w in RouteWish.nice) {
+        final search = plan.nice(w), at = c.routes.indexWhere((r) => r.scenes != null && r.wishes.contains(w));
+        if (at >= 0) {
+          // The same way for both: one card, in the first place.
+          if (w == RouteWish.nice.firstWhere(c.routes[at].wishes.contains)) {
+            cards.add(ScenicCard(
+                route: c.routes[at], chosen: at == c.selected, height: height, onTap: () => c.selectRoute(at)));
+          }
+        } else if (search == ScenicSearch.running || none.contains(search)) {
+          cards.add(ScenicPlace(wishes: [w], searching: search == ScenicSearch.running,
+              dark: search == ScenicSearch.noneInTheDark, height: done ? _line : height));
+        }
+      }
+    }
+    final scenes = c.route?.scenes;
     return [
-      const SizedBox(height: _gap),
-      if (at < 0)
-        ScenicPlace(
-            searching: search == ScenicSearch.running, dark: search == ScenicSearch.noneInTheDark, height: height)
-      else
-        ScenicCard(route: c.routes[at], chosen: chosen, height: height, onTap: () => c.selectRoute(at)),
-      if (chosen && c.routes[at].scenes!.toList.isNotEmpty)
+      for (final card in cards) ...[const SizedBox(height: _gap), card],
+      if (scenes != null && scenes.toList.isNotEmpty)
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             icon: const Icon(Icons.format_list_bulleted),
             label: const Text(ScenicTexts.list, style: TextStyle(fontSize: 16)),
-            onPressed: () => showSights(context, c.routes[at].scenes!, onShow),
+            onPressed: () => showSights(context, scenes, onShow),
           ),
         ),
-      if (chosen)
+      if (scenes != null)
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(ScenicTexts.note, style: TextStyle(fontSize: 13, color: context.softTextColor)),
         ),
     ];
   }
+
+  /// Where nothing was found a line is enough.
+  static const _line = 48.0;
 
   double get _height => compact ? 76 : 84;
 }

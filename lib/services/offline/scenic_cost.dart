@@ -21,9 +21,15 @@ class SceneScore {
   final Float32List _known;
   final _sights = <int, bool>{}; // the cells beside a sight; true: a town
 
-  SceneScore(this.g, this._scenery, this._light)
-      : _known = Float32List(g.edgeCount >> 1)..fillRange(0, g.edgeCount >> 1, -1) {
+  /// For a drive over land: towns count against it, and of the sights only
+  /// those that [open] lets through.
+  final bool overLand;
+
+  SceneScore(this.g, this._scenery, this._light, {bool Function(Sight)? open})
+      : overLand = open != null,
+        _known = Float32List(g.edgeCount >> 1)..fillRange(0, g.edgeCount >> 1, double.nan) {
     for (final s in _scenery.sights) {
+      if (open != null && !open(s)) continue;
       final y = (s.at.latitude * 1e5).round() ~/ _cell, x = (s.at.longitude * 1e5).round() ~/ _cell;
       for (var i = -1; i <= 1; i++) {
         for (var j = -1; j <= 1; j++) {
@@ -38,7 +44,7 @@ class SceneScore {
 
   double of(int edge) {
     final known = _known[edge >> 1];
-    return known >= 0 ? known : _known[edge >> 1] = _score(edge);
+    return !known.isNaN ? known : _known[edge >> 1] = _score(edge);
   }
 
   static double _road(RoadKind kind) => switch (kind) {
@@ -60,7 +66,22 @@ class SceneScore {
         Land.industry => 0,
       };
 
+  /// Through a town: worse than any road over land.
+  static const _town = -0.5;
+
+  /// The motorway is no country road, whatever lies beside it.
+  static const _motorway = -0.5;
+
+  static double _overLand(Land land) => switch (land) {
+        Land.built || Land.industry => _town,
+        Land.open => 0.45,
+        Land.meadow || Land.forest => 0.65,
+        _ => _land(land),
+      };
+
   double _score(int edge) {
+    final kind = g.road(edge).type.kind;
+    if (overLand && kind.isHighway) return _motorway;
     final places = g.places(edge, 250), middle = places[places.length ~/ 2];
     final light = _light(LatLng(middle.$1 / 1e5, middle.$2 / 1e5));
     var sum = 0.0, many = 0;
@@ -68,13 +89,13 @@ class SceneScore {
     final step = places.length ~/ 8 + 1;
     for (var k = 0; k < places.length; k += step) {
       final (lat, lon) = places[k];
-      sum += light ? _land(_scenery.land(lat, lon)) : 0.1;
+      sum += !light ? 0.1 : (overLand ? _overLand : _land)(_scenery.land(lat, lon));
       many++;
       final here = _sights[lat ~/ _cell * 100000 + lon ~/ _cell];
       if (here != null && (light || here)) sight = here || (sight ?? false);
     }
-    final kind = g.road(edge).type.kind;
     final land = sum / many;
+    if (land < 0) return land;
     return (sight != null && land < 0.95 ? 0.95 : land) * _road(kind);
   }
 }

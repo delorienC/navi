@@ -52,7 +52,7 @@ Future<void> showLegend(
             _row(_line(routeBlue, 8), Texts.legendRoute),
             _row(_line(const Color(0xFF9AA0A6), 6), Texts.legendAlternative),
             _row(const Icon(Icons.airline_seat_recline_normal), RouteChoiceTexts.legend),
-            _row(const Icon(Icons.landscape), ScenicTexts.legend),
+            _row(const Icon(Icons.castle), ScenicTexts.legend),
             _row(const TrafficSymbol(kind: TrafficKind.jam), Texts.legendJam),
             _row(const TrafficSymbol(kind: TrafficKind.hazard), JamTexts.legendWarning),
             _row(const TrafficSymbol(kind: TrafficKind.accident, size: 32), AccidentTexts.legendAccident),

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../logic/destination_planner.dart';
 import '../logic/navi_controller.dart';
 import '../models.dart';
 import '../services/format.dart';
@@ -82,7 +81,7 @@ class DestinationSheet extends StatelessWidget {
     final low = screen.height < 700;
     // The scenic card below the others: a little of it is seen, too.
     final tight = low &&
-        c.plan.scenic != ScenicSearch.off &&
+        c.plan.anyNice &&
         MediaQuery.textScalerOf(context).scale(14) < 14 * 1.3;
     return Material(
       elevation: 12,
@@ -120,7 +119,7 @@ class DestinationSheet extends StatelessWidget {
               // The middle scrolls if it does not fit; "Starten" always stays.
               Flexible(
                 child: c.showSteps ? _stepsList(context, r) : _Scrolled(
-                  bar: c.plan.scenic != ScenicSearch.off,
+                  bar: c.plan.anyNice,
                   child: _routes(context, r, compact: low),
                 ),
               ),

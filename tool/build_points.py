@@ -16,7 +16,8 @@ import sys
 
 def kind_of(tags):
     highway = tags.get('highway')
-    if highway == 'traffic_signals' or (highway == 'crossing' and tags.get('crossing') == 'traffic_signals'):
+    if highway == 'traffic_signals' or (
+            highway == 'crossing' and (tags.get('crossing') == 'traffic_signals' or tags.get('crossing:signals') == 'yes')):
         return 0
     if highway == 'crossing' and 'zebra' in (tags.get('crossing'), tags.get('crossing_ref'), tags.get('crossing:markings')):
         return 1

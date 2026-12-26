@@ -161,7 +161,7 @@ class Rerouter {
     final found = await _router.wished(from, to, [rules.wish], mode: mode,
         heading: heading, avoid: avoid, refused: rules.driven?.refused ?? const [],
         back: rules.driven?.back ?? const [],
-        keep: rules.wish == RouteWish.scenic
+        keep: rules.wish.isNice
             ? [for (var i = 0; i < old.points.length; i++) if (old.cumulative[i] >= rules.leaveAlong) old.points[i]]
             : const []);
     return found.firstOrNull?.copyWith(offline: like.offline);

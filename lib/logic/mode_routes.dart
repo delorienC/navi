@@ -3,8 +3,9 @@ import 'package:latlong2/latlong.dart';
 import '../models.dart';
 import '../route_wish.dart';
 import '../services/geo_math.dart';
+import 'route_options.dart';
 
-/// How far the search for a scenic route is; [off]: the phone cannot look.
+/// How far the search for one of [RouteWish.nice] is; [off]: the phone cannot look.
 enum ScenicSearch { off, running, found, none, noneInTheDark }
 
 /// The routes found for one way to travel. They are kept while the driver
@@ -19,8 +20,23 @@ class ModeRoutes {
   /// The phone still looks for the other routes to choose from.
   bool optionsPending = false;
 
-  /// Whether there is a scenic route; the card shows it.
-  ScenicSearch scenic = ScenicSearch.off;
+  final _nice = <RouteWish, ScenicSearch>{};
+
+  /// Whether there is a route for one of [RouteWish.nice]; its card shows it.
+  ScenicSearch nice(RouteWish wish) => _nice[wish] ?? ScenicSearch.off;
+
+  void lookForNice() => _nice.addAll({for (final w in RouteWish.nice) w: ScenicSearch.running});
+  void noNice() => _nice.clear();
+
+  /// The search for [wish] is done. [fastest]: the phone's fastest route.
+  void niceDone(RouteWish wish, RouteResult? route, {required RouteResult? fastest, required bool dark}) {
+    if (route != null) {
+      routes = withNice(routes, route, fastest);
+      // The one chosen before has turned out to be the same way.
+      if (routes[selected].wishes.contains(wish)) this.wish = wish;
+    }
+    _nice[wish] = route != null ? ScenicSearch.found : (dark ? ScenicSearch.noneInTheDark : ScenicSearch.none);
+  }
 
   /// What is still being calculated may be written here.
   bool live = true;
@@ -53,6 +69,6 @@ class ModeRoutes {
     onStop?.call();
     onStop = null;
     live = optionsPending = false;
-    if (scenic == ScenicSearch.running) scenic = ScenicSearch.off;
+    _nice.removeWhere((_, s) => s == ScenicSearch.running);
   }
 }

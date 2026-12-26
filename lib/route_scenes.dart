@@ -46,9 +46,12 @@ class RouteScenes {
 
   /// The drive is by night, but the moon is bright on it: the view counts.
   final bool moonlit;
-  const RouteScenes({this.sun, this.sights = const [], this.lands = const {}, this.night = false, this.moonlit = false});
 
-  bool get isEmpty => sun == null && sights.isEmpty && lands.isEmpty;
+  /// Most of the way is on country roads outside the towns.
+  final bool country;
+  const RouteScenes({this.country = false, this.sun, this.sights = const [], this.lands = const {}, this.night = false, this.moonlit = false});
+
+  bool get isEmpty => sun == null && sights.isEmpty && lands.isEmpty && !country;
   int count(SightKind kind) => sights.where((s) => s.kind == kind).length;
 
   /// The sights one can say something about: a name, or how to stop there.

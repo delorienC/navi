@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 
 /// Car, motorbike, bicycle, on foot. Four names do not fit beside their
-/// symbols on a phone: they stand below them.
+/// symbols on a phone: they stand below them, and with large letters not at all.
 class ModeChoice extends StatelessWidget {
   final TravelMode mode;
   final bool iconsOnly;
@@ -18,7 +18,9 @@ class ModeChoice extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => SegmentedButton<TravelMode>(
+  Widget build(BuildContext context) {
+    final icons = iconsOnly || MediaQuery.textScalerOf(context).scale(13) >= 13 * 1.3;
+    return SegmentedButton<TravelMode>(
         style: const ButtonStyle(
           padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
           minimumSize: WidgetStatePropertyAll(Size(48, 48)),
@@ -28,7 +30,7 @@ class ModeChoice extends StatelessWidget {
           for (final (mode, icon, label) in _modes)
             ButtonSegment(
               value: mode,
-              label: iconsOnly
+              label: icons
                   ? Icon(icon, semanticLabel: label)
                   : SizedBox(
                       height: 48,
@@ -46,4 +48,5 @@ class ModeChoice extends StatelessWidget {
         showSelectedIcon: false,
         onSelectionChanged: (s) => onMode(s.first),
       );
+  }
 }

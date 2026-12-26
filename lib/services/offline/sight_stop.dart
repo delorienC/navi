@@ -24,7 +24,18 @@ class SightStops {
   static const _toWater = 350.0, _leastWater = 120.0, _fromWater = 900.0;
 
   /// A car park this near (m) to a place is at it; as far one walks to it.
-  static const _atIt = 100.0, _walk = 800.0, _walkInTown = 600.0;
+  static const atIt = 100.0, _walk = 800.0, _walkInTown = 600.0;
+
+  /// Whether the car can halt right at [at].
+  bool haltAt(LatLng at) => _parking?.near(at, atIt).any((p) => p.$1.kind != ParkingKind.motorbike) ?? false;
+
+  /// Whether [s] may be seen from a road: nothing high stands around it. A
+  /// view counts if one can halt there, an old town never.
+  bool open(Sight s) => switch (s.kind) {
+        SightKind.town => false,
+        SightKind.view => haltAt(s.at),
+        _ => !_hides.contains(scenery.land((s.at.latitude * 1e5).round(), (s.at.longitude * 1e5).round())),
+      };
 
   /// Seen from the road at most so far off (m), with nothing high in between.
   static const _seen = 400.0;
@@ -70,14 +81,15 @@ class SightStops {
   RouteScenes on(RouteResult route, RouteScenes scenes) {
     final sun = scenes.sun;
     return RouteScenes(
-        sun: sun == null ? null : (rise: sun.rise, at: sun.at, view: _placed(route, sun.view)),
-        sights: [for (final s in scenes.sights) _placed(route, s)],
+        sun: sun == null ? null : (rise: sun.rise, at: sun.at, view: placed(route, sun.view)),
+        sights: [for (final s in scenes.sights) placed(route, s)],
         lands: scenes.lands,
+        country: scenes.country,
         night: scenes.night,
         moonlit: scenes.moonlit);
   }
 
-  SightOnWay _placed(RouteResult r, SightOnWay s) {
+  SightOnWay placed(RouteResult r, SightOnWay s) {
     final foot = pointAlong(r.points, r.cumulative, s.along), off = distanceMeters(foot, s.at);
     bool? right;
     if (off >= 25 && s.kind != SightKind.town) {
@@ -99,6 +111,6 @@ class SightStops {
     final reach = s.kind == SightKind.town ? _walkInTown : _walk;
     final near = _parking?.near(s.at, reach).where((p) => p.$1.kind != ParkingKind.motorbike).firstOrNull;
     if (near == null) return null;
-    return near.$2 <= _atIt && s.kind != SightKind.town ? SightStop.halt : SightStop.walk;
+    return near.$2 <= atIt && s.kind != SightKind.town ? SightStop.halt : SightStop.walk;
   }
 }

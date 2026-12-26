@@ -79,9 +79,9 @@ void main() {
     await choose();
     expect(c.plan.optionsPending, isFalse);
     expect({for (final r in c.routes) ...r.wishes}, RouteWish.values.toSet());
-    expect(c.plan.scenic, ScenicSearch.found);
-    expect(c.routes.last.wishes, {RouteWish.scenic});
-    expect(phone.asked, [RouteWish.plain, [RouteWish.scenic]]);
+    expect([for (final w in RouteWish.nice) c.plan.nice(w)], [ScenicSearch.found, ScenicSearch.found]);
+    expect(c.routes.last.wishes, RouteWish.nice.toSet(), reason: 'the same way');
+    expect(phone.asked, [RouteWish.plain, [RouteWish.scenic], [RouteWish.outing]]);
     expect(c.selected, 0);
     expect(c.route!.wishes, contains(RouteWish.fastest));
     final easy = c.routes.indexWhere((r) => r.wishes.contains(RouteWish.easy));
@@ -93,10 +93,10 @@ void main() {
     expect(c.plan.wish, RouteWish.easy);
   });
 
-  test('the scenic route is kept for the drive', () async {
+  test('the outing is kept for the drive', () async {
     await choose();
     c.selectRoute(c.routes.length - 1);
-    expect(c.plan.wish, RouteWish.scenic);
+    expect(c.plan.wish, RouteWish.outing);
     c.startNavigation();
     expect(c.engine!.route.scenes!.count(SightKind.view), 2);
   });
@@ -166,17 +166,6 @@ void main() {
         'Schnellste und kürzeste Route, 1 Stunde 1 Minute, 18 Kilometer, 1 Ampel. Ausgewählt.');
   });
 
-  testWidgets('while it is looked for and when there is none the place stays as high', (tester) async {
-    for (final (searching, dark, text) in [
-      (true, false, ScenicTexts.pending), (false, false, ScenicTexts.none), (false, true, ScenicTexts.noneDark),
-    ]) {
-      await tester.pumpWidget(MaterialApp(
-          home: Scaffold(body: Center(child: ScenicPlace(searching: searching, dark: dark, height: 84)))));
-      expect(find.text(text), findsOneWidget);
-      expect(tester.getSize(find.byType(ScenicPlace)).height, 84);
-    }
-  });
-
   for (final (size, scale, dark) in [
     (const Size(411, 915), 1.0, false),
     (const Size(411, 915), 1.0, true),
@@ -229,9 +218,9 @@ void main() {
       await tester.ensureVisible(nice);
       await tester.pump();
       expect(find.text('2 Aussichtspunkte · 1 Burg · am Wasser'), findsOneWidget);
-      await tester.tap(nice);
+      await tester.tapAt(tester.getTopLeft(nice) + const Offset(40, 20)); // large letters: higher than what is seen
       await tester.pump();
-      expect(c.route!.wishes, {RouteWish.scenic});
+      expect(c.route!.wishes, RouteWish.nice.toSet());
       expect(find.text(ScenicTexts.note), findsOneWidget);
       final list = find.text(ScenicTexts.list);
       await tester.ensureVisible(list);

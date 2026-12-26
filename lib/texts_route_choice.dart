@@ -7,9 +7,9 @@ class RouteChoiceTexts {
     RouteWish.shortest: 'Kürzeste',
     RouteWish.easy: 'Bequemste',
     RouteWish.economical: 'Sparsamste',
-    RouteWish.scenic: scenic,
+    RouteWish.scenic: 'Schönste',
+    RouteWish.outing: 'Ausflug',
   };
-  static const scenic = 'Schönste';
   static const all = 'Alle vier';
   static const other = 'Weitere';
   static const pending = 'Weitere Routen folgen …';

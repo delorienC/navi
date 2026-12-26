@@ -66,7 +66,8 @@ class DestinationPlanner {
   RouteWish get wish => _set.wish;
   set wish(RouteWish w) => _set.wish = w;
   bool get optionsPending => _set.optionsPending;
-  ScenicSearch get scenic => _set.scenic;
+  ScenicSearch nice(RouteWish w) => _set.nice(w);
+  bool get anyNice => RouteWish.nice.any((w) => nice(w) != ScenicSearch.off);
 
   /// Nothing kept fits any more, nothing running may write.
   void _forget() {
@@ -269,26 +270,25 @@ class DestinationPlanner {
     set
       ..routes = [server.first]
       ..optionsPending = true
-      ..scenic = ScenicSearch.running;
+      ..lookForNice();
     _changed();
     final options = StreamIterator(_router.options(from, to, mode: by));
     set.onStop = options.cancel;
     final wished = await options.moveNext() ? options.current : const <RouteResult>[];
     if (_disposed() || !set.live) return;
     set.optionsPending = false;
-    if (wished.isEmpty) set.scenic = ScenicSearch.off; // no roads on the phone here
+    if (wished.isEmpty) set.noNice(); // no roads on the phone here
     set.routes = wished.isEmpty ? server : mergeOptions(server.first, wished);
     _changed();
     if (wished.isEmpty) return;
-    // After the others: it takes the longest, and they need not wait for it.
-    final nice = await options.moveNext() ? options.current.firstOrNull : null;
-    if (_disposed() || !set.live) return;
     final phone = wished.where((r) => r.wishes.contains(RouteWish.fastest)).firstOrNull;
-    if (nice != null) set.routes = withScenic(set.routes, nice, phone);
-    set.scenic = nice != null
-        ? ScenicSearch.found
-        : (canSee(DateTime.now(), from) ? ScenicSearch.none : ScenicSearch.noneInTheDark);
-    _changed();
+    // After the others: they take the longest, and nobody need wait for them.
+    for (final w in RouteWish.nice) {
+      final found = await options.moveNext() ? options.current.firstOrNull : null;
+      if (_disposed() || !set.live) return;
+      set.niceDone(w, found, fastest: phone, dark: !canSee(DateTime.now(), from));
+      _changed();
+    }
   }
 
   /// The drive begins: the routes to choose from do not change any more.

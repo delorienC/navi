@@ -72,7 +72,7 @@ void main() {
 
     RouteResult? ask(List<TestWay> ways, {List<(LatLng, Land)> land = const [], List<Sight> sights = const [], DateTime? start, List<Parking> parking = const []}) {
       writePack(file, ways);
-      return OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.scenic],
+      return OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.outing],
               scenery: sceneryBytes(land: land, sights: sights),
                   parking: parkingBytes(parking), start: start ?? noon))
           .firstOrNull;
@@ -86,7 +86,7 @@ void main() {
       final r = ask([straight, river(600)],
           land: landAlong(at(0, 600), at(6000, 600), Land.water), sights: [Sight(SightKind.castle, at(3000, 800), 'Burg Test')])!;
       expect(passes(r, 3000, 600), isTrue);
-      expect(r.wishes, {RouteWish.scenic});
+      expect(r.wishes, {RouteWish.outing});
       expect(r.scenes!.lands, {NiceLand.water});
       expect(r.scenes!.sights.single.name, 'Burg Test');
       expect(r.scenes!.sights.single.along, closeTo(3600, 100));
@@ -230,14 +230,15 @@ void main() {
     test('it is one more route, unless it is one of the others', () {
       final r = ask([straight, river(600)], land: landAlong(at(0, 600), at(6000, 600), Land.water))!;
       final fast = OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.fastest])).single;
-      final all = withScenic([fast.copyWith(duration: fast.duration * 1.2)], r, fast);
+      final all = withNice([fast.copyWith(duration: fast.duration * 1.2)], r, fast);
       expect(all, hasLength(2));
       expect(all.last.duration, closeTo(r.duration * 1.2, 1));
       expect(all.last.scenes, isNotNull);
-      expect(withScenic([r], r, fast), hasLength(2), reason: 'the fastest itself: its card tells what comes');
+      expect(withNice([fast], fast.copyWith(scenes: r.scenes), fast), hasLength(2),
+          reason: 'the fastest itself: its card tells what comes');
       // Also the economical one: it still says what comes on the way.
-      final both = withScenic([fast, r.copyWith(wishes: {RouteWish.economical})], r, fast);
-      expect(both.last.wishes, {RouteWish.scenic});
+      final both = withNice([fast.copyWith(wishes: {RouteWish.economical})], fast.copyWith(wishes: {RouteWish.outing}, scenes: r.scenes), fast);
+      expect(both.last.wishes, {RouteWish.outing});
       expect(both.last.scenes, isNotNull);
     });
   });
@@ -253,7 +254,7 @@ void main() {
       TestWay(5, [(3000, 0), (3000, 600)], tags: {'highway': 'secondary'}),
     ]);
     List<RouteResult> ask(List<LatLng> keep) => OfflineRouter.calculateWishes(['${tmp.path}/a.pack'],
-        WishJob([at(1000, 0), at(6000, 0)], const [RouteWish.scenic], heading: 0,
+        WishJob([at(1000, 0), at(6000, 0)], const [RouteWish.outing], heading: 0,
             scenery: sceneryBytes(), start: DateTime.utc(2026, 6, 21, 11), keep: keep));
     final r = ask([at(0, 600), at(3000, 600), at(6000, 600), at(6000, 0)]).single;
     expect(projectOnLine(at(4500, 600), r.points, r.cumulative).offset, lessThan(20));
@@ -292,7 +293,10 @@ void main() {
         'Sonnenuntergang am Aussichtspunkt, gegen 16:27');
     expect(ScenicTexts.line(RouteScenes(sun: (rise: true, at: time, view: sight(SightKind.view, 'Ein viel zu langer Name für die Karte')))),
         'Sonnenaufgang am Aussichtspunkt, gegen 16:27');
-    expect(ScenicTexts.semantics(RouteScenes(sights: [castle, castle]), time: '5 Minuten', way: '3 Kilometer', chosen: false),
+    expect(ScenicTexts.semantics(RouteScenes(sights: [castle]), const {RouteWish.outing, RouteWish.scenic},
+            time: '5 Minuten', way: '3 Kilometer', chosen: true),
+        'Schönste Route und Ausflug, 5 Minuten, 3 Kilometer, Unterwegs: Burg Eppstein. Geschätzt. Ausgewählt.');
+    expect(ScenicTexts.semantics(RouteScenes(sights: [castle, castle]), const {RouteWish.scenic}, time: '5 Minuten', way: '3 Kilometer', chosen: false),
         'Schönste Route, 5 Minuten, 3 Kilometer, 2 Burgen. Geschätzt. Tippen zum Auswählen.');
   });
 }

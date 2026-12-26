@@ -2,6 +2,7 @@ import '../models.dart';
 import '../route_wish.dart';
 import '../services/geo_math.dart';
 import '../services/osm_points.dart';
+import '../services/route_lights.dart';
 
 /// Names the routes of a server, which only knows the fastest: that one, and
 /// the shortest if it is another. The others stay without a name.
@@ -43,13 +44,18 @@ List<RouteResult> mergeOptions(RouteResult first, List<RouteResult> wished) {
   return out;
 }
 
-/// [routes] with the phone's scenic route behind them, its time brought to the
-/// scale of the server as well. If it is also one of the others it still has
-/// its own card, which tells what comes on the way. [fastest]: the phone's fastest route.
-List<RouteResult> withScenic(List<RouteResult> routes, RouteResult scenic, RouteResult? fastest) {
+/// [routes] with the phone's [nice] route (scenic or outing) behind them, its time
+/// brought to the scale of the server as well. If it is also one of the plain ones it
+/// still has its own card, which tells what comes on the way. If the scenic one and the
+/// outing are the same way, the later takes the place of the earlier and has both names.
+/// [fastest]: the phone's fastest route.
+List<RouteResult> withNice(List<RouteResult> routes, RouteResult nice, RouteResult? fastest) {
   final first = routes.first;
   final scale = fastest == null || fastest.duration <= 0 ? 1.0 : (first.duration / fastest.duration).clamp(0.6, 1.6);
-  return [...routes, _scaled(scenic, scale).copyWith(offline: first.offline)];
+  final it = _scaled(nice, scale).copyWith(offline: first.offline);
+  final same = routes.indexWhere((r) => r.scenes != null && sameWay(r, it));
+  if (same < 0) return [...routes, it];
+  return [...routes]..[same] = it.copyWith(wishes: {...it.wishes, ...routes[same].wishes});
 }
 
 int? _lightsIf(RouteResult a, RouteResult b) => sameWay(a, b) ? b.lights : null;
@@ -86,36 +92,4 @@ bool _covers(RouteResult a, RouteResult b) {
     on++;
   }
   return on >= places * 0.97;
-}
-
-/// The traffic lights on [r], for a route the server made; null if the places
-/// of the lights are not known. Lights of one junction count once.
-int? lightsAlong(RouteResult r, OsmPoints points) {
-  if (!points.ready) return null;
-  const part = 2000.0, room = 0.0004;
-  final found = <double>[];
-  var from = 0;
-  while (from < r.points.length - 1) {
-    var to = from + 1;
-    while (to < r.points.length - 1 && r.cumulative[to] - r.cumulative[from] < part) {
-      to++;
-    }
-    final lat = [for (var i = from; i <= to; i++) r.points[i].latitude]..sort();
-    final lon = [for (var i = from; i <= to; i++) r.points[i].longitude]..sort();
-    for (final p in points.around(
-        south: lat.first - room, north: lat.last + room, west: lon.first - room, east: lon.last + room)) {
-      if (p.kind != OsmPointKind.light) continue;
-      final on = projectOnLine(p.at, r.points, r.cumulative, fromSegment: from, toSegment: to - 1);
-      if (on.offset < 8) found.add(on.along);
-    }
-    from = to;
-  }
-  found.sort();
-  var count = 0;
-  double? last;
-  for (final m in found) {
-    if (last == null || m - last >= 80) count++;
-    last = m;
-  }
-  return count;
 }
