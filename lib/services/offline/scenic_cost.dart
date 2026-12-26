@@ -9,7 +9,6 @@ import '../scenery.dart';
 import 'graph.dart';
 import 'roads.dart';
 import 'route_cost.dart';
-import 'search.dart';
 
 /// How nice the drive over a link is, from 0 to 1: the land beside it, the
 /// road and the sights. In the dark without a bright moon only old towns with their lights count.
@@ -62,7 +61,7 @@ class SceneScore {
       };
 
   double _score(int edge) {
-    final places = g.places(edge, 250).toList(), middle = places[places.length ~/ 2];
+    final places = g.places(edge, 250), middle = places[places.length ~/ 2];
     final light = _light(LatLng(middle.$1 / 1e5, middle.$2 / 1e5));
     var sum = 0.0, many = 0;
     bool? sight;
@@ -96,7 +95,7 @@ class ScenicCost extends RouteCost {
   bool _counts(int e) {
     final p = part, a = from, b = to;
     if (p == null || a == null || b == null) return true;
-    final k = g.keyOfNode(g.head(e)), lat = k ~/ 100000000, lon = k % 100000000;
+    final node = g.head(e), lat = g.latOf(node), lon = g.lonOf(node);
     double far(LatLng q) => g.metres(lat, lon, (q.latitude * 1e5).round(), (q.longitude * 1e5).round());
     final gone = far(a), left = far(b), at = gone + left == 0 ? 0 : gone / (gone + left);
     return at >= p.$1 && at <= p.$2;
@@ -112,10 +111,7 @@ class ScenicCost extends RouteCost {
 
   /// Turning costs more than time, or the way zigzags from sight to sight.
   @override
-  double turn(int from, int to) {
-    final cost = turnCost(g, from, to);
-    return cost >= 6 ? cost + 15 : cost;
-  }
+  double turn(int from, int to, double seconds) => seconds >= 6 ? seconds + 15 : seconds;
 }
 
 /// Whether the land can be seen at a place, when the car drives from [a] to [b]

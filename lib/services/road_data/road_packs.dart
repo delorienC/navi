@@ -1,8 +1,8 @@
 import '../road_pack.dart';
 import '../way_store.dart';
 
-/// Several road files used as one. A cell comes from the first file that knows
-/// it, so the newest goes first; cells on a border are alike in both states.
+/// Several road files used as one. A cell comes from the newest file that knows
+/// it; cells on a border are alike in both states.
 class RoadPacks implements RoadCells {
   final List<RoadPack> packs;
   RoadPacks(this.packs);
@@ -10,17 +10,24 @@ class RoadPacks implements RoadCells {
   /// Null if none of the [paths] is a road file.
   static RoadPacks? open(Iterable<String> paths) {
     final packs = [for (final p in paths) ?RoadPack.open(p)];
-    if (packs.isEmpty) return null;
-    packs.sort((a, b) => b.date.compareTo(a.date));
-    return RoadPacks(packs);
+    return packs.isEmpty ? null : RoadPacks(packs);
   }
 
   /// The file that knows the cell [key], null if none does.
   RoadPack? packFor(String key) {
+    final p = key.split('_');
+    return at(int.parse(p[0]), int.parse(p[1]))?.$1;
+  }
+
+  /// The file that knows the cell in row [y] and column [x], and the place of
+  /// the cell in it.
+  (RoadPack, int)? at(int y, int x) {
+    (RoadPack, int)? newest;
     for (final p in packs) {
-      if (p.has(key)) return p;
+      final i = p.find(y, x);
+      if (i >= 0 && p.sound && (newest == null || p.date.compareTo(newest.$1.date) > 0)) newest = (p, i);
     }
-    return null;
+    return newest;
   }
 
   bool has(String key) => packFor(key) != null;

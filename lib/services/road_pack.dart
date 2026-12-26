@@ -17,15 +17,27 @@ typedef PackCell = ({List<RawWay> ways, List<TurnRule> rules, List<LatLng> close
 /// network and no server. Reads only the cells asked for.
 class RoadPack implements RoadCells {
   final RandomAccessFile _file;
-  final List<Map<String, String>> _tags;
-  final List<String> _names;
+  final Uint8List _packedHead;
   final ByteData _index;
   final int _count, _body;
 
-  /// Day of the OpenStreetMap data.
-  final String date;
+  RoadPack._(this._file, this._packedHead, this._index, this._count, this._body);
 
-  RoadPack._(this._file, this._tags, this._names, this._index, this._count, this._body, this.date);
+  // Unpacked when it is needed: all names of a state take the phone a while,
+  // and most states on the phone lie off the way.
+  late final _head = jsonDecode(utf8.decode(zlib.decode(_packedHead))) as Map<String, dynamic>;
+
+  /// False if the file is ours but damaged.
+  late final bool sound = () {
+    try {
+      return date.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }();
+
+  /// Day of the OpenStreetMap data.
+  late final date = _head['date'] as String;
 
   static const _magic = 'NAVIRD02';
 
@@ -36,17 +48,11 @@ class RoadPack implements RoadCells {
       f = File(path).openSync();
       if (ascii.decode(f.readSync(8)) != _magic) throw const FormatException('no road pack');
       final headLength = _u32(f.readSync(4));
-      final head = jsonDecode(utf8.decode(zlib.decode(f.readSync(headLength)))) as Map<String, dynamic>;
+      final head = f.readSync(headLength);
       final count = _u32(f.readSync(4));
       final index = f.readSync(count * 16);
       return RoadPack._(
-          f,
-          [for (final t in head['tags'] as List) (t as Map).cast<String, String>()],
-          (head['names'] as List).cast<String>(),
-          ByteData.sublistView(index),
-          count,
-          16 + headLength + count * 16,
-          head['date'] as String);
+          f, head, ByteData.sublistView(index), count, 16 + headLength + count * 16);
     } catch (_) {
       f?.closeSync();
       return null;
@@ -60,7 +66,11 @@ class RoadPack implements RoadCells {
   /// The place of [key] in the index, or -1.
   int _find(String key) {
     final p = key.split('_');
-    final y = int.parse(p[0]), x = int.parse(p[1]);
+    return find(int.parse(p[0]), int.parse(p[1]));
+  }
+
+  /// The place of the cell in row [y] and column [x] in the index, or -1.
+  int find(int y, int x) {
     var lo = 0, hi = _count - 1;
     while (lo <= hi) {
       final mid = (lo + hi) >> 1;
@@ -79,16 +89,22 @@ class RoadPack implements RoadCells {
   bool has(String key) => _find(key) >= 0;
 
   /// Tag sets and names that the cells refer to by number.
-  List<Map<String, String>> get tags => _tags;
-  List<String> get names => _names;
+  late final tags = [for (final t in _head['tags'] as List) (t as Map).cast<String, String>()];
+  late final names = (_head['names'] as List).cast<String>();
 
   /// The unpacked bytes of the cell [key] (layout: tool/build_roads.py), for
   /// reading many cells fast; null if it is not in the file.
-  List<int>? raw(String key) {
+  Uint8List? raw(String key) {
     final i = _find(key);
-    if (i < 0) return null;
-    _file.setPositionSync(_body + _index.getUint32(i * 16 + 8, Endian.little));
-    return zlib.decode(_file.readSync(_index.getUint32(i * 16 + 12, Endian.little)));
+    return i < 0 ? null : rawAt(i);
+  }
+
+  /// The same for the place [i] of the index.
+  Uint8List rawAt(int i) {
+    final at = _index.getUint32(i * 16 + 8, Endian.little), length = _index.getUint32(i * 16 + 12, Endian.little);
+    _file.setPositionSync(_body + at);
+    final cell = zlib.decode(_file.readSync(length));
+    return cell is Uint8List ? cell : Uint8List.fromList(cell);
   }
 
   /// The roads of the cell [key]; null if it is not in the file.
@@ -110,7 +126,7 @@ class RoadPack implements RoadCells {
   }
 
   RawWay _way(_Reader r, int id) {
-    final tags = _tags[r.number()], name = _names[r.number()], ref = _names[r.number()];
+    final tags = this.tags[r.number()], name = names[r.number()], ref = names[r.number()];
     var lat = 0, lon = 0;
     final points = List.generate(r.number(), (_) {
       lat += r.signed();

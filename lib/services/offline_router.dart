@@ -12,12 +12,14 @@ import 'parking.dart';
 import 'offline/graph.dart';
 import 'offline/own_paces.dart';
 import 'offline/refused.dart';
+import 'offline/road_reader.dart';
 import 'offline/roads.dart';
 import 'offline/route_builder.dart';
 import 'offline/route_cost.dart';
 import 'offline/scenic_route.dart';
 import 'offline/search.dart';
 import 'offline/yard.dart';
+import 'in_isolate.dart';
 import 'road_data/road_library.dart';
 import 'road_data/road_packs.dart';
 import 'scenery.dart';
@@ -57,6 +59,8 @@ class WishJob {
       {this.heading, this.avoid = const [], this.refused = const [], this.closed = const [], this.lights = const [], this.scenery, this.start, this.parking,
       this.keep = const []});
 }
+
+typedef _Asked = ({List<String> paths, WishJob job, List<OwnTrail> trails});
 
 /// How far a route stays from a place the driver reported as blocked (m), as
 /// `detourClearance` of the detours.
@@ -106,26 +110,45 @@ class OfflineRouter {
       {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<List<LatLng>> closed = const [],
       List<LatLng> keep = const []}) async {
     try {
-      final paths = await _paths();
-      if (paths.isEmpty) return const [];
-      List<OwnTrail> trails;
-      try {
-        trails = await _trails();
-      } catch (_) {
-        trails = const [];
-      }
-      final job = WishJob([from, to], wishes,
-          heading: heading, avoid: avoid, refused: refused, closed: closed, lights: await _lightsAround(from, to),
-          scenery: wishes.contains(RouteWish.scenic) ? await Scenery.bytes() : null,
-          parking: wishes.contains(RouteWish.scenic) ? await ParkingFile.bytes() : null, start: DateTime.now(), keep: keep);
-      return await _wishesInIsolate(paths, job, trails);
+      final asked = await _job(from, to, wishes, heading: heading, avoid: avoid, refused: refused, closed: closed, keep: keep);
+      return asked == null ? const [] : await _wishesInIsolate(asked);
     } catch (_) {
       return const [];
     }
   }
 
-  static Future<List<RouteResult>> _wishesInIsolate(List<String> paths, WishJob job, List<OwnTrail> trails) =>
-      Isolate.run(() => calculateWishes(paths, job, trails: trails));
+  /// All routes to choose from: first those of [RouteWish.plain], then the
+  /// scenic one, each empty if there is none. Both on the same roads, read
+  /// once. Who stops listening stops the calculation.
+  Stream<List<RouteResult>> options(LatLng from, LatLng to, {List<List<LatLng>> closed = const []}) => inIsolate(() async {
+        final asked = await _job(from, to, const [...RouteWish.plain, RouteWish.scenic], closed: closed);
+        return asked == null ? null : _optionsOf(asked);
+      });
+
+  // Its own function, too: see [_inIsolate].
+  static Work<List<RouteResult>> _optionsOf(_Asked asked) =>
+      (give) => calculateWishes(asked.paths, asked.job, trails: asked.trails, give: give);
+
+  Future<_Asked?> _job(LatLng from, LatLng to, List<RouteWish> wishes,
+      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [],
+      required List<List<LatLng>> closed, List<LatLng> keep = const []}) async {
+    final paths = await _paths();
+    if (paths.isEmpty) return null;
+    List<OwnTrail> trails;
+    try {
+      trails = await _trails();
+    } catch (_) {
+      trails = const [];
+    }
+    final job = WishJob([from, to], wishes,
+        heading: heading, avoid: avoid, refused: refused, closed: closed, lights: await _lightsAround(from, to),
+        scenery: wishes.contains(RouteWish.scenic) ? await Scenery.bytes() : null,
+        parking: wishes.contains(RouteWish.scenic) ? await ParkingFile.bytes() : null, start: DateTime.now(), keep: keep);
+    return (paths: paths, job: job, trails: trails);
+  }
+
+  static Future<List<RouteResult>> _wishesInIsolate(_Asked asked) =>
+      Isolate.run(() => calculateWishes(asked.paths, asked.job, trails: asked.trails));
 
   static Future<List<int>> _lightsAround(LatLng a, LatLng b) async {
     await OsmPoints.instance.load();
@@ -139,8 +162,11 @@ class OfflineRouter {
     ]);
   }
 
-  /// The calculation behind [wished] (public for tests and measurements).
-  static List<RouteResult> calculateWishes(List<String> paths, WishJob job, {List<OwnTrail> trails = const []}) {
+  /// The calculation behind [wished] and [options] (public for tests and
+  /// measurements). With [give] the plain routes are given as soon as they are
+  /// there, then the scenic one.
+  static List<RouteResult> calculateWishes(List<String> paths, WishJob job,
+      {List<OwnTrail> trails = const [], void Function(List<RouteResult>)? give}) {
     final pack = RoadPacks.open(paths);
     if (pack == null) return const [];
     try {
@@ -154,17 +180,22 @@ class OfflineRouter {
           g.closed = edgesAlong(g, job.closed, least: 60);
           g.lights = lightsOnLinks(g, job.lights);
           final routes = <RouteResult>[];
+          List<int>? fast; // looked for once
           for (final wish in job.wishes) {
             if (wish == RouteWish.scenic) {
               // No way at all: the wider search, which also leaves yards.
-              if (_path(g, nodes, job.heading, 60, null) == null) break;
-              final route = _scenic(g, nodes, job);
+              fast ??= _path(g, nodes, job.heading, 60, null);
+              if (fast == null) break;
+              give?.call([...routes]);
+              final route = _scenic(g, nodes, job, fast)?.copyWith(wishes: {wish});
+              give?.call([?route]);
               if (route == null) return const []; // none is worth it: no wider search either
-              routes.add(route.copyWith(wishes: {wish}));
+              routes.add(route);
               continue;
             }
             final path = _path(g, nodes, job.heading, 60, RouteCost.of(wish, g));
             if (path == null) break;
+            if (wish == RouteWish.fastest) fast = path;
             routes.add(buildRoute(g, path, job.stops.last).copyWith(
                 wishes: {wish}, lights: job.lights.isEmpty ? null : _lightsOf(g, path)));
           }
@@ -177,10 +208,10 @@ class OfflineRouter {
     }
   }
 
-  static RouteResult? _scenic(Graph g, List<int> nodes, WishJob job) {
+  static RouteResult? _scenic(Graph g, List<int> nodes, WishJob job, List<int> fast) {
     final file = job.scenery;
     if (file == null || nodes.first == nodes.last) return null;
-    return ScenicRoute(g, _starts(g, nodes.first, job.heading, 60), nodes.last,
+    return ScenicRoute(g, _starts(g, nodes.first, job.heading, 60), nodes.last, fast,
             from: job.stops.first, to: job.stops.last, file: file, parking: job.parking, now: job.start ?? DateTime.now(), keep: job.keep)
         .find();
   }
@@ -210,9 +241,6 @@ class OfflineRouter {
     return count;
   }
 
-  /// [near] metres around the stops all roads count, farther away only those
-  /// that [far] takes, and only cells are read through which a way no longer
-  /// than [stretch] times the straight line (plus [spare] metres) leads.
   /// The second try is as small as the first, but leaves yards (see [_graph]).
   static const _tries = [
     (near: 5000.0, stretch: 1.25, spare: 20000.0, all: false),
@@ -255,8 +283,7 @@ class OfflineRouter {
   /// The roads for one attempt and the node of every stop.
   static (Graph, List<int>)? _graph(RoadPacks pack, List<LatLng> stops, double? heading, int attempt,
       List<LatLng> avoid, List<OwnTrail> trails, DateTime now) {
-    final t = _tries[attempt];
-    final set = _load(pack, stops, t.near, t.stretch, t.spare, t.all);
+    final set = roadsAround(pack, stops, _tries[attempt]);
     var made = _snapped(set, stops, heading, attempt, const {});
     // A yard behind a gate has roads, too, but no way out of it. If the first
     // try found no way, the stops go to the next road that leads on.
@@ -315,38 +342,5 @@ class OfflineRouter {
       path.addAll(part);
     }
     return path.isEmpty ? null : path;
-  }
-
-  static RoadSet _load(RoadPacks pack, List<LatLng> stops, double near, double stretch, double spare, bool all) {
-    final set = RoadSet();
-    final legs = [
-      for (var i = 0; i + 1 < stops.length; i++)
-        (stops[i], stops[i + 1], distanceMeters(stops[i], stops[i + 1]) * stretch + spare)
-    ];
-    var south = 90.0, north = -90.0, west = 180.0, east = -180.0;
-    for (final p in stops) {
-      if (p.latitude < south) south = p.latitude;
-      if (p.latitude > north) north = p.latitude;
-      if (p.longitude < west) west = p.longitude;
-      if (p.longitude > east) east = p.longitude;
-    }
-    var widest = 0.0;
-    for (final leg in legs) {
-      if (leg.$3 > widest) widest = leg.$3;
-    }
-    final dLat = widest / 2 / 111195, dLon = widest / 2 / 70000;
-    for (var y = ((south - dLat) * 100).floor(); y <= ((north + dLat) * 100).floor(); y++) {
-      for (var x = ((west - dLon) / 0.015).floor(); x <= ((east + dLon) / 0.015).floor(); x++) {
-        final centre = LatLng((y + 0.5) * 0.01, (x + 0.5) * 0.015);
-        if (!legs.any((l) => distanceMeters(l.$1, centre) + distanceMeters(centre, l.$2) <= l.$3)) continue;
-        final key = '${y}_$x';
-        final file = pack.packFor(key);
-        final bytes = file?.raw(key);
-        if (file == null || bytes == null) continue;
-        final close = stops.any((p) => distanceMeters(p, centre) <= near);
-        set.add(file, bytes, (kind) => close || kind.isMajor || (all && kind.index <= RoadKind.residential.index));
-      }
-    }
-    return set;
   }
 }

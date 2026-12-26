@@ -3,47 +3,39 @@ import 'dart:typed_data';
 import 'graph.dart';
 import 'refused.dart';
 import 'route_cost.dart';
+import 'turns.dart';
 
 /// Seconds lost when turning from [from] into [to].
-double turnCost(Graph g, int from, int to) {
-  if (g.out[g.head(from)].length < 2) return 0;
-  var cost = 0.0;
-  final angle = g.turn(from, to).abs();
-  if (angle > 150) {
-    cost += 30;
-  } else if (angle > 45) {
-    cost += 6;
-  }
-  // Giving way before a bigger road.
-  if (g.road(to).type.kind.index < g.road(from).type.kind.index && !g.road(from).type.kind.isRamp) cost += 4;
-  return cost;
+double turnCost(Graph g, int from, int to) => turnSeconds(g, from, to).toDouble();
+
+/// What [edge] costs with [by], dearer if it is closed or not wanted.
+double edgeCost(Graph g, RouteCost by, int edge) {
+  final cost = by.edge(edge);
+  if (g.closed.isNotEmpty && g.closed.contains(edge)) return cost * closedFactor;
+  return g.refused.isNotEmpty && g.refused.contains(edge) ? cost * refusedFactor : cost;
 }
 
 /// The cheapest way (A*; by [cost], else the fastest) that starts with one of [first] and ends at [goal], as
 /// edges; null if there is none.
 List<int>? search(Graph g, Iterable<int> first, int goal, {RouteCost? cost}) {
-  final by = cost ?? FastestCost(g);
+  final by = cost ?? FastestCost(g), turns = g.turns;
   final floor = by.floor;
-  double edge(int e) => g.closed.contains(e)
-      ? by.edge(e) * closedFactor
-      : g.refused.contains(e) ? by.edge(e) * refusedFactor : by.edge(e);
   final best = Float64List(g.edgeCount)..fillRange(0, g.edgeCount, double.infinity);
   final parent = Int32List(g.edgeCount)..fillRange(0, g.edgeCount, -1);
   final done = Uint8List(g.edgeCount);
   final open = EdgeHeap();
-  final goalKey = g.keyOfNode(goal);
-  final goalLat = goalKey ~/ 100000000, goalLon = goalKey % 100000000;
+  final goalLat = g.latOf(goal), goalLon = g.lonOf(goal);
 
   void push(int edge, double cost, int from) {
     if (cost >= best[edge]) return;
     best[edge] = cost;
     parent[edge] = from;
-    final k = g.keyOfNode(g.head(edge));
-    open.add(cost + g.metres(k ~/ 100000000, k % 100000000, goalLat, goalLon) * floor, edge);
+    final at = g.head(edge);
+    open.add(cost + g.metres(g.latOf(at), g.lonOf(at), goalLat, goalLon) * floor, edge);
   }
 
   for (final e in first) {
-    push(e, edge(e), -1);
+    push(e, edgeCost(g, by, e), -1);
   }
   while (open.isNotEmpty) {
     final e = open.takeFirst();
@@ -56,8 +48,10 @@ List<int>? search(Graph g, Iterable<int> first, int goal, {RouteCost? cost}) {
       }
       return path.reversed.toList();
     }
-    for (final n in g.after(e)) {
-      if (done[n] == 0) push(n, best[e] + edge(n) + by.turn(e, n), e);
+    final begin = turns.begin(e), end = begin + turns.many(e);
+    for (var i = begin; i < end; i++) {
+      final n = turns.to(i);
+      if (done[n] == 0) push(n, best[e] + edgeCost(g, by, n) + by.turn(e, n, turns.seconds(i)), e);
     }
   }
   return null;
@@ -65,15 +59,19 @@ List<int>? search(Graph g, Iterable<int> first, int goal, {RouteCost? cost}) {
 
 /// The edges still to look at, the cheapest first (a binary heap).
 class EdgeHeap {
-  final _cost = <double>[];
-  final _edge = <int>[];
+  var _cost = Float64List(256);
+  var _edge = Int32List(256);
+  var _size = 0;
 
-  bool get isNotEmpty => _edge.isNotEmpty;
+  bool get isNotEmpty => _size > 0;
+  double get leastCost => _cost[0];
 
   void add(double cost, int edge) {
-    var i = _edge.length;
-    _cost.add(cost);
-    _edge.add(edge);
+    if (_size == _edge.length) {
+      _cost = Float64List(_size * 2)..setRange(0, _size, _cost);
+      _edge = Int32List(_size * 2)..setRange(0, _size, _edge);
+    }
+    var i = _size++;
     while (i > 0) {
       final up = (i - 1) >> 1;
       if (_cost[up] <= cost) break;
@@ -86,14 +84,14 @@ class EdgeHeap {
   }
 
   int takeFirst() {
-    final top = _edge.first;
-    final cost = _cost.removeLast(), edge = _edge.removeLast();
-    if (_edge.isEmpty) return top;
+    final top = _edge[0];
+    final cost = _cost[--_size], edge = _edge[_size];
+    if (_size == 0) return top;
     var i = 0;
     while (true) {
       var c = 2 * i + 1;
-      if (c >= _edge.length) break;
-      if (c + 1 < _edge.length && _cost[c + 1] < _cost[c]) c++;
+      if (c >= _size) break;
+      if (c + 1 < _size && _cost[c + 1] < _cost[c]) c++;
       if (_cost[c] >= cost) break;
       _cost[i] = _cost[c];
       _edge[i] = _edge[c];

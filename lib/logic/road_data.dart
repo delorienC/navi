@@ -100,8 +100,9 @@ class RoadData extends ChangeNotifier with _Queue {
     Future<void> add(String id, String path) async {
       final pack = RoadPack.open(path);
       if (pack == null) return;
-      final date = pack.date;
       pack.close();
+      if (!pack.sound) return;
+      final date = pack.date;
       final land = await lands[id]?.length();
       found[id] = (date: date, size: await File(path).length() + (land ?? 0), land: land != null);
     }

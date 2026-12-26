@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
@@ -21,6 +22,20 @@ class WishPhone extends OfflineRouter {
           double? startBearing,
           int bearingRange = 60}) async =>
       OfflineRouter.calculate([file], [from, ...via, to], startBearing, bearingRange, avoid: avoid);
+
+  /// With [endless] the options never come; [running] counts who still waits.
+  var endless = false, running = 0;
+
+  @override
+  Stream<List<RouteResult>> options(LatLng from, LatLng to, {List<List<LatLng>> closed = const []}) => endless
+      ? StreamController<List<RouteResult>>(onListen: () => running++, onCancel: () => running--).stream
+      : _options(from, to, closed);
+
+  Stream<List<RouteResult>> _options(LatLng from, LatLng to, List<List<LatLng>> closed) async* {
+    final plain = await wished(from, to, RouteWish.plain, closed: closed);
+    yield plain;
+    if (plain.isNotEmpty) yield await wished(from, to, const [RouteWish.scenic], closed: closed);
+  }
 
   @override
   Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,

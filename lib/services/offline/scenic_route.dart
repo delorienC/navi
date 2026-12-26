@@ -7,6 +7,7 @@ import '../../models.dart';
 import '../../route_scenes.dart';
 import '../geo_math.dart';
 import '../moon.dart';
+import '../route_boxes.dart';
 import '../scenery.dart';
 import '../sun.dart';
 import 'graph.dart';
@@ -16,6 +17,7 @@ import 'route_cost.dart';
 import 'scenic_cost.dart';
 import 'search.dart';
 import 'sight_stop.dart';
+import 'way_tree.dart';
 
 /// The scenic route: along nice land and sights, at most [longest] times as
 /// long as the fastest. If the sun rises or sets on the way it leads by a
@@ -24,6 +26,9 @@ class ScenicRoute {
   final Graph g;
   final List<int> first; // the edges to begin with
   final int goal;
+
+  /// The fastest way.
+  final List<int> fast;
   final LatLng from, to;
   final Uint8List file;
 
@@ -34,7 +39,7 @@ class ScenicRoute {
   /// What is left of the scenic route when the car has turned off it: the way
   /// leads back onto it further on, instead of a long new search.
   final List<LatLng> keep;
-  ScenicRoute(this.g, this.first, this.goal,
+  ScenicRoute(this.g, this.first, this.goal, this.fast,
       {required this.from, required this.to, required this.file, required this.now, this.parking, this.keep = const []});
 
   static const longest = 2.0;
@@ -55,6 +60,10 @@ class ScenicRoute {
   /// or with so many more places.
   static const _worth = 0.12, _fair = 0.25, _better = 1.3, _moreSights = 3;
 
+  /// A way that takes longer than another must be nicer by this much: no
+  /// detour for a difference nobody sees.
+  static const _clearly = 0.02;
+
   /// The fastest itself is scenic from here on.
   static const _itself = 0.5;
 
@@ -74,8 +83,6 @@ class ScenicRoute {
   late double _least; // the time of the fastest
 
   RouteResult? _find() {
-    final fast = search(g, first, goal);
-    if (fast == null) return null;
     final least = _time(fast), most = least * longest;
     final room = 0.05 + distanceMeters(from, to) / 111195 * 0.4;
     final scenery = Scenery(file,
@@ -129,7 +136,8 @@ class ScenicRoute {
     bool take(List<int>? path) {
       if (path == null || _time(path) > most) return false;
       final r = _rate(path, score, scenery);
-      if (best == null || r.value > best!.value) best = r;
+      final b = best;
+      if (b == null || r.value > b.value + (r.longer > b.longer + 0.1 ? _clearly : 0)) best = r;
       return true;
     }
 
@@ -150,11 +158,12 @@ class ScenicRoute {
       }
     }
     if (!fast.scenes.night) {
-      for (final edge in _places(best ?? fast, scenery, most / _time(fast.path))) {
+      final places = _places(best ?? fast, scenery, most / _time(fast.path)), ways = _Tours(this, score, places);
+      for (final edge in places) {
         if (clock.elapsed > _patience) break;
         // The shortest first: if that takes too long, the others do as well.
         for (final weight in const [1.0, 4.0, _strong]) {
-          final path = _via(edge, ScenicCost(g, score, weight))?.$1;
+          final path = ways.by(edge, weight)?.$1;
           if (path == null || _time(path) > most) break;
           if (!_turnsBack(path)) take(path);
         }
@@ -224,13 +233,12 @@ class ScenicRoute {
     }
     all.sort((a, b) => a.$2.compareTo(b.$2));
     final near = _edgesAt([for (final a in all.take(40)) a.$1]);
-    var tried = 0;
-    for (final (s, _) in all) {
-      final edge = near[s];
-      if (edge == null) continue;
-      if (tried++ == _tries) break;
+    final views = [for (final (s, _) in all) if (near[s] != null) s].take(_tries);
+    final ways = _Tours(this, score, [for (final s in views) near[s]!]);
+    for (final s in views) {
+      final edge = near[s]!;
       for (final weight in [8.0, 2.0, 0.3]) {
-        final path = _via(edge, ScenicCost(g, score, weight));
+        final path = ways.by(edge, weight);
         if (path == null) break;
         final (edges, at) = path;
         if (_time(edges) > most) continue;
@@ -274,23 +282,6 @@ class ScenicRoute {
     return {for (final MapEntry(:key, :value) in best.entries) key: value.$2};
   }
 
-  /// The way over [link] and the place of it in the way; either direction.
-  (List<int>, int)? _via(int link, ScenicCost cost) {
-    (List<int>, int)? best;
-    for (final edge in [link, link ^ 1]) {
-      final tail = g.tail(edge);
-      if (!g.out[tail].contains(edge)) continue; // one way
-      final begins = first.contains(edge);
-      final there = begins ? const <int>[] : search(g, first, tail, cost: cost);
-      if (there == null || (!begins && !g.after(there.last).contains(edge))) continue;
-      final on = g.head(edge) == goal ? const <int>[] : search(g, g.after(edge), goal, cost: cost);
-      if (on == null) continue;
-      final path = [...there, edge, ...on];
-      if (best == null || _time(path) < _time(best.$1)) best = (path, there.length);
-    }
-    return best;
-  }
-
   // --- what comes on the way ------------------------------------------------
 
   static const _reach = {SightKind.view: 150.0, SightKind.castle: 400.0, SightKind.town: 450.0, SightKind.monument: 400.0};
@@ -306,7 +297,7 @@ class ScenicRoute {
     const cell = 600;
     for (final e in path) {
       final kind = g.road(e).type.kind;
-      final places = g.places(e, 200).toList(), middle = places[places.length ~/ 2];
+      final places = g.places(e, 200), middle = places[places.length ~/ 2];
       final time = now.add(Duration(seconds: (route.duration * gone / math.max(1, route.distance)).round()));
       final here = LatLng(middle.$1 / 1e5, middle.$2 / 1e5), sun = isLight(time, here);
       final light = sun || isMoonlit(time, here);
@@ -322,7 +313,7 @@ class ScenicRoute {
       final land = scenery.land(middle.$1, middle.$2);
       metres[land] = (metres[land] ?? 0) + g.length(e);
     }
-    final sights = <SightOnWay>[];
+    final sights = <SightOnWay>[], line = RouteBoxes(route);
     for (final s in scenery.sights) {
       final y = (s.at.latitude * 1e5).round() ~/ cell, x = (s.at.longitude * 1e5).round() ~/ cell;
       var close = false;
@@ -334,7 +325,7 @@ class ScenicRoute {
         }
       }
       if (!close) continue;
-      final p = projectOnLine(s.at, route.points, route.cumulative);
+      final p = line.project(s.at);
       final across = castle && p.offset <= SightStops.farthest && _stops.across(p.point, s.at);
       if (!across && p.offset > _reach[s.kind]!) continue;
       final time = now.add(Duration(seconds: (route.duration * p.along / route.distance).round()));
@@ -350,6 +341,25 @@ class ScenicRoute {
       if (much(Land.vineyard, 0.08)) NiceLand.vineyards,
       if (much(Land.water, 0.12)) NiceLand.water,
     });
+  }
+}
+
+/// The ways over some links, for any weight of the scenery.
+class _Tours {
+  final ScenicRoute _r;
+  final SceneScore _score;
+  final Set<int> _over;
+  final _trees = <double, WayTree>{};
+  _Tours(this._r, this._score, Iterable<int> links)
+      : _over = {for (final l in links) for (final e in [l, l ^ 1]) if (_r.g.out[_r.g.tail(e)].contains(e)) e};
+
+  /// The way over [link], in the direction that is quicker, and the place of
+  /// it in the way.
+  (List<int>, int)? by(int link, double weight) {
+    final tree = _trees[weight] ??= WayTree(_r.g, _r.first, _r.goal, _over, ScenicCost(_r.g, _score, weight));
+    final a = tree.by(link), b = tree.by(link ^ 1);
+    if (a == null || b == null) return a ?? b;
+    return _r._time(b.$1) < _r._time(a.$1) ? b : a;
   }
 }
 

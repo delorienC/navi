@@ -138,6 +138,12 @@ class RoutingService {
       await localRouter?.wished(from, to, wishes, heading: heading, avoid: avoid,
           refused: refused, closed: mode == TravelMode.motorbike ? await _closed(from, to) : const [], keep: keep) ?? const [];
 
+  /// All of the phone's routes to choose from (see [OfflineRouter.options]).
+  Stream<List<RouteResult>> options(LatLng from, LatLng to, {TravelMode mode = TravelMode.car}) async* {
+    final closed = mode == TravelMode.motorbike ? await _closed(from, to) : const <List<LatLng>>[];
+    yield* localRouter?.options(from, to, closed: closed) ?? const Stream.empty();
+  }
+
   Future<List<RouteResult>> _ask(
     LatLng from,
     LatLng to, {

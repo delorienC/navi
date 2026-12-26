@@ -95,6 +95,21 @@ void main() {
     tmp.deleteSync(recursive: true);
   });
 
+  test('another destination ends the calculation that still runs', () async {
+    phone.endless = true;
+    Place place(num n) => Place(name: '$n', subtitle: '', location: at(n, 0));
+    c.applyPosition(at(0, 0));
+    await c.selectPlace(place(3000));
+    await pumpEventQueue();
+    expect(phone.running, 1);
+    await c.selectPlace(place(2000));
+    await pumpEventQueue();
+    expect(phone.running, 1, reason: 'only the new one');
+    c.closeDestination();
+    await pumpEventQueue();
+    expect(phone.running, 0);
+  });
+
   Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 60));
   Future<void> choose() async {
     c.applyPosition(at(0, 0));

@@ -46,7 +46,12 @@ class ModeRoutes {
         now.difference(at) < _keep && distanceMeters(a, from) <= _moved;
   }
 
+  /// Ends the calculation that still runs for these routes.
+  void Function()? onStop;
+
   void stop() {
+    onStop?.call();
+    onStop = null;
     live = optionsPending = false;
     if (scenic == ScenicSearch.running) scenic = ScenicSearch.off;
   }

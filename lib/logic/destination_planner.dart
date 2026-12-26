@@ -202,6 +202,7 @@ class DestinationPlanner {
   }
 
   void dispose() {
+    driving();
     _retry?.cancel();
     parking.dispose();
   }
@@ -270,7 +271,9 @@ class DestinationPlanner {
       ..optionsPending = true
       ..scenic = ScenicSearch.running;
     _changed();
-    final wished = await _router.wished(from, to, RouteWish.plain, mode: by);
+    final options = StreamIterator(_router.options(from, to, mode: by));
+    set.onStop = options.cancel;
+    final wished = await options.moveNext() ? options.current : const <RouteResult>[];
     if (_disposed() || !set.live) return;
     set.optionsPending = false;
     if (wished.isEmpty) set.scenic = ScenicSearch.off; // no roads on the phone here
@@ -278,7 +281,7 @@ class DestinationPlanner {
     _changed();
     if (wished.isEmpty) return;
     // After the others: it takes the longest, and they need not wait for it.
-    final nice = (await _router.wished(from, to, const [RouteWish.scenic], mode: by)).firstOrNull;
+    final nice = await options.moveNext() ? options.current.firstOrNull : null;
     if (_disposed() || !set.live) return;
     final phone = wished.where((r) => r.wishes.contains(RouteWish.fastest)).firstOrNull;
     if (nice != null) set.routes = withScenic(set.routes, nice, phone);

@@ -137,50 +137,69 @@ class RoadSet {
 
   /// Adds the roads of one cell of [pack] (see [RoadPack.raw]) that [wanted]
   /// takes.
-  void add(RoadPack pack, List<int> b, bool Function(RoadKind) wanted) {
+  void add(RoadPack pack, Uint8List bytes, bool Function(RoadKind) wanted) {
     final types = _types[pack] ??= [for (final t in pack.tags) RoadType.of(t)];
-    final names = pack.names;
-    var i = 0;
-    int number() {
-      var v = 0, shift = 0;
-      while (true) {
-        final x = b[i++];
-        v |= (x & 127) << shift;
-        if (x < 128) return v;
-        shift += 7;
-      }
-    }
-
-    int signed() {
-      final v = number();
-      return v.isEven ? v >> 1 : -((v + 1) >> 1);
-    }
-
+    final names = pack.names, b = _Numbers(bytes);
+    // Asked once for every kind, not for every road.
+    final takes = [for (final k in RoadKind.values) wanted(k)];
     var id = 0;
-    for (var ways = number(); ways > 0; ways--) {
-      id += number();
-      final type = types[number()], name = number(), ref = number(), n = number();
-      if (type == null || !wanted(type.kind) || !_seen.add(id)) {
-        for (var k = 2 * n; k > 0; k--) {
-          number();
-        }
+    for (var ways = b.next(); ways > 0; ways--) {
+      id += b.next();
+      final type = types[b.next()], name = b.next(), ref = b.next(), n = b.next();
+      if (type == null || !takes[type.kind.index] || !_seen.add(id)) {
+        b.skip(2 * n);
         continue;
       }
       final lat = Int32List(n), lon = Int32List(n);
       var y = 0, x = 0;
       for (var k = 0; k < n; k++) {
-        lat[k] = y += signed();
-        lon[k] = x += signed();
+        lat[k] = y += b.signed();
+        lon[k] = x += b.signed();
       }
       roads.add(Road(id, type, names[name], names[ref], lat, lon));
     }
-    for (var n = number(); n > 0; n--) {
-      final from = number(), to = number(), only = number() == 1;
-      final at = pointKey(number(), number());
+    for (var n = b.next(); n > 0; n--) {
+      final from = b.next(), to = b.next(), only = b.next() == 1;
+      final at = pointKey(b.next(), b.next());
       (rules[at] ??= []).add((from: from, to: to, only: only));
     }
-    for (var n = number(); n > 0; n--) {
-      closed.add(pointKey(number(), number()));
+    for (var n = b.next(); n > 0; n--) {
+      closed.add(pointKey(b.next(), b.next()));
     }
+  }
+}
+
+/// The numbers of a cell, one after the other (seven bits a byte).
+class _Numbers {
+  final Uint8List _b;
+  int _i = 0;
+  _Numbers(this._b);
+
+  @pragma('vm:prefer-inline')
+  int next() {
+    var x = _b[_i++];
+    if (x < 128) return x;
+    var v = x & 127, shift = 7;
+    do {
+      x = _b[_i++];
+      v |= (x & 127) << shift;
+      shift += 7;
+    } while (x >= 128);
+    return v;
+  }
+
+  @pragma('vm:prefer-inline')
+  int signed() {
+    final v = next();
+    return v.isEven ? v >> 1 : -((v + 1) >> 1);
+  }
+
+  /// Passes over [many] numbers.
+  void skip(int many) {
+    var i = _i;
+    for (var left = many; left > 0; i++) {
+      if (_b[i] < 128) left--;
+    }
+    _i = i;
   }
 }

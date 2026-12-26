@@ -101,5 +101,5 @@ Future<bool> _checked(String path, RemoteFile file) => Isolate.run(() async {
       }
       final pack = RoadPack.open(path);
       pack?.close();
-      return pack != null;
+      return pack != null && pack.sound;
     });

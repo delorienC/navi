@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'roads.dart';
+import 'shared_points.dart';
+import 'turns.dart';
 
 /// Metres per 1e-5 degrees of latitude.
 const unitMetres = 1.11195;
@@ -16,9 +18,10 @@ class Graph {
   final double lonMetres;
   Graph(this.set, double latitude) : lonMetres = unitMetres * math.cos(latitude * math.pi / 180);
 
-  final _nodeKeys = <int>[];
-  final _linkRoad = <int>[], _linkFrom = <int>[], _linkTo = <int>[], _linkA = <int>[], _linkB = <int>[];
-  final _length = <double>[];
+  late final List<int> _nodeKeys;
+  // Plain numbers side by side: what a search asks for again and again.
+  late final Int32List _linkRoad, _linkFrom, _linkTo, _linkA, _linkB;
+  late final Float64List _length, _pace;
 
   /// Edges that leave a node.
   late final List<List<int>> out;
@@ -40,7 +43,7 @@ class Graph {
   double time(int edge) => length(edge) / pace(edge);
 
   /// Metres per second on [edge]; [paces] holds those that differ from the map.
-  double pace(int edge) => paces[edge] ?? road(edge).type.pace;
+  double pace(int edge) => (paces.isEmpty ? null : paces[edge]) ?? _pace[edge >> 1];
   final paces = <int, double>{};
 
   /// Edges the driver does not want, and the traffic lights of every link.
@@ -56,22 +59,26 @@ class Graph {
   double bend(int edge) => _bends[edge >> 1] ??= _bend(edge);
 
   double _bend(int edge) {
-    final r = road(edge);
+    final r = road(edge), end = _linkTo[edge >> 1];
     double? before;
     var sum = 0.0;
-    int? h;
-    for (final i in points(edge)) {
-      if (h != null) {
-        final course = math.atan2((r.lon[i] - r.lon[h]) * lonMetres, (r.lat[i] - r.lat[h]) * unitMetres) * 180 / math.pi;
-        if (before != null) sum += ((course - before + 540) % 360 - 180).abs();
-        before = course;
-      }
-      h = i;
+    for (var i = _linkFrom[edge >> 1]; i < end; i++) {
+      final y = (r.lat[i + 1] - r.lat[i]) * unitMetres, x = (r.lon[i + 1] - r.lon[i]) * lonMetres;
+      final course = math.atan2(x, y) * 180 / math.pi;
+      if (before != null) sum += ((course - before + 540) % 360 - 180).abs();
+      before = course;
     }
     return sum;
   }
 
   int keyOfNode(int node) => _nodeKeys[node];
+  late final _lat = Int32List.fromList([for (final k in _nodeKeys) k ~/ 100000000]);
+  late final _lon = Int32List.fromList([for (final k in _nodeKeys) k % 100000000]);
+  int latOf(int node) => _lat[node];
+  int lonOf(int node) => _lon[node];
+
+  Turns? _turns;
+  Turns get turns => _turns ??= Turns(this);
   bool isClosed(int node) => set.closed.contains(_nodeKeys[node]);
 
   /// Indices of the points of [edge] in its road, in driving order.
@@ -90,19 +97,21 @@ class Graph {
 
   /// Places on [edge], in 1e-5 degrees, no more than [step] metres apart:
   /// long straight roads have points at their ends only.
-  Iterable<(int, int)> places(int edge, double step) sync* {
-    final r = road(edge);
-    int? h;
-    for (final i in points(edge)) {
-      if (h != null) {
-        final n = (metres(r.lat[h], r.lon[h], r.lat[i], r.lon[i]) / step).ceil();
-        for (var k = 1; k < n; k++) {
-          yield (r.lat[h] + (r.lat[i] - r.lat[h]) * k ~/ n, r.lon[h] + (r.lon[i] - r.lon[h]) * k ~/ n);
-        }
+  List<(int, int)> places(int edge, double step) {
+    final r = road(edge), a = _linkFrom[edge >> 1], b = _linkTo[edge >> 1];
+    final up = edge.isEven, by = up ? 1 : -1, end = up ? b : a;
+    var h = up ? a : b;
+    final out = [(r.lat[h], r.lon[h])];
+    while (h != end) {
+      final i = h + by;
+      final n = (metres(r.lat[h], r.lon[h], r.lat[i], r.lon[i]) / step).ceil();
+      for (var k = 1; k < n; k++) {
+        out.add((r.lat[h] + (r.lat[i] - r.lat[h]) * k ~/ n, r.lon[h] + (r.lon[i] - r.lon[h]) * k ~/ n));
       }
-      yield (r.lat[i], r.lon[i]);
+      out.add((r.lat[i], r.lon[i]));
       h = i;
     }
+    return out;
   }
 
   double metres(int lat1, int lon1, int lat2, int lon2) {
@@ -164,54 +173,40 @@ class Graph {
   /// Cuts the roads where they meet, at their ends and at [stops]. Returns the
   /// node of every stop.
   List<int> build(List<int> stops) {
-    var total = 0;
-    for (final r in set.roads) {
-      total += r.length;
-    }
-    final all = Int64List(total);
-    var k = 0;
-    for (final r in set.roads) {
-      for (var i = 0; i < r.length; i++) {
-        all[k++] = pointKey(r.lat[i], r.lon[i]);
-      }
-    }
-    all.sort();
-    final keys = <int>{...stops, ...set.closed, ...set.rules.keys};
-    for (var i = 1; i < all.length; i++) {
-      if (all[i] == all[i - 1]) keys.add(all[i]);
-    }
-    for (final r in set.roads) {
-      keys.add(pointKey(r.lat.first, r.lon.first));
-      keys.add(pointKey(r.lat.last, r.lon.last));
-    }
-    final node = <int, int>{};
-    for (final key in keys) {
-      node[key] = _nodeKeys.length;
-      _nodeKeys.add(key);
-    }
+    final shared = SharedPoints(set.roads, {...stops, ...set.closed, ...set.rules.keys});
+    _nodeKeys = shared.keys;
+    final linkRoad = <int>[], linkFrom = <int>[], linkTo = <int>[], linkA = <int>[], linkB = <int>[];
+    final lengths = <double>[];
     out = List.generate(_nodeKeys.length, (_) => <int>[]);
     for (var w = 0; w < set.roads.length; w++) {
       final r = set.roads[w];
       var from = 0, length = 0.0;
       for (var i = 1; i < r.length; i++) {
         length += metres(r.lat[i - 1], r.lon[i - 1], r.lat[i], r.lon[i]);
-        final b = node[pointKey(r.lat[i], r.lon[i])];
-        if (b == null) continue;
-        final a = node[pointKey(r.lat[from], r.lon[from])]!;
-        final edge = edgeCount;
-        _linkRoad.add(w);
-        _linkFrom.add(from);
-        _linkTo.add(i);
-        _linkA.add(a);
-        _linkB.add(b);
-        _length.add(length);
+        final b = shared.nodeAt(pointKey(r.lat[i], r.lon[i]));
+        if (b < 0) continue;
+        final a = shared.nodeAt(pointKey(r.lat[from], r.lon[from]));
+        final edge = linkRoad.length * 2;
+        linkRoad.add(w);
+        linkFrom.add(from);
+        linkTo.add(i);
+        linkA.add(a);
+        linkB.add(b);
+        lengths.add(length);
         if (r.type.forward) out[a].add(edge);
         if (r.type.backward) out[b].add(edge + 1);
         from = i;
         length = 0;
       }
     }
-    return [for (final s in stops) node[s]!];
+    _linkRoad = Int32List.fromList(linkRoad);
+    _linkFrom = Int32List.fromList(linkFrom);
+    _linkTo = Int32List.fromList(linkTo);
+    _linkA = Int32List.fromList(linkA);
+    _linkB = Int32List.fromList(linkB);
+    _length = Float64List.fromList(lengths);
+    _pace = Float64List.fromList([for (final w in linkRoad) set.roads[w].type.pace]);
+    return [for (final s in stops) shared.nodeAt(s)];
   }
 
   /// The edges a car may take after [edge]: no turning round except in a dead
@@ -254,22 +249,23 @@ class Graph {
     for (final edges in out) {
       edges.removeWhere(near);
     }
+    _turns = null;
   }
 
   /// Direction of travel (degrees, 0 = north) over the first or last
   /// [span] metres of [edge].
   double bearing(int edge, {bool atEnd = false, double span = 25}) {
-    final r = road(edge);
-    final p = points(edge).toList();
-    final line = atEnd ? p.reversed.toList() : p;
-    var i = 1;
+    final r = road(edge), first = _linkFrom[edge >> 1], last = _linkTo[edge >> 1];
+    // From the end asked for along the road, up or down its points.
+    final up = edge.isEven != atEnd, begin = up ? first : last, end = up ? last : first, step = up ? 1 : -1;
+    var i = begin + step;
     var gone = 0.0;
-    while (i < line.length - 1) {
-      gone += metres(r.lat[line[i - 1]], r.lon[line[i - 1]], r.lat[line[i]], r.lon[line[i]]);
+    while (i != end) {
+      gone += metres(r.lat[i - step], r.lon[i - step], r.lat[i], r.lon[i]);
       if (gone >= span) break;
-      i++;
+      i += step;
     }
-    final a = atEnd ? line[i] : line.first, b = atEnd ? line.first : line[i];
+    final a = atEnd ? i : begin, b = atEnd ? begin : i;
     final y = (r.lat[b] - r.lat[a]) * unitMetres, x = (r.lon[b] - r.lon[a]) * lonMetres;
     return (math.atan2(x, y) * 180 / math.pi + 360) % 360;
   }

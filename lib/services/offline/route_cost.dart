@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import '../../route_wish.dart';
 import 'graph.dart';
 import 'roads.dart';
-import 'search.dart';
 
 /// What driving costs for a wish. The unit differs from wish to wish (seconds,
 /// metres, millilitres): costs of two wishes are never compared.
@@ -23,7 +22,9 @@ abstract class RouteCost {
   /// The least a metre can cost, so the estimate of the rest is never too high.
   double get floor;
   double edge(int e);
-  double turn(int from, int to);
+
+  /// The turn from [from] into [to], which takes [seconds].
+  double turn(int from, int to, double seconds);
 }
 
 class FastestCost extends RouteCost {
@@ -33,7 +34,7 @@ class FastestCost extends RouteCost {
   @override
   double edge(int e) => g.time(e);
   @override
-  double turn(int from, int to) => turnCost(g, from, to);
+  double turn(int from, int to, double seconds) => seconds;
 }
 
 class _ShortestCost extends RouteCost {
@@ -50,7 +51,7 @@ class _ShortestCost extends RouteCost {
   }
 
   @override
-  double turn(int from, int to) => turnCost(g, from, to) >= 30 ? 300 : 0;
+  double turn(int from, int to, double seconds) => seconds >= 30 ? 300 : 0;
 }
 
 /// Seconds, weighted: what asks for steering, stopping or care counts more.
@@ -73,10 +74,9 @@ class _EasyCost extends RouteCost {
   double edge(int e) => g.time(e) * _weight(g.road(e).type.kind) + g.bend(e) * _bend + g.lightsOn(e) * _light;
 
   @override
-  double turn(int from, int to) {
-    final cost = turnCost(g, from, to);
+  double turn(int from, int to, double seconds) {
     final into = g.road(to).type.roundabout && !g.road(from).type.roundabout;
-    return cost + (cost >= 6 && !g.road(from).type.roundabout ? _turn : 0) + (into ? _roundabout : 0);
+    return seconds + (seconds >= 6 && !g.road(from).type.roundabout ? _turn : 0) + (into ? _roundabout : 0);
   }
 }
 
@@ -101,10 +101,7 @@ class _EconomicalCost extends RouteCost {
   double edge(int e) => g.length(e) * _perMetre(g.pace(e)) + g.lightsOn(e) * _light;
 
   @override
-  double turn(int from, int to) {
-    final cost = turnCost(g, from, to);
-    return cost >= 30 ? 20 : (cost > 0 ? 8 : 0);
-  }
+  double turn(int from, int to, double seconds) => seconds >= 30 ? 20 : (seconds > 0 ? 8 : 0);
 }
 
 /// Counts the traffic lights on every link. [lights]: lat, lon, lat, lon … in
