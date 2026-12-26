@@ -2,10 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
 import 'free_drive_overlay.dart';
+import 'map_corner.dart';
 import 'osm_attribution.dart';
-
-/// Widest the notice gets (with the traffic source).
-const _noticeWidth = 190.0;
+import 'parking_list.dart';
 
 /// Where the "© OpenStreetMap" notice stands: last child of the map screen's
 /// stack, so nothing can cover it. It sits just above the lowest panel; what floats above the panel keeps clear
@@ -42,8 +41,10 @@ class PlacedNotice extends StatelessWidget {
       return Positioned(left: 12, bottom: freeDriveNoticeBottom(MediaQuery.sizeOf(context), pad), child: notice);
     }
     if (landscape && navigating) {
-      final endSide = 12 + MediaQuery.paddingOf(context).right + 64 + 8;
-      final room = (MediaQuery.sizeOf(context).width - column - _noticeWidth) / 2;
+      final right = 12 + pad.right, map = MediaQuery.sizeOf(context).width - column;
+      final besidePark = ParkButton.shown(c) && CornerAboveEnd.noticeFits(map, right);
+      final endSide = right + 64 + 8 + (besidePark ? CornerAboveEnd.parkRoom : 0);
+      final room = (map - CornerAboveEnd.noticeWidth) / 2;
       final centered = room >= endSide;
       return Positioned(
         left: column + (centered ? endSide : 12),

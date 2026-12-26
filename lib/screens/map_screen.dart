@@ -211,8 +211,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _followMe();
   }
 
-  MapCorner _corner({required bool landscape, bool narrow = false}) => MapCorner(
-      landscape: landscape, narrow: narrow, noticeBeside: _freeView, orientation: _view.orientation,
+  MapCorner _corner({bool narrow = false, bool noticeBeside = false}) => MapCorner(
+      narrow: narrow, noticeBeside: noticeBeside, orientation: _view.orientation,
       onOrientation: (o) {
         _setView(_view.copyWith(orientation: o));
         _c.recenter(); // also when the map was moved by hand: a tap must turn it

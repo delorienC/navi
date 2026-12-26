@@ -230,11 +230,25 @@ class FreeDriveOverlay extends StatelessWidget {
             ),
           ),
         ),
+        // Under what stands at the top right: nothing there may be covered.
+        Positioned(
+            left: left + 12 + 72 + 8,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            child: CornerAboveEnd(
+                menu: menu,
+                corner: corner,
+                topInset: topInset,
+                mapWidth: size.width - left,
+                right: rightPad,
+                bottom: rowBottom)),
         Positioned(
           left: left + 12 + 72 + 8,
           right: 8 + pad.right,
           top: pad.top + 8,
           child: TopRight(
+            onHeight: (h) => reportTop(pad.top + 8 + h),
             messages: c.mic,
             leading: search,
             mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
@@ -247,11 +261,6 @@ class FreeDriveOverlay extends StatelessWidget {
           ),
         ),
         Positioned(right: rightPad, bottom: rowBottom, child: end(EndButton.size)),
-        Positioned(
-            left: left + 12 + 72 + 8,
-            right: rightPad + EndButton.size + 8,
-            bottom: rowBottom + 16,
-            child: Align(alignment: Alignment.bottomLeft, child: corner(landscape: true))),
         Positioned(
           left: left + 12,
           top: pad.top + 8,
@@ -272,7 +281,7 @@ class FreeDriveOverlay extends StatelessWidget {
           // Not even room for one below the menu: left of that.
           right: rightPad + (roomBelow < MapCorner.one ? MapMenu.size + 4 : 0),
           bottom: freeDriveNoticeBottom(size, pad),
-          child: Align(alignment: Alignment.bottomRight, child: HiddenUnderMenu(menu: menu, child: corner(landscape: false, narrow: roomBelow < MapCorner.both)))),
+          child: Align(alignment: Alignment.bottomRight, child: HiddenUnderMenu(menu: menu, child: corner(narrow: roomBelow < MapCorner.both, noticeBeside: true)))),
       Positioned(
         top: pad.top + 8,
         left: 10,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/test_log.dart';
 import '../logic/voice_control.dart';
 import 'map_menu.dart';
+import 'measure_height.dart';
 import 'mic_banner.dart';
 
 /// The row under the banner in portrait: [leading] at the top left, the menu
@@ -93,12 +94,15 @@ class TopRight extends StatelessWidget {
   final Widget menu;
   final List<Widget> below;
 
+  /// Told the height of all but the menu.
+  final ValueChanged<double>? onHeight;
+
   /// What it understood stands left of the buttons at the top of the map; with
   /// less than [leastRoom] it takes the place of all but the menu.
   final VoiceControl messages;
   static const leastRoom = 200.0;
 
-  const TopRight({super.key, this.leading, required this.mic, required this.menu, required this.below, required this.messages});
+  const TopRight({super.key, this.leading, required this.mic, required this.menu, required this.below, required this.messages, this.onHeight});
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +116,7 @@ class TopRight extends StatelessWidget {
         mic,
       ]);
       return Stack(alignment: Alignment.topRight, children: [
-        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+        MeasureHeight(onHeight: (h) => onHeight?.call(h), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: MapMenu.size + 4),
             child: Padding(
@@ -125,7 +129,7 @@ class TopRight extends StatelessWidget {
             ),
           ),
           ...below,
-        ]),
+        ])),
         Padding(
           padding: const EdgeInsets.only(right: MapMenu.size + 4),
           child: covers ? FadesUnderMicBanner(mic: messages, child: row) : row,

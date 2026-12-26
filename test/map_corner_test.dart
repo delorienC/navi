@@ -3,11 +3,12 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/auto_close.dart';
 import 'package:navi/logic/back_to_me.dart';
 import 'package:navi/texts.dart';
 import 'package:navi/texts_free.dart';
@@ -16,6 +17,7 @@ import 'package:navi/widgets/map_corner.dart';
 import 'package:navi/widgets/osm_attribution.dart';
 import 'package:navi/widgets/parking_list.dart';
 import 'package:navi/widgets/speedometer.dart';
+import 'package:navi/widgets/status_strips.dart';
 import 'package:navi/widgets/user_marker.dart';
 
 import 'support/harness.dart';
@@ -35,6 +37,8 @@ Future<void> _shot(WidgetTester tester, String name) async {
 
 /// The capsule around "© OpenStreetMap".
 final _capsule = find.descendant(of: find.byType(OsmAttribution), matching: find.byType(Container));
+
+Finder _end(bool free) => free ? find.byTooltip(FreeDriveTexts.endTooltip) : find.byType(EndButton);
 
 /// Northwards at 50 km/h.
 Position _north(int second) => Position(
@@ -126,10 +130,26 @@ void main() {
             expect(tester.getRect(find.byTooltip(Texts.mapNorthSwitch)), low, reason: 'it never moves away');
             final said = tester.getRect(find.text(Texts.mapOrientationNorthLabel));
             expect(tester.getRect(find.byType(OsmAttribution)).overlaps(said), isFalse);
-            final stop = free ? find.byTooltip(FreeDriveTexts.endTooltip) : find.byType(EndButton);
+            final stop = _end(free);
             expect(tester.getRect(stop).overlaps(said), isFalse);
             expect(tester.getSize(find.textContaining('© OpenStreetMap')).height,
                 lessThanOrEqualTo(tester.getSize(_capsule).height), reason: 'not cut off');
+            await tester.pump(MapCorner.showsFor);
+          } else {
+            // Landscape: above the end button, on its axis.
+            final end = tester.getRect(_end(free)), low = tester.getRect(direction), high = tester.getRect(centre);
+            expect((low.center.dx, low.bottom), (end.center.dx, end.top - 12));
+            expect((high.center.dx, high.bottom), (end.center.dx, low.top - 12));
+            await tester.tap(direction);
+            await tester.pump();
+            await _shot(tester, '${name}_hinweis');
+            expect(tester.getRect(find.byTooltip(Texts.mapNorthSwitch)), low, reason: 'it never moves away');
+            expect(tester.getRect(find.text(Texts.mapOrientationNorthLabel)).right, lessThan(low.left));
+            await tester.tap(find.byKey(const ValueKey('map-menu-toggle')));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 400));
+            await _shot(tester, '${name}_menue');
+            expect(centre.hitTestable(), findsNothing, reason: 'the open menu takes their place');
             await tester.pump(MapCorner.showsFor);
           }
         });
@@ -162,6 +182,92 @@ void main() {
         expect((park.left, park.bottom), (12, before.bottom));
         expect(tester.getRect(direction), before);
       });
+    });
+  }
+
+  // A closure ahead (strip at the top right), the car parks, letters and a notch.
+  for (final (size, scale) in [
+    (const Size(915, 412), 1.0), (const Size(915, 412), 2.0), (const Size(568, 320), 1.0), (const Size(568, 320), 2.0),
+    (const Size(760, 360), 1.0), (const Size(760, 360), 2.0),
+  ]) {
+    testWidgets('landscape: nothing covers another at the right edge, $size x$scale', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.padding = const FakeViewPadding(right: 40);
+      addTearDown(tester.view.resetPadding);
+      final servers = FakeServers()..autobahn['A8/closure'] = closureAnswer();
+      await runNavi(tester, size, servers, (gps, settle) async {
+        gps.positions.add(_north(0));
+        await settle();
+        tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
+            const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+        await settle();
+        await tester.tap(find.text('Starten').hitTestable());
+        await settle();
+        final name = 'quer_${size.width.toInt()}_$scale';
+        void apart(String when) {
+          final all = {
+            'end': find.byType(EndButton),
+            'direction': find.byTooltip(Texts.mapUpSwitch),
+            'centre': find.byTooltip('Zentrieren'),
+            'menu': find.byKey(const ValueKey('map-menu-toggle')),
+            'notice': _capsule,
+            if (find.byType(ParkButton).evaluate().isNotEmpty) 'park': find.byType(ParkButton),
+            if (find.byType(StatusStrips).evaluate().isNotEmpty) 'strips': find.byType(StatusStrips),
+          }.map((k, f) => MapEntry(k, tester.getRect(f)));
+          for (final a in all.entries) {
+            for (final b in all.entries) {
+              if (a.key == b.key) continue;
+              expect(a.value.overlaps(b.value), isFalse, reason: '$when: ${a.key} ${a.value} on ${b.key} ${b.value}');
+            }
+            expect(a.value.right, lessThanOrEqualTo(size.width - 40), reason: '${a.key} in the notch');
+          }
+        }
+
+        for (var s = 2; s < 30; s++) {
+          gps.positions.add(_north(s));
+          await settle();
+          if (s != 4 && s != 29) continue;
+          await tester.dragFrom(tester.getCenter(find.byType(FlutterMap)) + const Offset(60, -20), const Offset(20, 20));
+          await settle();
+          await _shot(tester, '${name}_$s');
+          apart('second $s');
+        }
+        final park = tester.getRect(find.byType(ParkButton)), end = tester.getRect(find.byType(EndButton));
+        expect((park.right, park.bottom), (end.left - 12, end.bottom - (size.width > 800 ? 0 : 16)));
+      });
+    });
+  }
+
+  for (final (inset, narrow, above) in [(100.0, false, true), (170.0, true, true), (230.0, true, false)]) {
+    testWidgets('landscape: things at the top down to $inset dp', (tester) async {
+      final menu = AutoClose();
+      addTearDown(menu.dispose);
+      bool? told;
+      await tester.pumpWidget(MaterialApp(
+          home: Center(
+              child: SizedBox(
+                  width: 400,
+                  height: 340,
+                  child: CornerAboveEnd(
+                    menu: menu,
+                    corner: ({bool narrow = false, bool noticeBeside = false}) {
+                      told = narrow;
+                      return const SizedBox(key: ValueKey('buttons'), width: 48, height: 48);
+                    },
+                    topInset: inset,
+                    mapWidth: 400,
+                    right: 12,
+                    bottom: 16,
+                    park: const SizedBox(key: ValueKey('park'), width: 56, height: 56),
+                  )))));
+      expect(told, narrow);
+      final box = tester.getRect(find.byType(CornerAboveEnd));
+      final buttons = tester.getRect(find.byKey(const ValueKey('buttons'))).shift(-box.topLeft);
+      final park = tester.getRect(find.byKey(const ValueKey('park'))).shift(-box.topLeft);
+      expect(buttons.top, greaterThanOrEqualTo(inset), reason: 'never under them');
+      expect(buttons.overlaps(park), isFalse);
+      expect(buttons.bottom, above ? 340 - 16 - 56 - 12 : 340 - 16);
     });
   }
 

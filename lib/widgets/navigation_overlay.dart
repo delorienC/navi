@@ -242,12 +242,28 @@ class NavigationOverlay extends StatelessWidget {
             ),
           ),
         ),
+        // Under what stands at the top right: nothing there may be covered.
+      if (landscape)
+        Positioned(
+            left: left + 12 + 72 + 8,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            child: CornerAboveEnd(
+                menu: menu,
+                corner: corner,
+                topInset: topInset,
+                mapWidth: width - left,
+                right: rightPad,
+                bottom: rowBottom,
+                park: ParkButton.shown(c) ? ParkButton(controller: c) : null)),
       if (landscape)
         Positioned(
           left: left + 12 + 72 + 8,
           right: 8 + pad.right,
           top: pad.top + 8,
           child: TopRight(
+            onHeight: (h) => reportTop(pad.top + 8 + h),
             messages: c.mic,
             mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
             menu: menuButton,
@@ -283,7 +299,7 @@ class NavigationOverlay extends StatelessWidget {
           bottom: columnBottom,
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             if (ParkButton.shown(c)) ParkButton(controller: c),
-            Expanded(child: Align(alignment: Alignment.bottomRight, child: HiddenUnderMenu(menu: menu, child: corner(landscape: false, narrow: roomBelow < MapCorner.both)))),
+            Expanded(child: Align(alignment: Alignment.bottomRight, child: HiddenUnderMenu(menu: menu, child: corner(narrow: roomBelow < MapCorner.both)))),
           ]),
         ),
         // Last: the open menu lies over the LED display and the buttons.
@@ -327,21 +343,11 @@ class NavigationOverlay extends StatelessWidget {
       ],
       if (landscape) ...[
         Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),
-        if (ParkButton.shown(c))
-          Positioned(
-              right: rightPad,
-              bottom: rowBottom + EndButton.size + 12,
-              child: HiddenUnderMenu(menu: menu, child: ParkButton(controller: c))),
         Positioned(
           left: left + 12,
           top: pad.top + 8,
           child: column,
         ),
-        Positioned(
-            left: left + 12 + 72 + 8,
-            right: rightPad + EndButton.size + 8,
-            bottom: rowBottom + 16,
-            child: Align(alignment: Alignment.bottomLeft, child: corner(landscape: true))),
       ],
       // Last: the sign of an understood voice command lies over everything.
       Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0)),
