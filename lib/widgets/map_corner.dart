@@ -8,6 +8,10 @@ import 'app_theme.dart';
 import 'palette.dart';
 import 'round_button.dart';
 
+/// Builds the buttons where the layout puts them.
+typedef CornerBuilder = Widget Function({required bool landscape, bool narrow});
+Widget noCorner({required bool landscape, bool narrow = false}) => const SizedBox.shrink();
+
 /// The buttons for the map while driving: which way is up (always there, one
 /// tap changes it) and "Zentrieren" once the map was moved by hand. After a
 /// change the new state stands beside the button for two seconds (Susi).
@@ -17,9 +21,18 @@ class MapCorner extends StatefulWidget {
   final bool follow;
   final VoidCallback onRecenter;
 
-  /// Landscape: "Zentrieren" is a round button without text, so it does not
-  /// cover the arrow (Susi).
-  final bool compact;
+  /// Side by side; in portrait "Zentrieren" stands above the other one at the
+  /// right edge, where neither covers the way ahead.
+  final bool landscape;
+
+  /// Portrait with little room: side by side as well, the direction outside.
+  final bool narrow;
+
+  /// The notice of the map stands left of the buttons (free drive, portrait).
+  final bool noticeBeside;
+
+  /// Room (dp) below the menu that both buttons, one above the other, and one take.
+  static const both = 116.0, one = 56.0;
 
   const MapCorner({
     super.key,
@@ -27,7 +40,9 @@ class MapCorner extends StatefulWidget {
     required this.onOrientation,
     required this.follow,
     required this.onRecenter,
-    this.compact = false,
+    this.landscape = false,
+    this.narrow = false,
+    this.noticeBeside = false,
   });
 
   static const showsFor = Duration(seconds: 2);
@@ -46,8 +61,7 @@ class _MapCornerState extends State<MapCorner> {
   }
 
   void _switch() {
-    widget.onOrientation(
-        widget.orientation == MapOrientation.north ? MapOrientation.heading : MapOrientation.north);
+    widget.onOrientation(widget.orientation == MapOrientation.north ? MapOrientation.heading : MapOrientation.north);
     _timer?.cancel();
     setState(() => _timer = Timer(MapCorner.showsFor, () => setState(() => _timer = null)));
   }
@@ -55,43 +69,78 @@ class _MapCornerState extends State<MapCorner> {
   @override
   Widget build(BuildContext context) {
     final north = widget.orientation == MapOrientation.north;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      RoundButton(
-        icon: north ? Icons.explore : Icons.navigation,
-        tooltip: north ? Texts.mapNorthSwitch : Texts.mapUpSwitch,
-        onTap: _switch,
-        diameter: 48,
-      ),
-      const SizedBox(width: 8),
-      if (_timer != null)
-        Flexible(
-          child: Semantics(
+    final direction = RoundButton(
+      icon: north ? Icons.explore : Icons.navigation,
+      tooltip: north ? Texts.mapNorthSwitch : Texts.mapUpSwitch,
+      onTap: _switch,
+      diameter: 48,
+    );
+    final said = _timer == null
+        ? null
+        : Semantics(
             liveRegion: true,
             child: Material(
               color: context.panelColor,
               elevation: 4,
               shape: const StadiumBorder(),
-              child: Padding(
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                child: Text(north ? Texts.mapOrientationNorthLabel : Texts.mapOrientationUpLabel,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                // As small as it must be to stand between the buttons.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    north ? Texts.mapOrientationNorthLabel : Texts.mapOrientationUpLabel,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
               ),
             ),
-          ),
-        )
-      else if (!widget.follow && widget.compact)
-        RoundButton(
-            icon: Icons.my_location, tooltip: 'Zentrieren', onTap: widget.onRecenter, color: routeBlue, diameter: 56)
-      else if (!widget.follow)
-        Flexible(
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-                backgroundColor: Colors.white, foregroundColor: routeBlue, minimumSize: const Size(0, 56)),
-            onPressed: widget.onRecenter,
-            icon: const Icon(Icons.my_location),
-            label: const Text('Zentrieren', maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
+          );
+    Widget centre(double diameter) => RoundButton(
+      icon: Icons.my_location,
+      tooltip: 'Zentrieren',
+      onTap: widget.onRecenter,
+      color: routeBlue,
+      diameter: diameter,
+    );
+    final large = MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.3;
+    if (widget.landscape) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          direction,
+          const SizedBox(width: 8),
+          if (said != null) Flexible(child: said) else if (!widget.follow) centre(56),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (!widget.follow && !widget.narrow) ...[centre(48), const SizedBox(height: 12)],
+        // Large letters: the text stands above the notice of the map, the button stays.
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (said != null) ...[
+              Flexible(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: large && widget.noticeBeside ? 40 : 0),
+                  child: said,
+                ),
+              ),
+              const SizedBox(width: 8),
+            ] else if (!widget.follow && widget.narrow) ...[
+              centre(48),
+              const SizedBox(width: 12),
+            ],
+            direction,
+          ],
         ),
-    ]);
+      ],
+    );
   }
 }

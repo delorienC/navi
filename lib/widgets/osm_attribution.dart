@@ -26,16 +26,20 @@ class OsmAttribution extends StatelessWidget {
           widthFactor: 1,
           heightFactor: 1,
           child: Container(
-            height: 22,
+            // Large letters make it higher, so nothing of it is cut off.
+            constraints: const BoxConstraints(minHeight: 22),
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: (context.isDark ? darkSurface : Colors.white).withValues(alpha: 0.88),
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Text(
-              withTraffic ? '© OpenStreetMap · Autobahn GmbH' : '© OpenStreetMap',
-              style: TextStyle(fontSize: 11, color: context.textColor),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(
+                withTraffic ? '© OpenStreetMap · Autobahn GmbH' : '© OpenStreetMap',
+                style: TextStyle(fontSize: 11, color: context.textColor),
+              ),
             ),
           ),
         ),

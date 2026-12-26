@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/arrow_anchor.dart';
 import '../logic/auto_close.dart';
+import '../logic/back_to_me.dart';
 import '../logic/camera_request.dart';
 import '../logic/drive_camera.dart';
 import '../logic/drive_hints.dart';
@@ -65,6 +66,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   bool _searching = false; // free drive: the search is open
   double _mapRotation = 0, _panelHeight = 0, _topInset = 0;
   late final DriveGlide _glide = DriveGlide(this)..addListener(_place);
+  late final _back = BackToMe(
+      driving: () => _driving, following: () => _c.follow,
+      busy: () => _menu.open || !(ModalRoute.isCurrentOf(context) ?? true),
+      onBack: () {
+        if (!MediaQuery.disableAnimationsOf(context)) _glide.easeFrom(_map.camera);
+        _c.recenter();
+      });
   bool _fitted = false; // the route was fitted and the map not moved since
   late final DriveHints _hints;
   late final AutoClose _menu;
@@ -107,6 +115,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (widget.driveHints == null) _hints.dispose();
     if (widget.menu == null) _menu.dispose();
     _c.onCamera = null;
+    _back.dispose();
     _glide.dispose();
     if (_ownsController) _c.dispose();
     _searchText.dispose();
@@ -202,8 +211,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _followMe();
   }
 
-  MapCorner _corner(bool landscape) => MapCorner(
-      compact: landscape, orientation: _view.orientation,
+  MapCorner _corner({required bool landscape, bool narrow = false}) => MapCorner(
+      landscape: landscape, narrow: narrow, noticeBeside: _freeView, orientation: _view.orientation,
       onOrientation: (o) {
         _setView(_view.copyWith(orientation: o));
         _c.recenter(); // also when the map was moved by hand: a tap must turn it
@@ -233,6 +242,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     if (turned && !_driving) setState(() {}); // nothing shows it while driving
     if (!byGesture) return;
     _fitted = false;
+    _leaveMe();
+  }
+
+  /// The map no longer follows; while driving it comes back by itself.
+  void _leaveMe({bool overview = false}) {
+    _back.left(overview: overview);
     _c.stopFollowing();
   }
 
@@ -258,7 +273,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
             children: [
               Positioned.fill(
                 left: column,
-                child: NaviMap(
+                child: Listener(
+                  onPointerDown: (_) => _back.fingerDown(),
+                  onPointerUp: (_) => _back.fingerUp(),
+                  onPointerCancel: (_) => _back.fingerUp(),
+                  child: NaviMap(
                   controller: _c,
                   mapController: _map,
                   onReady: _onMapReady,
@@ -268,7 +287,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   style: _view.style,
                   night: widget.night,
                   glide: _glide,
-                ),
+                )),
               ),
               // The head-up view is not operated: no signs, no slider beneath it.
               if (_c.navigating && !_c.headUp)
@@ -280,14 +299,14 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                     onPanelHeight: _setPanelHeight,
                     onTopInset: _setTopInset,
                     onOverview: () {
-                      _c.stopFollowing();
+                      _leaveMe(overview: true);
                       _fitRoute();
                     },
                     onTraffic: _openTraffic,
                     driveHint: driveHintOf(curve: _hints.curveHint, brake: _hints.brakeHint),
                     menu: _menu,
                     onMapView: _openMapView,
-                    corner: _corner(landscape),
+                    corner: _corner,
                     showFine: _view.showFine,
                   ),
                 )
@@ -297,7 +316,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                     controller: _c,
                     landscape: landscape,
                     menu: _menu,
-                    corner: _corner(landscape),
+                    corner: _corner,
                     onTopInset: _setTopInset,
                     onSearch: () => setState(() {
                       _searching = true;
@@ -312,7 +331,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 Positioned.fill(child: _browseUi(context, sideSheet)),
               if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
               TripScoreWindow.of(_c), ReviewGate(_c), RoadDataGate(_c), // check first, then points
-              _attribution(context, column, landscape),
+              // Last child but one: nothing can cover it.
+              PlacedNotice(controller: _c, column: column, landscape: landscape, free: _freeView, panelHeight: _panelHeight),
               Positioned(top: 0, child: OnTurn(onTurned: _refit, child: const SizedBox.shrink())),
             ],
           ),
@@ -331,21 +351,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   void _setTopInset(double h) {
     _topInset = h;
     if (_mapReady && _driving && _c.follow) _followMe();
-  }
-
-  /// Last child of the stack: nothing can cover it.
-  Widget _attribution(BuildContext context, double column, bool landscape) {
-    final free = _freeView;
-    final size = MediaQuery.sizeOf(context);
-    final pad = MediaQuery.paddingOf(context);
-    return PlacedNotice(
-      column: column,
-      landscape: landscape,
-      navigating: _c.navigating || free,
-      freeBottom: free ? freeDriveNoticeBottom(size, pad) : null,
-      panelHeight: !landscape && (_c.navigating || _c.dest != null) ? _panelHeight : null,
-      withTraffic: _c.traffic.report.events.isNotEmpty,
-    );
   }
 
   Widget _browseUi(BuildContext context, bool sideSheet) {
@@ -378,10 +383,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       ),
       if (sideSheet)
         Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: left,
+          left: 0, top: 0, bottom: 0, width: left,
           child: Material(
             elevation: 8,
             color: context.panelColor,
@@ -390,9 +392,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         )
       else if (hasSheet)
         Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
+          left: 0, right: 0, bottom: 0,
           child: MeasureHeight(onHeight: _setPanelHeight, child: sheet),
         ),
     ]);

@@ -15,6 +15,7 @@ import 'end_button.dart';
 import 'game_menu_entry.dart';
 import 'review_menu_entry.dart';
 import 'hidden_under_menu.dart';
+import 'map_corner.dart';
 import 'map_menu.dart';
 import 'measure_height.dart';
 import 'mic_banner.dart';
@@ -32,7 +33,7 @@ import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 import 'road_data_page.dart';
 
-/// Free drive, portrait: where the "© OpenStreetMap" notice stands, right,
+/// Free drive, portrait: where the "© OpenStreetMap" notice stands, left,
 /// 8 dp above the speedometer. The limit sign sits above it.
 double freeDriveNoticeBottom(Size size, EdgeInsets pad) {
   final bar = actionBarHeight(false, size.height);
@@ -92,7 +93,7 @@ class FreeDriveOverlay extends StatelessWidget {
   final DriveHint? driveHint;
 
   /// The buttons for direction and centring on the map.
-  final Widget corner;
+  final CornerBuilder corner;
 
   /// Told how much of the screen the things at the top cover.
   final ValueChanged<double>? onTopInset;
@@ -106,7 +107,7 @@ class FreeDriveOverlay extends StatelessWidget {
     required this.onSearch,
     this.onMapView,
     this.driveHint,
-    this.corner = const SizedBox.shrink(),
+    this.corner = noCorner,
     this.onTopInset,
     this.showFine = true,
   });
@@ -250,7 +251,7 @@ class FreeDriveOverlay extends StatelessWidget {
             left: left + 12 + 72 + 8,
             right: rightPad + EndButton.size + 8,
             bottom: rowBottom + 16,
-            child: Align(alignment: Alignment.bottomLeft, child: corner)),
+            child: Align(alignment: Alignment.bottomLeft, child: corner(landscape: true))),
         Positioned(
           left: left + 12,
           top: pad.top + 8,
@@ -266,7 +267,12 @@ class FreeDriveOverlay extends StatelessWidget {
         child: speedometer(portrait: true, width: size.width - 12 - rightPad),
       ),
       Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
-      Positioned(left: 8, right: 12, bottom: columnBottom, child: Align(alignment: Alignment.bottomLeft, child: corner)),
+      Positioned(
+          left: 12,
+          // Not even room for one below the menu: left of that.
+          right: rightPad + (roomBelow < MapCorner.one ? MapMenu.size + 4 : 0),
+          bottom: freeDriveNoticeBottom(size, pad),
+          child: Align(alignment: Alignment.bottomRight, child: HiddenUnderMenu(menu: menu, child: corner(landscape: false, narrow: roomBelow < MapCorner.both)))),
       Positioned(
         top: pad.top + 8,
         left: 10,

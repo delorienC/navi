@@ -16,6 +16,7 @@ import 'end_button.dart';
 import 'game_menu_entry.dart';
 import 'review_menu_entry.dart';
 import 'hidden_under_menu.dart';
+import 'map_corner.dart';
 import 'map_menu.dart';
 import 'measure_height.dart';
 import 'mic_status.dart';
@@ -65,7 +66,7 @@ class NavigationOverlay extends StatelessWidget {
 
 
   /// The buttons for direction and centring on the map.
-  final Widget corner;
+  final CornerBuilder corner;
 
   /// Opens the map view settings; null hides the button.
   final VoidCallback? onMapView;
@@ -86,7 +87,7 @@ class NavigationOverlay extends StatelessWidget {
     required this.onOverview,
     required this.onTraffic,
     required this.menu,
-    this.corner = const SizedBox.shrink(),
+    this.corner = noCorner,
     this.driveHint,
     this.onMapView,
     this.showFine = true,
@@ -276,12 +277,13 @@ class NavigationOverlay extends StatelessWidget {
           child: MeasureHeight(onHeight: onPanelHeight, child: bar),
         ),
         Positioned(
-          left: 8,
-          right: 12,
+          // Not even room for one below the menu: between that and the end button.
+          left: roomBelow < MapCorner.one ? 12 + EndButton.compactSize + 8 : 12,
+          right: rightPad + (roomBelow < MapCorner.one ? MapMenu.size + 4 : 0),
           bottom: columnBottom,
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: Align(alignment: Alignment.bottomLeft, child: corner)),
             if (ParkButton.shown(c)) ParkButton(controller: c),
+            Expanded(child: Align(alignment: Alignment.bottomRight, child: HiddenUnderMenu(menu: menu, child: corner(landscape: false, narrow: roomBelow < MapCorner.both)))),
           ]),
         ),
         // Last: the open menu lies over the LED display and the buttons.
@@ -339,7 +341,7 @@ class NavigationOverlay extends StatelessWidget {
             left: left + 12 + 72 + 8,
             right: rightPad + EndButton.size + 8,
             bottom: rowBottom + 16,
-            child: Align(alignment: Alignment.bottomLeft, child: corner)),
+            child: Align(alignment: Alignment.bottomLeft, child: corner(landscape: true))),
       ],
       // Last: the sign of an understood voice command lies over everything.
       Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0)),

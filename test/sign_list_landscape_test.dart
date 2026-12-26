@@ -101,7 +101,7 @@ void main() {
             find.byType(MicStatus),
             find.byType(OsmAttribution),
             find.byTooltip('Freie Fahrt beenden'),
-            find.text('Zentrieren'),
+            find.byTooltip('Zentrieren'),
             find.byTooltip('Suchen'),
           ]) {
             for (var i = 0; i < other.evaluate().length; i++) {

@@ -1,45 +1,45 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/navi_controller.dart';
+import 'free_drive_overlay.dart';
 import 'osm_attribution.dart';
 
 /// Widest the notice gets (with the traffic source).
 const _noticeWidth = 190.0;
 
 /// Where the "© OpenStreetMap" notice stands: last child of the map screen's
-/// stack, so nothing can cover it. It sits just above the lowest panel
-/// ([panelHeight], null without one); what floats above the panel keeps clear
+/// stack, so nothing can cover it. It sits just above the lowest panel; what floats above the panel keeps clear
 /// of it. While navigating on a wide screen the end button is at the bottom
 /// right, so the notice keeps to the room beside it (Susi): in the middle when
 /// there is enough, else at the left, and smaller if it must.
 class PlacedNotice extends StatelessWidget {
+  final NaviController controller;
   final double column;
   final bool landscape;
-  final bool navigating;
-  final double? panelHeight;
-  final bool withTraffic;
 
-  /// Free drive, portrait: the notice sits right, [freeBottom] dp from the
-  /// bottom (8 dp above the speedometer).
-  final double? freeBottom;
+  /// Free drive: in portrait the notice stands 8 dp above the speedometer, at
+  /// the left; the buttons for the map are at the right.
+  final bool free;
+
+  /// Of the panel at the bottom, if there is one.
+  final double panelHeight;
 
   const PlacedNotice({
     super.key,
+    required this.controller,
     required this.column,
     required this.landscape,
-    required this.navigating,
+    required this.free,
     required this.panelHeight,
-    required this.withTraffic,
-    this.freeBottom,
   });
 
   @override
   Widget build(BuildContext context) {
-    final inset = MediaQuery.paddingOf(context).bottom;
-    final notice = OsmAttribution(withTraffic: withTraffic);
-    final free = freeBottom;
-    if (free != null && !landscape) {
-      return Positioned(
-          right: 12 + MediaQuery.paddingOf(context).right, bottom: free, child: notice);
+    final c = controller, pad = MediaQuery.paddingOf(context);
+    final inset = pad.bottom, navigating = c.navigating || free;
+    final notice = OsmAttribution(withTraffic: c.traffic.report.events.isNotEmpty);
+    if (free && !landscape) {
+      return Positioned(left: 12, bottom: freeDriveNoticeBottom(MediaQuery.sizeOf(context), pad), child: notice);
     }
     if (landscape && navigating) {
       final endSide = 12 + MediaQuery.paddingOf(context).right + 64 + 8;
@@ -57,7 +57,7 @@ class PlacedNotice extends StatelessWidget {
     }
     return Positioned(
       left: column + 12,
-      bottom: (panelHeight ?? inset) + 6,
+      bottom: (!landscape && (c.navigating || c.dest != null) ? panelHeight : inset) + 6,
       child: notice,
     );
   }

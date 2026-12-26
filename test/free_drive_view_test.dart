@@ -185,7 +185,7 @@ void main() {
       final tacho = tester.getRect(find.byType(Speedometer));
       final bar = tester.getRect(find.byType(DriveActionBar));
       expect(notice.bottom, closeTo(tacho.top - 8, 1.5));
-      expect(notice.right, closeTo(360 - 12, 1.5));
+      expect(notice.left, 12);
       expect(notice.overlaps(bar), isFalse);
       final search = tester.getRect(find.byTooltip(FreeDriveTexts.searchTooltip));
       final end = tester.getRect(find.byTooltip(FreeDriveTexts.endTooltip));

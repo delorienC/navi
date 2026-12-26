@@ -81,7 +81,7 @@ void main() {
     });
 
     testWidgets('free drive $size: a map moved and zoomed by hand comes back with "Zentrieren"', (tester) async {
-      final centre = wide ? find.byTooltip('Zentrieren') : find.text('Zentrieren');
+      final centre = find.byTooltip('Zentrieren');
       await runNavi(tester, size, FakeServers(), (gps, settle) async {
         await _drive(gps, settle);
         expect(centre, findsNothing);
@@ -105,12 +105,12 @@ void main() {
       await _drive(gps, settle, to: 14);
       await tester.dragFrom(tester.getCenter(find.byType(FlutterMap)), const Offset(60, 20));
       await settle();
-      expect(find.text('Zentrieren'), findsOneWidget);
+      expect(find.byTooltip('Zentrieren'), findsOneWidget);
       await tester.tap(find.byTooltip(Texts.mapUpSwitch));
       await tester.pump(MapCorner.showsFor);
       await tester.pump();
       expect(up(tester), closeTo(0, 0.01));
-      expect(find.text('Zentrieren'), findsNothing);
+      expect(find.byTooltip('Zentrieren'), findsNothing);
     });
   });
 
