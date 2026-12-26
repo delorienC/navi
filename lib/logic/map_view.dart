@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'dart:convert';
 
 import 'dart:ui' show Brightness;
@@ -100,6 +102,10 @@ double navZoom({required TravelMode mode, required double kmh, required MapZoom 
   };
   return base + shift;
 }
+
+/// A little further away while the ways to the places to park are shown; the
+/// car stays where it is on the screen (Susi).
+double parkingZoom(double zoom) => math.min(zoom, math.max(15.5, zoom - 0.7));
 
 /// Moves the zoom towards [target] by at most [step] per position update, so
 /// the map does not jump when the speed changes.

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'geo_math.dart';
+import 'week_hours.dart';
 
 /// The first four in the order of the file (tool/build_parking.py); [street] is
 /// beside the road (see StreetParkingFile).
@@ -29,8 +30,12 @@ class Parking {
   /// Prices in cents and the longest stay, where the map knows them.
   final int? hourCents, dayCents;
   final Duration? longest;
+
+  /// Who may not park there and when; the hours that cost something.
+  final ParkingRule? rule;
+  final WeekHours? paidAt;
   const Parking(this.kind, this.at,
-      {this.fee = ParkingFee.unknown, this.name = '', this.hourCents, this.dayCents, this.longest, this.stretch, this.oneWay = false});
+      {this.fee = ParkingFee.unknown, this.name = '', this.hourCents, this.dayCents, this.longest, this.stretch, this.oneWay = false, this.rule, this.paidAt});
 }
 
 /// The car parks of the whole country, from a file in the app made by

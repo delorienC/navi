@@ -9,9 +9,9 @@ import '../services/navigation_engine.dart';
 import '../services/parking.dart';
 import '../services/street_parking.dart';
 import '../texts_parking.dart';
-import 'camera_request.dart';
 import 'navi_controller.dart';
 import 'parking_finder.dart';
+import 'parking_permit.dart';
 
 /// A grey way on the map to a place to park.
 class ParkingWay {
@@ -36,13 +36,14 @@ class ParkingWays extends ChangeNotifier {
   final NaviController _c;
   ParkingWays(this._c);
 
-  static const most = 6;
+  static const most = 4;
 
   /// So far (m) from the goal one looks beside the road, and for car parks.
   static const _streetReach = 600.0, _reach = 1000.0;
 
   /// Closer together (m) it is the same car park; as far apart two stretches of
   /// one street are worth two ways.
+  static const _beyond = 300.0; // so far (m) a place for a permit is shown in addition
   static const _same = 40.0, _apart = 150.0;
 
   /// So far (m) from a line the car is not on it, and has passed the turn to it.
@@ -85,15 +86,31 @@ class ParkingWays extends ChangeNotifier {
       clear();
       return error;
     }
-    _c.onCamera?.call(CameraRequest(CameraAction.fitPlaces, null, [_c.me!, for (final w in ways) w.place.at]));
     return null;
+  }
+
+  /// Without a permit one has not got.
+  static bool mayPark(ParkingWay w) => ParkingPermit.instance.use(w.place) != ParkingUse.permit;
+
+  /// The one whose card is open.
+  ParkingWay? get asked => _asked;
+  ParkingWay? _asked;
+  set asked(ParkingWay? w) {
+    _asked = w;
+    notifyListeners();
+  }
+
+  /// The driver has said that [w] is in the zone of the own permit.
+  Future<void> claim(ParkingWay w) async {
+    await ParkingPermit.instance.set(w.place.rule!.zone, w.place.at);
+    if (on && !_c.isDisposed) await _look();
   }
 
   void clear() {
     _seq++;
     on = _greeted = _told = _atGoal = _failed = false;
     ways = const [];
-    followed = _home = _next = _lookedAt = null;
+    followed = _home = _next = _lookedAt = _asked = null;
     _driven.clear();
     notifyListeners();
   }
@@ -178,7 +195,7 @@ class ParkingWays extends ChangeNotifier {
   void _tellBeginning(ParkingWay w) {
     if (_told || w.place.kind != ParkingKind.street || _c.along < w.begins - 20) return;
     _told = true;
-    _c.say(ParkingTexts.reachedSpoken(ParkingKind.street));
+    _c.say(ParkingTexts.streetSpoken(w.place, ParkingPermit.instance.use(w.place)));
   }
 
   /// Looks for the ways from here, and for the one to the goal. [leave]: the car
@@ -192,6 +209,7 @@ class ParkingWays extends ChangeNotifier {
     _lookedAt = me;
     notifyListeners();
     try {
+      await ParkingPermit.instance.load();
       final bike = _c.mode == TravelMode.motorbike;
       final places = pick(await _near(goal), motorbike: bike, driven: _driven);
       if (places.isEmpty && !leave) return ParkingTexts.none;
@@ -236,7 +254,7 @@ class ParkingWays extends ChangeNotifier {
       _home = home;
       _c.goOn(home);
     } else if (ways.isNotEmpty) {
-      _follow(ways.first);
+      _follow(ways.firstWhere(mayPark, orElse: () => ways.first));
     } else {
       _failed = true; // the usual new route to the goal
     }
@@ -265,33 +283,52 @@ class ParkingWays extends ChangeNotifier {
     return [[s.$1, s.$2], if (!p.oneWay) [s.$2, s.$1]];
   }
 
-  /// At most [most] of [near] (the nearest first): the nearest of every kind,
-  /// then the nearest of all, of each street one before the second.
+  /// At most [most] of [near] (the nearest first): one of every sort, one that
+  /// is free, then the nearest, of each street one before the second. Where one
+  /// needs a permit one has not got: only what room is left, but the nearest in
+  /// any case if it is close, and none in the town of the own permit.
   static List<ParkingOffer> pick(List<(Parking, double)> near, {required bool motorbike, Set<LatLng> driven = const {}}) {
-    final fit = [
-      for (final p in near)
-        if (!driven.contains(p.$1.at) &&
-            (motorbike
-                ? p.$1.kind != ParkingKind.multiStorey && p.$1.kind != ParkingKind.underground
-                : p.$1.kind != ParkingKind.motorbike))
-          p
-    ];
+    final permit = ParkingPermit.instance;
+    final open = <(Parking, double)>[], foreign = <(Parking, double)>[];
+    for (final p in near) {
+      if (driven.contains(p.$1.at) || (motorbike ? _garage(p.$1) : p.$1.kind == ParkingKind.motorbike)) continue;
+      switch (permit.use(p.$1)) {
+        case ParkingUse.open || ParkingUse.mine:
+          open.add(p);
+        case ParkingUse.permit when !permit.near(p.$1.at):
+          foreign.add(p);
+        case ParkingUse.permit || ParkingUse.never:
+      }
+    }
     final out = <(Parking, double)>[];
-    bool free(Parking p, {required bool newStreet}) => out.every((o) {
+    bool fits(Parking p, {required bool newStreet}) => out.every((o) {
           final d = distanceMeters(o.$1.at, p.at);
           if (p.kind != ParkingKind.street || o.$1.kind != ParkingKind.street) return o.$1.kind != p.kind || d >= _same;
           return p.name == o.$1.name && p.name.isNotEmpty ? !newStreet && d >= _apart : d >= _same;
         });
-    for (final kind in ParkingKind.values) {
-      final first = fit.where((p) => p.$1.kind == kind).firstOrNull;
-      if (first != null) out.add(first);
-    }
-    for (final newStreet in [true, false]) {
-      for (final p in fit) {
-        if (out.length < most && !out.contains(p) && free(p.$1, newStreet: newStreet)) out.add(p);
+    void take(Iterable<(Parking, double)> from, int room) {
+      for (final newStreet in [true, false]) {
+        for (final p in from) {
+          if (out.length < room && !out.contains(p) && fits(p.$1, newStreet: newStreet)) out.add(p);
+        }
       }
     }
+
+    for (final sort in <bool Function(Parking)>[
+      (p) => p.kind == ParkingKind.street,
+      (p) => p.kind == ParkingKind.open,
+      _garage,
+      (p) => p.kind == ParkingKind.motorbike,
+    ]) {
+      take(open.where((p) => sort(p.$1)), out.length + 1);
+    }
+    if (!out.any((p) => permit.freeNow(p.$1))) take(open.where((p) => permit.freeNow(p.$1)), math.min(out.length + 1, most));
+    take(open, most);
+    take(foreign, most);
+    take(foreign.where((p) => p.$2 <= _beyond), out.any((p) => foreign.contains(p)) ? 0 : out.length + 1);
     out.sort((a, b) => a.$2.compareTo(b.$2));
     return [for (final (place, d) in out) (place: place, walk: d * ParkingFinder.ways)];
   }
+
+  static bool _garage(Parking p) => p.kind == ParkingKind.multiStorey || p.kind == ParkingKind.underground;
 }

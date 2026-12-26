@@ -6,13 +6,14 @@ import 'package:latlong2/latlong.dart';
 
 import 'geo_math.dart';
 import 'parking.dart';
+import 'week_hours.dart';
 
 /// The stretches of road beside which one may park, from a file in the app made
 /// by tool/build_street_parking.py (format there). Only the squares asked for
 /// are read.
 class StreetParkingFile {
   static const asset = 'assets/roads/street_parking.bin';
-  static const _magic = 'NAVISTP1';
+  static const _magic = 'NAVISTP2';
   static Future<StreetParkingFile?>? _file;
 
   /// Read once from the app; null without the file. Tests set [override].
@@ -58,6 +59,15 @@ class StreetParkingFile {
           names.add(utf8.decode(Uint8List.sublistView(_b, i, i + length), allowMalformed: true));
           i += length;
         }
+        final weeks = [WeekHours.unknown];
+        final spans = _d.getUint16(i, Endian.little);
+        i += 2;
+        for (var k = 0; k < spans; k++) {
+          final parts = _b[i++];
+          weeks.add(WeekHours([for (var m = 0; m < parts; m++) (_b[i + m * 3], _b[i + m * 3 + 1], _b[i + m * 3 + 2])]));
+          i += parts * 3;
+        }
+        int next() => _d.getUint16((i += 2) - 2, Endian.little);
         final out = <Parking>[];
         for (; n > 0; n--) {
           final y = lat * 10000 + _d.getUint16(i, Endian.little), x = lon * 10000 + _d.getUint16(i + 2, Endian.little);
@@ -65,10 +75,15 @@ class StreetParkingFile {
           final flags = _b[i + 8], name = names[_d.getUint16(i + 9, Endian.little)];
           i += 11;
           final stay = flags & 4 == 0 ? null : _b[i++];
+          final hours = flags & 16 == 0 ? null : weeks[next()];
+          final zone = flags & 64 == 0 ? '' : names[next()];
+          final paidAt = flags & 128 == 0 ? null : weeks[next()];
           out.add(Parking(ParkingKind.street, LatLng((y + dy / 2) / 1e5, (x + dx / 2) / 1e5),
               fee: ParkingFee.values[flags & 3],
               name: name,
               oneWay: flags & 8 != 0,
+              rule: hours == null ? null : ParkingRule(permit: flags & 32 != 0, zone: zone, hours: hours),
+              paidAt: paidAt,
               longest: stay == null ? null : Duration(minutes: stay * 15),
               stretch: (LatLng(y / 1e5, x / 1e5), LatLng((y + dy) / 1e5, (x + dx) / 1e5))));
         }

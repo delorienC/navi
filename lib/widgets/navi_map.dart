@@ -215,7 +215,7 @@ class NaviMap extends StatelessWidget {
             ),
         ]),
         ParkingLayer(finder: c.plan.parking),
-        if (c.parkWays.on) ParkingSignsLayer(controller: c),
+        if (c.parkWays.on) ParkingSignsLayer(controller: c, dark: dark),
         CarLayer(glide: glide, me: me, heading: c.heading, navigating: c.navigating),
       ],
     );

@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/day_night.dart';
@@ -10,6 +11,7 @@ import '../texts.dart';
 import '../texts_road_data.dart';
 import 'app_theme.dart';
 import 'note_settings_group.dart';
+import 'permit_row.dart';
 import 'road_data_page.dart';
 
 /// The sheet to set the map view (layout by Susi, texts by Diana): three rows
@@ -19,6 +21,7 @@ Future<void> showMapViewSheet(
   required MapViewSettings settings,
   required ValueChanged<MapViewSettings> onChanged,
   DayNight? night,
+  LatLng? me,
   NoteSettings notes = const NoteSettings(),
   ValueChanged<NoteSettings>? onNotes,
 }) {
@@ -32,7 +35,7 @@ Future<void> showMapViewSheet(
       maxWidth: landscape ? size.width * 0.6 : size.width,
       maxHeight: size.height * (landscape ? 0.9 : 0.55),
     ),
-    builder: (_) => MapViewPanel(settings: settings, onChanged: onChanged, night: night, notes: notes, onNotes: onNotes),
+    builder: (_) => MapViewPanel(settings: settings, onChanged: onChanged, night: night, me: me, notes: notes, onNotes: onNotes),
   );
 }
 
@@ -42,11 +45,14 @@ class MapViewPanel extends StatefulWidget {
 
   /// Tells when the map gets dark or light by itself.
   final DayNight? night;
+
+  /// Where the driver is, for the parking permit.
+  final LatLng? me;
   final NoteSettings notes;
   final ValueChanged<NoteSettings>? onNotes;
 
   const MapViewPanel(
-      {super.key, required this.settings, required this.onChanged, this.night, this.notes = const NoteSettings(), this.onNotes});
+      {super.key, required this.settings, required this.onChanged, this.night, this.me, this.notes = const NoteSettings(), this.onNotes});
 
   @override
   State<MapViewPanel> createState() => _MapViewPanelState();
@@ -167,6 +173,7 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     title: const Text(RoadDataTexts.title),
                     onTap: () => RoadDataPage.open(context),
                   ),
+                PermitRow(me: widget.me),
                 Semantics(
                   label: Texts.fineSwitchSemantics,
                   excludeSemantics: true,

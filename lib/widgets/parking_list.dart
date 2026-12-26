@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
 import '../logic/parking_finder.dart';
+import '../logic/parking_permit.dart';
 import '../services/parking.dart';
 import '../texts.dart';
 import '../texts_parking.dart';
@@ -157,7 +158,7 @@ class ParkingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = offer.place, free = p.fee == ParkingFee.free;
+    final p = offer.place, permit = ParkingPermit.instance, free = permit.freeNow(p);
     return Semantics(
       button: onTap != null,
       excludeSemantics: true,
@@ -186,6 +187,7 @@ class ParkingRow extends StatelessWidget {
                           fontSize: 14,
                           fontWeight: free ? FontWeight.w600 : FontWeight.w400,
                           color: free ? context.etaColor : context.textColor)),
+                  for (final line in ParkingTexts.rule(p, permit.use(p))) Text(line, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                 ]),
               ),
             ]),

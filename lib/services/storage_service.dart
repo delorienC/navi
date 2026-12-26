@@ -21,6 +21,7 @@ class StorageService {
   static const _voiceKey = 'voice_on';
   static const _voiceLevelKey = 'voice_level';
   static const _headUpHintKey = 'head_up_hint_seen';
+  static const _permitKey = 'parking_permit';
   static const _ownLimitKey = 'own_limit';
   static const _limitLengthKey = 'own_limit_length';
   static const _ownTrailsKey = 'own_trails';
@@ -89,6 +90,17 @@ class StorageService {
 
   Future<bool> voiceOn() async => (await _p).getBool(_voiceKey) ?? true;
   Future<void> setVoiceOn(bool v) async => (await _p).setBool(_voiceKey, v);
+
+  /// The zone of the driver's parking permit and the town it is for.
+  Future<(String, LatLng?)> permit() async {
+    final v = (await _p).getStringList(_permitKey) ?? const [];
+    final lat = v.length == 3 ? double.tryParse(v[1]) : null, lon = v.length == 3 ? double.tryParse(v[2]) : null;
+    return (v.firstOrNull ?? '', lat == null || lon == null ? null : LatLng(lat, lon));
+  }
+
+  Future<void> setPermit(String zone, LatLng? town) async => zone.isEmpty
+      ? (await _p).remove(_permitKey)
+      : (await _p).setStringList(_permitKey, [zone, if (town != null) ...['${town.latitude}', '${town.longitude}']]);
 
   Future<bool> headUpHintSeen() async => (await _p).getBool(_headUpHintKey) ?? false;
   Future<void> setHeadUpHintSeen() async => (await _p).setBool(_headUpHintKey, true);

@@ -2,15 +2,16 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../logic/arrow_anchor.dart';
 import '../logic/navi_controller.dart';
+import '../logic/parking_permit.dart';
 import '../logic/parking_ways.dart';
+import '../services/parking.dart';
 import '../texts.dart';
 import '../texts_parking.dart';
 import 'app_theme.dart';
+import 'palette.dart';
 import 'parking_list.dart';
 
 /// The grey ways to the places to park, under the blue route (colours: Susi).
@@ -26,26 +27,26 @@ List<Polyline> parkingLines(ParkingWays w, bool dark, {bool driven = false}) => 
         ),
     ];
 
-/// The sign at the end of every grey way; a tap says more about the place.
+/// A small dot at the end of every grey way, so that the map stays free; the
+/// full sign only for the way driven and the one asked about (Susi). A tap says
+/// more about the place.
 class ParkingSignsLayer extends StatelessWidget {
   final NaviController controller;
-  const ParkingSignsLayer({super.key, required this.controller});
+  final bool dark;
+  const ParkingSignsLayer({super.key, required this.controller, this.dark = false});
 
   static const _touch = 48.0, _size = 32.0;
 
-  /// Two signs closer together (dp) would cover each other: the one with the
-  /// shorter walk stays, and always that of the way driven.
-  static const _apart = 36.0;
+  /// Two closer together (dp) could not be told apart by a finger: the way
+  /// driven stays, then what is open to all, then the shorter walk.
+  static const _apart = 48.0;
 
   @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context), parking = controller.parkWays;
     final shown = <ParkingWay>[], spots = <Offset>[];
-    final all = [...parking.ways]..sort((a, b) => a == parking.followed
-        ? -1
-        : b == parking.followed
-            ? 1
-            : a.walk.compareTo(b.walk));
+    int rank(ParkingWay w) => w == parking.followed ? 0 : w == parking.asked ? 1 : ParkingWays.mayPark(w) ? 2 : 3;
+    final all = [...parking.ways]..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.walk.compareTo(b.walk));
     for (final w in all) {
       final at = camera.latLngToScreenOffset(w.place.at);
       if (spots.any((o) => (o - at).distance < _apart)) continue;
@@ -61,24 +62,70 @@ class ParkingSignsLayer extends StatelessWidget {
           height: _touch,
           child: Semantics(
             button: true,
-            label: ParkingTexts.sign(w.place),
+            label: [ParkingTexts.sign(w.place), ?ParkingDot.says(w.place)].join(', '),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => unawaited(showParkingWay(context, controller, w)),
-              child: Center(
-                child: Container(
-                  decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black38)]),
-                  padding: const EdgeInsets.all(2),
-                  child: SizedBox.square(dimension: _size, child: FittedBox(child: ParkingSign(kind: w.place.kind))),
-                ),
-              ),
+              child: Center(child: rank(w) < 2 ? _full(w) : ParkingDot(w.place, dark: dark)),
             ),
           ),
         ),
     ]);
+  }
+
+  Widget _full(ParkingWay w) => Container(
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black38)]),
+        padding: const EdgeInsets.all(2),
+        child: SizedBox.square(dimension: _size, child: FittedBox(child: ParkingSign(kind: w.place.kind))),
+      );
+}
+
+/// A place to park as a dot: blue; white with a green ring where it is free; a
+/// dark square with an "A" where one needs a permit one has not got.
+class ParkingDot extends StatelessWidget {
+  final Parking place;
+  final bool dark;
+  const ParkingDot(this.place, {super.key, this.dark = false});
+
+  static const size = 18.0;
+
+  static bool _good(Parking p) => switch (ParkingPermit.instance.use(p)) {
+        ParkingUse.mine => true,
+        ParkingUse.open => ParkingPermit.instance.freeNow(p),
+        _ => false,
+      };
+
+  /// What it says beside "here one may park".
+  static String? says(Parking p) => switch (ParkingPermit.instance.use(p)) {
+        ParkingUse.permit || ParkingUse.never => ParkingTexts.permitSign,
+        ParkingUse.open when ParkingPermit.instance.freeNow(p) => ParkingTexts.freeSign,
+        _ => null,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final white = dark ? const Color(0xFFE8EAED) : Colors.white;
+    final permit = !_good(place) && ParkingPermit.instance.use(place) == ParkingUse.permit, good = _good(place);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: permit ? ink : good ? white : routeBlue,
+        border: Border.all(color: good ? navGreen : white, width: good ? 3 : 2),
+        shape: permit ? BoxShape.rectangle : BoxShape.circle,
+        borderRadius: permit ? BorderRadius.circular(3) : null,
+      ),
+      child: FittedBox(
+        fit: BoxFit.none,
+        child: Text(permit ? 'A' : 'P',
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(fontSize: 12, height: 1, fontWeight: FontWeight.w800, color: good ? navGreen : white)),
+      ),
+    );
   }
 }
 
@@ -86,7 +133,8 @@ class ParkingSignsLayer extends StatelessWidget {
 Future<void> showParkingWay(BuildContext context, NaviController c, ParkingWay w) async {
   final size = MediaQuery.sizeOf(context), wide = size.width > size.height;
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final go = await showGeneralDialog<bool>(
+  c.parkWays.asked = w;
+  final go = await showGeneralDialog<_Answer>(
     context: context,
     barrierDismissible: true,
     barrierLabel: Texts.close,
@@ -97,11 +145,16 @@ Future<void> showParkingWay(BuildContext context, NaviController c, ParkingWay w
       child: SizedBox(width: wide ? math.min(math.max(size.width * 0.45, 320), 440) : size.width, child: _WayCard(w)),
     ),
   );
-  if (go != true || c.isDisposed || !c.navigating) return;
+  if (c.isDisposed) return;
+  c.parkWays.asked = null;
+  if (go == _Answer.mine) await c.parkWays.claim(w);
+  if (go != _Answer.lead || c.isDisposed || !c.navigating) return;
   c.parkWays.clear();
   final error = await c.plan.parking.leadTo(w.place, driving: true, heading: c.heading);
   if (error != null) messenger?.showSnackBar(SnackBar(content: Text(error)));
 }
+
+enum _Answer { lead, mine }
 
 /// Closes by itself, as the list does.
 class _WayCard extends StatefulWidget {
@@ -127,6 +180,12 @@ class _WayCardState extends State<_WayCard> {
     super.dispose();
   }
 
+  /// A zone that could be the driver's own.
+  bool get _foreign {
+    final rule = widget.way.place.rule;
+    return rule != null && rule.permit && rule.zone.isNotEmpty && ParkingPermit.instance.use(widget.way.place) != ParkingUse.mine;
+  }
+
   @override
   Widget build(BuildContext context) => Material(
         elevation: 12,
@@ -136,45 +195,41 @@ class _WayCardState extends State<_WayCard> {
           top: false,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: ParkingRow(offer: (place: widget.way.place, walk: widget.way.walk), onTap: null)),
-                  IconButton(
-                      tooltip: Texts.close,
-                      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close)),
-                ]),
-                const SizedBox(height: 4),
-                FilledButton(
+            // "Dorthin" is always seen, what is above it scrolls (Susi).
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: ParkingRow(offer: (place: widget.way.place, walk: widget.way.walk), onTap: null)),
+                      IconButton(
+                          tooltip: Texts.close,
+                          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close)),
+                    ]),
+                    if (_foreign)
+                      TextButton(
+                        style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+                        onPressed: () => Navigator.pop(context, _Answer.mine),
+                        child: const Text(ParkingTexts.myZone, style: TextStyle(fontSize: 16)),
+                      ),
+                    const SizedBox(height: 4),
+                    Text(ParkingTexts.note, style: TextStyle(fontSize: 13, color: context.softTextColor)),
+                  ]),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                child: FilledButton(
                   style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(56, 56))),
-                  onPressed: () => Navigator.pop(context, true),
+                  onPressed: () => Navigator.pop(context, _Answer.lead),
                   child: const Text(ParkingTexts.lead, style: TextStyle(fontSize: 18)),
                 ),
-                const SizedBox(height: 8),
-                Text(ParkingTexts.note, style: TextStyle(fontSize: 13, color: context.softTextColor)),
-              ]),
-            ),
+              ),
+            ]),
           ),
         ),
       );
-}
-
-bool seesPlaces(MapCamera camera, List<LatLng> places) => places.every(camera.visibleBounds.contains);
-
-/// All [places] with their signs in the part of the map that is left free:
-/// under [top], in portrait above the speedometer, left of the buttons.
-CameraFit fitOfPlaces(BuildContext context, List<LatLng> places, double top, double panel) {
-  final size = MediaQuery.sizeOf(context), pad = MediaQuery.paddingOf(context);
-  final wide = size.width > size.height;
-  final below = driveBottomInset(width: size.width, panelHeight: panel);
-  return CameraFit.coordinates(
-    coordinates: places,
-    maxZoom: 17,
-    padding: wide
-        ? EdgeInsets.fromLTRB(100, pad.top + 40, 100 + pad.right, 60 + pad.bottom)
-        : EdgeInsets.fromLTRB(40, math.min(top + 30, size.height * 0.4), 80, math.min(below + 30, size.height * 0.45)),
-  );
 }

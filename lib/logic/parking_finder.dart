@@ -8,6 +8,7 @@ import '../services/parking.dart';
 import '../services/street_parking.dart';
 import '../texts_parking.dart';
 import 'destination_planner.dart';
+import 'parking_permit.dart';
 
 /// Whether the button for car parks is shown: a car, close to the destination
 /// at [speed] (m/s) or there.
@@ -67,7 +68,11 @@ class ParkingFinder extends ChangeNotifier {
     }
     final near = at == null ? <(Parking, double)>[] : [...?_file?.near(at, _reach)];
     // Beside the road the nearest will do: a list of streets helps nobody.
-    final street = at == null ? null : (await StreetParkingFile.load())?.near(at, _freeReach).firstOrNull;
+    final permit = ParkingPermit.instance;
+    await permit.load();
+    final street = at == null
+        ? null
+        : (await StreetParkingFile.load())?.near(at, _freeReach).where((p) => permit.use(p.$1).index <= ParkingUse.mine.index).firstOrNull;
     if (street != null) near..add(street)..sort((a, b) => a.$2.compareTo(b.$2));
     offers = pick(near, motorbike: motorbike, count: count);
     searching = false;

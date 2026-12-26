@@ -36,7 +36,6 @@ import '../widgets/navi_map.dart';
 import '../widgets/navigation_overlay.dart';
 import '../widgets/note_snack.dart';
 import '../widgets/on_turn.dart';
-import '../widgets/parking_ways_layer.dart';
 import '../widgets/search_panel.dart';
 
 class MapScreen extends StatefulWidget {
@@ -163,10 +162,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         _map.move(r.point!, math.max(_map.camera.zoom, 15));
       case CameraAction.fitRoute:
         _fitRoute();
-      case CameraAction.fitPlaces:
-        if (seesPlaces(_map.camera, r.places)) return;
-        _leaveMe(); // soon it goes back
-        _map.fitCamera(fitOfPlaces(context, r.places, _topInset, _panelHeight));
       case CameraAction.north:
         _map.rotate(0);
     }
@@ -200,11 +195,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   double _navZoom() {
     final target = navZoom(mode: _c.engine?.route.mode ?? _c.mode, kmh: _c.speed * 3.6, choice: _view.zoom);
-    final now = _zoom;
-    return now == null ? target : glideZoom(current: now, target: target);
+    final wanted = _c.parkWays.on ? parkingZoom(target) : target, now = _zoom;
+    return now == null ? wanted : glideZoom(current: now, target: wanted);
   }
 
-  void _openMapView() => showMapViewSheet(context, settings: _view, night: widget.night, notes: _c.noteSettings, onNotes: _c.setNoteSettings, onChanged: _setView);
+  void _openMapView() => showMapViewSheet(context, settings: _view, night: widget.night, me: _c.me, notes: _c.noteSettings, onNotes: _c.setNoteSettings, onChanged: _setView);
 
   void _setView(MapViewSettings v) {
     setState(() => _view = v);
