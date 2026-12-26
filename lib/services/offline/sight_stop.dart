@@ -49,9 +49,21 @@ class SightStops {
       water++;
     }
     return first != null &&
+        _waterTowards(road, castle, 1) > _waterTowards(road, castle, -1) &&
         first <= _toWater &&
         water * 25 >= _leastWater &&
         distanceMeters(road, castle) - last! <= _fromWater;
+  }
+
+  /// How much water lies within 400 m of [road] towards [place], or away from
+  /// it with [sign] -1. The cells of the land are coarse: on a road by the river
+  /// a castle on its own bank may lie in one of water as well, but then the
+  /// river is on the other side of the road.
+  int _waterTowards(LatLng road, LatLng place, int sign) {
+    final k = sign * 400 / math.max(1, distanceMeters(road, place));
+    final end = LatLng(road.latitude + (place.latitude - road.latitude) * k,
+        road.longitude + (place.longitude - road.longitude) * k);
+    return _between(road, end).where((p) => p.$2 == Land.water).length;
   }
 
   /// [scenes] with side and stop of every sight on [route].

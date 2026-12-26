@@ -121,6 +121,12 @@ void main() {
       expect(r.scenes!.sights.every((s) => s.across && s.stop == SightStop.pass), isTrue);
     });
 
+    test('a castle between the road and the hill is not on the other bank, though its cell is water', () {
+      final land = [for (var e = -400; e <= 150; e += 50) ...landAlong(at(0, e), at(6000, e), Land.water)];
+      final r = ask([straight], land: land, sights: [for (final n in [1000, 3000, 5000]) Sight(SightKind.castle, at(n, 170), 'Burg $n')])!;
+      expect(r.scenes!.sights.any((s) => s.across), isFalse);
+    });
+
     test('where one can stop: drive by, halt, park and walk, or not known', () {
       final land = [...landAlong(at(0, 600), at(6000, 600), Land.vineyard), ...landAlong(at(0, 950), at(6000, 950), Land.forest)];
       final r = ask([straight, river(600)], land: land, sights: [
