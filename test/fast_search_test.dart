@@ -139,6 +139,18 @@ void main() {
       expect([for (final g in given) [for (final r in g) r.wishes.single]], [RouteWish.plain, [RouteWish.scenic]]);
     });
 
+    test('the options reach the app from their isolate', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const river = TestWay(2, [(0, 0), (0, 600), (6000, 600), (6000, 0)], tags: {'highway': 'secondary'});
+      writePack('${tmp.path}/a.pack', const [straight, river]);
+      Scenery.override = sceneryBytes(
+          land: landAlong(at(0, 600), at(6000, 600), Land.water),
+          sights: [for (var n = 0; n <= 6000; n += 500) Sight(SightKind.town, at(n, 600), 'Ort $n')]);
+      addTearDown(() => Scenery.override = null);
+      final given = await OfflineRouter(() async => ['${tmp.path}/a.pack']).options(at(0, 0), at(6000, 0)).toList();
+      expect([for (final g in given) [for (final r in g) r.wishes.single]], [RouteWish.plain, [RouteWish.scenic]]);
+    });
+
     test('a damaged file is left out, the newest that knows a cell is asked', () {
       writePack('${tmp.path}/old', const [straight], date: '2026-01-01');
       writePack('${tmp.path}/new', const [straight], date: '2026-12-01');
