@@ -358,7 +358,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       onSaved: (m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))),
       onShowStep: (p) {
         _fitted = false;
-        if (_mapReady) _map.move(p, 17);
+        if (_mapReady) _map.move(p, 16, offset: freeMapCenter(MediaQuery.sizeOf(context), sheet: _panelHeight));
       },
     );
     return Stack(children: [

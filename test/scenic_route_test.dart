@@ -110,9 +110,15 @@ void main() {
       SightOnWay? castle(List<(LatLng, Land)> land) =>
           ask([straight, river(-600)], land: [...landAlong(at(0, -600), at(6000, -600), Land.vineyard), ...land], sights: sights)
               ?.scenes?.sights.where((s) => s.name == 'Burg Drüben').firstOrNull;
-      expect(ask([straight], land: water, sights: [...sights, for (final n in [1000, 5000]) Sight(SightKind.castle, at(n, 200), 'Burg $n')])!
+      expect(ask([straight], land: water, sights: [...sights, for (final n in [1000, 5000]) Sight(SightKind.castle, at(n, -200), 'Burg $n')])!
           .scenes!.sights.where((s) => s.across).map((s) => (s.name, s.right, s.stop)), [('Burg Drüben', true, SightStop.pass)]);
       expect(castle(cells(0, 700, Land.forest)), isNull);
+    });
+
+    test('also close by it is the other bank', () {
+      final land = [for (var e = 0; e <= 300; e += 50) ...landAlong(at(0, e), at(6000, e), Land.water)];
+      final r = ask([straight], land: land, sights: [for (final n in [1000, 3000, 5000]) Sight(SightKind.castle, at(n, 390), 'Burg $n')])!;
+      expect(r.scenes!.sights.every((s) => s.across && s.stop == SightStop.pass), isTrue);
     });
 
     test('where one can stop: drive by, halt, park and walk, or not known', () {

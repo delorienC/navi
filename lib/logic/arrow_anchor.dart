@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show Size;
+import 'dart:ui' show Offset, Size;
 
 import 'package:flutter/painting.dart' show EdgeInsets;
 
@@ -68,3 +68,8 @@ EdgeInsets routeFitPadding(Size size, {double sheet = 0}) {
   final bottom = math.min(math.max(320.0, sheet + 24), math.max(320.0, size.height - 140 - 120));
   return EdgeInsets.fromLTRB(40, 140, 112, bottom);
 }
+
+/// How far the middle of the map that is left free lies from the middle of the
+/// map: above the [sheet]. In landscape the sheet lies beside the map.
+Offset freeMapCenter(Size size, {double sheet = 0}) =>
+    size.width > size.height ? Offset.zero : Offset(0, (110 - math.min(sheet, size.height - 200)) / 2);

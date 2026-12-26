@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/arrow_anchor.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/models.dart';
 import 'package:navi/route_wish.dart';
@@ -148,6 +149,11 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(c.route, same(one));
     expect(c.plan.optionsPending, isFalse);
+  });
+
+  test('a place shown on the map lies in its free part', () {
+    expect(freeMapCenter(const Size(411, 915), sheet: 500), const Offset(0, -195));
+    expect(freeMapCenter(const Size(900, 400), sheet: 500), Offset.zero);
   });
 
   test('texts: names, lights, read aloud', () {

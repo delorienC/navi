@@ -335,11 +335,8 @@ class ScenicRoute {
       }
       if (!close) continue;
       final p = projectOnLine(s.at, route.points, route.cumulative);
-      var across = false;
-      if (p.offset > _reach[s.kind]!) {
-        across = castle && p.offset <= SightStops.farthest && _stops.across(p.point, s.at);
-        if (!across) continue;
-      }
+      final across = castle && p.offset <= SightStops.farthest && _stops.across(p.point, s.at);
+      if (!across && p.offset > _reach[s.kind]!) continue;
       final time = now.add(Duration(seconds: (route.duration * p.along / route.distance).round()));
       if (s.kind != SightKind.town && !canSee(time, s.at)) continue;
       // The same place is often on the map twice.
