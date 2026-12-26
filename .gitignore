@@ -51,3 +51,4 @@ app.*.map.json
 /assets/roads/scenery.bin
 /assets/roads/parking.bin
 /assets/roads/motorbike.bin
+/assets/roads/street_parking.bin

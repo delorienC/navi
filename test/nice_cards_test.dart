@@ -13,6 +13,7 @@ import 'package:navi/models.dart';
 import 'package:navi/route_scenes.dart';
 import 'package:navi/route_wish.dart';
 import 'package:navi/services/geocoding_service.dart';
+import 'package:navi/services/moon.dart';
 import 'package:navi/services/offline_router.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
@@ -52,6 +53,7 @@ void main() {
   late RouteResult scenic, outing;
 
   setUp(() {
+    lightClock = () => DateTime.utc(2026, 6, 21, 11);
     SharedPreferences.setMockInitialValues({});
     tmp = Directory.systemTemp.createTempSync('navi_cards');
     final file = '${tmp.path}/a.pack';
@@ -86,6 +88,7 @@ void main() {
     );
   });
   tearDown(() {
+    lightClock = DateTime.now;
     c.dispose();
     tmp.deleteSync(recursive: true);
   });
@@ -215,6 +218,14 @@ void main() {
     expect(places, findsOneWidget);
     expect(find.text('Keine schöne Strecke, kein Ausflug'), findsOneWidget);
     await shot(tester, '411x915_5keine');
+  });
+
+  testWidgets('after nightfall the reason is the dark', (tester) async {
+    lightClock = () => DateTime.utc(2026, 12, 12, 22); // new moon
+    await show(tester, const Size(411, 915), 1, false);
+    await answer(tester, RouteWish.scenic, null);
+    await answer(tester, RouteWish.outing, null);
+    expect(find.text('Zu dunkel für Aussicht und Ausflug'), findsOneWidget);
   });
 
   test('what is said when there is none, by day and in the dark', () {

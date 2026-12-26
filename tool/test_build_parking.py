@@ -28,8 +28,20 @@ class Parking(unittest.TestCase):
 
     def test_entrance(self):
         garage, field = (5010000, 860000, b.UNDER), (5010000, 860000, b.OPEN)
-        got = list(b.at_entrance([garage, field], [(5010050, 860000), (5010900, 860000)]))
+        got = list(b.at_entrance([garage, field], [(5010050, 860000, None), (5010900, 860000, None)]))
         self.assertEqual([p[:2] for p in got], [(5010050, 860000), (5010000, 860000)])
+
+    def test_entrance_alone(self):
+        rewe = b.entrance({'amenity': 'parking_entrance', 'parking': 'underground', 'fee': 'yes', 'name': 'REWE'})
+        self.assertEqual((rewe[0], rewe[1], rewe[5]), (b.UNDER, b.PAID, 'REWE'))
+        self.assertIsNone(b.entrance({'parking': 'underground'}), 'maybe only for those who live there')
+        self.assertIsNone(b.entrance({'parking': 'underground', 'fee': 'yes', 'access': 'private'}))
+        self.assertIsNone(b.entrance({'access': 'yes'}))
+        at = (5010000, 860000, rewe)
+        got = list(b.at_entrance([], [at, (5010050, 860000, rewe)]))
+        self.assertEqual(got, [(5010000, 860000, *rewe)], 'once, though it has two entrances')
+        garage = (5010040, 860000, b.UNDER)
+        self.assertEqual(list(b.at_entrance([garage], [at])), [(5010000, 860000, b.UNDER)])
 
     def test_file(self):
         with tempfile.NamedTemporaryFile() as f:

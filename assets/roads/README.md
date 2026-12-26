@@ -15,3 +15,8 @@ extracts. Without it the map shows none of them.
 castles and old towns of the country (3.3 MB, not in git), made with
 `tool/build_scenery.py` from the same extracts. Without it there is no scenic
 route.
+
+`parking.bin` and `street_parking.bin` hold the public car parks and the
+stretches of road beside which one may park (2.3 and 3.9 MB, not in git), made
+with `tool/build_parking.py` and `tool/build_street_parking.py` from the same
+extracts. Without them there is nothing to park at.

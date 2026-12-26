@@ -30,6 +30,7 @@ import 'way_watch.dart';
 import 'note_center.dart';
 import 'note_settings.dart';
 import 'drive_prefs.dart';
+import 'parking_ways.dart';
 import 'place_search.dart';
 import 'reporter_host.dart';
 import 'rerouter.dart';
@@ -115,7 +116,7 @@ class NaviController extends ChangeNotifier {
       changed: _changed,
       camera: _camera,
       onUnfollow: () => _follow = false,
-      say: _voice.say, warn: prefs.warn, onFresh: (r) => navigating ? _goOn(r.first) : null,
+      say: _voice.say, warn: prefs.warn, onFresh: (r) => navigating ? goOn(r.first) : null,
     );
     reporter = RoadReporter(
       exits: ExitService(overpass ??= OverpassService.onDisk()), say: ahead.warn,
@@ -191,10 +192,12 @@ class NaviController extends ChangeNotifier {
 
   late final DestinationPlanner plan;
   late final NavigationSession session;
+  late final parkWays = ParkingWays(this)..addListener(_changed);
 
   LatLng? get me => _me;
   double? get heading => _heading;
   double get speed => _speed;
+  double get accuracy => _accuracy;
   LocationAccess? get access => gps.access;
   bool get follow => _follow;
 
@@ -211,10 +214,8 @@ class NaviController extends ChangeNotifier {
   bool get rerouting => session.rerouting;
   bool get rerouteFailed => _rerouter.failed; // the old route stays
 
-  void _changed() {
-    if (_disposed) return;
-    notifyListeners();
-  }
+  void say(String text) => _voice.say(text);
+  void _changed() => _disposed ? null : notifyListeners();
 
   void _onTrafficChanged() {
     if (navigating && !session.arrivalHandled) {
@@ -231,10 +232,9 @@ class NaviController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _disposed = true;
-    gps.dispose();
+    _disposed = true; gps.dispose();
     session..halt()..infos.dispose();
-    plan.dispose();
+    plan.dispose(); parkWays.dispose();
     noteCenter.dispose();
     _voice.stop();
     _awake.set(false);
@@ -295,8 +295,10 @@ class NaviController extends ChangeNotifier {
       if (!st.arrived) ahead.feed(this);
       sideRoads.drive(this);
       reporter.dropPassed(engine.route, along);
-      if (engine.needsReroute) session.reroute();
-      if (st.arrived) _handleArrival();
+      if (!parkWays.drive(st, heading)) {
+        if (engine.needsReroute) session.reroute();
+        if (st.arrived) _handleArrival();
+      }
     } else {
       free.feed(pos, heading, speed, car: mode.motor, time: time);
       if (free.active) ahead.feedFree(this);
@@ -316,11 +318,7 @@ class NaviController extends ChangeNotifier {
   void recenter() {
     _follow = true;
     _changed();
-    if (_me == null) {
-      startLocation();
-      return;
-    }
-    _camera(CameraAction.follow);
+    _me == null ? startLocation() : _camera(CameraAction.follow);
   }
 
   void stopFollowing() {
@@ -343,9 +341,7 @@ class NaviController extends ChangeNotifier {
     _follow = true;
     plan.showSteps = false;
     _awake.set(true);
-    if (_me != null) {
-      applyPosition(_me!, heading: _heading, speed: _speed, accuracy: _accuracy);
-    }
+    if (_me != null) applyPosition(_me!, heading: _heading, speed: _speed, accuracy: _accuracy);
     if (simulate) {
       session.simulate(r, (p, h, s) {
         applyPosition(p, heading: h ?? _heading, speed: s, accuracy: 5);
@@ -357,7 +353,7 @@ class NaviController extends ChangeNotifier {
   }
 
   /// The navigation goes on along [r], also after arriving (to a car park).
-  void _goOn(RouteResult r) {
+  void goOn(RouteResult r) {
     final again = session.arrivalHandled;
     session.adoptSingle(r);
     if (again) _awake.set(true);
@@ -365,6 +361,7 @@ class NaviController extends ChangeNotifier {
   }
 
   void stopNavigation() {
+    parkWays.clear();
     noteCenter.endDrive();
     free.navigationEnded();
     session.end();

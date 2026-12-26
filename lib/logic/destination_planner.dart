@@ -152,9 +152,11 @@ class DestinationPlanner {
     }
   }
 
+  /// The way from [from] to each of [targets] (see [RoutingService.toEach]).
+  Future<List<RouteResult?>> waysTo(LatLng from, List<List<LatLng>> to, {double? heading}) => _router.toEach(from, to, mode: mode, heading: heading);
+
   void submitSearch(String text) {
-    final first = _search.submit(text);
-    if (first != null) selectPlace(first);
+    if (_search.submit(text) case final first?) selectPlace(first);
   }
 
   Future<void> selectPlace(Place p) async {
@@ -286,7 +288,7 @@ class DestinationPlanner {
     for (final w in RouteWish.nice) {
       final found = await options.moveNext() ? options.current.firstOrNull : null;
       if (_disposed() || !set.live) return;
-      set.niceDone(w, found, fastest: phone, dark: !canSee(DateTime.now(), from));
+      set.niceDone(w, found, fastest: phone, dark: !canSee(lightClock(), from));
       _changed();
     }
   }

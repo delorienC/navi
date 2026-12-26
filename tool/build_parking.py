@@ -14,7 +14,8 @@ longest stay in quarters of an hour (uint8), length and bytes of the name.
 Flags: bits 0-1 kind (0 open, 1 multi-storey, 2 underground, 3 motorbikes),
 bits 2-3 fee (0 unknown, 1 free, 2 paid), 4 hour, 5 day, 6 stay, 7 name.
 A multi-storey or underground one that takes motorbikes has a second record of
-kind 3. Read by ParkingFile.
+kind 3. Many garages below a house are mapped only by their entrance: one that
+is open to all for sure is a place of its own. Read by ParkingFile.
 """
 import pickle
 import re
@@ -84,6 +85,17 @@ def place(tags):
     return kind, paid, hour, day, stay(tags.get('maxstay')), name, tags.get('motorcycle') in ('yes', 'designated')
 
 
+def entrance(tags):
+    """The garage behind an entrance that is mapped alone, as place(); None if it
+    is not said to be open to all: most of them belong to those who live there."""
+    if tags.get('parking') not in ('underground', 'multi-storey'):
+        return None
+    if tags.get('access') not in ('yes', 'permissive', 'public') and not (tags.get('fee') or tags.get('name')):
+        return None
+    return place({**{t: tags.get(t) for t in ('parking', 'access', 'fee', 'charge', 'maxstay', 'name', 'motorcycle')},
+                  'amenity': 'parking'})
+
+
 def read(path):
     import osmium
     found, entrances = [], []
@@ -91,7 +103,7 @@ def read(path):
     for o in osmium.FileProcessor(path).with_locations().with_areas(keys).with_filter(keys):
         t = o.tags
         if t.get('amenity') == 'parking_entrance' and o.is_node() and t.get('access') not in CLOSED:
-            entrances.append((round(o.location.lat * 1e5), round(o.location.lon * 1e5)))
+            entrances.append((round(o.location.lat * 1e5), round(o.location.lon * 1e5), entrance(t)))
             continue
         p = place(t)
         if p is None or (o.is_way() and o.is_closed()):
@@ -115,18 +127,29 @@ def metres2(a, b):
 
 
 def at_entrance(found, entrances):
-    """Into a garage one drives where its entrance is, not in its middle."""
+    """Into a garage one drives where its entrance is, not in its middle. Then
+    the garages of which only the entrance is mapped."""
     squares = {}
     for e in entrances:
         squares.setdefault((e[0] // 200, e[1] // 300), []).append(e)
+    garages = {}
     for p in found:
         if p[2] in (MULTI, UNDER):
+            garages.setdefault((p[0] // 200, p[1] // 300), []).append(p)
             near = [e for y in (-1, 0, 1) for x in (-1, 0, 1)
                     for e in squares.get((p[0] // 200 + y, p[1] // 300 + x), ())]
             best = min(near, key=lambda e: metres2(p, e), default=None)
             if best and metres2(p, best) <= 120 ** 2:
-                p = (*best, *p[2:])
+                p = (*best[:2], *p[2:])
         yield p
+    for e in entrances:
+        square = garages.setdefault((e[0] // 200, e[1] // 300), [])
+        near = [p for y in (-1, 0, 1) for x in (-1, 0, 1)
+                for p in garages.get((e[0] // 200 + y, e[1] // 300 + x), ())]
+        if e[2] and all(metres2(p, e) > 120 ** 2 for p in near):
+            alone = (e[0], e[1], *e[2])
+            square.append(alone)  # its other entrances are the same garage
+            yield alone
 
 
 def record(lat, lon, kind, paid, hour, day, longest, name):

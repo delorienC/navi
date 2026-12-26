@@ -128,7 +128,7 @@ class _ParkingListState extends State<ParkingList> {
                           padding: EdgeInsets.all(16), child: Text(ParkingTexts.none, style: TextStyle(fontSize: 16)))
                     else ...[
                       for (final (i, o) in f.offers.indexed)
-                        _Row(number: i + 1, offer: o, onTap: () => Navigator.pop(context, o.place)),
+                        ParkingRow(number: i + 1, offer: o, onTap: () => Navigator.pop(context, o.place)),
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(ParkingTexts.note, style: TextStyle(fontSize: 13, color: context.softTextColor)),
@@ -148,17 +148,18 @@ class _ParkingListState extends State<ParkingList> {
 /// Big letters: the lines break, so symbols stand beside the first one (Susi).
 bool _large(BuildContext context) => MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.5;
 
-class _Row extends StatelessWidget {
-  final int number;
+class ParkingRow extends StatelessWidget {
+  /// As on the map; none where there is only this one.
+  final int? number;
   final ParkingOffer offer;
-  final VoidCallback onTap;
-  const _Row({required this.number, required this.offer, required this.onTap});
+  final VoidCallback? onTap;
+  const ParkingRow({super.key, this.number, required this.offer, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final p = offer.place, free = p.fee == ParkingFee.free;
     return Semantics(
-      button: true,
+      button: onTap != null,
       excludeSemantics: true,
       onTap: onTap,
       label: ParkingTexts.semantics(number, p, offer.walk),
@@ -170,8 +171,7 @@ class _Row extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(crossAxisAlignment: _large(context) ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
-              ParkingNumber(number),
-              const SizedBox(width: 8),
+              if (number case final n?) ...[ParkingNumber(n), const SizedBox(width: 8)],
               ParkingSign(kind: p.kind),
               const SizedBox(width: 12),
               Expanded(
@@ -197,7 +197,7 @@ class _Row extends StatelessWidget {
 }
 
 /// The blue sign of a car park: a "P", a building, a building with an arrow
-/// down for underground, a motorbike.
+/// down for underground, a motorbike; white with a blue "P" beside the road.
 class ParkingSign extends StatelessWidget {
   final ParkingKind kind;
   const ParkingSign({super.key, required this.kind});
@@ -206,8 +206,12 @@ class ParkingSign extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 40,
         height: 40,
-        decoration: BoxDecoration(color: routeBlue, borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(
+            color: kind == ParkingKind.street ? Colors.white : routeBlue,
+            border: kind == ParkingKind.street ? Border.all(color: routeBlue, width: 2) : null,
+            borderRadius: BorderRadius.circular(6)),
         child: switch (kind) {
+          ParkingKind.street => const Icon(Icons.local_parking, color: routeBlue, size: 28),
           ParkingKind.open => const Icon(Icons.local_parking, color: Colors.white, size: 28),
           ParkingKind.multiStorey => const Icon(Icons.garage, color: Colors.white, size: 28),
           ParkingKind.motorbike => const Icon(Icons.two_wheeler, color: Colors.white, size: 28),
@@ -252,7 +256,8 @@ class ParkingLayer extends StatelessWidget {
       );
 }
 
-/// The button "P" close to the destination.
+/// The button "P" close to the destination: shows the grey ways to the places
+/// to park, and takes them away.
 class ParkButton extends StatelessWidget {
   final NaviController controller;
   const ParkButton({super.key, required this.controller});
@@ -260,26 +265,41 @@ class ParkButton extends StatelessWidget {
   static const size = 56.0;
 
   static bool shown(NaviController c) {
+    if (c.parkWays.on) return true;
     final n = c.nav;
     return n != null && offersParking(mode: c.engine!.route.mode, remaining: n.remainingDistance, speed: c.speed);
   }
 
+  Future<void> _toggle(BuildContext context) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final error = await controller.parkWays.toggle();
+    if (error != null) messenger?.showSnackBar(SnackBar(content: Text(error)));
+  }
+
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: ParkingTexts.button,
-        excludeSemantics: true,
-        onTap: () => showParking(context, controller),
-        child: Material(
-          elevation: 4,
-          color: routeBlue,
-          shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 2)),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => showParking(context, controller),
-            child: const SizedBox.square(
-                dimension: size, child: Icon(Icons.local_parking, color: Colors.white, size: 32)),
+  Widget build(BuildContext context) {
+    final ways = controller.parkWays, on = ways.on;
+    return Semantics(
+      button: true,
+      toggled: on,
+      label: on ? ParkingTexts.hide : ParkingTexts.show,
+      excludeSemantics: true,
+      onTap: () => _toggle(context),
+      child: Material(
+        elevation: 4,
+        color: on ? Colors.white : routeBlue,
+        shape: CircleBorder(side: on ? const BorderSide(color: routeBlue, width: 3) : const BorderSide(color: Colors.white, width: 2)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => _toggle(context),
+          child: SizedBox.square(
+            dimension: size,
+            child: on && ways.searching && ways.ways.isEmpty
+                ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(color: routeBlue, strokeWidth: 3))
+                : Icon(Icons.local_parking, color: on ? routeBlue : Colors.white, size: 32),
           ),
         ),
-      );
+      ),
+    );
+  }
 }

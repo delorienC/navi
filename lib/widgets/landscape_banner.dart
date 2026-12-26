@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
 import '../texts_offline.dart';
+import '../texts_parking.dart';
 import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
+import '../services/parking.dart';
 import 'maneuver_icon.dart';
 import 'palette.dart';
 
@@ -40,28 +42,36 @@ class LandscapeBanner extends StatelessWidget {
   final TravelMode mode;
   final double maxHeight;
 
+  /// Along a grey way to a place to park.
+  final ParkingKind? parking;
+
   /// From this height on the following manoeuvre is shown too.
   static const thenMinHeight = 120.0;
 
-  const LandscapeBanner({super.key, required this.nav, required this.mode, required this.maxHeight});
+  const LandscapeBanner({super.key, required this.nav, required this.mode, required this.maxHeight, this.parking});
 
   @override
   Widget build(BuildContext context) {
     final step = nav.nextStep;
     final after = nav.stepAfter;
-    final text = nav.quietNext ? OfflineTexts.keepGoing : nextInstruction(step, mode: mode);
+    final park = parking;
+    final text = nav.quietNext
+        ? OfflineTexts.keepGoing
+        : park != null && step?.maneuver.type == 'arrive'
+            ? ParkingTexts.ahead(park)
+            : nextInstruction(step, mode: mode);
     final showThen = maxHeight >= thenMinHeight && showsThen(step, after, quiet: nav.quietAfter, speed: nav.speed);
     return LayoutBuilder(builder: (context, box) {
       final textWidth = box.maxWidth - 20 - 64 - 10;
       final thenHeight = showThen ? 28.0 : 0.0;
-      final room = math.max(0.0, maxHeight - 20 - thenHeight);
+      final room = math.max(0.0, maxHeight - 20 - thenHeight - (parking != null ? MediaQuery.textScalerOf(context).scale(14) * 1.5 : 0));
       final size = instructionSize(text, textWidth, room);
       final lines = math.max(1, math.min(_maxLines, (room / (size * _lineHeight)).floor()));
       return ConstrainedBox(
         constraints: BoxConstraints(minHeight: math.min(84, maxHeight), maxHeight: maxHeight),
         child: Material(
           elevation: 6,
-          color: navGreen,
+          color: parking != null ? neutralGrey : navGreen,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: const EdgeInsets.all(10),
@@ -80,6 +90,9 @@ class LandscapeBanner extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (park != null)
+                    const Text(ParkingTexts.onWay,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 14)),
                   Semantics(
                     label: text,
                     excludeSemantics: true,

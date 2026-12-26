@@ -115,6 +115,7 @@ class NavigationOverlay extends StatelessWidget {
       gpsLost: c.gpsLost,
       offline: c.rerouteFailed,
       destinationName: c.dest?.name ?? '',
+      parking: c.parkWays.followed?.place.kind,
     );
     // Portrait: 8 dp above the speedometer.
     final columnBottom = rowBottom +

@@ -4,8 +4,10 @@ import '../models.dart';
 import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
+import '../services/parking.dart';
 import '../texts.dart';
 import '../texts_offline.dart';
+import '../texts_parking.dart';
 import 'app_theme.dart';
 import 'landscape_banner.dart';
 import 'maneuver_icon.dart';
@@ -22,6 +24,9 @@ class ManeuverBanner extends StatelessWidget {
   final bool offline;
   final String destinationName;
 
+  /// The place to park a grey way leads to: the banner is grey as well.
+  final ParkingKind? parking;
+
   /// In the landscape column: the most height the banner may take.
   final double? maxHeight;
 
@@ -33,6 +38,7 @@ class ManeuverBanner extends StatelessWidget {
     required this.gpsLost,
     this.offline = false,
     required this.destinationName,
+    this.parking,
     this.maxHeight,
   });
 
@@ -48,13 +54,16 @@ class ManeuverBanner extends StatelessWidget {
         ]),
       );
     }
+    final park = parking;
+    final color = park == null ? navGreen : neutralGrey;
     if (nav.arrived) {
       return _bannerShell(
+        color: color,
         child: Row(children: [
           const Icon(Icons.flag, color: Colors.white, size: 44),
           const SizedBox(width: 14),
           Expanded(
-            child: Text('Ziel erreicht\n$destinationName\n${Texts.arrivedAutoEndHint}',
+            child: Text('${park == null ? 'Ziel erreicht\n$destinationName' : ParkingTexts.reached(park)}\n${Texts.arrivedAutoEndHint}',
                 style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600)),
           ),
         ]),
@@ -85,7 +94,7 @@ class ManeuverBanner extends StatelessWidget {
     if (maxHeight != null) {
       return Opacity(
         opacity: gpsLost ? 0.6 : 1,
-        child: LandscapeBanner(nav: nav, mode: mode, maxHeight: maxHeight!),
+        child: LandscapeBanner(nav: nav, mode: mode, maxHeight: maxHeight!, parking: park),
       );
     }
     return Opacity(
@@ -94,6 +103,7 @@ class ManeuverBanner extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _bannerShell(
+          color: color,
           child: Row(
             children: [
               Column(
@@ -108,12 +118,19 @@ class ManeuverBanner extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Text(
-                  nav.quietNext ? OfflineTexts.keepGoing : nextInstruction(step, mode: mode),
-                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (park != null) const Text(ParkingTexts.onWay, style: TextStyle(color: Colors.white, fontSize: 14)),
+                  Text(
+                    nav.quietNext
+                        ? OfflineTexts.keepGoing
+                        : park != null && step?.maneuver.type == 'arrive'
+                            ? ParkingTexts.ahead(park)
+                            : nextInstruction(step, mode: mode),
+                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ]),
               ),
             ],
           ),
@@ -122,9 +139,9 @@ class ManeuverBanner extends StatelessWidget {
           Container(
             margin: const EdgeInsets.only(top: 2, left: 6),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: const BoxDecoration(
-              color: Color(0xFF0A6B38),
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
+            decoration: BoxDecoration(
+              color: park == null ? const Color(0xFF0A6B38) : const Color(0xFF4A4D51),
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Text('Dann', style: TextStyle(color: Colors.white, fontSize: 15)),

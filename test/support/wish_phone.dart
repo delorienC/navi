@@ -26,6 +26,11 @@ class WishPhone extends OfflineRouter {
           int bearingRange = 60}) async =>
       OfflineRouter.calculate([file], [from, ...via, to], startBearing, bearingRange, avoid: avoid);
 
+  @override
+  Future<List<RouteResult?>?> toEach(LatLng from, List<List<LatLng>> targets,
+          {double? heading, List<List<LatLng>> closed = const []}) async =>
+      OfflineRouter.calculateEach([file], from, targets, heading: heading, closed: closed);
+
   /// With [endless] the options never come; [running] counts who still waits.
   var endless = false, running = 0;
 

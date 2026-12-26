@@ -6,24 +6,31 @@ import 'package:latlong2/latlong.dart';
 
 import 'geo_math.dart';
 
-/// In the order of the file (tool/build_parking.py).
-enum ParkingKind { open, multiStorey, underground, motorbike }
+/// The first four in the order of the file (tool/build_parking.py); [street] is
+/// beside the road (see StreetParkingFile).
+enum ParkingKind { open, multiStorey, underground, motorbike, street }
 
 /// What the map says about money; [unknown] is never shown as free.
 enum ParkingFee { unknown, free, paid }
 
-/// A public car park, or a place for motorbikes.
+/// A public car park, a place for motorbikes, or a stretch of road beside which
+/// one may park.
 class Parking {
   final ParkingKind kind;
   final ParkingFee fee;
   final LatLng at;
   final String name;
 
+  /// The road beside which one parks, from its start to its end; may it be
+  /// driven that way only. [at] is its middle, [name] that of the street.
+  final (LatLng, LatLng)? stretch;
+  final bool oneWay;
+
   /// Prices in cents and the longest stay, where the map knows them.
   final int? hourCents, dayCents;
   final Duration? longest;
   const Parking(this.kind, this.at,
-      {this.fee = ParkingFee.unknown, this.name = '', this.hourCents, this.dayCents, this.longest});
+      {this.fee = ParkingFee.unknown, this.name = '', this.hourCents, this.dayCents, this.longest, this.stretch, this.oneWay = false});
 }
 
 /// The car parks of the whole country, from a file in the app made by

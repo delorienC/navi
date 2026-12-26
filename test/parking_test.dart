@@ -15,6 +15,7 @@ import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/parking.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
+import 'package:navi/services/street_parking.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:navi/texts_parking.dart';
 import 'package:navi/widgets/parking_list.dart';
@@ -89,6 +90,7 @@ void main() {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       ParkingFile.override = parkingBytes(_town);
+      StreetParkingFile.override = streetParkingBytes([]);
       tmp = Directory.systemTemp.createTempSync('navi_park');
       writePack('${tmp.path}/a.pack', const [
         TestWay(1, [(0, 0), (2500, 0), (3000, 0), (3600, 0)], tags: {'highway': 'primary'}),
@@ -108,7 +110,7 @@ void main() {
       );
     });
     tearDown(() {
-      ParkingFile.override = null;
+      ParkingFile.override = StreetParkingFile.override = null;
       c.dispose();
       tmp.deleteSync(recursive: true);
     });
@@ -150,6 +152,16 @@ void main() {
       expect(c.session.arrivalHandled, isFalse);
     });
 
+    test('one place beside the road is in the list, too', () async {
+      StreetParkingFile.override = streetParkingBytes([
+        for (final e in [100, 200]) street('Weg $e', at(3000, e), at(3000, e + 60)),
+      ]);
+      c.applyPosition(at(0, 0));
+      await c.selectPlace(Place(name: 'Rathaus', subtitle: '', location: at(3000, 0)));
+      await c.plan.parking.show(count: 5);
+      expect([for (final o in c.plan.parking.offers) if (o.place.kind == ParkingKind.street) o.place.name], ['Weg 100']);
+    });
+
     test('before the start the car park becomes the goal', () async {
       c.applyPosition(at(0, 0));
       await c.selectPlace(Place(name: 'Rathaus', subtitle: '', location: at(3000, 0)));
@@ -189,10 +201,13 @@ void main() {
           theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light, fontFamily: shots == null ? null : 'Roboto'),
           builder: (context, child) =>
               MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-          home: Scaffold(body: Center(child: ParkButton(controller: c))),
+          home: Scaffold(
+              body: Center(
+                  child: Builder(
+                      builder: (context) => TextButton(onPressed: () => showParking(context, c), child: const Text('Liste'))))),
         ));
         Future<void> open() async {
-          await tester.tap(find.byType(ParkButton));
+          await tester.tap(find.text('Liste'));
           await tester.pumpAndSettle();
         }
 

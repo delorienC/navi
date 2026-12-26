@@ -13,6 +13,7 @@ import 'package:navi/services/offline/roads.dart';
 import 'package:navi/services/offline/route_cost.dart';
 import 'package:navi/services/offline/search.dart';
 import 'package:navi/services/offline/way_tree.dart';
+import 'package:navi/services/moon.dart';
 import 'package:navi/services/offline_router.dart';
 import 'package:navi/services/road_data/road_packs.dart';
 import 'package:navi/services/road_pack.dart';
@@ -146,7 +147,11 @@ void main() {
       Scenery.override = sceneryBytes(
           land: landAlong(at(0, 600), at(6000, 600), Land.water),
           sights: [for (var n = 0; n <= 6000; n += 500) Sight(SightKind.town, at(n, 600), 'Ort $n')]);
-      addTearDown(() => Scenery.override = null);
+      lightClock = () => DateTime.utc(2026, 6, 21, 11);
+      addTearDown(() {
+        Scenery.override = null;
+        lightClock = DateTime.now;
+      });
       final given = await OfflineRouter(() async => ['${tmp.path}/a.pack']).options(at(0, 0), at(6000, 0)).toList();
       expect([for (final g in given) [for (final r in g) r.wishes.single]], [RouteWish.plain, [RouteWish.scenic], [RouteWish.outing]]);
     });

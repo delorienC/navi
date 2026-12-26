@@ -19,6 +19,7 @@ import 'map_signs.dart';
 import 'other_routes_layer.dart';
 import 'palette.dart';
 import 'parking_list.dart';
+import 'parking_ways_layer.dart';
 import 'report_marker.dart';
 import 'sights_layer.dart';
 import 'sign_groups_layer.dart';
@@ -112,7 +113,7 @@ class NaviMap extends StatelessWidget {
     if (r != null && !left) {
       // The ways round at the next junctions, under the route: thinner and
       // lighter. No line there means: no way round (colours by Susi).
-      if (c.navigating) {
+      if (c.navigating && !c.parkWays.on) {
         for (final line in c.sideRoads.ahead(c.along)) {
           polylines.add(Polyline(
             points: line,
@@ -123,13 +124,19 @@ class NaviMap extends StatelessWidget {
           ));
         }
       }
-      polylines.add(Polyline(
-        points: r.points,
-        strokeWidth: 8,
-        color: routeBlue,
-        borderStrokeWidth: 2.5,
-        borderColor: const Color(0xFF0D47A1),
-      ));
+      polylines.addAll(parkingLines(c.parkWays, dark));
+      // Along a grey way the route to the goal stays blue.
+      final blue = c.parkWays.followed == null ? r : c.parkWays.home;
+      if (blue != null) {
+        polylines.add(Polyline(
+          points: blue.points,
+          strokeWidth: 8,
+          color: routeBlue,
+          borderStrokeWidth: 2.5,
+          borderColor: const Color(0xFF0D47A1),
+        ));
+      }
+      polylines.addAll(parkingLines(c.parkWays, dark, driven: true));
     }
 
     // Roadworks of the driver: a dashed amber line up to the mark while they
@@ -208,6 +215,7 @@ class NaviMap extends StatelessWidget {
             ),
         ]),
         ParkingLayer(finder: c.plan.parking),
+        if (c.parkWays.on) ParkingSignsLayer(controller: c),
         CarLayer(glide: glide, me: me, heading: c.heading, navigating: c.navigating),
       ],
     );

@@ -21,6 +21,7 @@ import 'offline/scenic_route.dart';
 import 'offline/search.dart';
 import 'offline/yard.dart';
 import 'in_isolate.dart';
+import 'moon.dart';
 import 'road_data/road_library.dart';
 import 'road_data/road_packs.dart';
 import 'scenery.dart';
@@ -133,6 +134,49 @@ class OfflineRouter {
   static Work<List<RouteResult>> _optionsOf(_Asked asked) =>
       (give) => calculateWishes(asked.paths, asked.job, trails: asked.trails, give: give);
 
+  /// The best way from [from] along the places of each of [targets], in their
+  /// order, null where there is none; all on the same roads, read once. Null if
+  /// the phone cannot do it.
+  Future<List<RouteResult?>?> toEach(LatLng from, List<List<LatLng>> targets,
+      {double? heading, List<List<LatLng>> closed = const []}) async {
+    try {
+      final paths = await _paths();
+      return paths.isEmpty || targets.isEmpty ? null : await _eachInIsolate(paths, from, targets, heading, closed);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<List<RouteResult?>?> _eachInIsolate(List<String> paths, LatLng from, List<List<LatLng>> targets,
+          double? heading, List<List<LatLng>> closed) =>
+      Isolate.run(() => calculateEach(paths, from, targets, heading: heading, closed: closed));
+
+  /// The calculation behind [toEach].
+  static List<RouteResult?>? calculateEach(List<String> paths, LatLng from, List<List<LatLng>> targets,
+      {double? heading, List<List<LatLng>> closed = const []}) {
+    final pack = RoadPacks.open(paths);
+    if (pack == null) return null;
+    try {
+      final stops = [from, for (final t in targets) ...t];
+      if (stops.any((p) => !pack.has(WayCells.keyOf(p.latitude, p.longitude)))) return null;
+      final made = _graph(pack, stops, heading, 0, const [], const [], DateTime.now());
+      if (made == null) return null;
+      final (g, nodes) = made;
+      g.moving = heading != null;
+      g.closed = edgesAlong(g, closed, least: 60);
+      var at = 1;
+      return [
+        for (final t in targets)
+          () {
+            final path = _path(g, [nodes.first, ...nodes.sublist(at, at += t.length)], heading, 60, null);
+            return path == null ? null : buildRoute(g, path, t.last);
+          }()
+      ];
+    } finally {
+      pack.close();
+    }
+  }
+
   Future<_Asked?> _job(LatLng from, LatLng to, List<RouteWish> wishes,
       {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> back = const [],
       required List<List<LatLng>> closed, List<LatLng> keep = const []}) async {
@@ -147,7 +191,7 @@ class OfflineRouter {
     final job = WishJob([from, to], wishes,
         heading: heading, avoid: avoid, refused: refused, back: back, closed: closed, lights: await _lightsAround(from, to),
         scenery: wishes.any((w) => w.isNice) ? await Scenery.bytes() : null,
-        parking: wishes.any((w) => w.isNice) ? await ParkingFile.bytes() : null, start: DateTime.now(), keep: keep);
+        parking: wishes.any((w) => w.isNice) ? await ParkingFile.bytes() : null, start: lightClock(), keep: keep);
     return (paths: paths, job: job, trails: trails);
   }
 

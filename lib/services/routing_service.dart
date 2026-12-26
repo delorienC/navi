@@ -152,6 +152,28 @@ class RoutingService {
     yield* localRouter?.options(from, to, closed: closed) ?? const Stream.empty();
   }
 
+  /// The way along the places of each of [targets], in their order, null where
+  /// there is none: from the phone at once, else one after the other from the
+  /// servers, to the last place of each.
+  Future<List<RouteResult?>> toEach(LatLng from, List<List<LatLng>> targets,
+      {TravelMode mode = TravelMode.car, double? heading}) async {
+    final closed = mode == TravelMode.motorbike && targets.isNotEmpty ? await _closed(from, targets.first.last) : const <List<LatLng>>[];
+    final own = await localRouter?.toEach(from, targets, heading: heading, closed: closed);
+    if (own != null && own.any((r) => r != null)) return own;
+    final out = <RouteResult?>[];
+    for (final t in targets) {
+      try {
+        out.add((await _ask(from, t.last,
+                mode: mode, alternatives: false, startBearing: heading, bearingRange: 60, via: const []))
+            .first);
+      } on RoutingException catch (e) {
+        if (e.down) return [...out, for (var i = out.length; i < targets.length; i++) null];
+        out.add(null);
+      }
+    }
+    return out;
+  }
+
   Future<List<RouteResult>> _ask(
     LatLng from,
     LatLng to, {

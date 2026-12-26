@@ -70,6 +70,9 @@ class NavigationEngine {
   RouteResult route;
   final void Function(String text)? onAnnounce;
 
+  /// Said on arriving instead of the usual words; the end is not announced then.
+  String? arrivalText;
+
   double _along = 0;
   int _segment = 0;
   int _offRouteCount = 0;
@@ -98,6 +101,7 @@ class NavigationEngine {
   /// Neue Route nach Neuberechnung übernehmen. [at]: where the car is on it.
   void replaceRoute(RouteResult r, {LineProjection? at}) {
     route = r;
+    arrivalText = null;
     _arrived = false; // on to a car park
     _along = at?.along ?? 0;
     _segment = at?.segment ?? 0;
@@ -175,7 +179,8 @@ class NavigationEngine {
 
     if (!_arrived && (_reachedEnd(remaining, proj.offset) || _stoppedNearGoal(position, remaining, speed, time))) {
       _arrived = true;
-      onAnnounce?.call(Texts.arrivedAnnouncement);
+      final text = arrivalText ?? Texts.arrivedAnnouncement;
+      if (text.isNotEmpty) onAnnounce?.call(text);
     }
 
     if (!_arrived && !offRoute) _announce(nextIdx, next, after, distToNext, speed);
@@ -269,6 +274,7 @@ class NavigationEngine {
 
   void _announce(int idx, RouteStep? next, RouteStep? after, double dist, double speed) {
     if (next == null || _isQuiet(next)) return;
+    if (arrivalText != null && next.maneuver.type == 'arrive') return;
     final mode = route.mode;
     final lead = announceLead(mode, speed, next.maneuver);
     if (!_departAnnounced) {

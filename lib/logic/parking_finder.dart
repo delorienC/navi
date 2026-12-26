@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models.dart';
 import '../services/geo_math.dart';
 import '../services/parking.dart';
+import '../services/street_parking.dart';
 import '../texts_parking.dart';
 import 'destination_planner.dart';
 
@@ -28,7 +29,7 @@ class ParkingFinder extends ChangeNotifier {
   static const _same = 40.0;
 
   /// Streets are longer than the straight line.
-  static const _ways = 1.3;
+  static const ways = 1.3;
 
   bool motorbike = false;
   List<ParkingOffer> offers = const [];
@@ -64,7 +65,10 @@ class ParkingFinder extends ChangeNotifier {
     } on FormatException {
       _file = null;
     }
-    final near = at == null ? const <(Parking, double)>[] : _file?.near(at, _reach) ?? const [];
+    final near = at == null ? <(Parking, double)>[] : [...?_file?.near(at, _reach)];
+    // Beside the road the nearest will do: a list of streets helps nobody.
+    final street = at == null ? null : (await StreetParkingFile.load())?.near(at, _freeReach).firstOrNull;
+    if (street != null) near..add(street)..sort((a, b) => a.$2.compareTo(b.$2));
     offers = pick(near, motorbike: motorbike, count: count);
     searching = false;
     notifyListeners();
@@ -83,7 +87,7 @@ class ParkingFinder extends ChangeNotifier {
       for (final p in near)
         if ((p.$1.kind == ParkingKind.motorbike) == motorbike) p
     ];
-    if (motorbike) fit.addAll(near.where((p) => p.$1.kind == ParkingKind.open));
+    if (motorbike) fit.addAll(near.where((p) => p.$1.kind == ParkingKind.open || p.$1.kind == ParkingKind.street));
     final single = <(Parking, double)>[];
     for (final p in fit) {
       if (single.every((o) => distanceMeters(o.$1.at, p.$1.at) >= _same)) single.add(p);
@@ -94,7 +98,7 @@ class ParkingFinder extends ChangeNotifier {
       if (free != null) out.last = free;
     }
     out.sort((a, b) => a.$2.compareTo(b.$2));
-    return [for (final (place, d) in out) (place: place, walk: d * _ways)];
+    return [for (final (place, d) in out) (place: place, walk: d * ways)];
   }
 
   /// Leads to [p]; [driving]: the navigation goes on to it. The error to show
@@ -116,5 +120,4 @@ class ParkingFinder extends ChangeNotifier {
     }
     return error;
   }
-
 }

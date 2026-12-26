@@ -36,6 +36,7 @@ import '../widgets/navi_map.dart';
 import '../widgets/navigation_overlay.dart';
 import '../widgets/note_snack.dart';
 import '../widgets/on_turn.dart';
+import '../widgets/parking_ways_layer.dart';
 import '../widgets/search_panel.dart';
 
 class MapScreen extends StatefulWidget {
@@ -162,6 +163,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         _map.move(r.point!, math.max(_map.camera.zoom, 15));
       case CameraAction.fitRoute:
         _fitRoute();
+      case CameraAction.fitPlaces:
+        if (seesPlaces(_map.camera, r.places)) return;
+        _leaveMe(); // soon it goes back
+        _map.fitCamera(fitOfPlaces(context, r.places, _topInset, _panelHeight));
       case CameraAction.north:
         _map.rotate(0);
     }
@@ -232,8 +237,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   void _onMapReady() {
     _mapReady = true;
-    final me = _c.me;
-    if (me != null) _map.move(me, 16);
+    if (_c.me case final me?) _map.move(me, 16);
   }
 
   void _onMapMoved(MapCamera camera, bool byGesture) {
@@ -368,9 +372,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     );
     return Stack(children: [
       Positioned(
-        top: pad.top + 10,
-        left: left + 12,
-        right: 12, bottom: MediaQuery.viewInsetsOf(context).bottom,
+        top: pad.top + 10, left: left + 12, right: 12,
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
         child: Align(alignment: Alignment.topCenter, child: SearchArea(controller: _c, text: _searchText, focus: _searchFocus)),
       ),
       if (!SearchArea.listOpen(_c, _searchFocus)) Positioned(
@@ -385,16 +388,12 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         Positioned(
           left: 0, top: 0, bottom: 0, width: left,
           child: Material(
-            elevation: 8,
-            color: context.panelColor,
+            elevation: 8, color: context.panelColor,
             child: SafeArea(right: false, bottom: false, child: sheet), // the sheet keeps the bottom free itself
           ),
         )
       else if (hasSheet)
-        Positioned(
-          left: 0, right: 0, bottom: 0,
-          child: MeasureHeight(onHeight: _setPanelHeight, child: sheet),
-        ),
+        Positioned(left: 0, right: 0, bottom: 0, child: MeasureHeight(onHeight: _setPanelHeight, child: sheet)),
     ]);
   }
 }

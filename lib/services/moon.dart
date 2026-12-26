@@ -6,6 +6,10 @@ import 'sun.dart';
 
 const _rad = math.pi / 180;
 
+/// The time that decides whether it is light enough to see something. A test
+/// sets it: else it would depend on the hour it runs at.
+DateTime Function() lightClock = DateTime.now;
+
 /// Where the moon stands at [time] seen from [at]: [height] above the horizon
 /// in degrees, and how much of it is [lit], 0 to 1. Calculated, without a
 /// network; exact to about a degree (short series of the Astronomical Almanac).
