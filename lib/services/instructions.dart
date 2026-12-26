@@ -57,7 +57,7 @@ String instructionFor(RouteStep step, {TravelMode mode = TravelMode.car}) {
 
   switch (m.type) {
     case 'depart':
-      final verb = mode == TravelMode.foot ? 'Gehen' : (mode == TravelMode.bike ? 'Fahren' : 'Fahren');
+      final verb = mode == TravelMode.foot ? 'Gehen' : 'Fahren';
       return road.isNotEmpty ? '$verb Sie los auf $road' : '$verb Sie los';
     case 'arrive':
       if (side.isNotEmpty) return 'Ziel erreicht, es befindet sich $side';

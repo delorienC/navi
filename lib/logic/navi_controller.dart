@@ -26,7 +26,6 @@ import 'drive_actions.dart';
 import 'echo_guard.dart';
 import 'game/sign_game.dart';
 import 'voice_control.dart';
-import 'voice_level.dart';
 import 'way_watch.dart';
 import 'note_center.dart';
 import 'note_settings.dart';
@@ -116,7 +115,7 @@ class NaviController extends ChangeNotifier {
       changed: _changed,
       camera: _camera,
       onUnfollow: () => _follow = false,
-      say: _voice.say, warn: prefs.warn, onFresh: (r) => navigating ? session.adoptSingle(r.first) : null,
+      say: _voice.say, warn: prefs.warn, onFresh: (r) => navigating ? _goOn(r.first) : null,
     );
     reporter = RoadReporter(
       exits: ExitService(overpass ??= OverpassService.onDisk()), say: ahead.warn,
@@ -177,7 +176,6 @@ class NaviController extends ChangeNotifier {
   late final NoteCenter noteCenter;
   final limitRanking = LimitRanking();
   late final DrivePrefs prefs;
-  NoteSettings get noteSettings => noteCenter.settings;
   Future<void> setNoteSettings(NoteSettings s) =>
       noteCenter.setSettings(s).then((_) => _changed());
 
@@ -203,21 +201,15 @@ class NaviController extends ChangeNotifier {
   Place? get dest => plan.dest;
   TravelMode get mode => plan.mode;
   List<RouteResult> get routes => plan.routes;
-  int get selected => plan.selected;
   RouteResult? get route => plan.route;
-  bool get routing => plan.routing;
-  String? get routeError => plan.routeError;
-  bool get showSteps => plan.showSteps;
 
   bool get navigating => session.active;
-
   double get along => session.along;
 
   NavigationEngine? get engine => session.engine;
   NavState? get nav => session.nav;
   bool get rerouting => session.rerouting;
   bool get rerouteFailed => _rerouter.failed; // the old route stays
-  VoiceLevel get voiceLevel => prefs.voiceLevel;
 
   void _changed() {
     if (_disposed) return;
@@ -306,7 +298,7 @@ class NaviController extends ChangeNotifier {
       if (engine.needsReroute) session.reroute();
       if (st.arrived) _handleArrival();
     } else {
-      free.feed(pos, heading, speed, car: mode == TravelMode.car, time: time);
+      free.feed(pos, heading, speed, car: mode.motor, time: time);
       if (free.active) ahead.feedFree(this);
       if (first && plan.dest != null && plan.routes.isEmpty && !plan.routing) plan.calculateRoute();
     }
@@ -362,6 +354,14 @@ class NaviController extends ChangeNotifier {
       gps.subscribe(); // with navigation accuracy
     }
     _changed();
+  }
+
+  /// The navigation goes on along [r], also after arriving (to a car park).
+  void _goOn(RouteResult r) {
+    final again = session.arrivalHandled;
+    session.adoptSingle(r);
+    if (again) _awake.set(true);
+    if (again && session.simulation == null) gps.subscribe();
   }
 
   void stopNavigation() {

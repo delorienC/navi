@@ -122,7 +122,13 @@ class NavigationSession {
   void adoptSingle(RouteResult route) {
     _plan.routes = [route];
     _plan.selected = 0;
+    _arrivalTimer?.cancel();
+    arrivalHandled = false;
+    final driven = simulation;
     adopt(route, _where().me!);
+    if (driven == null) return;
+    driven.stop(); // a drive that is only tried takes the new way as well
+    simulate(route, driven.onPosition);
   }
 
   /// Off the route: asks for a new one, if the wait since the last try is over.
@@ -132,7 +138,7 @@ class NavigationSession {
     final attempt = await _rerouter.attempt(
       from: w.me!,
       to: dest.location,
-      mode: here.route.mode,
+      mode: here.route.mode == _plan.mode.routed ? _plan.mode : here.route.mode,
       heading: w.heading,
       onStart: () {
         if (_leftOf != here.route) driven.left(_leftOf = here.route, along);
@@ -159,8 +165,21 @@ class NavigationSession {
 
   /// Arrived: [onTimeout] runs after [wait], in case "Beenden" is forgotten.
   void arrive(Duration wait, void Function() onTimeout) {
+    _wait = wait;
+    _onTimeout = onTimeout;
     _arrivalTimer = Timer(wait, onTimeout);
   }
+
+  /// The list of car parks was opened: the time to choose starts anew.
+  void waitLonger() {
+    final wait = _wait, then = _onTimeout;
+    if (!(_arrivalTimer?.isActive ?? false) || wait == null || then == null) return;
+    _arrivalTimer!.cancel();
+    arrive(wait, then);
+  }
+
+  Duration? _wait;
+  void Function()? _onTimeout;
 
   /// Stops the simulation and the timer; [end] also empties the session.
   void halt() {

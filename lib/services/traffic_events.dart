@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../models.dart';
 import '../traffic_models.dart';
 import 'geo_math.dart';
+import 'route_grid.dart';
 
 /// Largest distance between a report and the route in meters.
 const double trafficMaxOffset = 150;
@@ -243,10 +244,11 @@ List<RouteTrafficEvent> reportsOnRoute(
   double maxOffset = trafficMaxOffset,
 }) {
   if (route.points.length < 2) return const [];
-  final out = <RouteTrafficEvent>[];
+  assert(maxOffset <= RouteGrid.reach);
+  final grid = RouteGrid(route), out = <RouteTrafficEvent>[];
   for (final event in events) {
     if (event.future) continue;
-    final match = _match(event, route, maxOffset);
+    final match = _match(event, grid, maxOffset);
     if (match != null) out.add(match);
   }
   out.sort((a, b) => a.alongStart.compareTo(b.alongStart));
@@ -262,21 +264,16 @@ double _routeHeading(RouteResult route, int segment) =>
 
 RouteTrafficEvent? _match(
   TrafficEvent event,
-  RouteResult route,
+  RouteGrid grid,
   double maxOffset,
 ) {
   final samples = _samples(event.geometry);
   var hits = 0;
   var from = double.infinity, to = -1.0, nearest = double.infinity;
   for (final s in samples) {
-    final p = projectOnLine(
-      s.point,
-      route.points,
-      route.cumulative,
-      heading: s.heading,
-    );
-    if (p.offset > maxOffset) continue;
-    final gap = s.heading == null ? 0.0 : angleBetween(s.heading!, _routeHeading(route, p.segment));
+    final p = grid.project(s.point, heading: s.heading);
+    if (p == null || p.offset > maxOffset) continue;
+    final gap = s.heading == null ? 0.0 : angleBetween(s.heading!, _routeHeading(grid.route, p.segment));
     if (gap > _maxHeadingGap) continue;
     hits++;
     if (p.along < from) from = p.along;

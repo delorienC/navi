@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/geo_math.dart';
+import '../services/routing_service.dart';
 import '../services/way_store.dart';
 import 'route_slice.dart';
 
@@ -33,6 +34,19 @@ class ReturnRoutes {
 
   /// Memory only if [dir] is null (tests).
   ReturnRoutes([this._dir]);
+
+  /// With network the way back of [navigated] is asked for once and saved (for
+  /// a dead spot on the way home).
+  Future<void> saveBack(RoutingService router, RouteResult navigated, TravelMode mode) async {
+    try {
+      final back =
+          await router.route(navigated.points.last, navigated.points.first, mode: mode, alternatives: false);
+      // A route of the phone can be calculated again; keep a saved one.
+      if (!back.first.offline) await save(back.first);
+    } catch (_) {
+      // without network nothing is saved; the old one stays
+    }
+  }
 
   /// A route from [from] (the destination of the drive) back to where the
   /// drive began is saved; an older one is replaced.

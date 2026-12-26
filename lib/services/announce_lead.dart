@@ -10,11 +10,11 @@ typedef AnnounceLead = ({double early, double again, double now});
 /// speed of the turn. Never later than at a slow drive.
 AnnounceLead announceLead(TravelMode mode, double speed, Maneuver m) {
   final least = switch (mode) {
-    TravelMode.car => (early: 1500.0, again: 400.0, now: 60.0),
+    TravelMode.car || TravelMode.motorbike => (early: 1500.0, again: 400.0, now: 60.0),
     TravelMode.bike => (early: 400.0, again: 120.0, now: 25.0),
     TravelMode.foot => (early: 200.0, again: 50.0, now: 12.0),
   };
-  if (mode != TravelMode.car) return (early: least.early, again: least.again, now: math.max(least.now, speed * 6));
+  if (!mode.motor) return (early: least.early, again: least.again, now: math.max(least.now, speed * 6));
   final slow = math.min(speed, _speedAt(m));
   final braking = (speed * speed - slow * slow) / (2 * _gently);
   final again = [least.again, speed * 20, speed * 10 + braking].reduce(math.max);

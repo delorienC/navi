@@ -24,7 +24,9 @@ double turnCost(Graph g, int from, int to) {
 List<int>? search(Graph g, Iterable<int> first, int goal, {RouteCost? cost}) {
   final by = cost ?? FastestCost(g);
   final floor = by.floor;
-  double edge(int e) => g.refused.contains(e) ? by.edge(e) * refusedFactor : by.edge(e);
+  double edge(int e) => g.closed.contains(e)
+      ? by.edge(e) * closedFactor
+      : g.refused.contains(e) ? by.edge(e) * refusedFactor : by.edge(e);
   final best = Float64List(g.edgeCount)..fillRange(0, g.edgeCount, double.infinity);
   final parent = Int32List(g.edgeCount)..fillRange(0, g.edgeCount, -1);
   final done = Uint8List(g.edgeCount);

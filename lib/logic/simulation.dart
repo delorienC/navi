@@ -19,7 +19,7 @@ class Simulation {
       {required this.onPosition, this.tick = const Duration(milliseconds: 500)});
 
   double get speed => switch (route.mode) {
-        TravelMode.car => 14.0, // about 50 km/h
+        TravelMode.car || TravelMode.motorbike => 14.0, // about 50 km/h
         TravelMode.bike => 5.0,
         TravelMode.foot => 1.5,
       };

@@ -45,6 +45,9 @@ class Graph {
 
   /// Edges the driver does not want, and the traffic lights of every link.
   Set<int> refused = const {};
+
+  /// Closed to the vehicle: taken only where nothing else leads there.
+  Set<int> closed = const {};
   Uint8List lights = Uint8List(0);
   int lightsOn(int edge) => lights.isEmpty ? 0 : lights[edge >> 1];
   final _bends = <int, double>{};

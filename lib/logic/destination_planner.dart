@@ -18,11 +18,12 @@ import '../texts_offline.dart';
 import 'return_route.dart';
 import 'route_options.dart';
 import 'camera_request.dart';
+import 'mode_routes.dart';
+import 'parking_finder.dart';
 import 'place_search.dart';
 import 'traffic_watch.dart';
 
-/// How far the search for a scenic route is; [off]: the phone cannot look.
-enum ScenicSearch { off, running, found, none, noneInTheDark }
+export 'mode_routes.dart' show ScenicSearch;
 
 /// The destination and the routes to it: choosing a place, fetching routes,
 /// the travel mode. It knows nothing of the navigation itself; what it needs of
@@ -54,8 +55,25 @@ class DestinationPlanner {
 
   Place? dest;
   TravelMode mode = TravelMode.car;
-  List<RouteResult> routes = [];
-  int selected = 0;
+
+  /// The routes of the mode chosen, and those of the others looked at.
+  ModeRoutes _set = ModeRoutes();
+  final _others = <TravelMode, ModeRoutes>{};
+  List<RouteResult> get routes => _set.routes;
+  set routes(List<RouteResult> r) => _set.routes = r;
+  int get selected => _set.selected;
+  set selected(int i) => _set.selected = i;
+  RouteWish get wish => _set.wish;
+  set wish(RouteWish w) => _set.wish = w;
+  bool get optionsPending => _set.optionsPending;
+  ScenicSearch get scenic => _set.scenic;
+
+  /// Nothing kept fits any more, nothing running may write.
+  void _forget() {
+    driving();
+    _set = ModeRoutes();
+  }
+
   bool routing = false;
   String? routeError;
   bool showSteps = false;
@@ -70,16 +88,6 @@ class DestinationPlanner {
   int _retries = 0;
   int _destSeq = 0;
   int _routeSeq = 0;
-
-  /// What the driver chose; also asked for when the route is left.
-  RouteWish wish = RouteWish.fastest;
-
-  /// The phone still looks for the other routes to choose from.
-  bool optionsPending = false;
-  int _optionsSeq = 0;
-
-  /// Whether there is a scenic route; the card shows it.
-  ScenicSearch scenic = ScenicSearch.off;
 
   DestinationPlanner({
     required GeocodingService geocoder,
@@ -118,8 +126,29 @@ class DestinationPlanner {
   void reopenSearch() {
     if (dest == null) return;
     dest = null;
-    routes = [];
+    _forget();
     _search.onChanged(_search.query);
+  }
+
+  /// The car parks at the destination.
+  late final parking = ParkingFinder(this);
+
+  /// On the drive: leads to [p] instead and says [say]. The error if there is
+  /// no way; then everything stays.
+  Future<String?> redirect(Place p, {double? heading, required String say}) async {
+    final from = _position(), before = dest;
+    if (from == null) return 'Warte auf GPS-Position …';
+    try {
+      final found = await _router.route(from, p.location, mode: mode, alternatives: false, startBearing: heading);
+      if (_disposed() || !identical(before, dest)) return null; // ended meanwhile
+      dest = p;
+      wish = RouteWish.fastest;
+      _onFresh(found);
+      _say(say);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
   }
 
   void submitSearch(String text) {
@@ -131,7 +160,7 @@ class DestinationPlanner {
     _destSeq++;
     _search.show(p.name);
     dest = p;
-    routes = [];
+    _forget();
     routeError = null;
     showSteps = false;
     _onUnfollow();
@@ -144,7 +173,7 @@ class DestinationPlanner {
   Future<void> setDestinationAt(LatLng point) async {
     final seq = ++_destSeq;
     dest = Place(name: 'Wird gesucht …', subtitle: '', location: point);
-    routes = [];
+    _forget();
     _onUnfollow();
     _changed();
     final place = await _geocoder.reverse(point);
@@ -159,9 +188,8 @@ class DestinationPlanner {
   void reset() {
     _destSeq++;
     _routeSeq++;
-    driving();
+    _forget();
     dest = null;
-    routes = [];
     _stopWaiting();
   }
 
@@ -173,7 +201,10 @@ class DestinationPlanner {
     netNote = null;
   }
 
-  void dispose() => _retry?.cancel();
+  void dispose() {
+    _retry?.cancel();
+    parking.dispose();
+  }
 
   void closeDestination() {
     reset();
@@ -202,13 +233,13 @@ class DestinationPlanner {
     try {
       final found = await _router.route(from, target.location, mode: mode);
       if (_disposed() || seq != _routeSeq) return; // a newer request has replaced this one
-      _take(found);
+      _take(found, from, target.location);
       routing = false;
       _changed();
       if (found.first.offline) _warn(LocalRouteTexts.spoken);
       unawaited(_traffic.load(found.first));
       if (fit) _camera(CameraAction.fitRoute);
-      if (mode == TravelMode.car && _router.canWish) unawaited(_moreRoutes(from, target.location));
+      if (mode.motor && _router.canWish) unawaited(_moreRoutes(from, target.location));
     } catch (e) {
       if (_disposed() || seq != _routeSeq) return;
       routing = false;
@@ -221,38 +252,37 @@ class DestinationPlanner {
     }
   }
 
-  void _take(List<RouteResult> found) {
-    _optionsSeq++;
-    optionsPending = false;
-    scenic = ScenicSearch.off;
-    routes = nameRoutes(found);
-    selected = 0;
-    wish = RouteWish.fastest;
+  void _take(List<RouteResult> found, LatLng from, LatLng to) {
+    _set.stop();
+    _set = ModeRoutes()
+      ..routes = nameRoutes(found)
+      ..found(from, to, DateTime.now());
   }
 
   /// The fastest route is on the screen; the phone looks for the shortest, the
   /// easy and the economical one. If it cannot, the other routes of the server
-  /// are shown.
+  /// are shown. It goes on while the driver looks at another mode.
   Future<void> _moreRoutes(LatLng from, LatLng to) async {
-    final seq = ++_optionsSeq;
-    final server = routes;
-    routes = [server.first];
-    optionsPending = true;
-    scenic = ScenicSearch.running;
+    final set = _set, by = mode;
+    final server = set.routes;
+    set
+      ..routes = [server.first]
+      ..optionsPending = true
+      ..scenic = ScenicSearch.running;
     _changed();
-    final wished = await _router.wished(from, to, RouteWish.plain);
-    if (_disposed() || seq != _optionsSeq) return;
-    optionsPending = false;
-    routes = wished.isEmpty ? server : mergeOptions(server.first, wished);
-    if (wished.isEmpty) scenic = ScenicSearch.off; // no roads on the phone here
+    final wished = await _router.wished(from, to, RouteWish.plain, mode: by);
+    if (_disposed() || !set.live) return;
+    set.optionsPending = false;
+    if (wished.isEmpty) set.scenic = ScenicSearch.off; // no roads on the phone here
+    set.routes = wished.isEmpty ? server : mergeOptions(server.first, wished);
     _changed();
     if (wished.isEmpty) return;
     // After the others: it takes the longest, and they need not wait for it.
-    final nice = (await _router.wished(from, to, const [RouteWish.scenic])).firstOrNull;
-    if (_disposed() || seq != _optionsSeq) return;
+    final nice = (await _router.wished(from, to, const [RouteWish.scenic], mode: by)).firstOrNull;
+    if (_disposed() || !set.live) return;
     final phone = wished.where((r) => r.wishes.contains(RouteWish.fastest)).firstOrNull;
-    if (nice != null) routes = withScenic(routes, nice, phone);
-    scenic = nice != null
+    if (nice != null) set.routes = withScenic(set.routes, nice, phone);
+    set.scenic = nice != null
         ? ScenicSearch.found
         : (canSee(DateTime.now(), from) ? ScenicSearch.none : ScenicSearch.noneInTheDark);
     _changed();
@@ -260,15 +290,16 @@ class DestinationPlanner {
 
   /// The drive begins: the routes to choose from do not change any more.
   void driving() {
-    _optionsSeq++;
-    optionsPending = false;
-    if (scenic == ScenicSearch.running) scenic = ScenicSearch.off;
+    for (final s in [_set, ..._others.values]) {
+      s.stop();
+    }
+    _others.clear();
   }
 
   /// No network: the destination stays. A saved way back is used if it fits;
   /// Navi tries again by itself until a route comes.
   Future<void> _noNetwork(LatLng from, Place target, int seq, bool fit, String? note) async {
-    final saved = await _returns.pick(from, target.location, mode);
+    final saved = await _returns.pick(from, target.location, mode.routed);
     if (_disposed() || seq != _routeSeq) return;
     waitingForNet = true;
     netNote = note;
@@ -304,7 +335,7 @@ class DestinationPlanner {
       if (_disposed() || seq != _routeSeq) return;
       final hadRoute = routes.isNotEmpty;
       _stopWaiting();
-      _take(found);
+      _take(found, from, target.location);
       _changed();
       unawaited(_traffic.load(found.first));
       if (found.first.offline) {
@@ -322,18 +353,8 @@ class DestinationPlanner {
     }
   }
 
-  /// A navigation along [navigated] starts: with network the way back is
-  /// asked for once and saved (for a dead spot on the way home).
-  Future<void> saveReturnRoute(RouteResult navigated) async {
-    try {
-      final back = await _router.route(navigated.points.last, navigated.points.first,
-          mode: navigated.mode, alternatives: false);
-      // A route of the phone can be calculated again; keep a saved one.
-      if (!back.first.offline) await _returns.save(back.first);
-    } catch (_) {
-      // without network nothing is saved; the old one stays
-    }
-  }
+  /// A navigation along [navigated] starts: the way back is saved.
+  Future<void> saveReturnRoute(RouteResult navigated) => _returns.saveBack(_router, navigated, mode);
 
   void selectRoute(int index) {
     if (index >= routes.length) return;
@@ -346,10 +367,25 @@ class DestinationPlanner {
 
   void setMode(TravelMode m) {
     if (m == mode) return;
+    if (_set.live) _others[mode] = _set;
     mode = m;
-    _changed();
     _storage.setTravelMode(m);
-    calculateRoute();
+    final kept = _others.remove(m), to = dest;
+    if (kept == null || to == null || !kept.fits(_position(), to.location, DateTime.now())) {
+      kept?.stop();
+      _set = ModeRoutes();
+      _changed();
+      calculateRoute();
+      return;
+    }
+    _routeSeq++; // what is asked for the other mode comes too late
+    _stopWaiting();
+    _set = kept;
+    routing = false;
+    routeError = null;
+    _changed();
+    unawaited(_traffic.load(kept.routes[kept.selected]));
+    _camera(CameraAction.fitRoute);
   }
 
   void toggleSteps() {

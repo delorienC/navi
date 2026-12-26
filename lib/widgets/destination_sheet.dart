@@ -14,7 +14,9 @@ import '../texts.dart';
 import '../texts_local_route.dart';
 import '../texts_offline.dart';
 import '../traffic_models.dart';
+import 'mode_choice.dart';
 import 'palette.dart';
+import 'place_menu.dart';
 import 'road_data_status.dart';
 import 'route_choice.dart';
 import 'start_drive.dart';
@@ -55,7 +57,7 @@ class DestinationSheet extends StatelessWidget {
             bar: ready,
             child: Padding(padding: beside, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (large) ...[_title(context, c.dest!, small: true), const SizedBox(height: 8)],
-              _modes(iconsOnly: true),
+              ModeChoice(mode: c.mode, iconsOnly: true, onMode: c.setMode),
               const SizedBox(height: 8),
               if (!ready)
                 ?_state(context)
@@ -110,7 +112,7 @@ class DestinationSheet extends StatelessWidget {
             if (!low) const SizedBox(height: 10),
             _title(context, c.dest!),
             const SizedBox(height: 10),
-            _modes(iconsOnly: low),
+            ModeChoice(mode: c.mode, iconsOnly: low, onMode: c.setMode),
             const SizedBox(height: 10),
             if (_state(context) case final state?)
               state
@@ -131,23 +133,6 @@ class DestinationSheet extends StatelessWidget {
       ),
     );
   }
-
-  Widget _modes({required bool iconsOnly}) => SegmentedButton<TravelMode>(
-      segments: [
-        for (final (mode, icon, label) in const [
-          (TravelMode.car, Icons.directions_car, 'Auto'),
-          (TravelMode.bike, Icons.directions_bike, 'Rad'),
-          (TravelMode.foot, Icons.directions_walk, 'Fuß'),
-        ])
-          ButtonSegment(
-              value: mode,
-              icon: Icon(icon, semanticLabel: iconsOnly ? label : null),
-              label: iconsOnly ? null : Text(label)),
-      ],
-      selected: {controller.mode},
-      showSelectedIcon: false,
-      onSelectionChanged: (s) => controller.setMode(s.first),
-    );
 
   /// Instead of the routes: calculating, no network, an error. Else null.
   Widget? _state(BuildContext context) {
@@ -285,17 +270,7 @@ class DestinationSheet extends StatelessWidget {
             ],
           ),
         ),
-        PopupMenuButton<String>(
-          icon: const Icon(Icons.more_vert),
-          onSelected: (v) async {
-            await controller.saveFavorite(home: v == 'home');
-            onSaved(v == 'home' ? 'Als Zuhause gespeichert' : 'Als Arbeit gespeichert');
-          },
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'home', child: Text('Als Zuhause speichern')),
-            PopupMenuItem(value: 'work', child: Text('Als Arbeit speichern')),
-          ],
-        ),
+        PlaceMenu(controller: controller, onSaved: onSaved),
       ],
     );
   }

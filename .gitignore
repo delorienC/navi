@@ -50,3 +50,4 @@ app.*.map.json
 /assets/roads/points.bin
 /assets/roads/scenery.bin
 /assets/roads/parking.bin
+/assets/roads/motorbike.bin

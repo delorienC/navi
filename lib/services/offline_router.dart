@@ -38,6 +38,9 @@ class WishJob {
   /// Ways, in their direction, that are taken only if there is no other.
   final List<List<LatLng>> refused;
 
+  /// Roads closed to the vehicle (motorbikes).
+  final List<List<LatLng>> closed;
+
   /// The traffic lights of the region (see [lightsOnLinks]).
   final List<int> lights;
 
@@ -51,7 +54,7 @@ class WishJob {
   /// The scenic route the car has left, from there on: it leads back to it.
   final List<LatLng> keep;
   const WishJob(this.stops, this.wishes,
-      {this.heading, this.avoid = const [], this.refused = const [], this.lights = const [], this.scenery, this.start, this.parking,
+      {this.heading, this.avoid = const [], this.refused = const [], this.closed = const [], this.lights = const [], this.scenery, this.start, this.parking,
       this.keep = const []});
 }
 
@@ -100,7 +103,8 @@ class OfflineRouter {
   /// The best route for each of [wishes], in their order; empty if the phone
   /// cannot do it, or finds no scenic one.
   Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
-      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> keep = const []}) async {
+      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<List<LatLng>> closed = const [],
+      List<LatLng> keep = const []}) async {
     try {
       final paths = await _paths();
       if (paths.isEmpty) return const [];
@@ -111,7 +115,7 @@ class OfflineRouter {
         trails = const [];
       }
       final job = WishJob([from, to], wishes,
-          heading: heading, avoid: avoid, refused: refused, lights: await _lightsAround(from, to),
+          heading: heading, avoid: avoid, refused: refused, closed: closed, lights: await _lightsAround(from, to),
           scenery: wishes.contains(RouteWish.scenic) ? await Scenery.bytes() : null,
           parking: wishes.contains(RouteWish.scenic) ? await ParkingFile.bytes() : null, start: DateTime.now(), keep: keep);
       return await _wishesInIsolate(paths, job, trails);
@@ -147,6 +151,7 @@ class OfflineRouter {
           if (made == null) continue;
           final (g, nodes) = made;
           g.refused = edgesAlong(g, job.refused);
+          g.closed = edgesAlong(g, job.closed, least: 60);
           g.lights = lightsOnLinks(g, job.lights);
           final routes = <RouteResult>[];
           for (final wish in job.wishes) {

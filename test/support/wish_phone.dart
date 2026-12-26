@@ -24,9 +24,9 @@ class WishPhone extends OfflineRouter {
 
   @override
   Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
-      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> keep = const []}) async {
+      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<List<LatLng>> closed = const [], List<LatLng> keep = const []}) async {
     asked.add(wishes);
     return OfflineRouter.calculateWishes(
-        [file], WishJob([from, to], wishes, heading: heading, avoid: avoid, refused: refused, lights: lights, scenery: scenery, start: start, keep: keep));
+        [file], WishJob([from, to], wishes, heading: heading, avoid: avoid, refused: refused, closed: closed, lights: lights, scenery: scenery, start: start, keep: keep));
   }
 }

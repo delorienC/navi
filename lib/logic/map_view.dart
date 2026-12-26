@@ -96,7 +96,7 @@ double navZoom({required TravelMode mode, required double kmh, required MapZoom 
   final base = switch (mode) {
     TravelMode.foot => 18.0,
     TravelMode.bike => 17.5,
-    TravelMode.car => 17.5 - (kmh.clamp(30, 130) - 30) / 100 * 3,
+    TravelMode.car || TravelMode.motorbike => 17.5 - (kmh.clamp(30, 130) - 30) / 100 * 3,
   };
   return base + shift;
 }

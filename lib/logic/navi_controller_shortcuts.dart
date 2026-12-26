@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import 'note_center.dart';
+import 'note_settings.dart';
 import 'navi_controller.dart';
 import 'voice_level.dart';
 
@@ -20,6 +21,12 @@ extension NaviControllerShortcuts on NaviController {
   void selectRoute(int index) => plan.selectRoute(index);
   void setMode(TravelMode m) => plan.setMode(m);
   void toggleSteps() => plan.toggleSteps();
+  int get selected => plan.selected;
+  bool get routing => plan.routing;
+  String? get routeError => plan.routeError;
+  bool get showSteps => plan.showSteps;
+  NoteSettings get noteSettings => noteCenter.settings;
+  VoiceLevel get voiceLevel => prefs.voiceLevel;
 
   bool get gpsLost => gps.lost;
   bool get headUp => prefs.headUp;

@@ -20,6 +20,7 @@ import 'map_menu.dart';
 import 'measure_height.dart';
 import 'mic_status.dart';
 import 'navigation_panels.dart';
+import 'parking_list.dart';
 import 'sign_column.dart';
 import 'sound_entry.dart';
 import 'speed_widgets.dart';
@@ -274,7 +275,15 @@ class NavigationOverlay extends StatelessWidget {
           bottom: 0,
           child: MeasureHeight(onHeight: onPanelHeight, child: bar),
         ),
-        Positioned(left: 8, right: 12, bottom: columnBottom, child: Align(alignment: Alignment.bottomLeft, child: corner)),
+        Positioned(
+          left: 8,
+          right: 12,
+          bottom: columnBottom,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(child: Align(alignment: Alignment.bottomLeft, child: corner)),
+            if (ParkButton.shown(c)) ParkButton(controller: c),
+          ]),
+        ),
         // Last: the open menu lies over the LED display and the buttons.
         Positioned(
           top: pad.top + 8,
@@ -316,6 +325,11 @@ class NavigationOverlay extends StatelessWidget {
       ],
       if (landscape) ...[
         Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),
+        if (ParkButton.shown(c))
+          Positioned(
+              right: rightPad,
+              bottom: rowBottom + EndButton.size + 12,
+              child: HiddenUnderMenu(menu: menu, child: ParkButton(controller: c))),
         Positioned(
           left: left + 12,
           top: pad.top + 8,

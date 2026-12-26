@@ -76,6 +76,7 @@ class NavigationEngine {
   /// Neue Route nach Neuberechnung übernehmen.
   void replaceRoute(RouteResult r) {
     route = r;
+    _arrived = false; // on to a car park
     _along = 0;
     _segment = 0;
     _offRouteCount = 0;
@@ -97,7 +98,7 @@ class NavigationEngine {
   bool get arrived => _arrived;
 
   double get _offRouteLimit => switch (route.mode) {
-        TravelMode.car => 45,
+        TravelMode.car || TravelMode.motorbike => 45,
         TravelMode.bike => 35,
         TravelMode.foot => 30,
       };

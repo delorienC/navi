@@ -101,6 +101,8 @@ void main() {
         });
       }
       await tester.scrollUntilVisible(find.text('Burg Katz'), 100, scrollable: find.byType(Scrollable).last);
+      await tester.ensureVisible(find.text('Burg Katz'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Burg Katz'));
       await tester.pumpAndSettle();
       expect(shown, at(43400, 0));

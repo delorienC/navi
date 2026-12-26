@@ -90,7 +90,7 @@ class _RoadDataGateState extends State<RoadDataGate> {
     }
     if (route != null && statesAlong(_data.states, route.points, _data.present.keys.toSet()).isNotEmpty) return;
     _had = have;
-    if (route == null || _c.navigating || _c.selected != 0 || _c.plan.mode != TravelMode.car) return;
+    if (route == null || _c.navigating || _c.selected != 0 || !_c.plan.mode.motor) return;
     unawaited(_c.plan.calculateRoute(fit: false));
   }
 

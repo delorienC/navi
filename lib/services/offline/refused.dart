@@ -6,11 +6,15 @@ import 'graph.dart';
 /// three times as long, or where there is none (a dead end).
 const refusedFactor = 3.0;
 
+/// How much dearer a road closed to the vehicle is.
+const closedFactor = 50.0;
+
 const _near = 25.0;
 
 /// The edges that run along one of [ways] in its direction: roads the driver
 /// does not want (the way back, a stretch left on purpose).
-Set<int> edgesAlong(Graph g, List<List<LatLng>> ways) {
+/// Half of a link must lie on a way, or [least] metres of it.
+Set<int> edgesAlong(Graph g, List<List<LatLng>> ways, {double least = double.infinity}) {
   final out = <int>{};
   if (ways.every((w) => w.length < 2)) return out;
   const cell = 50; // units of 1e-5 degrees: at least 32 m
@@ -62,7 +66,7 @@ Set<int> edgesAlong(Graph g, List<List<LatLng>> ways) {
           }
         }
       }
-      if (beside > g.length(e) / 2) out.add(e);
+      if (beside > g.length(e) / 2 || beside >= least) out.add(e);
     }
   }
   return out;

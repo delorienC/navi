@@ -18,6 +18,7 @@ import 'drive_glide.dart';
 import 'map_signs.dart';
 import 'other_routes_layer.dart';
 import 'palette.dart';
+import 'parking_list.dart';
 import 'report_marker.dart';
 import 'sights_layer.dart';
 import 'sign_groups_layer.dart';
@@ -206,6 +207,7 @@ class NaviMap extends StatelessWidget {
               child: const Icon(Icons.location_on, color: Color(0xFFEA4335), size: 44),
             ),
         ]),
+        ParkingLayer(finder: c.plan.parking),
         CarLayer(glide: glide, me: me, heading: c.heading, navigating: c.navigating),
       ],
     );

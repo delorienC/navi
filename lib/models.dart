@@ -5,14 +5,23 @@ import 'route_wish.dart';
 import 'services/geo_math.dart';
 
 /// Fortbewegungsart für die Routenberechnung.
-enum TravelMode { car, bike, foot }
+/// Saved by its place in the list: new ones at the end only.
+enum TravelMode { car, bike, foot, motorbike }
 
 extension TravelModeX on TravelMode {
   String get label => switch (this) {
         TravelMode.car => 'Auto',
         TravelMode.bike => 'Fahrrad',
         TravelMode.foot => 'Zu Fuß',
+        TravelMode.motorbike => 'Motorrad',
       };
+
+  /// It drives on the roads for motor vehicles, with their signs and limits.
+  bool get motor => this == TravelMode.car || this == TravelMode.motorbike;
+
+  /// A route for a motorbike is one for a car that leaves out what is closed
+  /// to motorbikes: the drive along it is the same.
+  TravelMode get routed => this == TravelMode.motorbike ? TravelMode.car : this;
 }
 
 /// Ein gefundener oder gewählter Ort.

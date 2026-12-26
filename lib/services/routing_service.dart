@@ -10,6 +10,7 @@ import 'api_config.dart';
 import '../texts_local_route.dart';
 import '../texts_road_data.dart';
 import 'geo_math.dart';
+import 'motorbike_bans.dart';
 import 'offline_router.dart';
 import 'roundabout_angle.dart';
 
@@ -45,7 +46,7 @@ class RoutingService {
       : _client = client ?? http.Client();
 
   static String _profilePath(TravelMode mode) => switch (mode) {
-        TravelMode.car => 'routed-car',
+        TravelMode.car || TravelMode.motorbike => 'routed-car',
         TravelMode.bike => 'routed-bike',
         TravelMode.foot => 'routed-foot',
       };
@@ -74,6 +75,10 @@ class RoutingService {
     List<LatLng> via = const [],
     List<LatLng> avoid = const [],
   }) async {
+    if (mode == TravelMode.motorbike) {
+      return _byMotorbike(from, to, alternatives: alternatives, startBearing: startBearing,
+          bearingRange: bearingRange, via: via, avoid: avoid);
+    }
     final server = _ask(from, to,
         mode: mode, alternatives: alternatives, startBearing: startBearing, bearingRange: bearingRange, via: via);
     final local = localRouter;
@@ -104,14 +109,34 @@ class RoutingService {
     }
   }
 
+  /// As by car, without the roads closed to motorbikes. The servers do not know
+  /// them: where all their routes run along one, the phone looks for another.
+  Future<List<RouteResult>> _byMotorbike(LatLng from, LatLng to,
+      {required bool alternatives, required double? startBearing, required int bearingRange,
+      required List<LatLng> via, required List<LatLng> avoid}) async {
+    final found = await routeWithin(from, to,
+        alternatives: alternatives, startBearing: startBearing, bearingRange: bearingRange, via: via, avoid: avoid);
+    final closed = await _closed(from, to);
+    final open = [for (final r in found) if (!MotorbikeBans.onto(r, closed)) r];
+    if (open.isNotEmpty || via.isNotEmpty) return open.isEmpty ? found : open;
+    final own = await localRouter?.wished(from, to, const [RouteWish.fastest],
+            heading: startBearing, avoid: avoid, closed: closed) ?? const [];
+    return own.isEmpty ? found : [own.first.copyWith(offline: found.first.offline)];
+  }
+
+  static Future<List<List<LatLng>>> _closed(LatLng from, LatLng to) async =>
+      (await MotorbikeBans.load())?.around(from, to, DateTime.now()) ?? const [];
+
   /// Whether the phone can be asked with [wished].
   bool get canWish => localRouter != null;
 
   /// The phone's best route for each of [wishes]; empty if it cannot do it.
   /// [keep]: what was left of the scenic route when the car left it.
   Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
-          {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> keep = const []}) async =>
-      await localRouter?.wished(from, to, wishes, heading: heading, avoid: avoid, refused: refused, keep: keep) ?? const [];
+          {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> keep = const [],
+          TravelMode mode = TravelMode.car}) async =>
+      await localRouter?.wished(from, to, wishes, heading: heading, avoid: avoid,
+          refused: refused, closed: mode == TravelMode.motorbike ? await _closed(from, to) : const [], keep: keep) ?? const [];
 
   Future<List<RouteResult>> _ask(
     LatLng from,
