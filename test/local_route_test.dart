@@ -168,6 +168,10 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: StatusStrips(controller: c, onOpen: (_) {}))));
       expect(find.text(LocalRouteTexts.banner), findsOneWidget);
       expect(find.byIcon(Icons.smartphone), findsOneWidget);
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pump();
+      expect(find.text(LocalRouteTexts.banner), findsNothing, reason: 'it stood there the whole drive');
+      expect(c.engine!.route.offline, isTrue);
       expect(dir.files, isEmpty, reason: 'a route of the phone is not saved as the way back');
       await tester.runAsync(() async => c.stopNavigation());
       c.dispose();

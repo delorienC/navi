@@ -27,6 +27,15 @@ class Graph {
   Road road(int edge) => set.roads[_linkRoad[edge >> 1]];
   int tail(int edge) => edge.isEven ? _linkA[edge >> 1] : _linkB[edge >> 1];
   int head(int edge) => edge.isEven ? _linkB[edge >> 1] : _linkA[edge >> 1];
+  /// Edges that lead to [node]. Looked for one by one, only for a few places.
+  Iterable<int> into(int node) sync* {
+    for (var i = 0; i < _linkRoad.length; i++) {
+      final type = set.roads[_linkRoad[i]].type;
+      if (_linkB[i] == node && type.forward) yield i * 2;
+      if (_linkA[i] == node && type.backward) yield i * 2 + 1;
+    }
+  }
+
   double length(int edge) => _length[edge >> 1];
   double time(int edge) => length(edge) / pace(edge);
 

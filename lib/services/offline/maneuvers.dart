@@ -2,7 +2,7 @@ import 'graph.dart';
 import 'roads.dart';
 
 /// Something to say: before edge [at] of the path, about the road of edge [on].
-typedef Turn = ({int at, int on, String type, String? modifier, int? exit});
+typedef Turn = ({int at, int on, String type, String? modifier, int? exit, double? exitAngle});
 
 /// The manoeuvres along [path], as OSRM names them. Where one only drives on,
 /// there is none.
@@ -18,19 +18,21 @@ List<Turn> maneuvers(Graph g, List<int> path) {
         m++;
       }
       final out = m < path.length;
+      final angle = out ? (g.bearing(path[m]) - g.bearing(from, atEnd: true) + 540) % 360 - 180 : null;
       turns.add((
         at: k,
         on: out ? m : k,
         type: 'roundabout',
-        modifier: out ? _side((g.bearing(path[m]) - g.bearing(from, atEnd: true) + 540) % 360 - 180) : null,
-        exit: out ? exit : null
+        modifier: angle == null ? null : _side(angle),
+        exit: out ? exit : null,
+        exitAngle: angle
       ));
       k = m;
       continue;
     }
     if (g.road(from).type.roundabout) continue;
     final found = _at(g, from, to);
-    if (found != null) turns.add((at: k, on: k, type: found.$1, modifier: found.$2, exit: null));
+    if (found != null) turns.add((at: k, on: k, type: found.$1, modifier: found.$2, exit: null, exitAngle: null));
   }
   return turns;
 }
@@ -47,6 +49,18 @@ String _side(double angle) {
 bool _sameRoad(Road a, Road b) =>
     (a.name.isNotEmpty && a.name == b.name) || (a.ref.isNotEmpty && a.ref == b.ref);
 
+/// To which side one joins: away from the side the ramp comes from. The bend
+/// of the ramp itself does not tell.
+String _mergeSide(Graph g, int ramp) {
+  final own = g.bearing(ramp, atEnd: true);
+  for (final e in g.into(g.head(ramp))) {
+    if (e == ramp || !g.road(e).type.kind.isHighway) continue;
+    final angle = (own - g.bearing(e, atEnd: true) + 540) % 360 - 180;
+    return angle > 0 ? 'slight right' : 'slight left';
+  }
+  return 'slight left';
+}
+
 (String, String?)? _at(Graph g, int from, int to) {
   final a = g.road(from).type.kind, b = g.road(to).type.kind;
   final angle = g.turn(from, to);
@@ -57,7 +71,7 @@ bool _sameRoad(Road a, Road b) =>
   ];
   if (angle.abs() >= 170) return ('turn', 'uturn');
   // The motorway has no other way out where a ramp joins it.
-  if (a.isRamp && b.isHighway && angle.abs() < 50) return ('merge', 'slight left');
+  if (a.isRamp && b.isHighway && angle.abs() < 50) return ('merge', _mergeSide(g, from));
   if (others.isEmpty) return null;
   final angles = {for (final e in others) e: g.turn(from, e)};
   // Left or right of the other road that goes about the same way.

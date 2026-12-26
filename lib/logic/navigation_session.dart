@@ -8,6 +8,7 @@ import '../services/navigation_engine.dart';
 import '../texts_offline.dart';
 import 'destination_planner.dart';
 import 'driven_way.dart';
+import 'info_clock.dart';
 import 'reroute_rules.dart';
 import 'rerouter.dart';
 import 'road_report.dart';
@@ -66,6 +67,9 @@ class NavigationSession {
   Simulation? simulation;
   Timer? _arrivalTimer;
 
+  /// Hints that only inform go after a while.
+  final infos = InfoClock();
+
   /// The way driven and the stretches left on this drive.
   final driven = DrivenWay();
 
@@ -88,6 +92,7 @@ class NavigationSession {
 
   void begin(RouteResult route, {required void Function(String) onAnnounce}) {
     rerouted = false;
+    infos.reset();
     driven.clear();
     _plan.driving();
     engine = NavigationEngine(route, onAnnounce: onAnnounce);

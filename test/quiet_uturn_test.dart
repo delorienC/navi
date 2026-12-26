@@ -142,7 +142,7 @@ void main() {
 
     testWidgets('banner: "Dann" shows no turn round either', (tester) async {
       await banner(tester, _nav(after: true));
-      expect(find.byIcon(Icons.straight), findsWidgets);
+      expect(find.text('Dann'), findsNothing, reason: 'driving on is nothing to announce');
     });
 
     testWidgets('banner: a turn round that is not held is shown', (tester) async {

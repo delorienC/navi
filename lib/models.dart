@@ -55,12 +55,17 @@ class Maneuver {
   final int? exit;
   final LatLng location;
 
-  const Maneuver({required this.type, this.modifier, this.exit, required this.location});
+  /// Roundabout: where the route leaves it, seen from the way in. 0 is straight
+  /// on, right is positive; null: not known.
+  final double? exitAngle;
+
+  const Maneuver({required this.type, this.modifier, this.exit, this.exitAngle, required this.location});
 
   Map<String, dynamic> toJson() => {
         't': type,
         'm': modifier,
         'e': exit,
+        if (exitAngle != null) 'x': exitAngle,
         'lat': location.latitude,
         'lon': location.longitude,
       };
@@ -69,6 +74,7 @@ class Maneuver {
         type: j['t'] as String,
         modifier: j['m'] as String?,
         exit: (j['e'] as num?)?.toInt(),
+        exitAngle: (j['x'] as num?)?.toDouble(),
         location: LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
       );
 }
@@ -113,6 +119,21 @@ class RouteStep {
         distance: (j['d'] as num).toDouble(),
         duration: (j['t'] as num).toDouble(),
         alongRoute: (j['a'] as num).toDouble(),
+      );
+
+  RouteStep withExitAngle(double angle) => RouteStep(
+        maneuver: Maneuver(
+            type: maneuver.type,
+            modifier: maneuver.modifier,
+            exit: maneuver.exit,
+            exitAngle: angle,
+            location: maneuver.location),
+        name: name,
+        ref: ref,
+        destinations: destinations,
+        distance: distance,
+        duration: duration,
+        alongRoute: alongRoute,
       );
 
   /// Straßenname zum Anzeigen (Name, sonst Nummer wie "A 8").

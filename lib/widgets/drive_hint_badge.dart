@@ -1,3 +1,4 @@
+import 'curve_symbol.dart';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -67,7 +68,7 @@ class CurveLessGasSymbol extends StatelessWidget {
       child: Stack(children: [
         Align(
           alignment: Alignment.topLeft,
-          child: Icon(Icons.turn_slight_right, size: size * 0.75, color: ink),
+          child: CurveSymbol(size: size * 0.75, color: ink),
         ),
         Align(
           alignment: Alignment.bottomRight,

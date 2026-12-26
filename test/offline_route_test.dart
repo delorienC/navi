@@ -347,6 +347,7 @@ void main() {
       await t.runAsync(() => idle(400));
       await pump(t, StatusStrips(controller: c, onOpen: (_) {}));
       expect(find.text(OfflineTexts.savedTitle), findsNothing);
+      await t.pump(const Duration(seconds: 8)); // the time of the first strip runs out
     });
 
     testWidgets('no new route without network: the strip says "Kein Netz"', (t) async {

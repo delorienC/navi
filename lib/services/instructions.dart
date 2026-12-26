@@ -20,6 +20,15 @@ String _side(String? modifier) {
   return '';
 }
 
+/// "Dann" with a small sign: only for what comes at once, and only if there is
+/// something to do; an arrow straight ahead would say nothing (Susi).
+bool showsThen(RouteStep? step, RouteStep? after, {required bool quiet}) =>
+    step != null &&
+    after != null &&
+    !quiet &&
+    after.alongRoute - step.alongRoute < 200 &&
+    iconNameFor(after.maneuver) != 'straight';
+
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 String _ordinal(int n) => const {
@@ -105,8 +114,10 @@ String nextInstruction(RouteStep? step, {TravelMode mode = TravelMode.car}) =>
         ? 'Der Route folgen'
         : instructionFor(step, mode: mode);
 
-/// Name des passenden Material-Icons für das Manöver.
+/// The sign for a manoeuvre. It points where [instructionFor] says; without a
+/// side in the text it is an arrow straight ahead, never a guess.
 String iconNameFor(Maneuver m) {
+  final side = _side(m.modifier);
   switch (m.type) {
     case 'arrive':
       return 'flag';
@@ -119,12 +130,14 @@ String iconNameFor(Maneuver m) {
     case 'exit rotary':
       return 'roundabout';
     case 'merge':
-      return 'merge';
+      return switch (side) { 'links' => 'turn_slight_left', 'rechts' => 'turn_slight_right', _ => 'straight' };
+    case 'new name': // the text says "Weiter auf"
+      return 'straight';
     case 'fork':
-      return (m.modifier ?? '').contains('left') ? 'fork_left' : 'fork_right';
+      return switch (side) { 'links' => 'fork_left', 'rechts' => 'fork_right', _ => 'straight' };
     case 'on ramp':
     case 'off ramp':
-      return (m.modifier ?? '').contains('left') ? 'ramp_left' : 'ramp_right';
+      return switch (side) { 'links' => 'ramp_left', 'rechts' => 'ramp_right', _ => 'straight' };
   }
   return switch (m.modifier) {
     'uturn' => 'u_turn',

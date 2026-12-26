@@ -50,13 +50,10 @@ class LandscapeBanner extends StatelessWidget {
     final step = nav.nextStep;
     final after = nav.stepAfter;
     final text = nav.quietNext ? OfflineTexts.keepGoing : nextInstruction(step, mode: mode);
-    final showThen = maxHeight >= thenMinHeight &&
-        after != null &&
-        step != null &&
-        (after.alongRoute - step.alongRoute) < 300;
+    final showThen = maxHeight >= thenMinHeight && showsThen(step, after, quiet: nav.quietAfter);
     return LayoutBuilder(builder: (context, box) {
       final textWidth = box.maxWidth - 20 - 64 - 10;
-      final thenHeight = showThen ? 24.0 : 0.0;
+      final thenHeight = showThen ? 28.0 : 0.0;
       final room = math.max(0.0, maxHeight - 20 - thenHeight);
       final size = instructionSize(text, textWidth, room);
       final lines = math.max(1, math.min(_maxLines, (room / (size * _lineHeight)).floor()));
@@ -72,7 +69,7 @@ class LandscapeBanner extends StatelessWidget {
               SizedBox(
                 width: 64,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(step == null || nav.quietNext ? Icons.straight : maneuverIcon(step.maneuver),
+                  ManeuverIcon(nav.quietNext ? null : step?.maneuver,
                       color: Colors.white, size: 40),
                   if (!nav.quietNext) // no distance to a turn that is not shown
                     Text(formatDistance(nav.distanceToNext),
@@ -96,10 +93,10 @@ class LandscapeBanner extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Row(children: [
-                        const Text('Dann ',
+                        const Text('Dann',
                             style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
-                        Icon(nav.quietAfter ? Icons.straight : maneuverIcon(after.maneuver),
-                            color: const Color(0xCCFFFFFF), size: 20),
+                        const SizedBox(width: 8),
+                        ManeuverIcon(after!.maneuver, color: const Color(0xCCFFFFFF), size: 24),
                       ]),
                     ),
                 ]),

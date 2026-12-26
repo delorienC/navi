@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'curve_symbol.dart';
 import 'led_blink.dart';
 import 'led_digits.dart';
 
@@ -36,7 +37,7 @@ class LedLamps extends StatelessWidget {
   Widget build(BuildContext context) {
     final lamps = [
       _Lamp(Icons.speed, LedMath.red, tooFast, tooFastBlink, compact, size),
-      _Lamp(Icons.turn_slight_right, LedMath.amber, curve, false, compact, size),
+      _Lamp(null, LedMath.amber, curve, false, compact, size),
       _Lamp(Icons.warning_amber_rounded, LedMath.red, hazard, hazard, compact, size),
     ];
     return Flex(direction: axis, mainAxisSize: MainAxisSize.min, children: lamps);
@@ -44,7 +45,7 @@ class LedLamps extends StatelessWidget {
 }
 
 class _Lamp extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon; // null: the curve
   final Color color;
   final bool on;
   final bool blink;
@@ -68,7 +69,9 @@ class _Lamp extends StatelessWidget {
                   height: size,
                   decoration: BoxDecoration(shape: BoxShape.circle, color: c),
                 )
-              : Icon(icon, size: size, color: c),
+              : icon == null
+                  ? CurveSymbol(size: size, color: c)
+                  : Icon(icon, size: size, color: c),
         );
       },
     );

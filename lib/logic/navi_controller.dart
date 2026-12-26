@@ -135,7 +135,7 @@ class NaviController extends ChangeNotifier {
       onReplaced: (kmh) { noteCenter.limitReplaced(kmh); mic.replacedNotice(kmh); },
     );
     sideRoads = SideRoadWatch(overpass, _changed); way = WayWatch(overpass, _changed);
-    free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); }, () => game.endTrip(),
+    free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); session.infos.reset(); }, () => game.endTrip(),
         () => game.onTripEnd?.call()); // parked: ask to check, also again
     session = NavigationSession(
       rerouter: _rerouter,
@@ -241,7 +241,7 @@ class NaviController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     gps.dispose();
-    session.halt();
+    session..halt()..infos.dispose();
     plan.dispose();
     noteCenter.dispose();
     _voice.stop();

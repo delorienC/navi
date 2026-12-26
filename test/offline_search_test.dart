@@ -37,7 +37,7 @@ void main() {
     test('home and work are found by their names, every word must fit', () {
       expect(find('zuhause'), ['Lindenhofstraße 12']);
       expect(find('Arbeit'), ['Muster Landstraße 10']);
-      expect(find('lindenhofstr 999'), isEmpty);
+      expect(find('lindenhofstr 888'), isEmpty);
       expect(find(''), isEmpty);
     });
   });

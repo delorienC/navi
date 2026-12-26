@@ -39,8 +39,11 @@ class _Warning {
   final String? detail;
   final String? semantics;
 
+  /// Only informs: goes after a while, see [InfoClock].
+  final String? info;
+
   const _Warning(this.icon, this.text, this.fill, this.color,
-      {this.report, this.along = 0, this.detail, this.semantics});
+      {this.report, this.along = 0, this.detail, this.semantics, this.info});
 }
 
 /// Strips under the manoeuvre banner: closure, no GPS, jam, no connection and
@@ -94,6 +97,7 @@ class StatusStrips extends StatelessWidget {
     final ownJam = jam == null ? ownOf(AheadKind.jam) : null;
     final ownWorks = works == null ? ownOf(AheadKind.roadworks) : null;
     final road = arrived ? null : roadDataStatus(RoadData.instance);
+    final route = c.engine?.route, infos = c.session.infos;
     final list = <_Warning>[
       if (closure != null) traffic(closure, Texts.closureOnRoute, hazardRedDark, Colors.white),
       if (ownClosure != null) _ownWarning(ownClosure, Texts.closureOnRoute, hazardRedDark, Colors.white),
@@ -116,27 +120,28 @@ class StatusStrips extends StatelessWidget {
         const _Warning(Icon(Icons.cloud_off, color: ink, size: 22), OfflineTexts.noNetTitle,
             calmAmber, ink,
             detail: OfflineTexts.noNetDetail, semantics: OfflineTexts.noNetSemantics),
-      if (c.engine?.route.stored ?? false)
+      if (infos.wants('stored', holds: route?.stored ?? false, again: true))
         const _Warning(Icon(Icons.history, color: ink, size: 22), OfflineTexts.savedTitle,
             calmAmber, ink,
-            detail: OfflineTexts.savedDetail, semantics: OfflineTexts.savedSemantics),
-      if ((c.engine?.route.offline ?? false) && c.reporter.notice?.outcome != BlockOutcome.noWayRound)
+            detail: OfflineTexts.savedDetail, semantics: OfflineTexts.savedSemantics, info: 'stored'),
+      if (infos.wants('offline', holds: route?.offline ?? false, again: true) && c.reporter.notice?.outcome != BlockOutcome.noWayRound)
         _Warning(const Icon(Icons.smartphone, color: ink, size: 20), LocalRouteTexts.banner,
             calmAmber, ink,
+            info: 'offline',
             detail: LocalRouteTexts.detail,
             semantics: c.session.rerouted ? LocalRouteTexts.reroutedSemantics : LocalRouteTexts.semantics),
       if (works != null) traffic(works, Texts.roadworks, warnAmber, ink),
       if (ownWorks != null) _ownWarning(ownWorks, Texts.roadworks, warnAmber, ink),
     ];
-    if (list.isEmpty && MapTiles.missing.value) {
+    if (list.isEmpty && infos.wants('map', holds: MapTiles.missing.value)) {
       list.add(const _Warning(Icon(Icons.cloud_off, color: ink, size: 22), OfflineTexts.mapCoarse,
           calmAmber, ink,
-          semantics: OfflineTexts.mapCoarseSemantics));
+          semantics: OfflineTexts.mapCoarseSemantics, info: 'map'));
     }
     // Loading road data only when there is nothing else to say (Susi).
-    if (list.isEmpty && road != null) {
+    if (list.isEmpty && road != null && infos.wants(road.text, holds: true)) {
       list.add(_Warning(const Icon(Icons.download, color: ink, size: 22), road.text, calmAmber, ink,
-          semantics: road.semantics));
+          semantics: road.semantics, info: road.text));
     }
     return list;
   }
@@ -217,11 +222,14 @@ class StatusStrips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: Listenable.merge([RoadData.instance, MapTiles.missing]), builder: (context, _) => _strips(context));
+      ListenableBuilder(listenable: Listenable.merge([RoadData.instance, MapTiles.missing, controller.session.infos]), builder: (context, _) => _strips(context));
 
   Widget _strips(BuildContext context) {
     final all = _warnings(large: MediaQuery.textScalerOf(context).scale(10) > 11.5);
     if (all.isEmpty) return const SizedBox.shrink();
+    for (final w in all.take(capsule ? 1 : _maxStrips)) {
+      if (w.info != null) controller.session.infos.seen(w.info!);
+    }
     if (capsule) return _capsule(all.first, all.length - 1);
     return Padding(
       padding: const EdgeInsets.only(top: 4),

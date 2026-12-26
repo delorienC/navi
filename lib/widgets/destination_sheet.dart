@@ -357,7 +357,7 @@ class DestinationSheet extends StatelessWidget {
           final s = r.steps[i];
           return ListTile(
             dense: true,
-            leading: Icon(maneuverIcon(s.maneuver)),
+            leading: ManeuverIcon(s.maneuver),
             title: Text(instructionFor(s, mode: r.mode)),
             trailing: s.distance > 0 ? Text(formatDistance(s.distance)) : null,
             onTap: () => onShowStep(s.maneuver.location),

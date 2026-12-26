@@ -98,7 +98,7 @@ class ManeuverBanner extends StatelessWidget {
             children: [
               Column(
                 children: [
-                  Icon(step == null || nav.quietNext ? Icons.straight : maneuverIcon(step.maneuver),
+                  ManeuverIcon(nav.quietNext ? null : step?.maneuver,
                       color: Colors.white, size: 48),
                   if (!nav.quietNext) // no distance to a turn that is not shown
                     Text(formatDistance(nav.distanceToNext),
@@ -118,7 +118,7 @@ class ManeuverBanner extends StatelessWidget {
             ],
           ),
         ),
-        if (after != null && step != null && (after.alongRoute - step.alongRoute) < 300)
+        if (showsThen(step, after, quiet: nav.quietAfter))
           Container(
             margin: const EdgeInsets.only(top: 2, left: 6),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -127,9 +127,9 @@ class ManeuverBanner extends StatelessWidget {
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Text('Dann ', style: TextStyle(color: Colors.white, fontSize: 15)),
-              Icon(nav.quietAfter ? Icons.straight : maneuverIcon(after.maneuver),
-                  color: Colors.white, size: 20),
+              const Text('Dann', style: TextStyle(color: Colors.white, fontSize: 15)),
+              const SizedBox(width: 8),
+              ManeuverIcon(after!.maneuver, color: Colors.white, size: 24),
             ]),
           ),
       ],

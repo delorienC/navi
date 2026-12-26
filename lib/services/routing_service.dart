@@ -11,6 +11,7 @@ import '../texts_local_route.dart';
 import '../texts_road_data.dart';
 import 'geo_math.dart';
 import 'offline_router.dart';
+import 'roundabout_angle.dart';
 
 class RoutingException implements Exception {
   final String message;
@@ -202,6 +203,7 @@ class RoutingService {
         }
       }
       _assignAlongRoute(steps, coords, cumulative);
+      addExitAngles(steps, coords, cumulative);
       routes.add(RouteResult(
         points: coords,
         steps: steps,
