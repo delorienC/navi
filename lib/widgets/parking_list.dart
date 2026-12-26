@@ -154,7 +154,9 @@ class ParkingRow extends StatelessWidget {
   final int? number;
   final ParkingOffer offer;
   final VoidCallback? onTap;
-  const ParkingRow({super.key, this.number, required this.offer, required this.onTap});
+  /// How far to drive, where one is on the way to no place (see [ParkingTexts.under]).
+  final double? away;
+  const ParkingRow({super.key, this.number, required this.offer, required this.onTap, this.away});
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +165,7 @@ class ParkingRow extends StatelessWidget {
       button: onTap != null,
       excludeSemantics: true,
       onTap: onTap,
-      label: ParkingTexts.semantics(number, p, offer.walk),
+      label: ParkingTexts.semantics(number, p, offer.walk, away: away),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
@@ -181,7 +183,7 @@ class ParkingRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                  Text(ParkingTexts.under(p, offer.walk), style: TextStyle(fontSize: 14, color: context.softTextColor)),
+                  Text(ParkingTexts.under(p, offer.walk, away: away), style: TextStyle(fontSize: 14, color: context.softTextColor)),
                   Text(ParkingTexts.price(p),
                       style: TextStyle(
                           fontSize: 14,
@@ -269,7 +271,8 @@ class ParkButton extends StatelessWidget {
   static bool shown(NaviController c) {
     if (c.parkWays.on) return true;
     final n = c.nav;
-    return n != null && offersParking(mode: c.engine!.route.mode, remaining: n.remainingDistance, speed: c.speed);
+    if (n == null) return c.dest == null && c.parkWays.offered;
+    return offersParking(mode: c.engine!.route.mode, remaining: n.remainingDistance, speed: c.speed);
   }
 
   Future<void> _toggle(BuildContext context) async {
@@ -284,7 +287,9 @@ class ParkButton extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: on,
-      label: on ? ParkingTexts.hide : ParkingTexts.show,
+      label: ways.roaming || !controller.navigating
+          ? (on ? ParkingTexts.lookNoMore : ParkingTexts.look)
+          : on ? ParkingTexts.hide : ParkingTexts.show,
       excludeSemantics: true,
       onTap: () => _toggle(context),
       child: Material(

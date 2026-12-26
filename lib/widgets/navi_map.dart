@@ -126,7 +126,7 @@ class NaviMap extends StatelessWidget {
       }
       polylines.addAll(parkingLines(c.parkWays, dark));
       // Along a grey way the route to the goal stays blue.
-      final blue = c.parkWays.followed == null ? r : c.parkWays.home;
+      final blue = c.parkWays.followed == null || c.parkWays.roaming ? r : c.parkWays.home;
       if (blue != null) {
         polylines.add(Polyline(
           points: blue.points,
@@ -136,7 +136,7 @@ class NaviMap extends StatelessWidget {
           borderColor: const Color(0xFF0D47A1),
         ));
       }
-      polylines.addAll(parkingLines(c.parkWays, dark, driven: true));
+      if (!c.parkWays.roaming) polylines.addAll(parkingLines(c.parkWays, dark, driven: true));
     }
 
     // Roadworks of the driver: a dashed amber line up to the mark while they

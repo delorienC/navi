@@ -5,6 +5,7 @@ import '../texts.dart';
 import '../logic/trip_review.dart';
 import 'legend_sheet.dart';
 import 'palette.dart';
+import 'parking_list.dart';
 import 'review_menu_entry.dart';
 import 'round_button.dart';
 
@@ -32,6 +33,7 @@ class BrowseButtons extends StatelessWidget {
         onTap: c.recenter,
         color: c.follow ? routeBlue : null,
       ),
+      if (c.dest == null && ParkButton.shown(c)) ParkButton(controller: c),
       RoundButton(
         icon: Icons.help_outline,
         tooltip: Texts.legendOpen,

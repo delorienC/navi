@@ -44,11 +44,12 @@ class LandscapeBanner extends StatelessWidget {
 
   /// Along a grey way to a place to park.
   final ParkingKind? parking;
+  final double? away;
 
   /// From this height on the following manoeuvre is shown too.
   static const thenMinHeight = 120.0;
 
-  const LandscapeBanner({super.key, required this.nav, required this.mode, required this.maxHeight, this.parking});
+  const LandscapeBanner({super.key, required this.nav, required this.mode, required this.maxHeight, this.parking, this.away});
 
   @override
   Widget build(BuildContext context) {
@@ -82,17 +83,22 @@ class LandscapeBanner extends StatelessWidget {
                   ManeuverIcon(nav.quietNext ? null : step?.maneuver,
                       color: Colors.white, size: 40),
                   if (!nav.quietNext) // no distance to a turn that is not shown
-                    Text(formatDistance(nav.distanceToNext),
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(formatDistance(nav.distanceToNext),
+                          softWrap: false,
+                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                    ),
                 ]),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (park != null)
-                    const Text(ParkingTexts.onWay,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 14)),
+                    FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(ParkingTexts.onWayFrom(away),
+                            maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 14))),
                   Semantics(
                     label: text,
                     excludeSemantics: true,

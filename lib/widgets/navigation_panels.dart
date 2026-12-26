@@ -27,6 +27,9 @@ class ManeuverBanner extends StatelessWidget {
   /// The place to park a grey way leads to: the banner is grey as well.
   final ParkingKind? parking;
 
+  /// While searching for one: how far (m) it is to it.
+  final double? away;
+
   /// In the landscape column: the most height the banner may take.
   final double? maxHeight;
 
@@ -39,6 +42,7 @@ class ManeuverBanner extends StatelessWidget {
     this.offline = false,
     required this.destinationName,
     this.parking,
+    this.away,
     this.maxHeight,
   });
 
@@ -94,7 +98,7 @@ class ManeuverBanner extends StatelessWidget {
     if (maxHeight != null) {
       return Opacity(
         opacity: gpsLost ? 0.6 : 1,
-        child: LandscapeBanner(nav: nav, mode: mode, maxHeight: maxHeight!, parking: park),
+        child: LandscapeBanner(nav: nav, mode: mode, maxHeight: maxHeight!, parking: park, away: away),
       );
     }
     return Opacity(
@@ -119,7 +123,7 @@ class ManeuverBanner extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (park != null) const Text(ParkingTexts.onWay, style: TextStyle(color: Colors.white, fontSize: 14)),
+                  if (park != null) Text(ParkingTexts.onWayFrom(away), style: const TextStyle(color: Colors.white, fontSize: 14)),
                   Text(
                     nav.quietNext
                         ? OfflineTexts.keepGoing

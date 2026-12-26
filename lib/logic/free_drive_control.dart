@@ -51,6 +51,15 @@ class FreeDriveControl {
     _changed();
   }
 
+  /// After a search for a place to park: as before it.
+  void resume(bool on) {
+    if (on) {
+      _drive.resume();
+      _limits.startFree();
+    }
+    _awake(on);
+  }
+
   /// A navigation begins: it takes over from the free drive.
   void navigationStarted() => _drive.update(speedMs: 0, now: _now(), car: true, navigating: true);
 

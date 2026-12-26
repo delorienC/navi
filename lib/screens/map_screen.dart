@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_map/flutter_map.dart';
@@ -169,6 +170,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   /// A free drive in its drive view (not while searching or choosing a place).
   bool get _freeView => !_c.navigating && _c.free.active && !_searching && _c.dest == null;
+  bool get _looking => _c.navigating && _c.parkWays.roaming; // for a place to park
   bool get _driving => _c.navigating || _freeView;
 
   void _followMe() {
@@ -289,7 +291,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                 )),
               ),
               // The head-up view is not operated: no signs, no slider beneath it.
-              if (_c.navigating && !_c.headUp)
+              if (_c.navigating && !_c.headUp && !_looking)
                 Positioned.fill(
                   child: NavigationOverlay(
                     controller: _c,
@@ -309,7 +311,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                     showFine: _view.showFine,
                   ),
                 )
-              else if (_freeView)
+              else if (_freeView || _looking)
                 Positioned.fill(
                   child: FreeDriveOverlay(
                     controller: _c,
@@ -318,6 +320,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                     corner: _corner,
                     onTopInset: _setTopInset,
                     onSearch: () => setState(() {
+                      if (_looking) unawaited(_c.parkWays.toggle());
                       _searching = true;
                       _searchFocus.requestFocus();
                     }),
@@ -331,7 +334,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
               TripScoreWindow.of(_c), ReviewGate(_c), RoadDataGate(_c), // check first, then points
               // Last child but one: nothing can cover it.
-              PlacedNotice(controller: _c, column: column, landscape: landscape, free: _freeView, panelHeight: _panelHeight),
+              PlacedNotice(controller: _c, column: column, landscape: landscape, free: _freeView || _looking, panelHeight: _panelHeight),
               Positioned(top: 0, child: OnTurn(onTurned: _refit, child: const SizedBox.shrink())),
             ],
           ),

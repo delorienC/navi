@@ -18,6 +18,7 @@ import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/parking.dart';
 import 'package:navi/services/week_hours.dart';
 import 'package:navi/logic/camera_request.dart';
+import 'package:navi/logic/parking_choice.dart';
 import 'package:navi/logic/parking_permit.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
@@ -58,7 +59,7 @@ final _streets = [
 final _garage = Parking(ParkingKind.underground, at(3200, 80), name: 'Markt', fee: ParkingFee.paid);
 
 List<String> names(List<(Parking, double)> near, {bool bike = false, Set<LatLng> driven = const {}}) =>
-    [for (final o in ParkingWays.pick(near, motorbike: bike, driven: driven)) '${o.place.kind.name} ${o.place.name}'];
+    [for (final o in ParkingChoice.pick(near, motorbike: bike, driven: driven)) '${o.place.kind.name} ${o.place.name}'];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -207,7 +208,7 @@ void main() {
     late DateTime time;
     setUp(() {
       SharedPreferences.setMockInitialValues({});
-      ParkingWays.forget();
+      ParkingChoice.forget();
       ParkingPermit.instance
         ..forget()
         ..now = () => DateTime(2026, 6, 24, 17);
@@ -230,7 +231,7 @@ void main() {
     });
     tearDown(() {
       ParkingFile.override = StreetParkingFile.override = null;
-      ParkingWays.forget();
+      ParkingChoice.forget();
       c.dispose();
       tmp.deleteSync(recursive: true);
     });

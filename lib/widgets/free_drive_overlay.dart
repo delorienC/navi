@@ -20,7 +20,9 @@ import 'map_menu.dart';
 import 'measure_height.dart';
 import 'mic_banner.dart';
 import 'mic_status.dart';
+import 'navigation_panels.dart';
 import 'palette.dart';
+import 'parking_list.dart';
 import 'round_button.dart';
 import 'sign_column.dart';
 import 'sound_entry.dart';
@@ -144,6 +146,7 @@ class FreeDriveOverlay extends StatelessWidget {
     ]);
     final search = RoundButton(
         icon: Icons.search, tooltip: FreeDriveTexts.searchTooltip, onTap: onSearch, diameter: 56);
+    final looking = c.parkWays.roaming && c.navigating;
     Widget end(double d) => Semantics(
           label: FreeDriveTexts.endTooltip,
           button: true,
@@ -158,7 +161,7 @@ class FreeDriveOverlay extends StatelessWidget {
                 color: hazardRed,
                 child: InkWell(
                   customBorder: const CircleBorder(),
-                  onTap: c.free.end,
+                  onTap: looking ? c.stopNavigation : c.free.end,
                   child: const Icon(Icons.close, color: Colors.white, size: 26),
                 ),
               ),
@@ -176,6 +179,20 @@ class FreeDriveOverlay extends StatelessWidget {
           gap: gap,
           showFine: showFine,
         );
+    // While looking for a place to park the way there takes the place of the strip.
+    Widget strip([double? maxHeight]) => looking
+        ? ManeuverBanner(
+            maxHeight: maxHeight,
+            nav: c.nav,
+            mode: c.engine!.route.mode,
+            rerouting: c.rerouting,
+            gpsLost: c.gpsLost,
+            offline: false,
+            destinationName: '',
+            parking: c.parkWays.followed?.place.kind,
+            away: c.nav?.remainingDistance)
+        : const FreeDriveStrip();
+    final park = ParkButton.shown(c) ? ParkButton(controller: c) : null;
     final actions = DriveActionBar(controller: c, landscape: landscape, voiceMode: c.mic.on);
     final signSize = listSignSizeFor(MediaQuery.sizeOf(context), pad, scaler);
     final limitSign = MapLimitSign(
@@ -202,6 +219,9 @@ class FreeDriveOverlay extends StatelessWidget {
     final columnBottom = freeDriveNoticeBottom(size, pad) + freeDriveNoticeRoom + 4;
     final roomBelow = size.height - topInset - columnBottom;
     final places = rowSlots(roomBelow), tight = roomBelow < roomForMessages;
+    // No room for it under the buttons at the top: in the place of the search,
+    // never over the car.
+    final squeezed = park != null && roomBelow < ParkButton.size;
     if (landscape) {
       final column = signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape);
       final left = math.min(math.min(320, size.width * 0.55), math.max(size.width * 0.36, 300)) + pad.left;
@@ -217,11 +237,17 @@ class FreeDriveOverlay extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.fromLTRB(10 + pad.left, pad.top + 8, 10, math.max(8, pad.bottom)),
               child: Column(children: [
-                const FreeDriveStrip(),
                 Expanded(
                   child: LayoutBuilder(
-                    builder: (_, gap) =>
-                        Center(child: speedometer(width: gap.maxWidth, gap: gap.maxHeight)),
+                    builder: (_, box) => Column(children: [
+                      strip(box.maxHeight),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (_, gap) =>
+                              Center(child: speedometer(width: gap.maxWidth, gap: gap.maxHeight)),
+                        ),
+                      ),
+                    ]),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -242,7 +268,8 @@ class FreeDriveOverlay extends StatelessWidget {
                 topInset: topInset,
                 mapWidth: size.width - left,
                 right: rightPad,
-                bottom: rowBottom)),
+                bottom: rowBottom,
+                park: park)),
         Positioned(
           left: left + 12 + 72 + 8,
           right: 8 + pad.right,
@@ -276,6 +303,7 @@ class FreeDriveOverlay extends StatelessWidget {
         child: speedometer(portrait: true, width: size.width - 12 - rightPad),
       ),
       Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
+      if (park != null && !squeezed) Positioned(left: 12, bottom: columnBottom, child: park),
       Positioned(
           left: 12,
           // Not even room for one below the menu: left of that.
@@ -296,7 +324,7 @@ class FreeDriveOverlay extends StatelessWidget {
             child: Column(children: [
               // What was understood takes the place of the strip for a moment.
               Stack(alignment: Alignment.topCenter, children: [
-                FadesUnderMicBanner(mic: c.mic, child: const FreeDriveStrip()),
+                FadesUnderMicBanner(mic: c.mic, child: strip()),
                 MicBanner(mic: c.mic),
               ]),
               StatusStrips(controller: c, onOpen: (_) {}, listSlots: places),
@@ -307,7 +335,7 @@ class FreeDriveOverlay extends StatelessWidget {
             leading: Row(mainAxisSize: MainAxisSize.min, children: [
               end(EndButton.compactSize),
               const SizedBox(width: 12),
-              search,
+              squeezed ? park : search,
             ]),
             leadingWidth: EndButton.compactSize + 12 + 56,
             mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),

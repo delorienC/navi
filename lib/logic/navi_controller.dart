@@ -302,6 +302,7 @@ class NaviController extends ChangeNotifier {
     } else {
       free.feed(pos, heading, speed, car: mode.motor, time: time);
       if (free.active) ahead.feedFree(this);
+      parkWays.offer(speed);
       if (first && plan.dest != null && plan.routes.isEmpty && !plan.routing) plan.calculateRoute();
     }
 
@@ -332,7 +333,7 @@ class NaviController extends ChangeNotifier {
   void startNavigation({bool simulate = false, bool sendNotes = false}) {
     final r = route;
     if (r == null) return;
-    if (!r.stored && !simulate) unawaited(plan.saveReturnRoute(r));
+    if (!r.stored && !simulate && dest != null) unawaited(plan.saveReturnRoute(r));
     ahead.reset();
     free.navigationStarted();
     session.begin(r, onAnnounce: (t) => _voice.say(t));

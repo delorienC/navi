@@ -81,6 +81,12 @@ class FreeDrive {
   /// A navigation just ended and the car goes on: no waiting for the next start.
   void afterNavigation() => _fast = startAfter;
 
+  /// The free drive goes on after a search for a place to park.
+  void resume() {
+    _on = true;
+    _slowSince = null;
+  }
+
   bool? _off() {
     if (!_on) return null;
     _on = false;

@@ -14,10 +14,14 @@ class ParkingTexts {
       'Preise aus OpenStreetMap, vielleicht veraltet.';
   static const show = 'Parkmöglichkeiten anzeigen';
   static const hide = 'Parkmöglichkeiten ausblenden';
+  static const look = 'Parkplatz suchen';
+  static const lookNoMore = 'Parkplatzsuche beenden';
   static const lead = 'Dorthin';
 
   /// Following a grey way: in the banner, and said once.
   static const onWay = 'Weg zum Parken';
+  static String onWayFrom(double? away) => away == null ? onWay : '$onWay · ${distance(away).replaceFirst(' ', '\u00A0')}';
+
   /// In the banner once no turn is left before the place.
   static String ahead(ParkingKind k) => kind(k);
 
@@ -110,11 +114,14 @@ class ParkingTexts {
 
   static String name(Parking p) => p.name.isEmpty || p.kind == ParkingKind.street ? kind(p.kind) : p.name;
 
+  static String distance(double metres) => '${formatDistance(metres)} entfernt';
+
   /// Below the name: what kind it is, if the name does not say it; the street.
-  static String under(Parking p, double walk) => [
+  /// [away]: how far it is to drive there; without a destination there is no walk.
+  static String under(Parking p, double walk, {double? away}) => [
         if (p.kind == ParkingKind.street && p.name.isNotEmpty) p.name
         else if (p.name.isNotEmpty && !p.name.toLowerCase().contains(kind(p.kind).toLowerCase())) kind(p.kind),
-        '${formatDistance(walk)} zu Fuß',
+        away == null ? '${formatDistance(walk)} zu Fuß' : distance(away),
       ].join(' · ');
 
   static String _money(int cents) => '${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')} €';
@@ -146,7 +153,7 @@ class ParkingTexts {
 
   static String sign(Parking p) => p.name.isEmpty ? kind(p.kind) : '${kind(p.kind)}, ${p.name}';
 
-  static String semantics(int? number, Parking p, double walk) =>
-      '${number == null ? '' : '$number: '}${name(p)}, ${under(p, walk).replaceAll(' ·', ',')}, ${price(p).replaceAll(' ·', ',').replaceAll('\n', ', ')}'
+  static String semantics(int? number, Parking p, double walk, {double? away}) =>
+      '${number == null ? '' : '$number: '}${name(p)}, ${under(p, walk, away: away).replaceAll(' ·', ',')}, ${price(p).replaceAll(' ·', ',').replaceAll('\n', ', ')}'
       '${[for (final r in rule(p, ParkingPermit.instance.use(p))) ', $r'].join()}';
 }

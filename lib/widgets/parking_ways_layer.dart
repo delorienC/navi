@@ -142,13 +142,14 @@ Future<void> showParkingWay(BuildContext context, NaviController c, ParkingWay w
     transitionDuration: const Duration(milliseconds: 150),
     pageBuilder: (_, _, _) => Align(
       alignment: wide ? Alignment.bottomLeft : Alignment.bottomCenter,
-      child: SizedBox(width: wide ? math.min(math.max(size.width * 0.45, 320), 440) : size.width, child: _WayCard(w)),
+      child: SizedBox(width: wide ? math.min(math.max(size.width * 0.45, 320), 440) : size.width, child: _WayCard(w, away: c.parkWays.roaming)),
     ),
   );
   if (c.isDisposed) return;
   c.parkWays.asked = null;
   if (go == _Answer.mine) await c.parkWays.claim(w);
   if (go != _Answer.lead || c.isDisposed || !c.navigating) return;
+  if (c.parkWays.roaming) return c.parkWays.choose(w);
   c.parkWays.clear();
   final error = await c.plan.parking.leadTo(w.place, driving: true, heading: c.heading);
   if (error != null) messenger?.showSnackBar(SnackBar(content: Text(error)));
@@ -159,7 +160,10 @@ enum _Answer { lead, mine }
 /// Closes by itself, as the list does.
 class _WayCard extends StatefulWidget {
   final ParkingWay way;
-  const _WayCard(this.way);
+
+  /// Without a destination: how far it is to drive, not to walk.
+  final bool away;
+  const _WayCard(this.way, {required this.away});
 
   @override
   State<_WayCard> createState() => _WayCardState();
@@ -202,7 +206,7 @@ class _WayCardState extends State<_WayCard> {
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(child: ParkingRow(offer: (place: widget.way.place, walk: widget.way.walk), onTap: null)),
+                      Expanded(child: ParkingRow(offer: (place: widget.way.place, walk: widget.way.walk), away: widget.away ? widget.way.route.distance : null, onTap: null)),
                       IconButton(
                           tooltip: Texts.close,
                           constraints: const BoxConstraints.tightFor(width: 48, height: 48),

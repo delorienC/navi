@@ -127,7 +127,7 @@ class StatusStrips extends StatelessWidget {
         const _Warning(Icon(Icons.history, color: ink, size: 22), OfflineTexts.savedTitle,
             calmAmber, ink,
             detail: OfflineTexts.savedDetail, semantics: OfflineTexts.savedSemantics, info: 'stored'),
-      if (infos.wants('offline', holds: route?.offline ?? false, again: true) && c.reporter.notice?.outcome != BlockOutcome.noWayRound)
+      if (!c.parkWays.roaming && infos.wants('offline', holds: route?.offline ?? false, again: true) && c.reporter.notice?.outcome != BlockOutcome.noWayRound)
         _Warning(const Icon(Icons.smartphone, color: ink, size: 20), LocalRouteTexts.banner,
             calmAmber, ink,
             info: 'offline',
