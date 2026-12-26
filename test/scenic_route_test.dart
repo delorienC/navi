@@ -9,12 +9,14 @@ import 'package:navi/route_wish.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/moon.dart';
 import 'package:navi/services/offline_router.dart';
+import 'package:navi/services/parking.dart';
 import 'package:navi/services/scenery.dart';
 import 'package:navi/services/sun.dart';
 import 'package:navi/texts_scenic.dart';
 import 'package:navi/widgets/sights_layer.dart';
 
 import 'support/pack_writer.dart';
+import 'support/parking_writer.dart';
 import 'support/scenery_writer.dart';
 
 void main() {
@@ -68,10 +70,11 @@ void main() {
         TestWay(2, [(0, 0), (0, aside), (far, aside), (far, 0)], tags: const {'highway': 'secondary'});
     final noon = DateTime.utc(2026, 6, 21, 11), night = DateTime.utc(2026, 6, 21, 23);
 
-    RouteResult? ask(List<TestWay> ways, {List<(LatLng, Land)> land = const [], List<Sight> sights = const [], DateTime? start}) {
+    RouteResult? ask(List<TestWay> ways, {List<(LatLng, Land)> land = const [], List<Sight> sights = const [], DateTime? start, List<Parking> parking = const []}) {
       writePack(file, ways);
       return OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.scenic],
-              scenery: sceneryBytes(land: land, sights: sights), start: start ?? noon))
+              scenery: sceneryBytes(land: land, sights: sights),
+                  parking: parkingBytes(parking), start: start ?? noon))
           .firstOrNull;
     }
 
@@ -89,6 +92,47 @@ void main() {
       expect(r.scenes!.sights.single.along, closeTo(3600, 100));
       expect(ScenicTexts.line(r.scenes!), '1 Burg · am Wasser');
       expect(r.duration, lessThanOrEqualTo(fastest() * 2));
+    });
+
+    test('the fastest is the scenic one itself, by a river with castles', () {
+      final r = ask([straight],
+          land: landAlong(at(0, 0), at(6000, 0), Land.water),
+          sights: [for (final n in [1000, 3000, 5000]) Sight(SightKind.castle, at(n, 200), 'Burg $n')])!;
+      expect(r.scenes!.sights, hasLength(3));
+      expect(ask([straight], land: landAlong(at(0, 0), at(6000, 0), Land.water)), isNull, reason: 'nothing to see');
+    });
+
+    test('a castle on the other bank is seen from the road, one behind a hill is not', () {
+      List<(LatLng, Land)> cells(double from, double to, Land kind) =>
+          [for (var e = from; e <= to; e += 50) ...landAlong(at(0, e), at(6000, e), kind)];
+      final sights = [Sight(SightKind.castle, at(3000, 1100), 'Burg Drüben')];
+      final water = cells(0, 100, Land.vineyard) + cells(150, 700, Land.water);
+      SightOnWay? castle(List<(LatLng, Land)> land) =>
+          ask([straight, river(-600)], land: [...landAlong(at(0, -600), at(6000, -600), Land.vineyard), ...land], sights: sights)
+              ?.scenes?.sights.where((s) => s.name == 'Burg Drüben').firstOrNull;
+      expect(ask([straight], land: water, sights: [...sights, for (final n in [1000, 5000]) Sight(SightKind.castle, at(n, 200), 'Burg $n')])!
+          .scenes!.sights.where((s) => s.across).map((s) => (s.name, s.right, s.stop)), [('Burg Drüben', true, SightStop.pass)]);
+      expect(castle(cells(0, 700, Land.forest)), isNull);
+    });
+
+    test('where one can stop: drive by, halt, park and walk, or not known', () {
+      final land = [...landAlong(at(0, 600), at(6000, 600), Land.vineyard), ...landAlong(at(0, 950), at(6000, 950), Land.forest)];
+      final r = ask([straight, river(600)], land: land, sights: [
+        Sight(SightKind.castle, at(1000, 640), 'Am Weg'),
+        Sight(SightKind.castle, at(2000, 960), 'Im Wald'),
+        view(at(3000, 640), name: 'Mit Platz'),
+        view(at(5000, 560), name: 'Ohne alles'),
+      ], parking: [
+        Parking(ParkingKind.open, at(2300, 600)),
+        Parking(ParkingKind.open, at(3050, 620)),
+        Parking(ParkingKind.motorbike, at(5000, 600)),
+      ])!;
+      expect({for (final s in r.scenes!.sights) s.name: (s.right, s.stop)}, {
+        'Am Weg': (true, SightStop.pass),
+        'Im Wald': (true, SightStop.walk),
+        'Mit Platz': (true, SightStop.halt),
+        'Ohne alles': (false, null),
+      });
     });
 
     test('never more than twice as long as the fastest', () {
@@ -174,13 +218,13 @@ void main() {
     test('it is one more route, unless it is one of the others', () {
       final r = ask([straight, river(600)], land: landAlong(at(0, 600), at(6000, 600), Land.water))!;
       final fast = OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.fastest])).single;
-      final all = withScenic([fast.copyWith(duration: fast.duration * 1.2)], r, fast)!;
+      final all = withScenic([fast.copyWith(duration: fast.duration * 1.2)], r, fast);
       expect(all, hasLength(2));
       expect(all.last.duration, closeTo(r.duration * 1.2, 1));
       expect(all.last.scenes, isNotNull);
-      expect(withScenic([r], r, fast), isNull);
+      expect(withScenic([r], r, fast), hasLength(2), reason: 'the fastest itself: its card tells what comes');
       // Also the economical one: it still says what comes on the way.
-      final both = withScenic([fast, r.copyWith(wishes: {RouteWish.economical})], r, fast)!;
+      final both = withScenic([fast, r.copyWith(wishes: {RouteWish.economical})], r, fast);
       expect(both.last.wishes, {RouteWish.scenic});
       expect(both.last.scenes, isNotNull);
     });
@@ -207,7 +251,7 @@ void main() {
 
   test('signs for the map: spread over the way, monuments first', () {
     SightOnWay sight(double km, [SightKind kind = SightKind.castle, String? name]) =>
-        (kind: kind, name: name ?? '$km', at: at(km * 10, 0), along: km * 1000);
+        SightOnWay(kind: kind, name: name ?? '$km', at: at(km * 10, 0), along: km * 1000);
     final scenes = RouteScenes(sights: [
       for (var i = 0; i < 8; i++) sight(i / 10),
       sight(1, SightKind.monument, 'Denkmal'), sight(20), sight(35, SightKind.view, ''), sight(48), sight(50),
@@ -217,13 +261,13 @@ void main() {
   });
 
   test('signs that would lie on each other: only the first', () {
-    SightOnWay sight(String name, double lon) => (kind: SightKind.castle, name: name, at: LatLng(50, lon), along: 0);
+    SightOnWay sight(String name, double lon) => SightOnWay(kind: SightKind.castle, name: name, at: LatLng(50, lon), along: 0);
     final shown = SightsLayer.apart([sight('A', 1), sight('B', 31), sight('C', 40)], (p) => Offset(p.longitude, 0));
     expect([for (final s in shown) s.name], ['A', 'C']);
   });
 
   test('texts', () {
-    SightOnWay sight(SightKind kind, String name) => (kind: kind, name: name, at: at(0, 0), along: 0);
+    SightOnWay sight(SightKind kind, String name) => SightOnWay(kind: kind, name: name, at: at(0, 0), along: 0);
     final castle = sight(SightKind.castle, 'Burg Eppstein');
     expect(ScenicTexts.line(RouteScenes(sights: [castle])), 'Unterwegs: Burg Eppstein');
     expect(

@@ -15,6 +15,7 @@ import 'route_builder.dart';
 import 'route_cost.dart';
 import 'scenic_cost.dart';
 import 'search.dart';
+import 'sight_stop.dart';
 
 /// The scenic route: along nice land and sights, at most [longest] times as
 /// long as the fastest. If the sun rises or sets on the way it leads by a
@@ -25,13 +26,16 @@ class ScenicRoute {
   final int goal;
   final LatLng from, to;
   final Uint8List file;
+
+  /// The file of [ParkingFile]: without it no place to stop is named.
+  final Uint8List? parking;
   final DateTime now;
 
   /// What is left of the scenic route when the car has turned off it: the way
   /// leads back onto it further on, instead of a long new search.
   final List<LatLng> keep;
   ScenicRoute(this.g, this.first, this.goal,
-      {required this.from, required this.to, required this.file, required this.now, this.keep = const []});
+      {required this.from, required this.to, required this.file, required this.now, this.parking, this.keep = const []});
 
   static const longest = 2.0;
   static const _strong = 24.0;
@@ -51,6 +55,9 @@ class ScenicRoute {
   /// or with so many more places.
   static const _worth = 0.12, _fair = 0.25, _better = 1.3, _moreSights = 3;
 
+  /// The fastest itself is scenic from here on.
+  static const _itself = 0.5;
+
   /// At the viewpoint this long before the sun's moment at the earliest, and
   /// this long after it at the latest.
   static const _before = Duration(minutes: 25), _after = Duration(minutes: 1);
@@ -59,6 +66,14 @@ class ScenicRoute {
   static const _tries = 4, _beside = 200.0;
 
   RouteResult? find() {
+    final route = _find();
+    return route?.copyWith(scenes: _stops.on(route, route.scenes!));
+  }
+
+  late SightStops _stops;
+  late double _least; // the time of the fastest
+
+  RouteResult? _find() {
     final fast = search(g, first, goal);
     if (fast == null) return null;
     final least = _time(fast), most = least * longest;
@@ -68,6 +83,7 @@ class ScenicRoute {
         north: math.max(from.latitude, to.latitude) + room,
         west: math.min(from.longitude, to.longitude) - room * 1.5,
         east: math.max(from.longitude, to.longitude) + room * 1.5);
+    _stops = SightStops(scenery, parking);
     if (keep.length > 1) {
       final path = search(g, first, goal, cost: _KeepCost(g, edgesAlong(g, [keep])));
       if (path == null) return null;
@@ -78,15 +94,20 @@ class ScenicRoute {
 
     final sun = _bySun(scenery, score, least, most);
     if (sun != null) return sun;
+    _least = least;
     final plain = _rate(fast, score, scenery);
     final best = _nicest(plain, score, scenery, most);
-    if (best == null || best.scenes.isEmpty || !_worthIt(best, plain)) return null;
+    if (best == null || best.scenes.isEmpty || !_worthIt(best, plain)) {
+      // The fastest is the scenic one itself, as along the Rhine: it says so.
+      final itself = plain.nice >= _itself && plain.places >= _moreSights && !plain.scenes.night;
+      return itself ? plain.route.copyWith(scenes: plain.scenes) : null;
+    }
     return best.route.copyWith(scenes: best.scenes);
   }
 
   _Rated _rate(List<int> path, SceneScore score, Scenery scenery) {
     final route = buildRoute(g, path, to);
-    return _Rated(path, route, _scenes(route, path, scenery), _niceness(path, score));
+    return _Rated(path, route, _scenes(route, path, scenery), _niceness(path, score), _time(path) / _least);
   }
 
   static bool _worthIt(_Rated r, _Rated fast) {
@@ -275,7 +296,7 @@ class ScenicRoute {
   static const _reach = {SightKind.view: 150.0, SightKind.castle: 400.0, SightKind.town: 450.0, SightKind.monument: 400.0};
 
   SightOnWay _onWay(Sight s, RouteResult r) =>
-      (kind: s.kind, name: s.name, at: s.at, along: projectOnLine(s.at, r.points, r.cumulative).along);
+      SightOnWay(kind: s.kind, name: s.name, at: s.at, along: projectOnLine(s.at, r.points, r.cumulative).along);
 
   RouteScenes _scenes(RouteResult route, List<int> path, Scenery scenery) {
     // Only where the car drives on roads one can look around on.
@@ -305,19 +326,25 @@ class ScenicRoute {
     for (final s in scenery.sights) {
       final y = (s.at.latitude * 1e5).round() ~/ cell, x = (s.at.longitude * 1e5).round() ~/ cell;
       var close = false;
-      for (var i = -1; i <= 1; i++) {
-        for (var j = -1; j <= 1; j++) {
+      // A castle over the river is seen from farther off.
+      final castle = s.kind == SightKind.castle, rows = castle ? 3 : 1, columns = castle ? 4 : 1;
+      for (var i = -rows; i <= rows && !close; i++) {
+        for (var j = -columns; j <= columns; j++) {
           close = close || beside.contains((y + i) * 100000 + x + j);
         }
       }
       if (!close) continue;
       final p = projectOnLine(s.at, route.points, route.cumulative);
-      if (p.offset > _reach[s.kind]!) continue;
+      var across = false;
+      if (p.offset > _reach[s.kind]!) {
+        across = castle && p.offset <= SightStops.farthest && _stops.across(p.point, s.at);
+        if (!across) continue;
+      }
       final time = now.add(Duration(seconds: (route.duration * p.along / route.distance).round()));
       if (s.kind != SightKind.town && !canSee(time, s.at)) continue;
       // The same place is often on the map twice.
       if (sights.any((o) => o.kind == s.kind && o.name == s.name && distanceMeters(o.at, s.at) < 500)) continue;
-      sights.add((kind: s.kind, name: s.name, at: s.at, along: p.along));
+      sights.add(SightOnWay(kind: s.kind, name: s.name, at: s.at, along: p.along, across: across));
     }
     sights.sort((a, b) => a.along.compareTo(b.along));
     bool much(Land land, double part) => seen > 0 && (metres[land] ?? 0) >= math.max(1500, gone * part);
@@ -338,13 +365,17 @@ class _Rated {
   final RouteResult route;
   final RouteScenes scenes;
   final double nice;
-  _Rated(this.path, this.route, this.scenes, this.nice);
+
+  /// So many times as long as the fastest.
+  final double longer;
+  _Rated(this.path, this.route, this.scenes, this.nice, this.longer);
 
   /// The sights, but those close together (the palaces of a town) are one.
   late final int places = {for (final s in scenes.sights) _spot(s.at)}.length;
 
-  /// A place counts like a hundredth nicer, up to forty of them.
-  double get value => nice + math.min(40, places) * 0.01;
+  /// A place counts like a hundredth nicer, up to forty of them. Twice the
+  /// time must be worth a tenth: no long tour that is hardly nicer.
+  double get value => nice + math.min(40, places) * 0.01 - (longer - 1) * 0.1;
 }
 
 /// Seconds, on roads beside the chosen scenic route three times as many.

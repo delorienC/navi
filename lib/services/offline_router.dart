@@ -8,6 +8,7 @@ import '../route_wish.dart';
 import 'geo_math.dart';
 import 'osm_points.dart';
 import 'own_trail.dart';
+import 'parking.dart';
 import 'offline/graph.dart';
 import 'offline/own_paces.dart';
 import 'offline/refused.dart';
@@ -44,10 +45,13 @@ class WishJob {
   final Uint8List? scenery;
   final DateTime? start;
 
+  /// The file of [ParkingFile], to say where one can stop.
+  final Uint8List? parking;
+
   /// The scenic route the car has left, from there on: it leads back to it.
   final List<LatLng> keep;
   const WishJob(this.stops, this.wishes,
-      {this.heading, this.avoid = const [], this.refused = const [], this.lights = const [], this.scenery, this.start,
+      {this.heading, this.avoid = const [], this.refused = const [], this.lights = const [], this.scenery, this.start, this.parking,
       this.keep = const []});
 }
 
@@ -108,7 +112,8 @@ class OfflineRouter {
       }
       final job = WishJob([from, to], wishes,
           heading: heading, avoid: avoid, refused: refused, lights: await _lightsAround(from, to),
-          scenery: wishes.contains(RouteWish.scenic) ? await Scenery.bytes() : null, start: DateTime.now(), keep: keep);
+          scenery: wishes.contains(RouteWish.scenic) ? await Scenery.bytes() : null,
+          parking: wishes.contains(RouteWish.scenic) ? await ParkingFile.bytes() : null, start: DateTime.now(), keep: keep);
       return await _wishesInIsolate(paths, job, trails);
     } catch (_) {
       return const [];
@@ -171,7 +176,7 @@ class OfflineRouter {
     final file = job.scenery;
     if (file == null || nodes.first == nodes.last) return null;
     return ScenicRoute(g, _starts(g, nodes.first, job.heading, 60), nodes.last,
-            from: job.stops.first, to: job.stops.last, file: file, now: job.start ?? DateTime.now(), keep: job.keep)
+            from: job.stops.first, to: job.stops.last, file: file, parking: job.parking, now: job.start ?? DateTime.now(), keep: job.keep)
         .find();
   }
 

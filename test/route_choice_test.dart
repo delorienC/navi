@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,8 @@ import 'package:navi/services/traffic_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/texts_route_choice.dart';
 import 'package:navi/widgets/destination_sheet.dart';
+import 'package:navi/widgets/sights_layer.dart';
+import 'package:navi/widgets/status_strips.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
@@ -95,6 +98,42 @@ void main() {
     expect(c.plan.wish, RouteWish.scenic);
     c.startNavigation();
     expect(c.engine!.route.scenes!.count(SightKind.view), 2);
+  });
+
+  testWidgets('on the drive a strip names the castle ahead', (tester) async {
+    await tester.runAsync(() async {
+      await choose();
+      c.selectRoute(c.routes.length - 1);
+      c.startNavigation();
+      for (final (i, n) in [1500, 1520, 1540].indexed) {
+        c.applyPosition(at(n, -300), speed: 15, heading: 0, time: DateTime(2026, 1, 1, 12, 0, i));
+      }
+    });
+    c.session.infos..seen('offline')..seen('stored');
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: StatusStrips(controller: c, onOpen: (_) {}))));
+    expect(find.text('Burg Test'), findsOneWidget);
+    expect(find.text('links · im Vorbeifahren zu sehen'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pump();
+    expect(find.text('Burg Test'), findsNothing, reason: 'it goes by itself');
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async => c.stopNavigation());
+  });
+
+  testWidgets('before the drive a tap on a sign of the map tells what it is', (tester) async {
+    await tester.runAsync(choose);
+    c.selectRoute(c.routes.length - 1);
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: FlutterMap(
+                options: MapOptions(initialCenter: at(2000, -350), initialZoom: 15), children: [SightsLayer(controller: c)]))));
+    await tester.pump();
+    await tester.tapAt(tester.getCenter(find.byType(FlutterMap)));
+    await tester.pumpAndSettle();
+    expect(find.text('Burg Test'), findsOneWidget);
+    expect(find.textContaining('links · im Vorbeifahren zu sehen', findRichText: true), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   test('what comes after the start changes nothing', () async {
@@ -188,6 +227,14 @@ void main() {
       await tester.pump();
       expect(c.route!.wishes, {RouteWish.scenic});
       expect(find.text(ScenicTexts.note), findsOneWidget);
+      final list = find.text(ScenicTexts.list);
+      await tester.ensureVisible(list);
+      await tester.pump();
+      await tester.tap(list);
+      await tester.pumpAndSettle();
+      expect(find.text('Burg Test'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Burg Test'))).pop();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       if (shots != null) {
         await tester.runAsync(() async {

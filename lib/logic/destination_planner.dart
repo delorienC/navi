@@ -251,9 +251,8 @@ class DestinationPlanner {
     final nice = (await _router.wished(from, to, const [RouteWish.scenic])).firstOrNull;
     if (_disposed() || seq != _optionsSeq) return;
     final phone = wished.where((r) => r.wishes.contains(RouteWish.fastest)).firstOrNull;
-    final all = nice == null ? null : withScenic(routes, nice, phone);
-    if (all != null) routes = all;
-    scenic = all != null
+    if (nice != null) routes = withScenic(routes, nice, phone);
+    scenic = nice != null
         ? ScenicSearch.found
         : (canSee(DateTime.now(), from) ? ScenicSearch.none : ScenicSearch.noneInTheDark);
     _changed();

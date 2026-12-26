@@ -206,7 +206,7 @@ class DestinationSheet extends StatelessWidget {
               subtitle: Text(LocalRouteTexts.detail),
             ),
           ),
-        RouteChoice(controller: controller, compact: compact),
+        RouteChoice(controller: controller, compact: compact, onShow: onShowStep),
         const SizedBox(height: 8),
         ..._closureWarning(context),
         const RoadDataLine(),

@@ -4,7 +4,27 @@ import 'package:latlong2/latlong.dart';
 enum SightKind { view, castle, town, monument }
 
 /// A place worth seeing on the way; [along] the route in metres.
-typedef SightOnWay = ({SightKind kind, String name, LatLng at, double along});
+class SightOnWay {
+  final SightKind kind;
+  final String name;
+  final LatLng at;
+  final double along;
+
+  /// It lies on the other bank of the river the road runs beside.
+  final bool across;
+
+  /// On which side of the road; null if it is right at it or not known.
+  final bool? right;
+
+  /// What one can do there; null if the map does not tell.
+  final SightStop? stop;
+  const SightOnWay(
+      {required this.kind, required this.name, required this.at, required this.along,
+      this.across = false, this.right, this.stop});
+}
+
+/// Seen while driving by; a car park right at it; park and walk there.
+enum SightStop { pass, halt, walk }
 
 /// The sun rises or sets while the car is at a viewpoint that looks there.
 typedef SunAtView = ({bool rise, DateTime at, SightOnWay view});
@@ -30,6 +50,9 @@ class RouteScenes {
 
   bool get isEmpty => sun == null && sights.isEmpty && lands.isEmpty;
   int count(SightKind kind) => sights.where((s) => s.kind == kind).length;
+
+  /// The sights one can say something about: a name, or how to stop there.
+  List<SightOnWay> get toList => [for (final s in sights) if (s.name.isNotEmpty || s.stop != null) s];
 
   /// Up to [max] sights for the map from [from] metres on, spread over the
   /// way: the sun's, and one out of each of [max] equal parts of it. Known

@@ -15,6 +15,32 @@ class ScenicTexts {
   static const _longestName = 25;
   static const _moon = 'Bei Mondlicht: ';
 
+  static const list = 'Unterwegs';
+
+  static const _kinds = {
+    SightKind.view: 'Aussichtspunkt',
+    SightKind.castle: 'Burg oder Schloss',
+    SightKind.town: 'Altstadt',
+    SightKind.monument: 'Denkmal',
+  };
+  static const _stops = {
+    SightStop.pass: 'im Vorbeifahren zu sehen',
+    SightStop.halt: 'kurzer Halt möglich',
+    SightStop.walk: 'parken und laufen',
+  };
+
+  static String name(SightOnWay s) => s.name.isEmpty ? _kinds[s.kind]! : s.name;
+
+  /// On which side a place is and whether one can stop there; empty if the
+  /// map tells neither.
+  static String how(SightOnWay s) {
+    final right = s.right, side = right == null ? null : (right ? 'rechts' : 'links');
+    return [
+      if (side != null) s.across ? '$side, anderes Ufer' : side,
+      if (s.stop != null) _stops[s.stop]!,
+    ].join(' · ');
+  }
+
   static String _count(int n, String one, String more) => n == 1 ? '1 $one' : '$n $more';
 
   /// The second line of the card: what comes on the way.

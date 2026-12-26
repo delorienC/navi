@@ -15,6 +15,9 @@ import '../texts_offline.dart';
 import '../traffic_models.dart';
 import '../texts_jam.dart';
 import '../texts_junction.dart';
+import '../texts_scenic.dart';
+import '../logic/sight_ahead.dart';
+import 'sight_list.dart';
 import 'ahead_sign.dart';
 import 'junction_symbol.dart';
 import 'road_data_status.dart';
@@ -142,6 +145,13 @@ class StatusStrips extends StatelessWidget {
     if (list.isEmpty && road != null && infos.wants(road.text, holds: true)) {
       list.add(_Warning(const Icon(Icons.download, color: ink, size: 22), road.text, calmAmber, ink,
           semantics: road.semantics, info: road.text));
+    }
+    final sight = arrived || list.isNotEmpty ? null : nextSight(route?.scenes, along, c.nav?.speed ?? 0, infos);
+    if (sight != null) {
+      final how = ScenicTexts.how(sight), name = ScenicTexts.name(sight);
+      list.add(_Warning(Icon(sightIcons[sight.kind], color: navGreen, size: capsule ? 22 : 26),
+          name, Colors.white, ink,
+          detail: how, semantics: '$name, $how', info: sightKey(sight)));
     }
     return list;
   }

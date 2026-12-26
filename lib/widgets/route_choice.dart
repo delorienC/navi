@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
@@ -10,6 +11,7 @@ import '../texts_scenic.dart';
 import 'app_theme.dart';
 import 'palette.dart';
 import 'scenic_card.dart';
+import 'sight_list.dart';
 
 const _icons = {
   RouteWish.fastest: Icons.bolt,
@@ -25,7 +27,10 @@ class RouteChoice extends StatelessWidget {
 
   /// Low cards for a small screen.
   final bool compact;
-  const RouteChoice({super.key, required this.controller, this.compact = false});
+
+  /// Shows a place of the list on the map.
+  final void Function(LatLng at)? onShow;
+  const RouteChoice({super.key, required this.controller, this.compact = false, this.onShow});
 
   static const _gap = 8.0;
 
@@ -75,6 +80,16 @@ class RouteChoice extends StatelessWidget {
             searching: search == ScenicSearch.running, dark: search == ScenicSearch.noneInTheDark, height: height)
       else
         ScenicCard(route: c.routes[at], chosen: chosen, height: height, onTap: () => c.selectRoute(at)),
+      if (chosen && c.routes[at].scenes!.toList.isNotEmpty)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            icon: const Icon(Icons.format_list_bulleted),
+            label: const Text(ScenicTexts.list, style: TextStyle(fontSize: 16)),
+            onPressed: () => showSights(context, c.routes[at].scenes!, onShow),
+          ),
+        ),
       if (chosen)
         Padding(
           padding: const EdgeInsets.only(top: 4),
