@@ -206,8 +206,7 @@ void main() {
             File('$shots/parken_${size.width.toInt()}_${scale}_$dark.png').writeAsBytesSync(b!.buffer.asUint8List());
           });
         }
-        await tester.ensureVisible(find.text(ParkingTexts.motorbike));
-        await tester.tap(find.text(ParkingTexts.motorbike));
+        await tester.tap(find.byIcon(Icons.two_wheeler).first);
         await tester.pumpAndSettle();
         expect(find.text('Motorradparkplatz'), findsOneWidget);
         await tester.pump(const Duration(seconds: 16));

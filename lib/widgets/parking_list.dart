@@ -76,7 +76,7 @@ class _ParkingListState extends State<ParkingList> {
 
   @override
   Widget build(BuildContext context) {
-    final f = widget.finder, screen = MediaQuery.sizeOf(context);
+    final f = widget.finder, screen = MediaQuery.sizeOf(context), large = _large(context);
     return Listener(
       onPointerDown: (_) => _wait(),
       child: Material(
@@ -84,6 +84,7 @@ class _ParkingListState extends State<ParkingList> {
         color: context.panelColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         child: SafeArea(
+          top: false,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: math.max(200, screen.height * (screen.width > screen.height ? 0.9 : 0.6))),
             child: SingleChildScrollView(
@@ -104,9 +105,15 @@ class _ParkingListState extends State<ParkingList> {
                           icon: const Icon(Icons.close)),
                     ]),
                     SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: false, icon: Icon(Icons.directions_car), label: _Fit(ParkingTexts.car)),
-                        ButtonSegment(value: true, icon: Icon(Icons.two_wheeler), label: _Fit(ParkingTexts.motorbike)),
+                      segments: [
+                        for (final (bike, icon, name) in const [
+                          (false, Icons.directions_car, ParkingTexts.car),
+                          (true, Icons.two_wheeler, ParkingTexts.motorbike),
+                        ])
+                          ButtonSegment(
+                              value: bike,
+                              icon: large ? null : Icon(icon),
+                              label: large ? Icon(icon, semanticLabel: name) : Text(name, maxLines: 1)),
                       ],
                       selected: {f.motorbike},
                       showSelectedIcon: false,
@@ -138,13 +145,8 @@ class _ParkingListState extends State<ParkingList> {
   }
 }
 
-/// One line that gets smaller instead of breaking.
-class _Fit extends StatelessWidget {
-  final String text;
-  const _Fit(this.text);
-  @override
-  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
-}
+/// Big letters: the lines break, so symbols stand beside the first one (Susi).
+bool _large(BuildContext context) => MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.5;
 
 class _Row extends StatelessWidget {
   final int number;
@@ -167,7 +169,7 @@ class _Row extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 64),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
+            child: Row(crossAxisAlignment: _large(context) ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
               ParkingNumber(number),
               const SizedBox(width: 8),
               ParkingSign(kind: p.kind),
