@@ -154,10 +154,10 @@ class PlaceSearch extends ChangeNotifier {
       PlaceKind.suburb => OfflineTexts.suburb,
       null => null,
     };
-    final town = h.town, part = h.part;
+    final town = h.town, beside = h.beside, where = h.part == null ? town : '${h.part}, $town';
     final subtitle = kind == null
-        ? (town == null ? '' : OfflineTexts.streetIn(part == null ? town : '$part, $town'))
-        : (town == null ? kind : OfflineTexts.kindNear(kind, town));
+        ? (where == null ? '' : OfflineTexts.streetIn(beside == null ? where : OfflineTexts.near(where, beside)))
+        : (town == null ? kind : OfflineTexts.near(kind, town));
     return Place(name: h.name, subtitle: subtitle, location: h.at, sign: kind == null ? PlaceSign.street : PlaceSign.town);
   }
 

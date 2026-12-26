@@ -14,8 +14,9 @@ import 'town_list.dart';
 
 /// A town or a street found on the phone. [town]: where the street is, or a
 /// bigger town near a place whose name there is more than once; [part]: the
-/// part of [town] the street lies in.
-typedef PhoneHit = ({String name, LatLng at, PlaceKind? kind, String? town, String? part});
+/// part of [town] the street lies in; [beside]: the town that was asked for, if
+/// the street is not in it.
+typedef PhoneHit = ({String name, LatLng at, PlaceKind? kind, String? town, String? part, String? beside});
 
 /// [house]: a house number was asked for; the phone knows streets only.
 /// [noData]: no state is on the phone.
@@ -139,7 +140,7 @@ class PhoneSearch {
   PhoneHit _townHit(Town t) {
     final twins = towns.where((o) => o.key == t.key && !identical(o, t)).length;
     final big = twins == 0 ? null : _nearest(t.at, (o) => _big(o) && !identical(o, t));
-    return (name: t.name, at: t.at, kind: t.kind, town: big?.name, part: null);
+    return (name: t.name, at: t.at, kind: t.kind, town: big?.name, part: null, beside: null);
   }
 
   Town? _nearest(LatLng at, bool Function(Town) wanted, {double within = 60000}) {
@@ -175,7 +176,7 @@ class PhoneSearch {
       return [
         for (final s in found..sort((a, b) => a.compareTo(b)))
           if (seen.add('${s.name} ${s.town?.name} ${s.part?.name}'))
-            (s.rank, (name: s.name, at: s.at, kind: null, town: s.town?.name, part: s.part?.name)),
+            (s.rank, (name: s.name, at: s.at, kind: null, town: s.town?.name, part: s.part?.name, beside: s.beside)),
       ];
     } finally {
       pack.close();
@@ -245,7 +246,7 @@ class PhoneSearch {
       }
     }
     final there = asked == null || identical(town, asked) || identical(part, asked);
-    return _Street(name, at, town, part, rank, order, there, distanceMeters(at, middle));
+    return _Street(name, at, town, part, rank, order, there ? null : asked.name, distanceMeters(at, middle));
   }
 
   /// The point of the street nearest to its middle.
@@ -266,18 +267,18 @@ class _Street implements Comparable<_Street> {
   final Town? town, part;
   final int rank, order;
 
-  /// In the town that was asked for, not beside it.
-  final bool there;
+  /// The town that was asked for, if the street is not in it.
+  final String? beside;
   final double off;
-  _Street(this.name, this.at, this.town, this.part, this.rank, this.order, this.there, this.off);
+  _Street(this.name, this.at, this.town, this.part, this.rank, this.order, this.beside, this.off);
 
   @override
   int compareTo(_Street o) => rank != o.rank
       ? rank - o.rank
       : order != o.order
           ? order - o.order
-          : there != o.there
-              ? (there ? -1 : 1)
+          : (beside == null) != (o.beside == null)
+              ? (beside == null ? -1 : 1)
               : off.compareTo(o.off);
 }
 

@@ -77,6 +77,8 @@ void main() {
     }
     expect(names('Kleindorf Hauptstraße').first, ('Hauptstraße', 'Kleindorf', null));
     expect(names('Altenau Hauptstraße').where((h) => h.$2 == 'Altenau am Fluss'), hasLength(1), reason: 'pieces of one street');
+    expect(find('Hauptstraße Altenau').hits.map((h) => (h.town, h.beside)),
+        [('Altenau am Fluss', null), ('Kleindorf', 'Altenau am Fluss')], reason: 'the one beside it says so');
     expect(names('Lindenweg Altenau').first, ('Lindenweg', 'Altenau am Fluss', 'Nordend'));
   });
 
@@ -120,8 +122,8 @@ void main() {
 
   group('the search field', () {
     const home = Place(name: 'Marktweg 1', subtitle: 'Altenau', location: LatLng(50, 9));
-    PhoneHit hit(String name, {PlaceKind? kind, String? town, String? part, double lat = 50}) =>
-        (name: name, at: LatLng(lat, 9), kind: kind, town: town, part: part);
+    PhoneHit hit(String name, {PlaceKind? kind, String? town, String? part, String? beside, double lat = 50}) =>
+        (name: name, at: LatLng(lat, 9), kind: kind, town: town, part: part, beside: beside);
     PlaceSearch field(PhoneHits hits, {http.Client? client}) {
       SharedPreferences.setMockInitialValues({});
       return PlaceSearch(GeocodingService(client: client ?? MockClient((_) async => throw const SocketException('none'))),
@@ -133,6 +135,7 @@ void main() {
         hit('Marktdorf', kind: PlaceKind.village),
         hit('Marktdorf', kind: PlaceKind.suburb, town: 'Altenau', lat: 51),
         hit('Marktstraße', town: 'Altenau', part: 'Nordend'),
+        hit('Marktstraße', town: 'Kleindorf', beside: 'Altenau'),
       ], house: true, noData: false))
         ..home = home;
       await s.run('Markt');
@@ -141,6 +144,7 @@ void main() {
         ('Marktdorf', 'Dorf', PlaceSign.town),
         ('Marktdorf', 'Ortsteil bei Altenau', PlaceSign.town),
         ('Marktstraße', 'Straße in Nordend, Altenau', PlaceSign.street),
+        ('Marktstraße', 'Straße in Kleindorf bei Altenau', PlaceSign.street),
       ]);
       expect(s.noHouses, isTrue);
       expect(s.submit('Markt')?.name, 'Marktweg 1');

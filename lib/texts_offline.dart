@@ -22,7 +22,11 @@ class OfflineTexts {
       'Kein Netz. Hausnummern kennt Navi jetzt nicht. Es führt etwa zur Mitte der Straße.';
   static const searchNoState = 'Kein Netz. Für die Suche fehlt das Bundesland.';
   static String streetIn(String place) => 'Straße in $place';
-  static String kindNear(String kind, String place) => '$kind bei $place';
+  static String near(String what, String place) => '$what bei $place';
+
+  /// Name and place in one line, where there is room for one line only.
+  static String oneLine(String name, String subtitle) =>
+      subtitle.isEmpty ? name : '$name · ${subtitle.replaceFirst(streetIn(''), '')}';
   static const city = 'Stadt', village = 'Dorf', suburb = 'Ortsteil';
 
   // Coarse map in a dead zone

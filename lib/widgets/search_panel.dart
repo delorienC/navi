@@ -73,15 +73,22 @@ class SearchList extends StatelessWidget {
 
   const SearchList({super.key, required this.controller});
 
+  /// With less room than this above the keyboard, a hit takes one line and the
+  /// note comes after the hits.
+  static const _little = 150.0;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => _list(context, box.maxHeight));
+
+  Widget _list(BuildContext context, double room) {
+    final little = room < _little;
     final s = controller.search;
     final items = <Widget>[];
     if (s.query.trim().length < 2) {
-      if (s.home != null) items.add(_tile(context, s.home!, icon: Icons.home, title: 'Zuhause'));
-      if (s.work != null) items.add(_tile(context, s.work!, icon: Icons.work, title: 'Arbeit'));
+      if (s.home != null) items.add(_tile(context, s.home!, icon: Icons.home, title: 'Zuhause', oneLine: little));
+      if (s.work != null) items.add(_tile(context, s.work!, icon: Icons.work, title: 'Arbeit', oneLine: little));
       for (final p in s.recent) {
-        items.add(_tile(context, p, icon: Icons.history));
+        items.add(_tile(context, p, icon: Icons.history, oneLine: little));
       }
       if (items.isEmpty) {
         items.add(const ListTile(
@@ -100,8 +107,7 @@ class SearchList extends StatelessWidget {
       ));
     } else {
       final me = controller.me;
-      if (s.offline) {
-        items.add(Semantics(
+      final note = !s.offline ? null : Semantics(
           label: s.noHouses ? OfflineTexts.searchNoHousesSemantics : OfflineTexts.searchOfflineSemantics,
           excludeSemantics: true,
           child: ListTile(
@@ -109,17 +115,18 @@ class SearchList extends StatelessWidget {
             leading: const Icon(Icons.cloud_off),
             title: Text(s.noHouses ? OfflineTexts.searchNoHouses : OfflineTexts.searchOfflineNote),
           ),
-        ));
-      }
+        );
+      if (note != null && !little) items.add(note);
       for (final p in s.results) {
         final d = me == null ? null : distanceMeters(me, p.location);
-        items.add(_tile(context, p, icon: _sign(p), trailing: d == null ? null : formatDistance(d)));
+        items.add(_tile(context, p, icon: _sign(p), trailing: d == null ? null : formatDistance(d), oneLine: little));
       }
+      if (note != null && little) items.add(note);
     }
     final free = MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom;
     return Container(
-      margin: const EdgeInsets.only(top: 8),
-      constraints: BoxConstraints(maxHeight: free * 0.55),
+      margin: EdgeInsets.only(top: little ? 0 : 8),
+      constraints: BoxConstraints(maxHeight: little ? room : free * 0.55),
       child: Material(
         elevation: 4,
         borderRadius: BorderRadius.circular(16),
@@ -139,14 +146,17 @@ class SearchList extends StatelessWidget {
         null => Icons.place,
       };
 
-  Widget _tile(BuildContext context, Place p, {required IconData icon, String? title, String? trailing}) {
+  Widget _tile(BuildContext context, Place p, {required IconData icon, String? title, String? trailing, bool oneLine = false}) {
     return ListTile(
+      minTileHeight: oneLine ? 48 : null,
+      minVerticalPadding: oneLine ? 0 : null,
       leading: CircleAvatar(
+        radius: oneLine ? 16 : null,
         backgroundColor: context.lineColor,
         child: Icon(icon, color: context.softTextColor, size: 20),
       ),
-      title: Text(title ?? p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(title != null ? p.name : p.subtitle,
+      title: Text(oneLine ? OfflineTexts.oneLine(title ?? p.name, title == null ? p.subtitle : p.name) : title ?? p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: oneLine ? null : Text(title != null ? p.name : p.subtitle,
           maxLines: MediaQuery.textScalerOf(context).scale(10) >= 13 ? 2 : 1, overflow: TextOverflow.ellipsis),
       trailing: trailing == null
           ? null
@@ -238,14 +248,21 @@ class SearchArea extends StatelessWidget {
   final FocusNode focus;
   const SearchArea({super.key, required this.controller, required this.text, required this.focus});
 
+  /// Whether the list is shown; the round buttons would lie on it.
+  static bool listOpen(NaviController c, FocusNode focus) =>
+      c.dest == null && (focus.hasFocus || c.search.results.isNotEmpty || c.search.error != null);
+
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    final showList = focus.hasFocus || c.search.results.isNotEmpty || c.search.error != null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final open = listOpen(c, focus);
+    // Lying down, the keyboard leaves room for the list only.
+    final media = MediaQuery.of(context);
+    final crowded = open && media.viewInsets.bottom > 0 && media.size.width > media.size.height;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SearchField(controller: c, text: text, focus: focus),
-      if (showList && c.dest == null) SearchList(controller: c),
-      if (c.access != null && c.access != LocationAccess.granted) LocationHint(controller: c),
+      if (open) Flexible(child: SearchList(controller: c)),
+      if (!crowded && c.access != null && c.access != LocationAccess.granted) LocationHint(controller: c),
     ]);
   }
 }

@@ -365,10 +365,10 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
       Positioned(
         top: pad.top + 10,
         left: left + 12,
-        right: 12,
-        child: SearchArea(controller: _c, text: _searchText, focus: _searchFocus),
+        right: 12, bottom: MediaQuery.viewInsetsOf(context).bottom,
+        child: Align(alignment: Alignment.topCenter, child: SearchArea(controller: _c, text: _searchText, focus: _searchFocus)),
       ),
-      Positioned(
+      if (!SearchArea.listOpen(_c, _searchFocus)) Positioned(
         top: pad.top + 66, right: 12, bottom: float, // below the search field
         child: BrowseButtons(
           controller: _c,
