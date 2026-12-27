@@ -118,7 +118,7 @@ flutter run           # auf angeschlossenem Gerät
 flutter build apk     # Android-APK
 ```
 
-Aufbau:
+Aufbau, mit Diagrammen in [docs/AUFBAU.md](docs/AUFBAU.md):
 
 - `lib/screens/` – die Karte und die Seite mit den Sprachbefehlen
 - `lib/widgets/` – Anzeigen und Knöpfe
