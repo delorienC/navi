@@ -9,6 +9,7 @@ import '../models.dart';
 import '../texts_errors.dart';
 import '../texts_screen.dart';
 import 'api_config.dart';
+import 'bounded_client.dart';
 import 'town_middle.dart';
 
 /// Thrown when Photon cannot give suggestions while typing; the search can
@@ -27,7 +28,7 @@ class GeocodingService {
   final http.Client _client;
   final Future<LatLng?> Function(String name, Area area) _town;
   GeocodingService({http.Client? client, Future<LatLng?> Function(String name, Area area)? town})
-      : _client = client ?? http.Client(),
+      : _client = BoundedClient(client ?? http.Client()),
         _town = town ?? townOnPhone;
 
   Map<String, String> get _headers => {

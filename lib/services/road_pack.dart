@@ -50,6 +50,8 @@ class RoadPack implements RoadCells {
       final headLength = _u32(f.readSync(4));
       final head = f.readSync(headLength);
       final count = _u32(f.readSync(4));
+      // Checked before reading: a damaged number must not reserve gigabytes.
+      if (count * 16 > f.lengthSync() - f.positionSync()) throw const FormatException('index cut off');
       final index = f.readSync(count * 16);
       return RoadPack._(
           f, head, ByteData.sublistView(index), count, 16 + headLength + count * 16);

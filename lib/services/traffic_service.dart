@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../models.dart';
 import '../traffic_models.dart';
 import 'api_config.dart';
+import 'bounded_client.dart';
 import 'traffic_events.dart';
 
 /// Traffic reports from the Autobahn API of the federal government (no key).
@@ -37,7 +38,7 @@ class TrafficService {
     this.cacheTtl = const Duration(minutes: 2),
     this.maxParallel = 3,
     this.timeout = const Duration(seconds: 10),
-  }) : _client = client ?? http.Client(),
+  }) : _client = BoundedClient(client ?? http.Client()),
        _now = now ?? DateTime.now;
 
   /// Reports on [route]. Never throws: what could not be loaded is named in

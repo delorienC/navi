@@ -46,7 +46,7 @@ class TownList {
       final stat = land.statSync(), stamp = '${stat.size} ${stat.modified.millisecondsSinceEpoch}';
       if (kept.existsSync()) {
         final lines = const LineSplitter().convert(kept.readAsStringSync());
-        if (lines.first == stamp && lines.last == _end) return [for (final l in lines.getRange(1, lines.length - 1)) _read(l)];
+        if (lines.isNotEmpty && lines.first == stamp && lines.last == _end) return [for (final l in lines.getRange(1, lines.length - 1)) _read(l)];
       }
       final towns = _pick(path);
       try {

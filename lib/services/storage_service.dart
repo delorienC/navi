@@ -156,24 +156,31 @@ class StorageService {
 
   /// Adds a stretch, replacing the same stretch saved before, and keeps only
   /// the last [maxOwnTrails].
-  Future<void> addOwnTrail(OwnTrail trail) => _trails = _trails.then((_) async {
+  Future<void> addOwnTrail(OwnTrail trail) => _changeTrails(() async {
         final kept = [for (final t in await ownTrails()) if (!sameStretch(t, trail)) t.encode()];
         final raw = [...kept, trail.encode()];
         await (await _p).setStringList(_ownTrailsKey,
             raw.length > maxOwnTrails ? raw.sublist(raw.length - maxOwnTrails) : raw);
       });
 
-  /// Changes of the stretches one after the other, so none is lost.
+  /// Changes of the stretches one after the other, so none is lost. A failed
+  /// one is reported to its caller and does not hold up the next.
   Future<void> _trails = Future.value();
 
+  Future<void> _changeTrails(Future<void> Function() change) {
+    final done = _trails.then((_) => change());
+    _trails = done.then((_) {}, onError: (_) {});
+    return done;
+  }
+
   /// Forgets exactly this stretch and no other that lies about the same place.
-  Future<void> dropOwnTrail(OwnTrail trail) => _trails = _trails.then((_) async {
+  Future<void> dropOwnTrail(OwnTrail trail) => _changeTrails(() async {
         final kept = [for (final t in await ownTrails()) if (t.encode() != trail.encode()) t.encode()];
         await (await _p).setStringList(_ownTrailsKey, kept);
       });
 
   /// Forgets a stretch, e.g. when the driver switched its limit off.
-  Future<void> removeOwnTrail(OwnTrail trail) => _trails = _trails.then((_) async {
+  Future<void> removeOwnTrail(OwnTrail trail) => _changeTrails(() async {
         final kept = [for (final t in await ownTrails()) if (!sameStretch(t, trail)) t.encode()];
         await (await _p).setStringList(_ownTrailsKey, kept);
       });

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 
 import 'api_config.dart';
+import 'bounded_client.dart';
 
 /// Why a note could not be sent.
 enum NoteFailure {
@@ -37,7 +38,7 @@ class OsmNotesService {
   final Duration timeout;
 
   OsmNotesService({http.Client? client, String? baseUrl, this.timeout = const Duration(seconds: 20)})
-      : _client = client ?? http.Client(),
+      : _client = BoundedClient(client ?? http.Client()),
         baseUrl = baseUrl ?? ApiConfig.osmApiBase;
 
   /// Creates a note at [lat], [lon] with [text]. Never throws.

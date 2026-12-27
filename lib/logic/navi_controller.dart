@@ -234,7 +234,7 @@ class NaviController extends ChangeNotifier {
   void dispose() {
     _disposed = true; gps.dispose();
     session..halt()..infos.dispose();
-    plan.dispose(); parkWays.dispose();
+    search.dispose(); plan.dispose(); parkWays.dispose();
     noteCenter.dispose();
     _voice.stop();
     _awake.set(false);

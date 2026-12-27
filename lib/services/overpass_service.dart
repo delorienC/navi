@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../texts_errors.dart';
 import 'api_config.dart';
+import 'bounded_client.dart';
 import 'speed_way.dart';
 import 'way_cells.dart';
 import 'way_store.dart';
@@ -71,7 +72,7 @@ class OverpassService {
     Future<void> Function(Duration)? wait,
     WayStore? store,
   }) : _store = store ?? WayStore(),
-       _client = client ?? http.Client(),
+       _client = BoundedClient(client ?? http.Client()),
        endpoints = endpoints ?? ApiConfig.overpassEndpoints,
        _now = now ?? DateTime.now,
        _wait = wait ?? Future.delayed;
@@ -196,6 +197,8 @@ class OverpassService {
         lastError = e.message; // a 200 with a runtime error or an unreadable page
       } on TimeoutException {
         lastError = ErrorTexts.overpassSilent;
+      } on ResponseTooLarge {
+        lastError = ErrorTexts.overpassSilent; // a smaller request may do
       } catch (_) {
         lastError = ErrorTexts.noOverpass;
         splittable = false;

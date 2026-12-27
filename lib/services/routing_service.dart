@@ -8,6 +8,7 @@ import '../models.dart';
 import '../route_wish.dart';
 import '../texts_errors.dart';
 import 'api_config.dart';
+import 'bounded_client.dart';
 import '../texts_local_route.dart';
 import '../texts_road_data.dart';
 import 'geo_math.dart';
@@ -44,7 +45,7 @@ class RoutingService {
   final Duration patience;
 
   RoutingService({http.Client? client, this.localRouter, this.patience = const Duration(seconds: 4)})
-      : _client = client ?? http.Client();
+      : _client = BoundedClient(client ?? http.Client());
 
   static String _profilePath(TravelMode mode) => switch (mode) {
         TravelMode.car || TravelMode.motorbike => 'routed-car',
@@ -212,8 +213,10 @@ class RoutingService {
             .get(url, headers: {'User-Agent': ApiConfig.userAgent})
             .timeout(const Duration(seconds: 15));
         if (res.statusCode != 200) {
-          lastError = RoutingException(ErrorTexts.routingStatus(res.statusCode),
-              down: res.statusCode >= 500 || res.statusCode == 429);
+          lastError = res.statusCode == 400 && _saysNoRoute(res.bodyBytes)
+              ? RoutingException(ErrorTexts.noRoute)
+              : RoutingException(ErrorTexts.routingStatus(res.statusCode),
+                  down: res.statusCode >= 500 || res.statusCode == 429);
           continue;
         }
         return parseOsrm(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>, mode);
@@ -224,6 +227,15 @@ class RoutingService {
       }
     }
     throw lastError ?? RoutingException(ErrorTexts.routeFailed);
+  }
+
+  /// OSRM answers 400 with the reason in the body, also when there is no route.
+  static bool _saysNoRoute(List<int> body) {
+    try {
+      return (jsonDecode(utf8.decode(body)) as Map)['code'] == 'NoRoute';
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Wandelt eine OSRM-Antwort in Routen um (öffentlich für Tests).

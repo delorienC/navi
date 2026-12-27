@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import '../bounded_client.dart';
 import '../own_map/land_pack.dart';
 import '../road_pack.dart';
 
@@ -30,7 +31,9 @@ final _checksum = RegExp(r'^[0-9a-f]{64}$');
 /// Fetches the list of the files at [base]. Entries that are odd are left out,
 /// so nothing from the server ever names a path on the phone.
 Future<Map<String, RemoteState>> fetchIndex(http.Client client, String base, String userAgent) async {
-  final res = await client.get(Uri.parse('$base/index.json'), headers: {'User-Agent': userAgent}).timeout(_stall);
+  final res = await BoundedClient(client)
+      .get(Uri.parse('$base/index.json'), headers: {'User-Agent': userAgent})
+      .timeout(_stall);
   if (res.statusCode != 200) throw HttpException('index ${res.statusCode}');
   final out = <String, RemoteState>{};
   for (final s in (jsonDecode(utf8.decode(res.bodyBytes)) as Map)['states'] as List) {
