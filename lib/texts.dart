@@ -21,10 +21,11 @@ class Texts {
   static const clearHistoryButton = 'Verlauf löschen';
   static const clearHistoryTitle = 'Verlauf löschen?';
   static const clearHistoryBody =
-      'Alle zuletzt gesuchten Ziele werden von diesem Gerät entfernt. Zuhause und Arbeit bleiben.';
+      'Die zuletzt gesuchten Ziele und der gespeicherte Rückweg werden von diesem Gerät entfernt. Zuhause und Arbeit bleiben.';
   static const clearHistoryYes = 'Löschen';
   static const clearHistoryNo = 'Abbrechen';
   static const clearHistoryDone = 'Verlauf gelöscht';
+  static const clearHistoryFailed = 'Rückweg nicht gelöscht. Bitte noch einmal versuchen.';
   static const closureAnnouncement = 'Achtung, Sperrung auf deiner Route.';
   static const closureOnRoute = 'Sperrung auf deiner Route';
   static const jam = 'Stau';

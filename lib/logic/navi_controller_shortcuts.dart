@@ -50,6 +50,14 @@ extension NaviControllerShortcuts on NaviController {
     if (d != null) await search.saveFavorite(d, home: home);
   }
 
+  /// The recent destinations and the saved way back. False if the way back
+  /// could not be deleted.
+  Future<bool> clearHistory() async {
+    final way = plan.returns.clear(); // first: an answer may be on its way
+    await search.clearHistory();
+    return way;
+  }
+
   Future<void> openLocationSettings() => gps.openSettings();
 
   Future<void> openAppSettings() => gps.openAppSettings();

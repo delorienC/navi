@@ -44,7 +44,7 @@ class DestinationPlanner {
   final void Function() _onUnfollow;
 
   /// The way back, saved on the phone for use without network.
-  final ReturnRoutes _returns;
+  final ReturnRoutes returns;
 
   /// Said at "An"; said at "An" and "Nur Warnungen".
   final void Function(String) _say;
@@ -106,7 +106,7 @@ class DestinationPlanner {
     void Function(String)? say,
     void Function(String)? warn,
     void Function(List<RouteResult>)? onFresh,
-  })  : _returns = returns ?? ReturnRoutes(ReturnRoutes.overrideDir ?? DiskWayDir(folder: 'return_route')),
+  })  : returns = returns ?? ReturnRoutes(ReturnRoutes.overrideDir ?? DiskWayDir(folder: 'return_route')),
         _say = say ?? ((_) {}),
         _warn = warn ?? ((_) {}),
         _onFresh = onFresh ?? ((_) {}), _geocoder = geocoder,
@@ -304,7 +304,7 @@ class DestinationPlanner {
   /// No network: the destination stays. A saved way back is used if it fits;
   /// Navi tries again by itself until a route comes.
   Future<void> _noNetwork(LatLng from, Place target, int seq, bool fit, String? note) async {
-    final saved = await _returns.pick(from, target.location, mode.routed);
+    final saved = await returns.pick(from, target.location, mode.routed);
     if (_disposed() || seq != _routeSeq) return;
     waitingForNet = true;
     netNote = note;
@@ -359,7 +359,7 @@ class DestinationPlanner {
   }
 
   /// A navigation along [navigated] starts: the way back is saved.
-  Future<void> saveReturnRoute(RouteResult navigated) => _returns.saveBack(_router, navigated, mode);
+  Future<void> saveReturnRoute(RouteResult navigated) => returns.saveBack(_router, navigated, mode);
 
   void selectRoute(int index) {
     if (index >= routes.length) return;

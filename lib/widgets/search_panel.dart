@@ -80,9 +80,15 @@ class SearchList extends StatelessWidget {
   static const _little = 150.0;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => _list(context, box.maxHeight));
+  Widget build(BuildContext context) {
+    final returns = controller.plan.returns..look();
+    // A saved way back alone is history, too: it must be possible to delete it.
+    return ValueListenableBuilder(
+        valueListenable: returns.kept,
+        builder: (context, way, _) => LayoutBuilder(builder: (context, box) => _list(context, box.maxHeight, way)));
+  }
 
-  Widget _list(BuildContext context, double room) {
+  Widget _list(BuildContext context, double room, bool wayBack) {
     final little = room < _little;
     final s = controller.search;
     final items = <Widget>[];
@@ -99,7 +105,7 @@ class SearchList extends StatelessWidget {
           subtitle: Text(ScreenTexts.searchTip),
         ));
       }
-      if (s.recent.isNotEmpty) items.add(_clearHistory(context));
+      if (s.recent.isNotEmpty || wayBack) items.add(_clearHistory(context));
     } else if (s.error != null && s.results.isEmpty) {
       items.add(ListTile(
         leading: Icon(s.noState ? Icons.download_for_offline_outlined : Icons.search_off),
@@ -206,9 +212,9 @@ Future<void> confirmClearHistory(BuildContext context, NaviController controller
     ),
   );
   if (yes != true) return;
-  await controller.search.clearHistory();
-  messenger.showSnackBar(const SnackBar(
-      content: Text(Texts.clearHistoryDone), duration: Duration(seconds: 3)));
+  final gone = await controller.clearHistory();
+  messenger.showSnackBar(SnackBar(
+      content: Text(gone ? Texts.clearHistoryDone : Texts.clearHistoryFailed), duration: const Duration(seconds: 3)));
 }
 
 /// Explains why there is no position and offers the fix.
