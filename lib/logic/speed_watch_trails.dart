@@ -2,6 +2,15 @@ part of 'speed_watch.dart';
 
 /// The stretch of the own limit: opened when it begins, saved when it ends.
 extension SpeedWatchTrails on SpeedWatch {
+  /// Forgets a saved stretch at once on the map and on the device.
+  void _forget(OwnTrail t) {
+    _saved = [
+      for (final s in _saved)
+        if (!sameStretch(s, t)) s,
+    ];
+    unawaited(_afterStorage(_storage.removeOwnTrail(t)));
+  }
+
   void _openTrail({LatLng? from}) {
     final sign = own.sign, limit = own.setLimit;
     if (sign == null || limit == null) return;

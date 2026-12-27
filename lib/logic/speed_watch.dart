@@ -159,15 +159,6 @@ class SpeedWatch {
     await loadMarks();
   }
 
-  /// Forgets a saved stretch at once on the map and on the device.
-  void _forget(OwnTrail t) {
-    _saved = [
-      for (final s in _saved)
-        if (!sameStretch(s, t)) s,
-    ];
-    unawaited(_afterStorage(_storage.removeOwnTrail(t)));
-  }
-
   /// "Ortschaft" holds: the 50 stands for the town, not for one stretch.
   bool get inTown => _town;
 
