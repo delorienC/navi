@@ -39,7 +39,7 @@ Beide Bilder sind Simulationen, keine Aufnahmen aus einem Auto. Navi kann viel w
 
 1. **Bauen:** Claude, eine KI von Anthropic, schrieb die App nach meinen Anforderungen.
 2. **Nachsehen:** Ich ließ den Code bewerten. Vieles ging schon, einiges fehlte, und ein Fehler konnte zu früh „Ziel erreicht“ melden.
-3. **Prüfen lassen:** Dafür gibt es NellySoft, mein zweites Claude-Projekt, ein Team aus KI-Agenten mit festen Rollen (Software, Recht, Gestaltung). Am 21.12.2026 haben die KI-Agenten Adam (Code), Mara (Sicherheit), Kassandra (Risiken), Konstantin (Recht und Datenschutz), Themis (Strafrecht) und Torsten (Gegenprobe) Navi geprüft. KI-Agenten sind Prüfhilfen, keine Rechtsberatung und keine unabhängige Prüfung: Sie laufen mit demselben Claude.
+3. **Prüfen lassen:** Dafür gibt es NellySoft (privat; öffentlich mit derselben Funktion: [Northrepo](https://github.com/delorienC/northrepo)), mein zweites Claude-Projekt, ein Team aus KI-Agenten mit festen Rollen (Software, Recht, Gestaltung). Am 21.12.2026 haben die KI-Agenten Adam (Code), Mara (Sicherheit), Kassandra (Risiken), Konstantin (Recht und Datenschutz), Themis (Strafrecht) und Torsten (Gegenprobe) Navi geprüft. KI-Agenten sind Prüfhilfen, keine Rechtsberatung und keine unabhängige Prüfung: Sie laufen mit demselben Claude.
 4. **Verbessern:** Die wichtigsten Funde sind behoben, jeder mit einem Test.
 
 Danach kam eine Woche Ausbau, siehe „Wie die Woche lief“. Was schon geht, was fehlt und was ich gelernt habe, steht in [REVIEW.md](REVIEW.md).
@@ -48,7 +48,7 @@ Danach kam eine Woche Ausbau, siehe „Wie die Woche lief“. Was schon geht, wa
 
 ## Wie die Woche lief
 
-Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von unterwegs mit dem Smartphone. Für jede Rückmeldung bin ich rechts rangefahren und habe sie gesprochen oder getippt. Neue Versionen kamen unterwegs über den Chat aufs Handy; dafür musste das App-Paket unter 30 MB bleiben. Nach Testfahrten haben Claude und ich zu Hause die Testprotokolle ausgewertet, Fehler behoben und mit Tests abgesichert. Gearbeitet habe ich diesmal lokal und ohne Issues; alles kam danach in einem PR hierher. Eine Fallstudie folgt.
+Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von unterwegs mit dem Smartphone. Für jede Rückmeldung bin ich rechts rangefahren und habe sie gesprochen oder getippt. Neue Versionen kamen unterwegs über den Chat aufs Handy; dafür musste das App-Paket unter 30 MB bleiben. Nach Testfahrten haben Claude und ich zu Hause die Testprotokolle ausgewertet, Fehler behoben und mit Tests abgesichert. Gearbeitet habe ich diesmal lokal und ohne Issues; alles kam danach in einem PR hierher. Anschließend habe ich den Code benoten lassen: Noten, Funde und Issues stehen im [Selbsttest](docs/SELBSTTEST.md). Eine Fallstudie folgt.
 
 ## Funktionen
 
