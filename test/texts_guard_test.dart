@@ -62,6 +62,7 @@ const _exceptions = <String, Set<String>>{
   'services/street_parking.dart': {'no street parking'},
   // Places of an error, written into the test log.
   'services/road_pack_file.dart': {'road file copy'},
+  'services/phone_search/town_list.dart': {'town list'},
   'services/in_isolate.dart': {'calculation in the background'},
   'services/road_data/road_library.dart': {'road file list'},
   'services/offline_router.dart': {

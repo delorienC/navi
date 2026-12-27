@@ -1,4 +1,3 @@
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -11,6 +10,7 @@ import '../own_map/land_pack.dart';
 import '../road_data/road_library.dart';
 import '../road_data/road_packs.dart';
 import 'town_list.dart';
+import '../error_trace.dart';
 
 /// A town or a street found on the phone. [town]: where the street is, or a
 /// bigger town near a place whose name there is more than once; [part]: the
@@ -36,11 +36,11 @@ Future<void> prepareSearch() async {
 }
 
 // Their own functions, so that nothing but these values goes to the isolate.
-Future<void> _prepare(List<String> lands) => Isolate.run(() {
+Future<void> _prepare(List<String> lands) => ErrorTrace.isolate(() {
   TownList.of(lands);
 });
 Future<PhoneHits> _inIsolate(List<String> lands, List<String> roads, String query, LatLng? near) =>
-    Isolate.run(() => PhoneSearch(TownList.of(lands), roads).find(query, near));
+    ErrorTrace.isolate(() => PhoneSearch(TownList.of(lands), roads).find(query, near));
 
 /// The calculation behind [searchOnPhone] (public for tests).
 class PhoneSearch {

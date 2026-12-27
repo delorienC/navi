@@ -91,17 +91,20 @@ extension SpeedWatchReplace on SpeedWatch {
     ];
     final route = _route;
     // One change after the other: a later one must not be undone by an earlier.
-    _cover.chain = _cover.chain.then((_) async {
-      for (final o in out) {
-        await _storage.dropOwnTrail(o);
-      }
-      for (final i in into) {
-        await _storage.addOwnTrail(i);
-      }
-      await loadMarks();
-      if (_free) return _loadFreeMemory();
-      if (route != null && _route == route) return _loadRemembered(route);
-    });
+    // One that fails does not stop the next.
+    _cover.chain = _cover.chain
+        .then((_) async {
+          for (final o in out) {
+            await _storage.dropOwnTrail(o);
+          }
+          for (final i in into) {
+            await _storage.addOwnTrail(i);
+          }
+          await loadMarks();
+          if (_free) return _loadFreeMemory();
+          if (route != null && _route == route) return _loadRemembered(route);
+        })
+        .catchError((Object _) {});
     _onChange();
   }
 

@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../logic/saved_places.dart';
 import '../own_map/land_pack.dart';
+import '../error_trace.dart';
 
 /// A city, village or part of one; [key] is its name for comparing.
 class Town {
@@ -47,7 +48,11 @@ class TownList {
       if (kept.existsSync()) {
         final lines = const LineSplitter().convert(kept.readAsStringSync());
         if (lines.isNotEmpty && lines.first == stamp && lines.last == _end) {
-          return [for (final l in lines.getRange(1, lines.length - 1)) _read(l)];
+          try {
+            return [for (final l in lines.getRange(1, lines.length - 1)) _read(l)];
+          } catch (_) {
+            // A damaged list: picked out again and written anew.
+          }
         }
       }
       final towns = _pick(path);
@@ -59,8 +64,9 @@ class TownList {
         // No room: it is picked out again next time.
       }
       return towns;
-    } catch (_) {
+    } catch (e) {
       // without the list the search goes on without towns
+      ErrorTrace.note('town list', e);
       return const [];
     }
   }

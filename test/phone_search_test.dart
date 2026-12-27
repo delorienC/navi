@@ -138,6 +138,10 @@ void main() {
     ], unorderedEquals(['Neuer Ort', 'Zweiter']));
     kept.writeAsStringSync(kept.readAsStringSync().split('\n').take(2).join('\n'));
     expect(TownList.of([land]), hasLength(2), reason: 'cut off');
+    final whole = kept.readAsStringSync().split('\n');
+    kept.writeAsStringSync([whole.first, 'damaged', ...whole.skip(2)].join('\n'));
+    expect(TownList.of([land]), hasLength(2), reason: 'a damaged line');
+    expect(kept.readAsStringSync().split('\n'), whole, reason: 'written anew');
     expect(TownList.of(['${tmp.path}/none']), isEmpty);
   });
 

@@ -140,7 +140,11 @@ class TripInputs extends ChangeNotifier {
   void _store() {
     _changed();
     // Writes wait for the load, so nothing stored before is overwritten.
-    _saving = _saving.then((_) => loaded).then((_) => _storage.setTripInputs([for (final e in _entries) e.encode()]));
+    // One that fails does not stop the next.
+    _saving = _saving
+        .then((_) => loaded)
+        .then((_) => _storage.setTripInputs([for (final e in _entries) e.encode()]))
+        .catchError((Object _) {});
   }
 
   void _changed() {

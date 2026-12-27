@@ -16,6 +16,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fakes.dart';
 
 const _metre = 1 / 111195.0;
+
+/// A storage whose first deletion fails.
+class _FailsOnce extends StorageService {
+  bool failed = false;
+
+  @override
+  Future<void> dropOwnTrail(OwnTrail trail) async {
+    if (!failed) {
+      failed = true;
+      throw StateError('full');
+    }
+    return super.dropOwnTrail(trail);
+  }
+}
+
 LatLng _at(double m, {double east = 0}) => LatLng(50 + m * _metre, 10.0 + east * _metre / 0.6428);
 
 OwnTrail _trail(int kmh, double from, double to, {double east = 0, bool back = false}) {
@@ -41,9 +56,9 @@ void main() {
   late DateTime now;
   var replaced = <int>[];
 
-  Future<void> start(List<OwnTrail> trails, {bool keepPrefs = false}) async {
+  Future<void> start(List<OwnTrail> trails, {bool keepPrefs = false, StorageService? on}) async {
     if (!keepPrefs) SharedPreferences.setMockInitialValues({});
-    storage = StorageService();
+    storage = on ?? StorageService();
     for (final t in trails) {
       await storage.addOwnTrail(t);
     }
@@ -86,6 +101,16 @@ void main() {
       expect(watch.marks.where((m) => m.kmh == 50 || m.kmh == 30), isEmpty);
       expect(watch.remembered, isEmpty);
       expect(replaced, isNotEmpty);
+    });
+
+    test('a change that cannot be written does not stop the ones after it', () async {
+      final storage = _FailsOnce();
+      await start([_trail(50, 500, 800), _trail(30, 800, 1100)], on: storage);
+      await drive(300, 450);
+      watch.tapSign(70);
+      await drive(450, 1250);
+      expect(storage.failed, isTrue);
+      expect((await stored()).where((t) => t.kmh == 30), isEmpty);
     });
 
     test('the same value said again is a confirmation: one mark, it stays where it is', () async {

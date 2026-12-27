@@ -49,8 +49,6 @@ List<int> startEdges(Graph g, int node, double? heading, int range) {
   return on.isEmpty ? all : on;
 }
 
-/// The lights of a big junction lie on several links: those close together
-/// are counted once.
 /// The second try is as small as the first, but leaves yards (see [routeGraph]).
 const routeTries = [
   (near: 5000.0, stretch: 1.25, spare: 20000.0, all: false),

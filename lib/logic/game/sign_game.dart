@@ -372,11 +372,14 @@ class SignGame extends ChangeNotifier {
     _save();
   }
 
-  /// One write after the other, so none overtakes a later one.
+  /// One write after the other, so none overtakes a later one. One that fails
+  /// does not stop the next.
   void _save() {
     final on = _on, day = _day, points = _points;
     final signs = [for (final s in _signs) s.encode()], counted = [..._counted];
-    _saving = _saving.then((_) => _storage.setGame(on: on, signs: signs, counted: counted, day: day, points: points));
+    _saving = _saving
+        .then((_) => _storage.setGame(on: on, signs: signs, counted: counted, day: day, points: points))
+        .catchError((Object _) {});
   }
 
   void _changed() {

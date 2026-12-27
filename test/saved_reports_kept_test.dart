@@ -110,13 +110,17 @@ void main() {
     expect((await saved()).length, 2);
   });
 
-  test('new roadworks end the open ones of an earlier drive instead of deleting them', () async {
+  test('open roadworks of an earlier drive are ended where they began', () async {
     await store([_works('old').encode()]);
     final loaded = reports();
     await loaded.load();
+    expect(loaded.openRoadworks, isNull, reason: '"Baustelle" here must not change the old ones');
+    expect(loaded.all.single.end, _here);
+    loaded.endRoadworks(_there);
+    expect(loaded.all.single.end, _here, reason: 'no stretch across the country');
     loaded.add(ReportKind.roadworks, _there);
-    expect(loaded.all.first.id, 'old');
-    expect(loaded.all.first.open, isFalse);
+    expect(loaded.all.map((x) => x.id).first, 'old');
+    expect(loaded.all.length, 2);
 
     final early = reports()..add(ReportKind.roadworks, _there);
     await early.load();

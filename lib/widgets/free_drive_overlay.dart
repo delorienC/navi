@@ -35,6 +35,7 @@ import 'test_log_entry.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 import 'road_data_page.dart';
+import 'navigation_overlay.dart';
 
 export 'free_drive_strip.dart';
 
@@ -208,7 +209,7 @@ class FreeDriveOverlay extends StatelessWidget {
     final squeezed = park != null && roomBelow < ParkButton.size;
     if (landscape) {
       final column = signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape);
-      final left = math.min(math.min(320, size.width * 0.55), math.max(size.width * 0.36, 300)) + pad.left;
+      final left = bannerColumnWidth(size.width, pad.left);
       return Stack(
         children: [
           Positioned(

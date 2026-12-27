@@ -58,7 +58,9 @@ class RoadReports {
   Future<bool>? _reading;
 
   /// Takes up the saved roadworks and the closures and jams that are still
-  /// young enough, beside what was reported meanwhile. Read once; if that
+  /// young enough, beside what was reported meanwhile. Roadworks left open end
+  /// where they began: the car may be anywhere by now, and "Baustelle Ende"
+  /// there must not draw them across the country. Read once; if that
   /// fails, the next call tries again.
   Future<void> load() async {
     if (!await (_reading ??= _read())) return;
@@ -83,10 +85,9 @@ class RoadReports {
         if (e.value == null) e.key,
     ];
     final known = {for (final r in _list) r.id, ..._lifted};
-    final open = openRoadworks != null;
     final fresh = [
       for (final r in saved.values)
-        if (r != null && !known.contains(r.id) && !_outdated(r)) open && r.open ? r.copyWith(end: r.position) : r,
+        if (r != null && !known.contains(r.id) && !_outdated(r)) r.open ? r.copyWith(end: r.position) : r,
     ];
     if (fresh.isEmpty) return true;
     _restored.addAll(fresh.map((r) => r.id));
