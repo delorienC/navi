@@ -128,7 +128,7 @@ Aufbau, mit Diagrammen in [docs/AUFBAU.md](docs/AUFBAU.md):
 - `lib/services/own_map/` – die selbst gezeichnete Karte
 - `lib/texts*.dart` – alle Texte der Oberfläche
 - `tool/` – Skripte (Python), die aus OpenStreetMap-Auszügen die Straßendaten bauen
-- `test/` – rund 1.870 Tests
+- `test/` – rund 1.940 Tests
 
 ## Genutzte Dienste
 

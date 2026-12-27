@@ -23,13 +23,13 @@ flowchart TD
         P["services/phone_search<br/>Suche auf dem Handy"]
         R["services/road_data<br/>Straßendateien"]
     end
-    S -->|25| W
+    S -->|21| W
     S -->|13| L
-    W -->|125| L
+    W -->|127| L
     W -->|46| D
-    L -->|24| G
+    L -->|25| G
     G -->|8| L
-    L -->|159| D
+    L -->|162| D
     L --> O
     L --> P
     L --> R
@@ -38,7 +38,7 @@ flowchart TD
     D --> R
     P --> M
     P --> R
-    D -.->|"14, falsche Richtung"| L
+    D -.->|"13, falsche Richtung"| L
     P -.->|"2, falsche Richtung"| L
 ```
 
