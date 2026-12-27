@@ -15,8 +15,9 @@ List<VoiceCommand>? severalCommands(String heard) {
   if (parts == null) return null;
   final ranks = {for (final p in parts) _rank(p)};
   // "Ortschaft", said again with its place in one breath: one border.
-  if (ranks.length == 1 && ranks.first == 0 && parts.length > 1 && _townOf(parts.first) == _townOf(parts.last))
+  if (ranks.length == 1 && ranks.first == 0 && parts.length > 1 && _townOf(parts.first) == _townOf(parts.last)) {
     return [parts.last];
+  }
   if (ranks.length < 2) return null;
   final last = parts.last;
   final back = last is SetBack && parts.take(parts.length - 1).every((p) => p is! SetBack) ? last.meters : null;

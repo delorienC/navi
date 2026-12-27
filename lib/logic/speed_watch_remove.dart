@@ -61,11 +61,12 @@ extension SpeedWatchRemove on SpeedWatch {
         if (_isHere(t, at)) t,
     ];
     if (!set && gone.isEmpty) gone = [?_passedLast(old)];
-    if (!set && gone.isEmpty)
+    if (!set && gone.isEmpty) {
       gone = [
         for (final t in old)
           if (_isAhead(t, at)) t,
       ];
+    }
     if (!set && gone.isEmpty) return null;
     if (gone.isNotEmpty) _swapSaved(gone, const []);
     if (set) {

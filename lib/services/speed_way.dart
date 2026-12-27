@@ -160,8 +160,9 @@ class SpeedWayIndex {
       if (prefer != null &&
           prefer.rank > 0 &&
           way.kind == prefer.kind &&
-          m.offset < (sameKind?.offset ?? double.infinity))
+          m.offset < (sameKind?.offset ?? double.infinity)) {
         sameKind = m;
+      }
       if (best == null || m.offset < best.offset) best = m;
     }
     if (best == null) return null;

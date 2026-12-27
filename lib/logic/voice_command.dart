@@ -292,13 +292,14 @@ VoiceCommand? _phrase(List<String> words) {
   final town = _removeTown(words) ?? _endOfTown(words) ?? _bareTimedLimit(words);
   if (town != null) return town;
   if (_townStart.contains(head)) return _town(rest);
-  if (_townEnd.contains(head))
+  if (_townEnd.contains(head)) {
     return [
           for (final w in rest)
             if (!_filler.contains(w)) w,
         ].isEmpty
         ? const EndTown()
         : null;
+  }
   if (rest.isNotEmpty) return null;
   if (_testWords.contains(head)) return const TestCall();
   if (head == 'ansage') return const TestCall(false); // the single words must stand alone

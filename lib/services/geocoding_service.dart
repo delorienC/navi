@@ -87,10 +87,11 @@ class GeocodingService {
           }
         }
         town ??= await _town(name, area);
-        if (town != null)
+        if (town != null) {
           f['geometry'] = {
             'coordinates': [town.longitude, town.latitude],
           };
+        }
       } catch (_) {
         // The middle of the municipality then.
       }

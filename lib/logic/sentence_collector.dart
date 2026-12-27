@@ -123,8 +123,9 @@ class SentenceCollector {
     if (command is! ReportSigns) return false;
     // "Schild Ampel" ... "Schild Stopp", "Zurück": the next one, on its own.
     if (parseVoiceCommand(next) is! ReportSigns? ||
-        (parseVoiceCommand(next) != null && next.toLowerCase().contains('schild')))
+        (parseVoiceCommand(next) != null && next.toLowerCase().contains('schild'))) {
       return false;
+    }
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
     // "Ampel" ... "Schild Vorfahrt": the lights stay what they were, no more.
     if (whole is! ReportSigns || whole == command) return false;

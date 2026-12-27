@@ -76,10 +76,11 @@ class ParkingFinder extends ChangeNotifier {
               ?.near(at, _freeReach)
               .where((p) => permit.use(p.$1).index <= ParkingUse.mine.index)
               .firstOrNull;
-    if (street != null)
+    if (street != null) {
       near
         ..add(street)
         ..sort((a, b) => a.$2.compareTo(b.$2));
+    }
     offers = pick(near, motorbike: motorbike, count: count);
     searching = false;
     notifyListeners();

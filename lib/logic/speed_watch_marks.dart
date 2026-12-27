@@ -58,8 +58,9 @@ extension SpeedWatchMarks on SpeedWatch {
       if (p.along >= lengths.last - 1 && distanceMeters(from, line.last) > TrailCover.near) continue;
       if (course == null ||
           distanceMeters(a, b) < 1 ||
-          angleBetween(course, bearingDegrees(a, b)) <= TrailCover.sameWayGap)
+          angleBetween(course, bearingDegrees(a, b)) <= TrailCover.sameWayGap) {
         return s;
+      }
     }
     return null;
   }

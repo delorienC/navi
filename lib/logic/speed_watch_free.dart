@@ -201,8 +201,9 @@ extension SpeedWatchFree on SpeedWatch {
           dir == null ||
           !(t.window?.contains(_now()) ?? true) ||
           _used.contains(t.encode()) ||
-          !_reliablyAhead(pos, heading, from, dir, horizon))
+          !_reliablyAhead(pos, heading, from, dir, horizon)) {
         continue;
+      }
       final key = 'own:${from.latitude.toStringAsFixed(4)},${from.longitude.toStringAsFixed(4)}';
       final d = distanceMeters(pos, from);
       if (t.kmh < 0) {

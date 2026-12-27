@@ -124,8 +124,9 @@ class PhoneSearch {
         // "Bad" alone names no town if a street is asked for, too.
         if (n == 0 || (n < key.length && n < words.length && key[n - 1].length < 4)) continue;
         final rest = [...words.take(i), ...words.skip(i + n)];
-        if (best == null || rest.length < best.rest.length)
+        if (best == null || rest.length < best.rest.length) {
           best = (town: t, rest: rest, exact: n == key.length && !typing, whole: !typing);
+        }
       }
       if (best != null) out.add(best);
     }

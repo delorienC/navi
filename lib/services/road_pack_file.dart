@@ -37,8 +37,9 @@ class RoadPackFile {
       rootBundle.evict(asset);
       await for (final old in dir.list()) {
         final name = old.uri.pathSegments.last;
-        if (old is File && name.startsWith('roads-') && name.endsWith('.pack') && old.path != file.path)
+        if (old is File && name.startsWith('roads-') && name.endsWith('.pack') && old.path != file.path) {
           await old.delete();
+        }
       }
       return file.path;
     } catch (e) {

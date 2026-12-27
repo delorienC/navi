@@ -247,8 +247,9 @@ class VoiceControl extends ChangeNotifier {
         command is RemoveTown ||
         command is SetBack ||
         (command is RemoveSign && command.absent) ||
-        _completesSign(command))
+        _completesSign(command)) {
       await _takeBackFirstPart(sentence);
+    }
     final before = _actions.inputs;
     await _actions.heardFrom(sentence, () => _run(command!));
     _noteFirstPart(sentence, before);

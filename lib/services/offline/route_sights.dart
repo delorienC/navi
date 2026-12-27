@@ -66,8 +66,9 @@ class RouteSights {
       seen += g.length(e);
       final land = scenery.land(middle.$1, middle.$2);
       metres[land] = (metres[land] ?? 0) + g.length(e);
-      if (land != Land.built && land != Land.industry && kind.index <= RoadKind.unclassified.index)
+      if (land != Land.built && land != Land.industry && kind.index <= RoadKind.unclassified.index) {
         country += g.length(e);
+      }
     }
     final sights = <SightOnWay>[], line = RouteBoxes(route);
     for (final s in scenery.sights) {

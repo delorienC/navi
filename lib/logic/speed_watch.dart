@@ -250,8 +250,9 @@ class SpeedWatch {
     _refresh();
     plans.feed(position, speedMs, heading);
     _feedExit(limits, position, heading);
-    if (remembered || turned || gated || left || hoursChanged || ran || _length != null || plans.isNotEmpty)
+    if (remembered || turned || gated || left || hoursChanged || ran || _length != null || plans.isNotEmpty) {
       _onChange();
+    }
   }
 
   /// The own limit ends by itself when the car has passed a turn, an exit, a

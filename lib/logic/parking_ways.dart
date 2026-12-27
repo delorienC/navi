@@ -378,10 +378,11 @@ class ParkingWays extends ChangeNotifier {
   /// Both ways along a stretch, unless it is one-way.
   static List<List<LatLng>> _targets(Parking p) {
     final s = p.stretch;
-    if (s == null || distanceMeters(s.$1, s.$2) < 5)
+    if (s == null || distanceMeters(s.$1, s.$2) < 5) {
       return [
         [p.at],
       ];
+    }
     return [
       [s.$1, s.$2],
       if (!p.oneWay) [s.$2, s.$1],

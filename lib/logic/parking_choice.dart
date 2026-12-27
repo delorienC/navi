@@ -89,8 +89,9 @@ class ParkingChoice {
     ]) {
       take(open.where((p) => sort(p.$1)), out.length + 1);
     }
-    if (!out.any((p) => permit.freeNow(p.$1)))
+    if (!out.any((p) => permit.freeNow(p.$1))) {
       take(open.where((p) => permit.freeNow(p.$1)), math.min(out.length + 1, most));
+    }
     take(open, most);
     take(foreign, most);
     take(foreign.where((p) => p.$2 <= _beyond), out.any((p) => foreign.contains(p)) ? 0 : out.length + 1);

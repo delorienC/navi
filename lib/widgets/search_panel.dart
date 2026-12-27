@@ -86,10 +86,12 @@ class SearchList extends StatelessWidget {
     final s = controller.search;
     final items = <Widget>[];
     if (s.query.trim().length < 2) {
-      if (s.home != null)
+      if (s.home != null) {
         items.add(_tile(context, s.home!, icon: Icons.home, title: ScreenTexts.home, oneLine: little));
-      if (s.work != null)
+      }
+      if (s.work != null) {
         items.add(_tile(context, s.work!, icon: Icons.work, title: ScreenTexts.work, oneLine: little));
+      }
       for (final p in s.recent) {
         items.add(_tile(context, p, icon: Icons.history, oneLine: little));
       }

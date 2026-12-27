@@ -36,8 +36,9 @@ extension SpeedWatchBack on SpeedWatch {
     _corrects = false;
     final spoken = _track.back(0, time: spokenAt)?.at, said = _said;
     _keepSpoken(spoken);
-    if (said != null && spoken != null && !identical(said.gate, gate))
+    if (said != null && spoken != null && !identical(said.gate, gate)) {
       _said = (gate: said.gate, at: spoken, inward: said.inward, time: said.time);
+    }
     _onChange();
   }
 
