@@ -48,7 +48,7 @@ Danach kam eine Woche Ausbau, siehe „Wie die Woche lief“. Was schon geht, wa
 
 ## Wie die Woche lief
 
-Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von unterwegs mit dem Smartphone. Nach Testfahrten haben Claude und ich zu Hause die Testprotokolle ausgewertet, Fehler behoben und mit Tests abgesichert. Gearbeitet habe ich diesmal lokal und ohne Issues; alles kam danach in einem PR hierher. Eine Fallstudie folgt.
+Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von unterwegs mit dem Smartphone. Für jede Rückmeldung bin ich rechts rangefahren und habe sie gesprochen oder getippt. Neue Versionen kamen unterwegs über den Chat aufs Handy; dafür musste das App-Paket unter 30 MB bleiben. Nach Testfahrten haben Claude und ich zu Hause die Testprotokolle ausgewertet, Fehler behoben und mit Tests abgesichert. Gearbeitet habe ich diesmal lokal und ohne Issues; alles kam danach in einem PR hierher. Eine Fallstudie folgt.
 
 ## Funktionen
 
