@@ -153,6 +153,8 @@ speichert die App auf dem Gerät. Beim Start einer Navigation speichert sie auß
 enthält Start und Ziel) für Funklöcher; „Verlauf löschen“ entfernt die letzten Ziele und den Rückweg. Android-Sicherungen
 in die Cloud sind ausgeschaltet; beim direkten Umzug auf ein neues Handy kann Android sie mitnehmen. Auf dem iPhone können die Daten in der iCloud- oder Geräte-Sicherung landen.
 
+Auch geladene Kartenbilder und Straßendaten bleiben auf dem Handy, damit sie nicht jedes Mal neu geladen werden. An ihnen lässt sich ablesen, in welchen Gegenden du unterwegs warst. „Verlauf löschen“ entfernt sie nicht.
+
 Damit Karte, Suche, Route, Tempolimits und Verkehrsmeldungen funktionieren, gehen Daten an die Dienste oben:
 
 - **Karte:** welcher Kartenausschnitt zu sehen ist
