@@ -2,7 +2,12 @@
 
 Stand: 21.12.2026, ergänzt am 27.12.2026. Die Frage war: Wie weit kommt man mit einem Satz an die KI, und was braucht es danach noch?
 
-Den Code hat Claude geschrieben und zuerst auch bewertet, dieselbe KI. Am 21.12.2026 haben außerdem KI-Agenten aus NellySoft ([Northrepo](https://github.com/delorienC/northrepo)) geprüft: Adam (Code), Mara (Sicherheit), Kassandra (Risiken), Konstantin (Recht und Datenschutz), Themis (Strafrecht) und Torsten (Gegenprobe). NellySoft ist mein zweites Claude-Projekt, ein Team aus KI-Agenten mit festen Rollen. Auch sie laufen mit Claude. Es ist also ein ehrlicher Blick, aber keine unabhängige Prüfung und keine Rechtsberatung. Geprüft wurde damals auf dem Rechner und im Emulator. Die Agenten haben den Stand vom 21.12. gesehen; was danach kam, wurde am 27.12. geprüft und benotet, siehe [Selbsttest](docs/SELBSTTEST.md).
+Den Code hat Claude geschrieben. Geprüft wurde er danach in zwei Runden, die Funde unten stammen aus beiden:
+
+1. **19.12.2026:** die ersten Funde. Claude hat seinen eigenen Code bewertet, also dieselbe KI.
+2. **21.12.2026:** KI-Agenten aus NellySoft ([Northrepo](https://github.com/delorienC/northrepo)) haben geprüft: Adam (Code), Mara (Sicherheit), Kassandra (Risiken), Konstantin (Recht und Datenschutz), Themis (Strafrecht) und Torsten (Gegenprobe).
+
+NellySoft ([Northrepo](https://github.com/delorienC/northrepo)) ist mein zweites Claude-Projekt, ein Team aus KI-Agenten mit festen Rollen. Auch sie laufen mit Claude. Es ist also ein ehrlicher Blick, aber keine unabhängige Prüfung und keine Rechtsberatung. Geprüft wurde damals auf dem Rechner und im Emulator. Die Agenten haben den Stand vom 21.12. gesehen; was danach kam, wurde am 27.12. geprüft und benotet, siehe [Selbsttest](docs/SELBSTTEST.md).
 
 ## Was schon geht
 
