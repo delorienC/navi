@@ -103,8 +103,13 @@ class NavigationSession {
   /// The route driven came from calculating anew after leaving the old one.
   bool rerouted = false;
 
+  /// The scenic route the driver chose, while the car drives another way
+  /// because the phone found none back to it.
+  RouteResult? _chosen;
+
   void begin(RouteResult route, {required void Function(String) onAnnounce}) {
     rerouted = false;
+    _chosen = null;
     infos.reset();
     driven.clear();
     _plan.driving();
@@ -123,6 +128,7 @@ class NavigationSession {
   /// The navigation goes on along [route] from [me].
   void adopt(RouteResult route, LatLng me) {
     rerouted = false;
+    _chosen = null;
     final w = _where();
     final e = engine!;
     e.replaceRoute(
@@ -152,7 +158,7 @@ class NavigationSession {
   Future<void> reroute({int more = 2}) async {
     final w = _where(), dest = _plan.dest, here = engine;
     if (dest == null || w.me == null || here == null) return;
-    final old = here.route;
+    final old = here.route, wish = _plan.wish;
     final attempt = await _rerouter.attempt(
       from: w.me!,
       to: dest.location,
@@ -165,7 +171,14 @@ class NavigationSession {
       },
       announce: () => _say(OfflineTexts.reroutingSpoken),
       avoid: _reports().blockedPoints,
-      rules: RerouteRules(old: here.route, leaveAlong: along, heading: w.heading, driven: driven, wish: _plan.wish),
+      rules: RerouteRules(
+        old: here.route,
+        leaveAlong: along,
+        heading: w.heading,
+        driven: driven,
+        wish: wish,
+        chosen: _chosen,
+      ),
     );
     if (!attempt.started) return;
     rerouting = false;
@@ -188,8 +201,10 @@ class NavigationSession {
       }
       _plan.routes = routes;
       _plan.selected = 0;
+      final chosen = _chosen ?? old;
       adopt(routes.first, me);
       rerouted = true;
+      if (wish.isNice && !routes.first.wishes.contains(wish)) _chosen = chosen;
       // Only one of the two is said: a second sentence would cut off the first.
       if (!_blocked(routes.first)) _say(OfflineTexts.reroutedSpoken);
     }

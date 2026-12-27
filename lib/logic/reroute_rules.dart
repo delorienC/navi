@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import '../models.dart';
 import '../route_wish.dart';
 import '../services/geo_math.dart';
+import 'detour.dart';
 import 'driven_way.dart';
 
 /// What a new route after turning off the old one must not do in its first
@@ -32,6 +33,10 @@ class RerouteRules {
   /// What the driver chose for this drive.
   final RouteWish wish;
 
+  /// The scenic route from before, if [old] is only the fastest that a server
+  /// gave when the phone had none: the way still leads back to that one.
+  final RouteResult? chosen;
+
   /// More of a route than this (m) back along the way driven is too much.
   static const mostBack = 400.0;
 
@@ -41,7 +46,16 @@ class RerouteRules {
     required this.heading,
     this.driven,
     this.wish = RouteWish.fastest,
+    this.chosen,
   });
+
+  /// What is left, from [me] on, of the scenic route the driver chose.
+  List<LatLng> restOfChosen(LatLng me) {
+    if (!wish.isNice) return const [];
+    final c = chosen;
+    if (c == null) return routeSlice(old, leaveAlong, old.lineLength);
+    return routeSlice(c, projectOnLine(me, c.points, c.cumulative).along, c.lineLength);
+  }
 
   /// True if [r] is fine to follow.
   bool accepts(RouteResult r) => !_turnsRound(r) && !_leadsBack(r) && (driven?.backOn(r) ?? 0) <= mostBack;

@@ -361,10 +361,15 @@ class _Rated {
   double get value => nice + math.min(40, places) * 0.01 - (longer - 1) * 0.1;
 }
 
-/// Seconds, on roads beside the chosen scenic route three times as many.
+/// Seconds, on roads beside the chosen scenic route several times as many, most
+/// of all on a big road: it may be so much faster that it would win otherwise.
 class _KeepCost extends FastestCost {
+  static const _other = 3.0, _big = 12.0;
   final Set<int> _kept;
   const _KeepCost(super.g, this._kept);
   @override
-  double edge(int e) => _kept.contains(e) ? g.time(e) : g.time(e) * 3;
+  double edge(int e) {
+    if (_kept.contains(e)) return g.time(e);
+    return g.time(e) * (g.road(e).type.kind.isHighway ? _big : _other);
+  }
 }
