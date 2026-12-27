@@ -39,7 +39,7 @@ const _halves = {'anderthalb': 1.5, 'eineinhalb': 1.5, 'zweieinhalb': 2.5, 'drei
 final _bigNumbers = {
   'tausend': 1000,
   'eintausend': 1000,
-  for (var h = 2; h <= 9; h++) '${_units.entries.firstWhere((e) => e.value == h).key}hundert': h * 100,
+  for (var h = 2; h <= 9; h++) '${unitWordValues.entries.firstWhere((e) => e.value == h).key}hundert': h * 100,
 };
 
 /// The size at the start of [words]: a number (also "zwei komma fünf", "800",
@@ -55,11 +55,11 @@ final _bigNumbers = {
   }
   final big = _bigNumbers[words.first];
   if (big != null) return (value: big.toDouble(), used: 1, inKm: false);
-  final n = _number(words);
+  final n = numberAt(words);
   if (n == null) return null;
   var value = n.value.toDouble(), used = n.used;
   if (words.length > used + 1 && words[used] == 'komma') {
-    final d = _number(words.sublist(used + 1));
+    final d = numberAt(words.sublist(used + 1));
     if (d != null && d.value < 10) {
       value += d.value / 10;
       used += 1 + d.used;

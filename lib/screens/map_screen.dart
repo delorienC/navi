@@ -18,14 +18,11 @@ import '../logic/test_log_feed.dart';
 import '../services/storage_service.dart';
 import '../texts.dart';
 import '../traffic_models.dart';
-import '../widgets/app_theme.dart';
-import '../widgets/browse_buttons.dart';
-import '../widgets/destination_sheet.dart';
+import '../widgets/browse_layer.dart';
 import '../widgets/drive_glide.dart';
 import '../widgets/drive_hint_badge.dart';
 import '../widgets/map_corner.dart';
 import '../widgets/map_view_sheet.dart';
-import '../widgets/measure_height.dart';
 import '../widgets/placed_notice.dart';
 import '../widgets/traffic_sheet.dart';
 import '../widgets/review_gate.dart';
@@ -37,7 +34,6 @@ import '../widgets/navi_map.dart';
 import '../widgets/navigation_overlay.dart';
 import '../widgets/note_snack.dart';
 import '../widgets/on_turn.dart';
-import '../widgets/search_panel.dart';
 
 class MapScreen extends StatefulWidget {
   /// Replaceable so tests can put in services that talk to nothing real.
@@ -349,7 +345,24 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   ),
                 )
               else if (!_c.navigating)
-                Positioned.fill(child: _browseUi(context, sideSheet)),
+                Positioned.fill(
+                  child: BrowseLayer(
+                    controller: _c,
+                    sideSheet: sideSheet,
+                    panelHeight: _panelHeight,
+                    onPanelHeight: _setPanelHeight,
+                    searchText: _searchText,
+                    searchFocus: _searchFocus,
+                    onNorth: _mapRotation.abs() > 0.5 ? () => _map.rotate(0) : null,
+                    onMapView: _openMapView,
+                    onShowStep: (p) {
+                      _fitted = false;
+                      if (_mapReady) {
+                        _map.move(p, 16, offset: freeMapCenter(MediaQuery.sizeOf(context), sheet: _panelHeight));
+                      }
+                    },
+                  ),
+                ),
               if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
               TripScoreWindow.of(_c), ReviewGate(_c), RoadDataGate(_c), // check first, then points
               // Last child but one: nothing can cover it.
@@ -381,64 +394,5 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   void _setTopInset(double h) {
     _topInset = h;
     if (_mapReady && _driving && _c.follow) _followMe();
-  }
-
-  Widget _browseUi(BuildContext context, bool sideSheet) {
-    final pad = MediaQuery.of(context).padding;
-    final hasSheet = _c.dest != null && !sideSheet;
-    final left = sideSheet ? sheetColumn + pad.left : 0.0;
-    final float = hasSheet ? _panelHeight + 36 : 32 + pad.bottom;
-    final sheet = DestinationSheet(
-      controller: _c,
-      onSaved: (m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))),
-      onShowStep: (p) {
-        _fitted = false;
-        if (_mapReady) _map.move(p, 16, offset: freeMapCenter(MediaQuery.sizeOf(context), sheet: _panelHeight));
-      },
-    );
-    return Stack(
-      children: [
-        Positioned(
-          top: pad.top + 10,
-          left: left + 12,
-          right: 12,
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: SearchArea(controller: _c, text: _searchText, focus: _searchFocus),
-          ),
-        ),
-        if (!SearchArea.listOpen(_c, _searchFocus))
-          Positioned(
-            top: pad.top + 66,
-            right: 12,
-            bottom: float, // below the search field
-            child: BrowseButtons(
-              controller: _c,
-              onNorth: _mapRotation.abs() > 0.5 ? () => _map.rotate(0) : null,
-              onMapView: _openMapView,
-            ),
-          ),
-        if (sideSheet)
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: left,
-            child: Material(
-              elevation: 8,
-              color: context.panelColor,
-              child: SafeArea(right: false, bottom: false, child: sheet), // the sheet keeps the bottom free itself
-            ),
-          )
-        else if (hasSheet)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: MeasureHeight(onHeight: _setPanelHeight, child: sheet),
-          ),
-      ],
-    );
   }
 }

@@ -25,7 +25,7 @@ VoiceCommand? _exitLimit(List<String> words) {
     for (final w in words)
       if (w != 'rechts' && w != 'links' && !_exitWords.contains(w) && !_exitFiller.contains(w)) w,
   ];
-  final n = _number(rest);
+  final n = numberAt(rest);
   if (n == null || n.used != rest.length || n.value < 10 || n.value > 130 || n.value % 10 != 0) return null;
   return ExitLimit(n.value, left: left);
 }

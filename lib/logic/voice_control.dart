@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../services/speech_listener.dart';
 import '../texts.dart';
 import 'listen_health.dart';
+import 'mic_state.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
 import 'game/sign_kind.dart';
@@ -27,18 +27,14 @@ import 'voice_cue.dart';
 import '../texts_town.dart';
 import 'voice_command.dart';
 
+export 'mic_state.dart';
+
 part 'voice_control_advance.dart';
 part 'voice_control_inputs.dart';
 part 'voice_control_length.dart';
 part 'voice_control_signs.dart';
 part 'voice_control_test_call.dart';
 part 'voice_control_waits.dart';
-
-/// What the microphone indicator shows.
-enum MicState { off, listening, hearing }
-
-/// How switching the microphone on ended.
-enum MicResult { on, denied, unavailable }
 
 /// The microphone mode: listens without end, turns finished sentences into
 /// commands, makes the same inputs as the buttons and confirms them with a
@@ -53,7 +49,7 @@ class VoiceControl extends ChangeNotifier {
   final EchoGuard? _echo;
 
   late final _game = GameVoice(_actions, _show, _now, (s) => _cueOf(CueKind.sign, null, s))
-    ..onPlaced = (signs, meters) => _place(
+    ..onPlaced = (signs, meters) => _placed.put(
       signs.map((s) => s.kind.label).join(', '),
       signs.first.at,
       meters,
@@ -137,13 +133,11 @@ class VoiceControl extends ChangeNotifier {
   VoiceCue? get cue => _cue;
 
   /// How long [placed] stays.
-  static const placedFor = Duration(seconds: 10);
-  PlacedEntry? _placed;
-  Timer? _placedTimer;
-  int _placedCount = 0;
+  static const placedFor = PlacedNote.shownFor;
+  late final _placed = PlacedNote(_changed);
 
   /// What "minus ... Meter" has just put where, else null.
-  PlacedEntry? get placed => _placed;
+  PlacedEntry? get placed => _placed.entry;
 
   /// Why the microphone is off against the driver's wish, else null.
   String? get problem => _problem;
@@ -388,16 +382,6 @@ class VoiceControl extends ChangeNotifier {
     _banner = null;
   }
 
-  void _place(String name, LatLng at, int meters, {List<SignKind> kinds = const [], int? kmh}) {
-    _placed = PlacedEntry(++_placedCount, name, at, meters, kinds: kinds, kmh: kmh);
-    _placedTimer?.cancel();
-    _placedTimer = Timer(placedFor, () {
-      _placed = null;
-      _changed();
-    });
-    _changed();
-  }
-
   void _changed() {
     if (!_disposed) notifyListeners();
   }
@@ -407,7 +391,7 @@ class VoiceControl extends ChangeNotifier {
     _disposed = true;
     _stopWait();
     _bannerTimer?.cancel();
-    _placedTimer?.cancel();
+    _placed.dispose();
     testRun.dispose();
     _listener.stop();
     super.dispose();

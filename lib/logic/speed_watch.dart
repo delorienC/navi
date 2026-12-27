@@ -23,6 +23,7 @@ import 'limit_turn.dart';
 import 'open_trail.dart';
 import 'own_limit.dart';
 import 'own_marks.dart';
+import 'speed_display.dart';
 import 'remembered_limits.dart';
 import 'time_window.dart';
 import 'town_gate_detector.dart';
@@ -30,6 +31,8 @@ import 'town_leave.dart';
 import 'trail_cover.dart';
 import 'way_ahead.dart' show repeatWithin;
 import 'turn_detector.dart';
+
+export 'speed_display.dart';
 
 part 'speed_watch_back.dart';
 part 'speed_watch_free.dart';
@@ -43,11 +46,6 @@ part 'speed_watch_handover.dart';
 part 'speed_watch_hours.dart';
 part 'speed_watch_length.dart';
 part 'speed_watch_town.dart';
-
-/// Is the own speed above the limit? A margin of 3 km/h switches it on and
-/// only 1 km/h above the limit switches it off again, so it does not flicker.
-bool isOverLimit({required double kmh, required int limit, required bool wasOver}) =>
-    wasOver ? kmh > limit + 1 : kmh > limit + 3;
 
 /// The speed limit of the road, for the display while driving by car: the one
 /// from OpenStreetMap, or the one the driver set with a sign ([own]).
@@ -138,13 +136,7 @@ class SpeedWatch {
   /// The limit in force: the own one if set, else the one from OpenStreetMap.
   SpeedLimit get limit => own.limit ?? _osm;
 
-  /// Limit in km/h to show, null shows nothing (unknown, none, conditional).
-  int? get shownLimit => limit.kind == SpeedLimitKind.value && limit.showable ? limit.kmh : null;
-
   bool get over => _over;
-
-  /// The hours of the own limit while it holds, else null.
-  TimeWindow? get shownWindow => own.holds ? own.window : null;
 
   /// The time the limits go by (hours of a limit).
   DateTime get clock => _now();

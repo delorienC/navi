@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
-import '../services/geo_math.dart';
 import '../services/own_trail.dart';
 import 'ahead_plans.dart';
 import 'game/sign_kind.dart';
@@ -15,6 +14,8 @@ import 'time_window.dart';
 import 'navi_controller.dart';
 import 'road_report.dart';
 import 'trip_inputs.dart';
+
+export 'drive_places.dart';
 
 /// The inputs of the driver without a window: the same actions the buttons
 /// make. Each one remembers how to take itself back for "zurück".
@@ -35,6 +36,9 @@ class DriveActions {
 
   SignGame get game => _c.game;
 
+  /// The drive the questions about places are answered from.
+  NaviController get car => _c;
+
   /// "minus" after an input that cannot move must not move an older one.
   void nothingToMove() => _move = (_) => false;
 
@@ -51,25 +55,8 @@ class DriveActions {
     return at == null ? null : (at: at, bearing: bearing ?? _c.heading);
   }
 
-  /// Where a sign about right of way said at [at] belongs: at its junction.
-  ({LatLng at, double? bearing})? junctionFor(SignKind kind, LatLng at) =>
-      _c.way.junctionFor(kind, at, _c.limits.routeLimits?.ways ?? const []);
-
-  /// "Ampel gibt es nicht": hides the one of the map; how to show it again.
-  Future<void Function()?> hideProvided(SignKind kind) => _c.way.hideProvided(kind);
-
   /// The place [meters] before the one at [spokenAt], null if unknown.
   LatLng? wayBack(int meters, {DateTime? spokenAt}) => _c.limits.placeBack(meters.toDouble(), spokenAt: spokenAt);
-
-  /// The direction driven at [at], a place behind the car.
-  double? bearingAt(LatLng at) => _c.limits.bearingBack(at);
-
-  /// The own limit in force and where it began, for "minus" after it.
-  int? get limitKmh => _c.limits.own.setLimit?.kmh;
-  LatLng? get limitStart => _c.limits.ownStart;
-
-  /// The place [meters] before [from], which the car has passed.
-  LatLng? placeBefore(LatLng from, int meters) => _c.limits.placeBefore(from, meters.toDouble());
 
   /// Does [back] too when the input made since [before] inputs is taken back.
   void alsoUndo(int before, void Function() back) {
@@ -104,9 +91,6 @@ class DriveActions {
     if (gone != null) remember(() async => gone.back());
     return gone?.kmh;
   }
-
-  /// How long ago (m) the car passed [p] and in which direction.
-  ({double metres, double? bearing})? passed(LatLng p) => _c.limits.passed(p);
 
   /// "Ortschaft löschen": the border remembered here. True if a town began
   /// there, false if one ended, null if there is none.
@@ -301,26 +285,6 @@ class DriveActions {
   void unclear(String heard, DateTime when, {DateTime? spokenAt}) {
     final here = this.here(0, spokenAt: spokenAt);
     if (here != null) onUnclear?.call(heard, here.at, here.bearing, when);
-  }
-
-  /// True while a route leads the car.
-  bool get hasRoute => _c.engine != null;
-
-  /// "Ampel voraus" without metres: the next junction of the route, else 100 m.
-  int defaultAhead() {
-    final j = _c.ahead.junctionHint;
-    return j == null ? 100 : j.distance.round().clamp(30, 5000);
-  }
-
-  /// The place [meters] ahead on the route, counted from where the driver
-  /// spoke; null without a route or if it ends before.
-  ({LatLng at, double? bearing})? routePointAhead(int meters, {DateTime? spokenAt}) {
-    final route = _c.engine?.route;
-    if (route == null) return null;
-    final target = math.max(_c.along - _c.limits.drivenSince(spokenAt) + meters, _c.along + 5);
-    if (target > route.lineLength - 10) return null;
-    LatLng at(double m) => pointAlong(route.points, route.cumulative, m);
-    return (at: at(target), bearing: bearingDegrees(at(target - 8), at(target + 8)));
   }
 
   /// A limit, the town or signs [meters] ahead: made when the car gets there,

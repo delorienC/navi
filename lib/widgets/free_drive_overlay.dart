@@ -12,6 +12,7 @@ import 'app_theme.dart';
 import 'drive_action_bar.dart';
 import 'drive_hint_badge.dart';
 import 'end_button.dart';
+import 'free_drive_strip.dart';
 import 'game_menu_entry.dart';
 import 'review_menu_entry.dart';
 import 'hidden_under_menu.dart';
@@ -35,6 +36,8 @@ import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 import 'road_data_page.dart';
 
+export 'free_drive_strip.dart';
+
 /// Free drive, portrait: where the "© OpenStreetMap" notice stands, left,
 /// 8 dp above the speedometer. The limit sign sits above it.
 double freeDriveNoticeBottom(Size size, EdgeInsets pad) {
@@ -44,51 +47,6 @@ double freeDriveNoticeBottom(Size size, EdgeInsets pad) {
 
 /// Room of the notice above the speedometer (its height), for what stands above.
 const freeDriveNoticeRoom = 24.0;
-
-/// The narrow strip "Freie Fahrt / ohne Ziel" in the place of the banner.
-class FreeDriveStrip extends StatelessWidget {
-  const FreeDriveStrip({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      label: FreeDriveTexts.semantics,
-      excludeSemantics: true,
-      child: Material(
-        color: context.panelColor,
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: context.isDark ? darkRaised : Colors.black12),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.explore, color: routeBlue),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(FreeDriveTexts.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                      Text(FreeDriveTexts.detail, style: TextStyle(fontSize: 14, color: context.softTextColor)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Everything on top of the map in a free drive: the drive view of the
 /// navigation without banner and arrival bar. Strip on top, search and end

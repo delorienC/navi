@@ -102,7 +102,7 @@ extension VoiceControlInputs on VoiceControl {
         EndTown() => TownTexts.endSay,
         _ => kmh == null ? Texts.actionSpeedLimit : LengthTexts.limitName(kmh),
       };
-      _place(name, where, meters, kmh: sign is SetLimit || sign == null || sign is AddHours ? kmh : null);
+      _placed.put(name, where, meters, kmh: sign is SetLimit || sign == null || sign is AddHours ? kmh : null);
     }
     _show(MicTexts.heardBack(shown, meters));
   }

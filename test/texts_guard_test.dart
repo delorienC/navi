@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Files whose plain words are what the microphone listens for. A sentence
 /// (a capital word followed by more) is still not allowed there.
-const _recognisedWords = 'logic/voice_command|logic/game/sign_kind|logic/sentence_collector';
+const _recognisedWords = 'logic/voice_command|logic/number_words|logic/game/sign_kind|logic/sentence_collector';
 
 /// Words of the routing protocol and of OpenStreetMap, compared, never shown.
 const _protocol = {

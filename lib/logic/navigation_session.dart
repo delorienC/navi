@@ -6,12 +6,14 @@ import 'package:latlong2/latlong.dart';
 import '../models.dart';
 import '../services/geo_math.dart';
 import '../services/navigation_engine.dart';
+import '../texts.dart';
 import '../texts_offline.dart';
 import 'destination_planner.dart';
 import 'driven_way.dart';
 import 'info_clock.dart';
 import 'reroute_rules.dart';
 import 'rerouter.dart';
+import 'road_reporter.dart';
 import 'road_reports.dart';
 import 'simulation.dart';
 import 'speed_watch.dart';
@@ -73,6 +75,16 @@ class NavigationSession {
 
   /// The way driven and the stretches left on this drive.
   final driven = DrivenWay();
+
+  /// New traffic data during the drive: closures not told yet, accidents and jams.
+  void tellTraffic(RoadReporter reporter, void Function(String) warn) {
+    if (!active || arrivalHandled) return;
+    for (final _ in _traffic.takeNewClosures(along)) {
+      warn(Texts.closureAnnouncement);
+    }
+    unawaited(reporter.accidents.check(_traffic.ahead(along, withDismissed: true)));
+    reporter.jams.check(_traffic);
+  }
 
   /// Takes the state of the engine for the position [at].
   void moved(NavState state, LatLng at) {

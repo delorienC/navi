@@ -11,13 +11,13 @@ int? _clock(List<String> t) {
     w.removeLast();
   }
   if (w.isEmpty) return null;
-  final h = w.first == 'null' ? (value: 0, used: 1) : _number(w);
+  final h = w.first == 'null' ? (value: 0, used: 1) : numberAt(w);
   if (h == null) return null;
   var rest = w.sublist(h.used);
   if (rest.isNotEmpty && rest.first == 'uhr') rest = rest.sublist(1);
   var m = 0;
   if (rest.isNotEmpty) {
-    final n = _number(rest);
+    final n = numberAt(rest);
     if (n == null || n.used != rest.length || n.value > 59) return null;
     m = n.value;
   }
@@ -35,8 +35,8 @@ TimeWindow? _window(List<String> spec) {
     to = _clock(spec.sublist(bis + 1));
   } else if (spec.isNotEmpty && spec.last == 'uhr') {
     final w = spec.sublist(0, spec.length - 1);
-    final a = _number(w);
-    final b = a == null ? null : _number(w.sublist(a.used));
+    final a = numberAt(w);
+    final b = a == null ? null : numberAt(w.sublist(a.used));
     if (a != null && b != null && a.used + b.used == w.length) {
       from = _clock([w.first]);
       to = _clock(w.sublist(a.used));
@@ -55,7 +55,7 @@ VoiceCommand? _timedLimit(List<String> all) {
     for (final w in all)
       if (!_filler.contains(w)) w,
   ];
-  final n = _number(rest);
+  final n = numberAt(rest);
   if (n == null) return null;
   final tail = [for (final w in rest.skip(n.used)) w == 'minus' ? 'bis' : w];
   while (tail.isNotEmpty && _unitWords.contains(tail.first)) {
@@ -63,7 +63,7 @@ VoiceCommand? _timedLimit(List<String> all) {
   }
   if (tail.isEmpty) return null;
   final intro = _timeIntro.contains(tail.first);
-  if (!intro && _number(tail) == null) return null;
+  if (!intro && numberAt(tail) == null) return null;
   if (!intro && !tail.contains('uhr') && !tail.contains('bis')) return null;
   final spec = intro ? tail.sublist(1) : tail;
   final window = _window(spec);
@@ -95,7 +95,7 @@ VoiceCommand? _hoursOnly(List<String> all) {
 /// number in talk stays talk.
 VoiceCommand? _bareTimedLimit(List<String> all) {
   final words = _signMarks.contains(all.first) ? all.sublist(1) : all;
-  final n = _number(words);
+  final n = numberAt(words);
   if (n == null || n.used >= words.length) return null;
   if (!_timeIntro.contains(words[n.used]) || !words.contains('bis') || words.last != 'uhr') return null;
   final limit = _timedLimit(words);

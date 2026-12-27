@@ -1,15 +1,12 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/geocoding_service.dart';
 import '../services/keep_awake.dart';
 import '../services/location_service.dart';
-import '../services/navigation_engine.dart';
 import '../services/osm_notes_service.dart';
 import '../services/exit_service.dart';
 import '../services/overpass_service.dart';
@@ -18,7 +15,6 @@ import '../services/speech_listener.dart';
 import '../services/storage_service.dart';
 import '../services/traffic_service.dart';
 import '../services/voice_service.dart';
-import '../texts.dart';
 import 'ahead_watch.dart';
 import 'camera_request.dart';
 import 'destination_planner.dart';
@@ -40,6 +36,7 @@ import 'road_reporter.dart';
 import 'gps_tracker.dart';
 import 'limit_ranking.dart';
 import 'free_drive_control.dart';
+import 'navi_controller_shortcuts.dart';
 import 'navigation_session.dart';
 import 'side_road_watch.dart';
 import 'speed_watch.dart';
@@ -48,6 +45,7 @@ import 'trip_inputs.dart';
 import 'trip_review.dart';
 
 export 'navi_controller_shortcuts.dart';
+export 'speed_display.dart';
 
 /// Everything the map screen decides: position, search, route, navigation,
 /// simulation and new routes. It knows no widgets; the services come in through
@@ -88,7 +86,7 @@ class NaviController extends ChangeNotifier {
        _now = now ?? DateTime.now {
     gps = GpsTracker(
       location ?? LocationService(),
-      onFix: _onPosition,
+      onFix: applyFix,
       onChange: _changed,
       fullAccuracy: () => navigating && !session.arrivalHandled,
       simulating: () => session.simulation != null,
@@ -227,26 +225,13 @@ class NaviController extends ChangeNotifier {
   TravelMode get mode => plan.mode;
   List<RouteResult> get routes => plan.routes;
   RouteResult? get route => plan.route;
-
-  bool get navigating => session.active;
-  double get along => session.along;
-
-  NavigationEngine? get engine => session.engine;
-  NavState? get nav => session.nav;
-  bool get rerouting => session.rerouting;
   bool get rerouteFailed => _rerouter.failed; // the old route stays
 
   void say(String text) => _voice.say(text);
   void _changed() => _disposed ? null : notifyListeners();
 
   void _onTrafficChanged() {
-    if (navigating && !session.arrivalHandled) {
-      for (final _ in traffic.takeNewClosures(along)) {
-        _voice.warn(Texts.closureAnnouncement);
-      }
-      unawaited(reporter.accidents.check(traffic.ahead(along, withDismissed: true)));
-      reporter.jams.check(traffic);
-    }
+    session.tellTraffic(reporter, _voice.warn);
     _changed();
   }
 
@@ -285,14 +270,6 @@ class NaviController extends ChangeNotifier {
   }
 
   Future<void> startLocation() => gps.start();
-
-  void _onPosition(Position p) => applyPosition(
-    LatLng(p.latitude, p.longitude),
-    heading: (p.speed > 1.0 && p.heading >= 0) ? p.heading : null,
-    speed: math.max(0, p.speed),
-    accuracy: p.accuracy,
-    time: p.timestamp,
-  );
 
   /// Takes a new position (from the GPS or the simulation).
   void applyPosition(LatLng pos, {double? heading, double speed = 0, double accuracy = 10, DateTime? time}) {

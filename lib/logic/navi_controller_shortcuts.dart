@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
+import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../services/navigation_engine.dart';
 import 'note_center.dart';
 import 'note_settings.dart';
 import 'navi_controller.dart';
@@ -9,6 +13,22 @@ import 'voice_level.dart';
 /// Plain hand-throughs of the controller to its parts (planner, search,
 /// preferences, GPS). They live here to keep the controller short.
 extension NaviControllerShortcuts on NaviController {
+  NavigationEngine? get engine => session.engine;
+  NavState? get nav => session.nav;
+  bool get rerouting => session.rerouting;
+
+  bool get navigating => session.active;
+  double get along => session.along;
+
+  /// A fix of the GPS; course and speed are trusted only as far as they can be.
+  void applyFix(Position p) => applyPosition(
+    LatLng(p.latitude, p.longitude),
+    heading: (p.speed > 1.0 && p.heading >= 0) ? p.heading : null,
+    speed: math.max(0, p.speed),
+    accuracy: p.accuracy,
+    time: p.timestamp,
+  );
+
   void reopenSearch() => plan.reopenSearch();
   void submitSearch(String text) => plan.submitSearch(text);
   Future<void> selectPlace(Place p) => plan.selectPlace(p);

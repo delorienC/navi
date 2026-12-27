@@ -27,7 +27,7 @@ List<String> _plainRemoval(List<String> all) {
       if (!_oldWords.contains(w)) w == 'ortschild' ? 'ortschaft' : w,
   ];
   final mark = words.indexWhere(_signMarks.contains);
-  if (mark >= 0 && mark + 1 < words.length && _number([words[mark + 1]]) != null) {
+  if (mark >= 0 && mark + 1 < words.length && numberAt([words[mark + 1]]) != null) {
     words = [...words]..[mark] = 'tempo';
   }
   return words.length < 2 ? all : words;
@@ -56,7 +56,7 @@ VoiceCommand? _removeLimit(List<String> all) {
   if (rest.isEmpty || !_removeWords.contains(rest.removeLast())) return null;
   if (rest.isEmpty) return const RemoveLimit();
   if (_endLimit.contains(rest.join(' '))) return const RemoveLimit(-1);
-  final n = _number(rest);
+  final n = numberAt(rest);
   if (n == null || n.used != rest.length || n.value < 10 || n.value > 130 || n.value % 10 != 0) return null;
   return RemoveLimit(n.value);
 }

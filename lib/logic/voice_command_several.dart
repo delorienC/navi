@@ -87,5 +87,5 @@ VoiceCommand? _part(List<String> words) {
   if (rank != 1) return command;
   final first = _words(words.join(' ')).where((w) => !_signFiller.contains(w)).firstOrNull;
   if (_limitWords.contains(first)) return command;
-  return command is SetLimit && command.window != null && first != null && _number([first]) != null ? command : null;
+  return command is SetLimit && command.window != null && first != null && numberAt([first]) != null ? command : null;
 }

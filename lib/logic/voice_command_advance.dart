@@ -78,7 +78,7 @@ VoiceCommand? _advance(String heard) {
   var what = parseVoiceCommand(rest.join(' '));
   if (what == null) {
     // "70 in 30 Meter": the limit word is left out.
-    final n = rest.length == 1 ? _number(rest) : null;
+    final n = rest.length == 1 ? numberAt(rest) : null;
     if (far != null && n != null && n.value >= 10 && n.value <= 130 && n.value % 10 == 0) what = SetLimit(n.value);
   }
   final meters = far?.meters;

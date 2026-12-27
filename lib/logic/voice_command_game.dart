@@ -238,7 +238,7 @@ bool _isDisplayWithValue(List<String> words) {
   ];
   if (said.length < 3 || !SignKind.digitalSign.words.contains(said.take(2).join(' '))) return false;
   final values = {..._limitWords, ..._unitWords, ..._worksWords, ..._closureWords, 'stau', 'ende', 'aufgehoben'};
-  return said.skip(2).every((w) => values.contains(w) || _number([w]) != null);
+  return said.skip(2).every((w) => values.contains(w) || numberAt([w]) != null);
 }
 
 SetGame? _gameMode(List<String> words) {
