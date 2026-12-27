@@ -28,6 +28,11 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Which folder is safe for the test log depends on the version.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "navi/device")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "sdk") result.success(Build.VERSION.SDK_INT) else result.notImplemented()
+            }
         // Road data is loaded without asking only if the connection costs nothing.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "navi/road_data")
             .setMethodCallHandler { call, result ->
