@@ -12,7 +12,7 @@ import 'driven_way.dart';
 import 'info_clock.dart';
 import 'reroute_rules.dart';
 import 'rerouter.dart';
-import 'road_report.dart';
+import 'road_reports.dart';
 import 'simulation.dart';
 import 'speed_watch.dart';
 import 'traffic_watch.dart';

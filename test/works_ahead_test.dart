@@ -6,6 +6,7 @@ import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/road_report.dart';
+import 'package:navi/logic/road_reports.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/logic/works_ahead.dart';
 import 'package:navi/models.dart';

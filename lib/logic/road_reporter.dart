@@ -14,6 +14,7 @@ import 'detour.dart';
 import 'exit_detour.dart';
 import 'jam_watch.dart';
 import 'road_report.dart';
+import 'road_reports.dart';
 import 'works_ahead.dart';
 
 /// What the reporter needs to know of the navigation, and how it hands over a

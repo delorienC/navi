@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../logic/map_view.dart';
 import '../logic/note_settings.dart';
-import '../logic/road_report.dart';
 import '../logic/time_window.dart';
 import '../models.dart';
 import 'own_trail.dart';
@@ -33,7 +32,7 @@ class StorageService {
   static const _gameKey = 'sign_game';
   static const _absentKey = 'absent_points';
   static const _tripInputsKey = 'trip_inputs';
-  static const maxOwnTrails = 500;
+  static const maxOwnTrails = 500, maxTownGates = 500;
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
 
@@ -182,6 +181,7 @@ class StorageService {
   /// The town borders the driver marked; on the way back the town begins and
   /// ends there by itself. Oldest first.
   Future<List<TownGate>> townGates() async {
+    await _gateChanges;
     final raw = (await _p).getStringList(_townGatesKey) ?? const [];
     return [for (final r in raw) ?TownGate.decode(r)];
   }
@@ -189,11 +189,27 @@ class StorageService {
   Future<void> setTownGates(List<TownGate> gates) async =>
       (await _p).setStringList(_townGatesKey, [for (final g in gates) g.encode()]);
 
-  /// The reports of the driver (roadworks, closure, jam) that are still drawn.
-  Future<List<RoadReport>> roadReports() async {
-    final raw = (await _p).getStringList(_roadReportsKey) ?? const [];
-    return [for (final r in raw) ?RoadReport.decode(r)];
-  }
+  /// Takes [removed] out of the saved borders and adds [added]. All others
+  /// stay, also those the caller has not read yet or that cannot be read.
+  Future<void> changeTownGates({required List<TownGate> removed, required List<TownGate> added}) =>
+      _gateChanges = _gateChanges.then((_) async {
+        final gone = {for (final g in removed) g.encode()};
+        final kept = [
+          for (final r in (await _p).getStringList(_townGatesKey) ?? const <String>[])
+            if (TownGate.decode(r) case final g?) ...[
+              if (!gone.contains(g.encode()) && !added.any(g.sameAs)) r,
+            ] else
+              r,
+        ];
+        final all = [...kept, for (final g in added) g.encode()];
+        await (await _p).setStringList(_townGatesKey, all.length > maxTownGates ? all.sublist(all.length - maxTownGates) : all);
+      }).catchError((Object _) {});
+
+  /// One change after the other; one that fails does not stop the next.
+  Future<void> _gateChanges = Future.value();
+
+  /// The reports of the driver (roadworks, closure, jam) as they were saved.
+  Future<List<String>> roadReportsRaw() async => (await _p).getStringList(_roadReportsKey) ?? const [];
 
   Future<void> setRoadReports(List<String> encoded) async =>
       (await _p).setStringList(_roadReportsKey, encoded);

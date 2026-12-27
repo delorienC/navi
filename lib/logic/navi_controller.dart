@@ -35,7 +35,7 @@ import 'place_search.dart';
 import 'reporter_host.dart';
 import 'rerouter.dart';
 import '../services/offline_router.dart';
-import 'road_report.dart';
+import 'road_reports.dart';
 import 'road_reporter.dart';
 import 'gps_tracker.dart';
 import 'limit_ranking.dart';
@@ -247,7 +247,7 @@ class NaviController extends ChangeNotifier {
   }
 
   Future<void> loadStored() async {
-    await search.loadSaved();
+    unawaited(reports.load()); await search.loadSaved();
     await noteCenter.load();
     final mode = await _storage.travelMode();
     await prefs.load(() => !_disposed);

@@ -67,8 +67,22 @@ extension SpeedWatchGates on SpeedWatch {
   }
 
   void _setGates(List<TownGate> gates) {
+    final old = _gates;
     _gates = gates;
-    unawaited(_storage.setTownGates(gates));
+    _gateEdits++;
+    unawaited(_storage.changeTownGates(
+      removed: [for (final g in old) if (!gates.contains(g)) g],
+      added: [for (final g in gates) if (!old.contains(g)) g],
+    ));
+  }
+
+  /// The saved borders. Reads again if one was marked meanwhile, so it is not
+  /// lost from the list.
+  Future<List<TownGate>> _readGates() async {
+    while (true) {
+      final edits = _gateEdits, gates = await _storage.townGates();
+      if (edits == _gateEdits) return gates;
+    }
   }
 
   double? _routeBearing() {

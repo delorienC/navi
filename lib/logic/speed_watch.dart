@@ -91,6 +91,7 @@ class SpeedWatch {
   List<OwnTrail> _freeTrails = const [];
   OwnTrail? _freeActive;
   List<TownGate> _gates = const [];
+  int _gateEdits = 0;
   final _detector = TownGateDetector();
   final _leave = TownLeave();
   double? _heading;
@@ -157,7 +158,7 @@ class SpeedWatch {
   /// Reads the saved stretches from the device, e.g. when the app starts.
   Future<void> loadMarks() async {
     _saved = await _storage.ownTrails();
-    _gates = await _storage.townGates();
+    _gates = await _readGates();
     _onChange();
   }
 

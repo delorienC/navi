@@ -8,6 +8,7 @@ import 'package:navi/logic/limit_groups.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/rerouter.dart';
 import 'package:navi/logic/road_report.dart';
+import 'package:navi/logic/road_reports.dart';
 import 'package:navi/models.dart';
 import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/overpass_service.dart';
@@ -206,7 +207,7 @@ void main() {
       reports.add(ReportKind.closure, _start);
       reports.clear();
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(await StorageService().roadReports(), isEmpty);
+      expect(await StorageService().roadReportsRaw(), isEmpty);
     });
   });
 
@@ -412,7 +413,7 @@ void main() {
       c.stopNavigation();
       expect(c.reports.all, isEmpty);
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(await StorageService().roadReports(), isEmpty);
+      expect(await StorageService().roadReportsRaw(), isEmpty);
     });
 
     test('a closure that has been passed is forgotten', () async {
