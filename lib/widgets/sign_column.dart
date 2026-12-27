@@ -7,13 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/ahead_scan.dart';
 import '../logic/game/road_sign.dart';
 import '../logic/game/sign_kind.dart';
-import '../logic/game/sign_spots.dart';
 import '../logic/listed_limit.dart';
+import '../logic/listed_spots.dart';
 import '../logic/navi_controller.dart';
 import '../logic/placed_entry.dart';
 import '../services/format.dart';
 import '../services/geo_math.dart';
-import '../services/road_class.dart';
 import '../texts_game.dart';
 import '../texts_junction.dart';
 import '../texts_length.dart';
@@ -36,20 +35,6 @@ const freeSlotKey = ValueKey('sign-slot-free');
 
 const _badgeSize = 24.0;
 
-/// The signs of the game in the list when it has [places] for them.
-List<SignSpot> _listedSpots(NaviController c, int places) {
-  final me = c.me;
-  if (me == null || places <= 0) return const [];
-  return c.game.spotsNear(
-    me,
-    c.heading,
-    inTown: c.limits.inTown,
-    max: places,
-    before: c.limits.roadClass == RoadClass.motorway ? showBeforeOnMotorway : null,
-    onWay: c.way.ahead,
-  );
-}
-
 /// The sign of the hint "Einmündung voraus" stands here (whole or as the small one).
 bool _isJunctionAhead(NaviController c, SignSpot spot) {
   final key = c.ahead.junctionHint?.spot.key;
@@ -59,7 +44,7 @@ bool _isJunctionAhead(NaviController c, SignSpot spot) {
 /// True if the list with [slots] places shows the sign of the hint
 /// "Einmündung voraus": then it glows there and no strip says it again.
 bool junctionInList(NaviController c, int slots) =>
-    _listedSpots(c, slots - (slots > 0 && c.ahead.listed != null ? 1 : 0)).any((s) => _isJunctionAhead(c, s));
+    listedSpots(c, slots - (slots > 0 && c.ahead.listed != null ? 1 : 0)).any((s) => _isJunctionAhead(c, s));
 
 /// The list of signs: the speed limit at the top, below it the signs of the
 /// game that are coming up, nearest first. It is not operated.
@@ -139,7 +124,7 @@ class _SignColumnState extends State<SignColumn> {
     final ahead = slots > 0 ? c.ahead.listed : null;
     final off = ahead == null ? 0 : 1;
     final places = c.game.on ? slots : off;
-    var spots = _listedSpots(c, places - off);
+    var spots = listedSpots(c, places - off);
     // Signs just put behind the car stand in the first free place, the lowest
     // one if all are taken, and not a second time among the others.
     final put = placed != null && placed.kinds.isNotEmpty && places - off > 0 ? placed : null;

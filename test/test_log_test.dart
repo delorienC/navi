@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/test_log.dart';
 import 'package:navi/logic/test_log_feed.dart';
+import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/test_log_store.dart';
 import 'package:navi/texts_test_log.dart';
@@ -97,6 +99,45 @@ void main() {
     expect(events.where((e) => e == 'saved'), hasLength(2));
     expect(store.lines.firstWhere((l) => l['e'] == 'banner')['text'], contains('70'));
     expect(store.lines.any((l) => l['e'] == 'limit' && l['kmh'] == 70), isTrue);
+  });
+
+  test('the signs ahead are written down with the distance that is shown', () async {
+    final store = _Memory();
+    final log = TestLog(store);
+    final speech = FakeSpeech();
+    final c = NaviController(
+      location: TestLocation(),
+      storage: StorageService(),
+      voice: TestVoice(),
+      speech: speech,
+      keepAwake: TestKeepAwake(),
+    );
+    addTearDown(c.dispose);
+    TestLogFeed(c, log);
+    await log.setOn(true);
+    await c.game.setOn(true);
+    await c.game.add([SignKind.stop], const LatLng(50.005, 10), 0);
+    await c.mic.enable(announce: false);
+    var now = DateTime(2026, 12, 23, 13);
+    void drive(int from, int to) {
+      for (var i = from; i < to; i++) {
+        now = now.add(const Duration(seconds: 1));
+        c.applyPosition(LatLng(50 + i * 0.000126, 10), speed: 14, heading: 0, time: now);
+      }
+    }
+
+    drive(0, 20);
+    speech.say('Tempo 50 in 300 Meter');
+    await pumpEventQueue();
+    drive(20, 24);
+    await log.written;
+    Map<String, dynamic> last(String event) => store.lines.lastWhere((l) => l['e'] == event);
+    final left = c.ahead.listed!.left.round();
+    expect(left, inInclusiveRange(200, 300));
+    expect(last('limit_ahead'), containsPair('m', left));
+    expect(last('limit_ahead'), allOf(containsPair('kmh', 50), containsPair('own', true)));
+    final metres = distanceMeters(c.me!, const LatLng(50.005, 10)).round();
+    expect(last('signs_ahead')['list'], ['stop $metres']);
   });
 
   testWidgets('the menu switches the test mode, the pill shows it, deleting asks first', (tester) async {
