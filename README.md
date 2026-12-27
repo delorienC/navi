@@ -1,36 +1,100 @@
-# Navi – private Navigations-App
+# Navi
 
-Navigations-App für Android und iPhone (Flutter), nur für den privaten Gebrauch.
-Sie nutzt ausschließlich freie OpenStreetMap-Dienste, braucht also keinen API-Schlüssel
-und verursacht keine Kosten.
+**Ein Experiment, auf privaten Testfahrten ausprobiert, nicht systematisch erprobt.** Navi ist eine selbstgebaute Navigations-App zum Ausprobieren, kein Produkt.
 
-## Funktionen (Version 1)
+**„Computer, bau mir ein Navi.“**
 
-- Karte (OpenStreetMap) mit eigenem Standort, Zoomen, Drehen, „Nach Norden“-Knopf
-- Suche nach Adressen, Orten und Geschäften mit Vorschlägen beim Tippen
-  (Ergebnisse in deiner Nähe zuerst), zuletzt gesuchte Ziele
+Auf der Enterprise sagt man dem Computer, was man braucht, und bekommt es. Wie nah sind wir da dran? Brauchen wir überhaupt noch fertige Apps, wenn wir uns mit KI unsere eigenen bauen können?
+
+Navi ist mein Experiment dazu. Am Anfang stand ein einziger Prompt: eine Navigations-App mit Karte, Suche und Routen. Danach habe ich nachgebessert. Heraus kam eine App mit Karte, Suche, Routen und deutscher Sprachansage.
+
+Ich habe Navi für mich gebaut und nutze es nur privat. Der Quelltext ist einsehbar, damit andere das Experiment nachvollziehen können. Nicht kommerziell nutzbar, siehe Lizenz.
+
+## Warum nicht einfach eine fertige App?
+
+Fertige Navigations-Apps sind gut und meist kostenlos. Aber ich kann nichts hinzufügen. Hätte ich gern eine Anzeige, die sich nachts in der Windschutzscheibe spiegelt, müsste ich zu einer anderen App wechseln und dafür auf vieles verzichten. Fertige Apps gibt es nur im Ganzen.
+
+Bei einer eigenen App ist das anders. Da sage ich: „Computer, spiegel mir die Anzeige für die Windschutzscheibe.“
+
+| So zeigt es das Handy (Simulation) | So sieht die Anzeige in der Scheibe aus (Simulation) |
+|---|---|
+| ![Gespiegelte Anzeige auf dem Handy](docs/head-up-gespiegelt.png) | ![Abbiegepfeil, 300 m, Rechts abbiegen auf Hauptstraße, 50 km/h](docs/head-up.png) |
+
+Beide Bilder sind Simulationen, keine Aufnahmen aus einem Auto. Navi kann viel weniger als die großen Apps. Aber es kann genau das werden, was ich brauche.
+
+## Bitte vorher lesen
+
+- **Nicht systematisch erprobt.** Getestet wurde auf dem Rechner, im Emulator und auf einigen privaten Testfahrten mit einem Android-Handy. Manche Funktionen sind noch nie im Auto gelaufen. Auf dem iPhone lief Navi noch nie.
+- **Handy fest in einer Halterung.** Bedien Navi nicht während der Fahrt. Wähle das Ziel vor dem Losfahren.
+- **Verlass dich nicht allein darauf.** Karten, Routen, Ansagen, Tempolimits und Verkehrsmeldungen können falsch, unvollständig oder veraltet sein. Verkehrszeichen, die tatsächliche Verkehrslage und die Straßenverkehrsordnung gehen immer vor.
+- **Head-up-Spiegelung nur mit Vorsicht.** Sie kann die Sicht stören. Befestige das Handy fest und flach, schalte die Spiegelung bei Problemen aus und probiere sie nicht zuerst im fahrenden Auto. Ob sie im Straßenverkehr erlaubt ist, hängt vom Einzelfall ab und liegt in deiner Verantwortung.
+- **Keine Rechtsberatung.** Nichts hier ersetzt eine Anwältin oder einen Anwalt.
+- **Nur privat.** Navi ist für mich gebaut und nur für den privaten Gebrauch gedacht.
+- **Keine APK zum Weitergeben.** Die App ist mit dem Debug-Schlüssel signiert. Gib sie nicht weiter.
+- **Wer Navi kopiert (Fork):** Ändere in `lib/services/api_config.dart` den User-Agent, damit die Betreiber der Dienste dich von mir unterscheiden können. Gibst du die App an viele Leute, trag eigene Server ein.
+- **Sperren der Dienste nicht umgehen.** Sperrt ein Betreiber eine Kennung oder eine Adresse, ist das seine Entscheidung. Umgehe sie nicht.
+- **Unabhängig:** Navi ist ein privates Experiment, nicht mit Anthropic verbunden und kein Teil von NellySoft. Claude ist eine Marke von Anthropic. Navi hat keine Verbindung zu Google; Google Maps ist eine Marke von Google.
+
+## Wie das Experiment lief
+
+1. **Bauen:** Claude, eine KI von Anthropic, schrieb die App nach meinen Anforderungen.
+2. **Nachsehen:** Ich ließ den Code bewerten. Vieles ging schon, einiges fehlte, und ein Fehler konnte zu früh „Ziel erreicht“ melden.
+3. **Prüfen lassen:** Dafür gibt es NellySoft (privat; öffentlich mit derselben Funktion: [Northrepo](https://github.com/delorienC/northrepo)), mein zweites Claude-Projekt, ein Team aus KI-Agenten mit festen Rollen (Software, Recht, Gestaltung). Am 21.12.2026 haben die KI-Agenten Adam (Code), Mara (Sicherheit), Kassandra (Risiken), Konstantin (Recht und Datenschutz), Themis (Strafrecht) und Torsten (Gegenprobe) Navi geprüft. KI-Agenten sind Prüfhilfen, keine Rechtsberatung und keine unabhängige Prüfung: Sie laufen mit demselben Claude.
+4. **Verbessern:** Die wichtigsten Funde sind behoben, jeder mit einem Test.
+
+Danach kam eine Woche Ausbau, siehe „Wie die Woche lief“. Was schon geht, was fehlt und was ich gelernt habe, steht in [REVIEW.md](REVIEW.md).
+
+**Mein Zwischenstand:** Vom Satz zur laufenden App ist es heute nicht mehr weit. Von der laufenden App zu einer, auf die man sich verlässt, braucht es noch jemanden, der weiß, was er will, nachprüft und entscheidet.
+
+## Wie die Woche lief
+
+Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von unterwegs mit dem Smartphone. Für jede Rückmeldung bin ich rechts rangefahren und habe sie gesprochen oder getippt. Neue Versionen kamen unterwegs über den Chat aufs Handy; dafür musste das App-Paket unter 30 MB bleiben. Nach Testfahrten haben Claude und ich zu Hause die Testprotokolle ausgewertet, Fehler behoben und mit Tests abgesichert. Gearbeitet habe ich diesmal lokal und ohne Issues; alles kam danach in einem PR hierher. Anschließend habe ich den Code benoten lassen: Noten, Funde und Issues stehen im [Selbsttest](docs/SELBSTTEST.md). Eine Fallstudie folgt.
+
+## Funktionen
+
+**Karte und Suche**
+- Karte mit eigenem Standort, Zoomen, Drehen und Legende; bewusst blass gehalten, damit Route und Meldungen herausstechen
+- Nachtkarte, die sich nach Sonnenuntergang von selbst einschaltet
+- Suche nach Adressen, Orten und Geschäften mit Vorschlägen beim Tippen, zuletzt gesuchte Ziele (löschbar), Favoriten „Zuhause“ und „Arbeit“
 - Ziel per langem Drücken auf die Karte setzen
-- Favoriten „Zuhause“ und „Arbeit“
-- Routen für Auto, Fahrrad und zu Fuß, mit Alternativrouten, Dauer, Strecke, Ankunftszeit
-- Liste aller Fahranweisungen
-- Navigationsmodus wie bei Google Maps:
-  - Karte folgt dir und dreht sich in Fahrtrichtung, Zoom passt sich der Geschwindigkeit an
-  - grüner Hinweisbalken mit Abbiegesymbol, Entfernung und Anweisung („Dann …“-Vorschau)
-  - deutsche Sprachansagen („In 300 Metern rechts abbiegen auf …“), stummschaltbar
-  - automatische Neuberechnung, wenn du von der Route abweichst
-  - Restzeit, Reststrecke, Ankunftszeit, Geschwindigkeit
-  - Bildschirm bleibt an; Navigation läuft auch bei gesperrtem Bildschirm weiter
-- Simulationsmodus (▶-Knopf neben „Starten“), um eine Route ohne Fahren auszuprobieren
 
-## Android installieren
+**Routen**
+- für Auto, Motorrad, Fahrrad und zu Fuß, mit Dauer, Strecke und Ankunftszeit
+- zur Wahl: Schnellste, Kürzeste, Bequemste (wenig Ampeln und Abbiegen), Sparsamste
+- Schönste Route und Ausflug: vorbei an Aussichtspunkten, Burgen, Altstädten, Wald und Wasser, mit Namen der Sehenswürdigkeiten
 
-1. `navi.apk` aufs Handy laden (z. B. über Google Drive oder per USB).
-2. Datei antippen. Android fragt einmal, ob Installationen aus dieser Quelle erlaubt sind: erlauben.
-3. App „Navi“ öffnen und den Standortzugriff erlauben („Bei Nutzung der App“).
-   Für Ansagen bei gesperrtem Bildschirm auch Benachrichtigungen erlauben.
+**Unterwegs**
+- Abbiegehinweise und deutsche Ansagen; je schneller man fährt, desto früher
+- neue Route, wenn du abweichst; ohne Netz sucht Navi auf dem Handy
+- Tempolimit aus den OpenStreetMap-Daten, getrennt von deinem eigenen Tempo, und auf Wunsch, was zu schnelles Fahren kosten würde
+- Meldungen zu Stau, Baustellen und Sperrungen auf Autobahnen (Autobahn GmbH des Bundes), mit Umleitung
+- freie Fahrt ohne Ziel, mit Limits und Hinweisen
+- Parkplatzsuche: Wege zu Parkplätzen in der Nähe, auch ohne Ziel. Ob ein Platz frei ist, weiß Navi nicht
+- Head-up-Anzeige: zeigt Pfeil, Entfernung und Tempo gespiegelt für die Windschutzscheibe
+- Warnung „Kein GPS“, wenn keine Position mehr kommt
+- Simulationsmodus, um eine Route ohne Fahren auszuprobieren
 
-Sprachansagen nutzen die Text-to-Speech-Stimme des Handys (Einstellungen → Sprache →
-Sprachausgabe; Deutsch sollte installiert sein).
+**Sprache und eigene Schilder**
+- Tempolimits, Baustellen und Schilder per Sprache merken, zum Beispiel „Tempolimit 50“; eigene Angaben gehen vor denen der Karte und bleiben auf dem Handy
+- Testmodus: schreibt mit, was Navi hört, versteht und tut, damit sich eine Fahrt danach auswerten lässt. Aus, bis man ihn einschaltet
+
+**Ohne Netz**
+- Karte, Routen und die Suche nach Orten und Straßen, aber ohne Hausnummern
+
+Die Funktionen ohne Netz, die Routen zur Wahl, die schönste Route und die Parkplatzsuche brauchen Straßendaten auf dem Handy. Diese Dateien liegen **nicht** in diesem Repo. Man baut sie mit den Skripten in `tool/` aus freien OpenStreetMap-Auszügen, siehe [assets/roads/README.md](assets/roads/README.md). Ohne sie fragt Navi die Dienste unten.
+
+Alle Angaben ohne Gewähr. Tempolimits, Schilder und Parkregeln stammen aus OpenStreetMap oder von dir und können falsch, veraltet oder lückenhaft sein; es gelten immer die Verkehrsschilder. Verkehrsmeldungen können veraltet sein.
+
+## Android
+
+Eine fertige APK gibt es hier nicht, und die selbstgebaute ist nicht zum Weitergeben gedacht. So baust du sie für dich selbst:
+
+```
+flutter build apk
+```
+
+Die Datei liegt danach unter `build/app/outputs/flutter-apk/`. Sprachansagen nutzen die
+Text-to-Speech-Stimme des Handys; Deutsch sollte installiert sein.
 
 ## iPhone
 
@@ -54,57 +118,77 @@ flutter run           # auf angeschlossenem Gerät
 flutter build apk     # Android-APK
 ```
 
-Aufbau:
+Aufbau, mit Diagrammen in [docs/AUFBAU.md](docs/AUFBAU.md):
 
-- `lib/screens/map_screen.dart` – gesamte Oberfläche (Karte, Suche, Routen, Navigation)
-- `lib/services/navigation_engine.dart` – Navigationslogik (Position auf Route, Ansagen, Abweichung)
-- `lib/services/routing_service.dart` – Routenberechnung (OSRM)
-- `lib/services/geocoding_service.dart` – Suche (Photon, Ersatz Nominatim)
-- `lib/services/instructions.dart` – deutsche Fahranweisungen
-- `lib/services/api_config.dart` – Adressen der genutzten Dienste
+- `lib/screens/` – die Karte und die Seite mit den Sprachbefehlen
+- `lib/widgets/` – Anzeigen und Knöpfe
+- `lib/logic/` – Abläufe: Navigation, freie Fahrt, Sprache, Tempolimits, Stau, Parken
+- `lib/services/` – Dienste, Position und Navigationslogik; `navigation_engine.dart` hält die Position auf der Route
+- `lib/services/offline/` – Routen und Suche auf dem Handy
+- `lib/services/own_map/` – die selbst gezeichnete Karte
+- `lib/texts*.dart` – alle Texte der Oberfläche
+- `tool/` – Skripte (Python), die aus OpenStreetMap-Auszügen die Straßendaten bauen
+- `test/` – rund 1.940 Tests
 
 ## Genutzte Dienste
 
-Alle kostenlos und für privaten Gebrauch mit wenigen Anfragen erlaubt:
+Alle kostenlos, ohne Konto und ohne Schlüssel, aber nur für gelegentliche, nicht kommerzielle Nutzung gedacht. Wer die App vielen Leuten gibt, trägt in `lib/services/api_config.dart` eigene Server ein.
 
-| Zweck | Dienst |
-|---|---|
-| Karte | tile.openstreetmap.org |
-| Routen | routing.openstreetmap.de (FOSSGIS), Ersatz router.project-osrm.org |
-| Suche | photon.komoot.io, Ersatz nominatim.openstreetmap.org |
+| Nr. | Zweck | Dienst | Betreiber |
+|---|---|---|---|
+| 1 | Karte | tile.openstreetmap.org | [OpenStreetMap Foundation](https://wiki.osmfoundation.org/wiki/Privacy_Policy) |
+| 2 | Routen | routing.openstreetmap.de, Ersatz router.project-osrm.org | [FOSSGIS e. V.](https://www.fossgis.de/datenschutzerklaerung) bzw. Project OSRM |
+| 3 | Suche | photon.komoot.io, Ersatz nominatim.openstreetmap.org (nur bei abgeschickter Suche) | [komoot](https://www.komoot.com/privacy) bzw. [OpenStreetMap Foundation](https://wiki.osmfoundation.org/wiki/Privacy_Policy) |
+| 4 | Tempolimits | Overpass-API mit OpenStreetMap-Daten: overpass.private.coffee, bei Ausfall overpass.kumi.systems | Betreiber dieser Overpass-Server |
+| 5 | Stau, Baustellen, Sperrungen | verkehr.autobahn.de (Autobahn-API) | [Autobahn GmbH des Bundes](https://www.autobahn.de/datenschutz) |
 
-Die Karte braucht Internet; Offline-Karten wären eine mögliche Erweiterung.
+Die Lizenz der Autobahn-Daten hat die Autobahn GmbH des Bundes nicht ausdrücklich erklärt. Navi nutzt sie als privates Forschungsexperiment ohne Gewinnabsicht und nennt die Quelle.
 
-## Entstehung
+Notizen an OpenStreetMap (api.openstreetmap.org) sind im Code vorbereitet, aber ausgeschaltet. Straßendaten lädt Navi nur, wenn beim Bauen eine eigene Adresse dafür angegeben wird; voreingestellt ist keine.
 
-Navi ist ein Claude-Projekt. Die Idee, die Anforderungen und alle Entscheidungen
-stammen von [delorienC](https://github.com/delorienC): eine Navigations-App wie
-Google Maps, Android zuerst, kostenlos für alle, aber nicht verkäuflich. Den Code,
-die Tests und diese Anleitung hat Claude (KI-Assistent von Anthropic) im Gespräch
-mit ihm geschrieben. Den Anfang machte ein einziger Prompt, danach wurde die App
-Schritt für Schritt besprochen und weiterentwickelt.
+## Datenschutz
 
-Wer die App weiterentwickeln möchte, kann das genauso machen: Repo klonen, Claude
-oder einen anderen Assistenten dazunehmen und loslegen.
+Navi hat keinen eigenen Server, kein Konto und keine Werbung. Favoriten und letzte Ziele
+speichert die App auf dem Gerät. Beim Start einer Navigation speichert sie außerdem den Rückweg (er
+enthält Start und Ziel) für Funklöcher; „Verlauf löschen“ entfernt die letzten Ziele und den Rückweg. Android-Sicherungen
+in die Cloud sind ausgeschaltet; beim direkten Umzug auf ein neues Handy kann Android sie mitnehmen. Auf dem iPhone können die Daten in der iCloud- oder Geräte-Sicherung landen.
 
-## Haftungsausschluss
+Auch geladene Kartenbilder und Straßendaten bleiben auf dem Handy, damit sie nicht jedes Mal neu geladen werden. An ihnen lässt sich ablesen, in welchen Gegenden du unterwegs warst. „Verlauf löschen“ entfernt sie nicht.
 
-Navi ist ein privates, nicht-kommerzielles und quelloffenes Hobbyprojekt. Die Software
-wird ohne jede Gewähr bereitgestellt, so wie sie ist. Es gibt keine Garantie dafür,
-dass Karten, Routen, Ansagen oder Ankunftszeiten richtig, vollständig oder aktuell sind.
+Damit Karte, Suche, Route, Tempolimits und Verkehrsmeldungen funktionieren, gehen Daten an die Dienste oben:
 
-Navi ist nicht dafür gedacht, sich im Straßenverkehr allein darauf zu verlassen.
-Verkehrszeichen, die tatsächliche Verkehrslage und die Straßenverkehrsordnung gehen
-immer vor. Bitte die App während der Fahrt nicht bedienen. Die Nutzung erfolgt auf
-eigene Verantwortung.
+- **Karte:** welcher Kartenausschnitt zu sehen ist
+- **Suche:** der Suchtext und dein ungefährer Standort (auf etwa 1 km gerundet)
+- **Ziel per langem Drücken:** die genaue Stelle auf der Karte
+- **Route:** Start und Ziel, genau
+- **Tempolimits und Straßendaten (Overpass):** die Gegend um deine Position und entlang deiner geplanten Route
+- **Spracheingabe:** Navi nutzt die Spracherkennung des Handys. Sie kann deine Stimme an den Anbieter dieser Erkennung schicken, zum Beispiel Google oder Apple. Navi selbst speichert keinen Ton. Das Mikrofon ist aus, bis du es antippst. Es kann auch hören, was andere im Auto sagen: Sag ihnen vorher Bescheid.
+- **Autobahn-Meldungen (verkehr.autobahn.de):** welche Autobahnen abgefragt werden; die Antwort enthält Meldungen, keine Daten über dich
+
+Nur auf dem Handy bleiben deine gemerkten Schilder, Tempolimits und Strecken, dein Parkausweis-Gebiet und das Testprotokoll; Navi verschickt sie nicht. Das Protokoll ist aus, bis du es einschaltest. Es enthält Zeiten, Standorte, Tempo, Fahrtrichtung, Routen, Gemerktes und alles, was die Spracherkennung verstanden hat, auch Worte von Mitfahrern, aber keinen Ton. Bis zu 20 Protokolle bleiben, bis du sie löschst. Ab Android 11 kann ein Rechner sie auslesen, dem du das Debugging erlaubt hast, andere Apps kommen nicht heran. Bis Android 10 liegen sie im internen Speicher der App, den weder andere Apps noch so ein Rechner lesen können. Wer sie weitergibt, auch an eine KI zur Auswertung, gibt diese Angaben mit.
+
+Jeder Dienst sieht dabei auch deine IP-Adresse. Die Datenschutzerklärungen der Betreiber stehen in der Tabelle oben.
+
+## Wer hat das gemacht?
+
+Idee und Projektleitung: [delorienC](https://github.com/delorienC), mit Anforderungen, Prioritäten, Testfahrten und dem Ablauf für Prüfung und Freigabe.
+Code, Tests und Texte hat Claude geschrieben. Ob rein von KI geschriebener Code
+urheberrechtlich geschützt ist, ist offen; die Lizenz unten gilt, soweit Schutz besteht.
 
 ## Lizenz
 
-Der Code steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md).
-Jeder darf die App kostenlos nutzen, weitergeben und verändern, aber nur für
-nicht-kommerzielle Zwecke. Verkaufen oder kommerziell einsetzen ist nicht erlaubt.
+Navi steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md). Kurz gesagt, maßgeblich ist der Lizenztext:
+
+- **Erlaubt:** nutzen, ändern und weitergeben für nicht kommerzielle Zwecke. Dazu gehören privates Lernen, Hobby, Forschung und Test sowie die Nutzung durch gemeinnützige Organisationen, Bildungs- und Forschungseinrichtungen und Behörden.
+- **Nicht erlaubt:** verkaufen oder für kommerzielle Zwecke nutzen, zum Beispiel im Geschäftsbetrieb eines Unternehmens oder für bezahlte Aufträge. Das geht nur nach schriftlicher Erlaubnis.
+- **Beim Weitergeben:** Der Lizenztext oder sein Link und der Vermerk „Required Notice“ bleiben dabei. Bitte gib Navi nicht als dein eigenes Werk aus. Name „Navi“ und Bilder sind nicht mitlizenziert.
 
 Required Notice: Copyright (c) 2026 delorienC (https://github.com/delorienC)
 
-Die Kartendaten stammen von OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL) und
-fallen nicht unter diese Lizenz.
+Die Kartendaten, auch die in `assets/roads/states.json` (Umrisse von Geofabrik) und `test/fixtures/`, stammen von OpenStreetMap (© OpenStreetMap-Mitwirkende, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)). Die Verkehrsmeldungen, auch die in `test/fixtures/`, stammen von der Autobahn GmbH des Bundes. Beide fallen nicht unter diese Lizenz.
+
+Es gilt die gesetzliche Haftung.
+
+---
+
+Erarbeitet von [delorienC](https://github.com/delorienC) zusammen mit Claude, dem KI-Assistenten von Anthropic.

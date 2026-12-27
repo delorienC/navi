@@ -1,0 +1,72 @@
+import 'texts_length.dart';
+
+/// The words of the page "Schilder prüfen". Nothing here is spoken.
+class ReviewTexts {
+  static const title = 'Schilder prüfen';
+  static String menuLine(int open) => '$open noch ungeprüft';
+
+  // Mini window after the drive
+  static String finished(int n) => n == 1 ? 'Fahrt beendet. 1 Eintrag prüfen.' : 'Fahrt beendet. $n Einträge prüfen.';
+  static const check = 'Prüfen';
+  static const later = 'Später';
+  static const keptHint = 'Prüfen bleibt gespeichert. Im Stand tippst du auf den runden Knopf „Schilder prüfen“.';
+  static const standOnly = 'Prüfen geht nur im Stand.';
+
+  // Bar
+  static String progress(int n, int m) => '$n von $m';
+  static const all = 'Alle';
+  static const one = 'Einzeln';
+  static const oneSemantics = 'Einzelne Karte anzeigen';
+  static const allSemantics = 'Alle Einträge als Liste anzeigen';
+  static const done = 'Fertig';
+
+  // Entry
+  static String heard(String h) => 'Gehört: „$h“';
+  static String street(String name) => 'Ort: $name';
+  static const tapped = 'Eingetragen mit Fingertipp';
+  static const automatic = 'Automatisch eingetragen';
+  static const checked = 'Geprüft';
+  static const deleted = 'Gelöscht';
+  static const unchecked = 'Noch nicht geprüft';
+  static const undo = 'Rückgängig';
+  static const right = 'Stimmt';
+  static const delete = 'Löschen';
+  static const move = 'Verschieben';
+  static const wrong = 'Falsch verstanden';
+  static const pickSign = 'Schild wählen';
+  static const rightSemantics = 'Stimmt. Der Eintrag bleibt.';
+  static const deleteSemantics = 'Eintrag löschen.';
+  static const moveSemantics = 'Eintrag auf der Karte verschieben.';
+  static const wrongSemantics = 'Falsch verstanden. Du wählst das richtige Schild oder die richtige Zahl.';
+  static String allRight(int n) => 'Alle stimmen ($n)';
+  static String entrySemantics(String name, bool isChecked) => '$name. ${isChecked ? '$checked.' : '$unchecked.'}';
+
+  // Roadworks not confirmed for four weeks
+  static const staleHeader = 'Länger nicht bestätigt';
+  static const staleQuestion = 'Baustelle noch da?';
+  static const staleRight = 'Noch da';
+  static const staleRightSemantics = 'Baustelle ist noch da';
+  static const staleDeleteSemantics = 'Baustelle ist weg. Eintrag löschen.';
+  static String lastSeen(int weeks) => 'Zuletzt bestätigt vor $weeks ${weeks == 1 ? 'Woche' : 'Wochen'}';
+  static String staleSemantics(int weeks) =>
+      'Baustelle, zuletzt bestätigt vor $weeks ${weeks == 1 ? 'Woche' : 'Wochen'}. Noch da?';
+
+  // Move
+  static const moveHint = 'Zieh das Schild an die richtige Stelle oder verschiebe die Karte.';
+  static const moveHandle = 'Schild zum Verschieben';
+  static const here = 'Hier';
+  static const cancel = 'Abbrechen';
+  static const back10 = '10 m zurück';
+  static const forward10 = '10 m vor';
+
+  // Choose again
+  static const chooseTitle = 'Was war es?';
+
+  // Names
+  static String limit(int sign) => sign == 0 ? LengthTexts.limitEnd : 'Tempo $sign';
+  static const town = 'Ortschaft';
+  static const townEnd = 'Ortschaft Ende';
+  static const works = 'Baustelle';
+  static const worksNoted = 'Baustelle (vorgemerkt)';
+  static const unclear = 'Unklar gehört';
+}

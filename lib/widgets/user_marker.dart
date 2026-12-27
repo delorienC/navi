@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Blauer Standortpunkt, mit Pfeil wenn eine Richtung bekannt ist.
+/// The blue dot of the position, with an arrow if a direction is known.
 class UserMarker extends StatelessWidget {
   final double? heading;
   final bool navigating;

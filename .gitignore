@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+/assets/roads/*.roads
+/assets/roads/points.bin
+/assets/roads/scenery.bin
+/assets/roads/parking.bin
+/assets/roads/motorbike.bin
+/assets/roads/street_parking.bin

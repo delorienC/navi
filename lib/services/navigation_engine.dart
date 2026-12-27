@@ -3,11 +3,14 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../texts_guidance.dart';
+import 'announce_lead.dart';
 import 'format.dart';
 import 'geo_math.dart';
+import '../texts.dart';
 import 'instructions.dart';
 
-/// Momentaufnahme der laufenden Navigation.
+/// The state of the navigation at one moment.
 class NavState {
   final RouteStep? nextStep;
   final RouteStep? stepAfter;
@@ -17,7 +20,19 @@ class NavState {
   final LatLng snappedPosition;
   final double routeBearing;
   final bool offRoute;
+
+  /// The car is not on the route or drives away from it, even if that is not
+  /// yet believed ([offRoute]): the arrow shows where it really goes.
+  final bool beside;
   final bool arrived;
+
+  /// The next / the following step is a U-turn that is not shown for now (the
+  /// first two kilometres after turning off): the screens say to drive on.
+  final bool quietNext;
+  final bool quietAfter;
+
+  /// In m/s: the faster, the earlier the manoeuvre after the next is shown.
+  final double speed;
 
   const NavState({
     required this.nextStep,
@@ -28,82 +43,124 @@ class NavState {
     required this.snappedPosition,
     required this.routeBearing,
     required this.offRoute,
+    this.beside = false,
     required this.arrived,
+    this.quietNext = false,
+    this.quietAfter = false,
+    this.speed = 0,
   });
 }
 
-/// Reine Navigationslogik ohne UI: verfolgt die Position auf der Route,
-/// erkennt Abweichungen und entscheidet, wann angesagt wird.
+/// The navigation without any UI: follows the position on the route, notices
+/// when the car has left it and decides when to speak.
 class NavigationEngine {
+  /// Fixes in a row needed before a deviation or a jump is believed.
+  static const _confirmations = 3;
+
+  /// Faster detection: faster than this (m/s), heading more than this far
+  /// (degrees) from the road and further than this share of the usual
+  /// distance from it. Two fixes then count as leaving the road.
+  static const _divergeSpeed = 3.0;
+  static const _divergeAngle = 50.0;
+  static const _divergeShare = 0.5;
+
+  /// Driving away counts for the arrow from this distance (m): on the line
+  /// itself a different course is an error of the GPS.
+  static const _besideFrom = 8.0;
+
   RouteResult route;
   final void Function(String text)? onAnnounce;
+
+  /// Said on arriving instead of the usual words; the end is not announced then.
+  String? arrivalText;
 
   double _along = 0;
   int _segment = 0;
   int _offRouteCount = 0;
+  int _jumpCount = 0;
+  DateTime? _lastTime;
+  double _lastSpeed = 0;
   bool _arrived = false;
   final Map<int, Set<int>> _announced = {};
   bool _departAnnounced = false;
 
   NavigationEngine(this.route, {this.onAnnounce});
 
-  /// Neue Route nach Neuberechnung übernehmen.
-  void replaceRoute(RouteResult r) {
-    route = r;
-    _along = 0;
-    _segment = 0;
-    _offRouteCount = 0;
-    _announced.clear();
-    _departAnnounced = true; // nach Neuberechnung kein "Fahren Sie los"
+  /// Metres along [r] of the car at [me], if it is on the first stretch of it:
+  /// it drives on while a route is worked out. Null if it is not.
+  static LineProjection? placeOn(RouteResult r, LatLng me, {double accuracy = 10, double? heading}) {
+    const first = 3000.0;
+    if (r.points.length < 2) return null;
+    var to = 0;
+    while (to < r.points.length - 2 && r.cumulative[to + 1] < first) {
+      to++;
+    }
+    final at = projectOnLine(me, r.points, r.cumulative, fromSegment: 0, toSegment: to, heading: heading);
+    return at.offset <= 25 + math.min(accuracy, 50) ? at : null;
   }
+
+  /// Takes a newly calculated route. [at]: where the car is on it.
+  void replaceRoute(RouteResult r, {LineProjection? at}) {
+    route = r;
+    arrivalText = null;
+    _arrived = false; // on to a car park
+    _along = at?.along ?? 0;
+    _segment = at?.segment ?? 0;
+    _offRouteCount = 0;
+    _jumpCount = 0;
+    _announced.clear();
+    _stillSince = null;
+    _departAnnounced = true; // no "Fahren Sie los" on a new route
+    _quietUTurn = true;
+  }
+
+  /// After turning off the old route nothing says "wenden" for the first two
+  /// kilometres of the new one (the driver turned off on purpose).
+  bool _quietUTurn = false;
+  static const _quietFor = 2000.0;
+
+  bool _isQuiet(RouteStep? s) => _quietUTurn && s != null && s.maneuver.modifier == 'uturn' && s.alongRoute < _quietFor;
 
   bool get arrived => _arrived;
 
-  /// Ansageschwellen in Metern (weit, nah, jetzt) je nach Fortbewegungsart.
-  List<double> get _thresholds => switch (route.mode) {
-        TravelMode.car => const [1500, 400, 60],
-        TravelMode.bike => const [400, 120, 25],
-        TravelMode.foot => const [200, 50, 12],
-      };
-
   double get _offRouteLimit => switch (route.mode) {
-        TravelMode.car => 45,
-        TravelMode.bike => 35,
-        TravelMode.foot => 30,
-      };
+    TravelMode.car || TravelMode.motorbike => 45,
+    TravelMode.bike => 35,
+    TravelMode.foot => 30,
+  };
 
-  /// Verarbeitet eine neue GPS-Position.
-  NavState update(LatLng position, {double accuracy = 10, double speed = 0}) {
+  /// Takes a new GPS position.
+  ///
+  /// [heading] is the driving direction if known, [time] the time of the fix.
+  NavState update(LatLng position, {double accuracy = 10, double speed = 0, double? heading, DateTime? time}) {
     final pts = route.points;
     final cum = route.cumulative;
+    final limit = _offRouteLimit + math.min(accuracy, 50);
 
-    // Zuerst in der Nähe des letzten Segments suchen (stabil bei Schleifen).
-    var proj = projectOnLine(position, pts, cum,
-        fromSegment: math.max(0, _segment - 5), toSegment: _segment + 400);
-    if (proj.offset > 80) {
-      final global = projectOnLine(position, pts, cum);
-      if (global.offset + 20 < proj.offset) proj = global;
-    }
+    final proj = _locate(position, limit, _reach(accuracy, speed, time), heading);
 
-    // Nicht zurückspringen (GPS-Rauschen), außer wirklich weit.
-    if (proj.along >= _along - 30 || proj.offset < 15) {
+    // No jump back (GPS noise): corrected slowly.
+    // Far behind the last position means driving back the way we came.
+    // Heading clearly away from the road at a distance: believed sooner.
+    final diverging =
+        heading != null &&
+        speed > _divergeSpeed &&
+        proj.segment + 1 < pts.length &&
+        angleBetween(heading, bearingDegrees(pts[proj.segment], pts[proj.segment + 1])) > _divergeAngle;
+    final onRoute = proj.offset <= (diverging ? limit * _divergeShare : limit) && proj.along >= _along - 50;
+    if (onRoute) {
       _along = math.max(proj.along, _along - 5);
       _segment = proj.segment;
     }
 
-    final limit = _offRouteLimit + math.min(accuracy, 50);
-    if (proj.offset > limit) {
-      _offRouteCount++;
-    } else {
-      _offRouteCount = 0;
-    }
-    final offRoute = _offRouteCount >= 3;
+    _offRouteCount = onRoute ? 0 : _offRouteCount + (diverging ? _confirmations - 1 : 1);
+    final offRoute = _offRouteCount >= _confirmations;
 
     final total = route.lineLength;
     final remaining = math.max(0.0, total - _along);
     final remainingDuration = total <= 0 ? 0.0 : route.duration * (remaining / total);
 
-    // Nächstes Manöver: erster Schritt (nach dem Start) vor uns.
+    // The next manoeuvre: the first step ahead (after the start).
     int nextIdx = route.steps.length - 1;
     for (var i = 1; i < route.steps.length; i++) {
       if (route.steps[i].alongRoute > _along + 5) {
@@ -119,9 +176,10 @@ class NavigationEngine {
     final here = pointAlong(pts, cum, _along);
     final bearing = bearingDegrees(here, ahead);
 
-    if (!_arrived && remaining < 20 && proj.offset < 60) {
+    if (!_arrived && (_reachedEnd(remaining, proj.offset) || _stoppedNearGoal(position, remaining, speed, time))) {
       _arrived = true;
-      onAnnounce?.call('Sie haben Ihr Ziel erreicht');
+      final text = arrivalText ?? Texts.arrivedAnnouncement;
+      if (text.isNotEmpty) onAnnounce?.call(text);
     }
 
     if (!_arrived && !offRoute) _announce(nextIdx, next, after, distToNext, speed);
@@ -132,68 +190,132 @@ class NavigationEngine {
       distanceToNext: distToNext,
       remainingDistance: remaining,
       remainingDuration: remainingDuration,
-      snappedPosition: proj.offset <= limit ? proj.point : position,
+      snappedPosition: onRoute ? proj.point : position,
       routeBearing: bearing,
       offRoute: offRoute,
+      beside: !onRoute || (diverging && proj.offset > _besideFrom),
       arrived: _arrived,
+      quietNext: _isQuiet(next),
+      quietAfter: _isQuiet(after),
+      speed: speed,
     );
   }
 
-  /// Muss neu berechnet werden?
-  bool get needsReroute => _offRouteCount >= 3 && !_arrived;
+  /// Within this distance of the goal, standing still counts as arrived.
+  static const stopRadius = 100.0;
 
-  void resetOffRoute() => _offRouteCount = 0;
+  /// Slower than this (m/s) is standing still.
+  static const stillSpeed = 1.5;
+
+  /// How long the vehicle has to stand still near the goal.
+  static const stillFor = Duration(seconds: 10);
+
+  DateTime? _stillSince;
+
+  bool _reachedEnd(double remaining, double offset) => remaining < 20 && offset < 60;
+
+  /// Parked beside the goal instead of on its point: standing still within
+  /// [stopRadius] of it for [stillFor] without a break counts as arrived. Only
+  /// on the last stretch, so a start next to the goal does not end the drive.
+  bool _stoppedNearGoal(LatLng position, double remaining, double speed, DateTime? time) {
+    final now = time ?? DateTime.now();
+    final near = remaining < 250 && distanceMeters(position, route.points.last) <= stopRadius;
+    if (!near || speed >= stillSpeed) {
+      _stillSince = null;
+      return false;
+    }
+    final since = _stillSince ??= now;
+    return now.difference(since) >= stillFor;
+  }
+
+  /// How far ahead on the route the next fix can plausibly be, in metres.
+  double _reach(double accuracy, double speed, DateTime? time) {
+    final last = _lastTime;
+    final seconds = time == null || last == null ? 1.0 : math.max(1.0, time.difference(last).inMilliseconds / 1000);
+    final fastest = math.max(speed, _lastSpeed);
+    _lastTime = time;
+    _lastSpeed = speed;
+    return 60 + math.min(accuracy, 50) + fastest * seconds * 1.5;
+  }
+
+  /// Finds the position on the route. Only the stretch within [reach] counts
+  /// at once. A match further away (e.g. the opposite lane of the way back) is
+  /// accepted only after [_confirmations] fixes in a row that fit nowhere near.
+  LineProjection _locate(LatLng position, double limit, double reach, double? heading) {
+    final pts = route.points;
+    final cum = route.cumulative;
+    var from = _segment, to = _segment;
+    while (from > 0 && cum[from] > _along - 50) {
+      from--;
+    }
+    while (to < pts.length - 2 && cum[to + 1] < _along + reach) {
+      to++;
+    }
+    final near = projectOnLine(position, pts, cum, fromSegment: from, toSegment: to, heading: heading);
+    if (near.offset <= limit) {
+      _jumpCount = 0;
+      return near;
+    }
+    final far = projectOnLine(position, pts, cum, heading: heading);
+    _jumpCount = far.offset <= limit ? _jumpCount + 1 : 0;
+    if (_jumpCount >= _confirmations) {
+      _jumpCount = 0;
+      _along = far.along;
+      return far;
+    }
+    return projectOnLine(position, pts, cum, fromSegment: from, toSegment: to);
+  }
+
+  /// Is a new route needed?
+  bool get needsReroute => _offRouteCount >= _confirmations && !_arrived;
 
   void _announce(int idx, RouteStep? next, RouteStep? after, double dist, double speed) {
-    if (next == null) return;
+    if (next == null || _isQuiet(next)) return;
+    if (arrivalText != null && next.maneuver.type == 'arrive') return;
     final mode = route.mode;
+    final lead = announceLead(mode, speed, next.maneuver);
     if (!_departAnnounced) {
       _departAnnounced = true;
       final first = route.steps.isNotEmpty ? route.steps.first : null;
-      final start = first != null ? instructionFor(first, mode: mode) : 'Route gestartet';
+      final start = first != null ? instructionFor(first, mode: mode) : GuidanceTexts.routeStarted;
       final then = '${spokenDistance(dist)} ${_lower(instructionFor(next, mode: mode))}';
-      onAnnounce?.call('$start. Dann nach $then');
-      _announced.putIfAbsent(idx, () => {}).add(0);
+      onAnnounce?.call(GuidanceTexts.startThen(start, then));
+      // Far away it is said once more in time.
+      if (dist <= lead.early * 1.5) _announced.putIfAbsent(idx, () => {}).add(0);
       return;
     }
-    final th = _thresholds;
-    // Bei hoher Geschwindigkeit früher ansagen (ca. 6 s Vorlauf für "jetzt").
-    final nowLimit = math.max(th[2], speed * 6);
     final done = _announced.putIfAbsent(idx, () => {});
     final isArrive = next.maneuver.type == 'arrive';
-    final text = isArrive ? 'erreichen Sie Ihr Ziel' : instructionFor(next, mode: mode);
+    final text = isArrive ? GuidanceTexts.reachGoal : instructionFor(next, mode: mode);
 
-    if (dist <= nowLimit) {
+    if (dist <= lead.now) {
       if (done.add(2)) {
         done.addAll({0, 1});
-        if (isArrive) return; // "Ziel erreicht" kommt separat
+        if (isArrive) return; // "Ziel erreicht" is said on its own
         var t = text;
-        if (after != null && (after.alongRoute - next.alongRoute) < 150 && after.maneuver.type != 'arrive') {
-          t += ', danach ${_lower(instructionFor(after, mode: mode))}';
+        if (after != null &&
+            (after.alongRoute - next.alongRoute) < math.max(150, speed * 6) &&
+            after.maneuver.type != 'arrive' &&
+            !_isQuiet(after)) {
+          t += GuidanceTexts.andThen(_lower(instructionFor(after, mode: mode)));
         }
         onAnnounce?.call(t);
       }
-    } else if (dist <= th[1]) {
+    } else if (dist <= lead.again) {
       if (done.add(1)) {
         done.add(0);
-        onAnnounce?.call('In ${spokenDistance(dist)} ${_lower(text)}');
+        onAnnounce?.call(GuidanceTexts.inDistance(spokenDistance(dist), _lower(text)));
       }
-    } else if (dist <= th[0] && dist > th[1] * 1.5) {
-      if (done.add(0)) onAnnounce?.call('In ${spokenDistance(dist)} ${_lower(text)}');
+    } else if (dist <= lead.early && dist > lead.again * 1.5) {
+      if (done.add(0)) onAnnounce?.call(GuidanceTexts.inDistance(spokenDistance(dist), _lower(text)));
     }
   }
 
   static String _lower(String s) {
-    // "Rechts abbiegen" -> "rechts abbiegen", Eigennamen am Satzanfang bleiben.
-    if (s.startsWith('Im ') || s.startsWith('Am ') || s.startsWith('An ') || s.startsWith('In ')) {
+    // "Rechts abbiegen" becomes "rechts abbiegen"; a name at the start stays.
+    if (GuidanceTexts.lowerStarts.any(s.startsWith) || GuidanceTexts.lowerWords.contains(s.split(' ').first)) {
       return s[0].toLowerCase() + s.substring(1);
     }
-    final first = s.split(' ').first;
-    const lowerable = {
-      'Rechts', 'Links', 'Leicht', 'Scharf', 'Geradeaus', 'Wenden', 'Weiter', 'Nach',
-      'Einfädeln', 'Fahren', 'Gehen',
-    };
-    if (lowerable.contains(first)) return s[0].toLowerCase() + s.substring(1);
     return s;
   }
 }
