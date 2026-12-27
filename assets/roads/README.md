@@ -20,3 +20,6 @@ route.
 stretches of road beside which one may park (2.3 and 3.9 MB, not in git), made
 with `tool/build_parking.py` and `tool/build_street_parking.py` from the same
 extracts. Without them there is nothing to park at.
+
+The scripts in `tool/` need Python with the package `osmium`; their tests run with
+`python3 tool/test_build_roads.py` and so on.
