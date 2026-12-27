@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../error_trace.dart';
 import '../own_map/own_map.dart';
 import '../road_pack_file.dart';
 import '../way_store.dart';
@@ -38,7 +39,8 @@ class RoadLibrary {
         await for (final f in (await _folder()).list())
           if (f is File && f.path.endsWith(ending)) f.uri.pathSegments.last.replaceFirst(ending, ''): f,
       };
-    } catch (_) {
+    } catch (e) {
+      ErrorTrace.note('road file list', e);
       return {};
     }
   }

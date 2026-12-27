@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
 import '../bounded_client.dart';
+import '../error_trace.dart';
 import '../own_map/land_pack.dart';
 import '../road_pack.dart';
 
@@ -94,7 +94,7 @@ Future<void> downloadFile(http.Client client, Uri url, RemoteFile file, Director
 }
 
 // In its own isolate: hundreds of megabytes must not stop the screen.
-Future<bool> _checked(String path, RemoteFile file) => Isolate.run(() async {
+Future<bool> _checked(String path, RemoteFile file) => ErrorTrace.isolate(() async {
       final digest = await sha256.bind(File(path).openRead()).first;
       if (digest.toString() != file.sha256) return false;
       if (file.name.endsWith('.land')) {

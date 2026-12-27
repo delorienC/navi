@@ -237,7 +237,7 @@ class WayStore {
         _fetched.remove(cell);
         _ways.remove(cell);
       }
-    } catch (_) {}
+    } catch (_) {} // tried again after the next save
   }
 
   /// The roads of the cells (each once); [load] them first.

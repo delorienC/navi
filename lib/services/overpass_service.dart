@@ -199,7 +199,7 @@ class OverpassService {
         lastError = ErrorTexts.overpassSilent;
       } on ResponseTooLarge {
         lastError = ErrorTexts.overpassSilent; // a smaller request may do
-      } catch (_) {
+      } catch (_) { // the caller gets it through lastError
         lastError = ErrorTexts.noOverpass;
         splittable = false;
       }
@@ -279,7 +279,7 @@ class OverpassService {
           if (RawWay.keptTags.contains(t.key)) '${t.key}': '${t.value}',
       };
       return RawWay(id, points, tags);
-    } catch (_) {
+    } catch (_) { // one odd element does not spoil the rest
       return null;
     }
   }

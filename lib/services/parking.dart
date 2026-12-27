@@ -53,7 +53,7 @@ class ParkingFile {
     try {
       final data = await rootBundle.load(asset);
       return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-    } catch (_) {
+    } catch (_) { // an app without the file knows no parking places
       return null;
     }
   }

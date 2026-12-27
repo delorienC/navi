@@ -66,7 +66,7 @@ class Rerouter {
       final routes = await _fetch(from, to, mode, heading, avoid, rules);
       _gate.reset();
       return (started: true, routes: routes);
-    } catch (_) {
+    } catch (_) { // the gate counts the failure and lets a later try through
       _gate.fail();
       return (started: true, routes: null);
     } finally {
@@ -187,7 +187,7 @@ class Rerouter {
             if (rules.accepts(r) && ViaAhead.fits(r, first, via)) r
         ];
         if (fine.isNotEmpty && !done.isCompleted) done.complete((fine: fine, all: more));
-      }).catchError((_) {}).whenComplete(() {
+      }).catchError((_) {}).whenComplete(() { // a failed request only brings no more routes
         open--;
         if (!asking && open == 0 && !done.isCompleted) done.complete(null);
       });

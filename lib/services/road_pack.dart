@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
 
+import 'error_trace.dart';
 import 'way_store.dart';
 
 /// "From [from] at [via] not into [to]", or with [only]: nowhere else.
@@ -31,7 +32,8 @@ class RoadPack implements RoadCells {
   late final bool sound = () {
     try {
       return date.isNotEmpty;
-    } catch (_) {
+    } catch (e) {
+      ErrorTrace.note('road file head', e);
       return false;
     }
   }();
@@ -55,7 +57,8 @@ class RoadPack implements RoadCells {
       final index = f.readSync(count * 16);
       return RoadPack._(
           f, head, ByteData.sublistView(index), count, 16 + headLength + count * 16);
-    } catch (_) {
+    } catch (e) {
+      ErrorTrace.note('road file', e);
       f?.closeSync();
       return null;
     }

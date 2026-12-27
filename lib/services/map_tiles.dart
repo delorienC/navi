@@ -217,7 +217,7 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
     try {
       final image = await own?.call(zoom, column, row);
       return image == null ? null : ImageInfo(image: image);
-    } catch (_) {
+    } catch (_) { // no picture of our own: the other sources follow
       return null;
     }
   }
@@ -272,7 +272,7 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
       CachedMapTile? tile;
       try {
         tile = await cache.getTile(parentUrl);
-      } catch (_) {
+      } catch (_) { // an unreadable saved tile counts as missing
         tile = null;
       }
       if (tile == null) continue;

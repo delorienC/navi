@@ -26,7 +26,7 @@ class LocationService {
     if (!_android || _plain) return false;
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return false;
-    } catch (_) {
+    } catch (_) { // unknown: no change to plain GPS
       return false;
     }
     _plain = true;
@@ -40,7 +40,7 @@ class LocationService {
     if (_android) {
       try {
         _plain = _plain || ((await SharedPreferences.getInstance()).getBool(_plainKey) ?? false);
-      } catch (_) {}
+      } catch (_) {} // without the saved choice the usual way is tried first
     }
     if (!await Geolocator.isLocationServiceEnabled()) return LocationAccess.serviceOff;
     var perm = await Geolocator.checkPermission();
@@ -53,7 +53,7 @@ class LocationService {
   Future<Position?> lastKnown() async {
     try {
       return await Geolocator.getLastKnownPosition(forceAndroidLocationManager: _plain);
-    } catch (_) {
+    } catch (_) { // none: the first fix is waited for
       return null;
     }
   }

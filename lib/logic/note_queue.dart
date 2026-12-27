@@ -35,7 +35,7 @@ class QueuedNote {
         text: m['text'] as String,
         queuedAt: DateTime.fromMillisecondsSinceEpoch(m['at'] as int),
       );
-    } catch (_) {
+    } catch (_) { // a broken saved note is left out
       return null;
     }
   }

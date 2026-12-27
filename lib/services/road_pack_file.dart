@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'error_trace.dart';
 
 /// Puts the road pack that came with the app on the phone as a file, once per
 /// version of the data.
@@ -39,7 +40,8 @@ class RoadPackFile {
         if (old is File && name.startsWith('roads-') && name.endsWith('.pack') && old.path != file.path) await old.delete();
       }
       return file.path;
-    } catch (_) {
+    } catch (e) {
+      ErrorTrace.note('road file copy', e);
       return null; // the servers are asked as before
     }
   }

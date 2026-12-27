@@ -22,7 +22,7 @@ class MotorbikeBans {
     try {
       final data = await rootBundle.load(asset);
       return MotorbikeBans(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
-    } catch (_) {
+    } catch (_) { // an app without the file knows no bans
       return null;
     }
   }

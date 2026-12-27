@@ -74,7 +74,7 @@ class ExitService {
     try {
       final json = jsonDecode(body);
       if (json is Map<String, dynamic> && json['elements'] is List) return json;
-    } catch (_) {}
+    } catch (_) {} // thrown below as unreadable
     throw OverpassException(ErrorTexts.overpassUnreadable);
   }
 
@@ -100,7 +100,7 @@ class ExitService {
             ramps.add(reversed ? points.reversed.toList() : points);
           }
         }
-      } catch (_) {}
+      } catch (_) {} // one odd element does not spoil the rest
     }
     final out = <Junction>[];
     for (final n in nodes) {
@@ -127,7 +127,7 @@ class ExitService {
                 const [],
           ),
         );
-      } catch (_) {}
+      } catch (_) {} // one odd element does not spoil the rest
     }
     return out;
   }

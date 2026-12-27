@@ -111,7 +111,7 @@ class TrafficService {
       _cache[key] = _Cached(events, now);
       _failures.remove(key);
       return _Outcome(road, feed, events, now, false);
-    } catch (_) {
+    } catch (_) { // noted as failed: older events are shown and requests pause
       final count = (_failures[key]?.count ?? 0) + 1;
       final pause = _firstBackoff * math.pow(2, count - 1).toInt();
       _failures[key] = _Failure(

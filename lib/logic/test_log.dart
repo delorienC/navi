@@ -65,6 +65,13 @@ class TestLog extends ChangeNotifier {
     });
   }
 
+  /// The sink of [ErrorTrace]: false while off, so it is noted later.
+  bool error(String where, String kind) {
+    if (!_on) return false;
+    add('error', {'where': where, 'kind': kind});
+    return true;
+  }
+
   Future<void> _tidy() async {
     final files = await _store.files();
     for (final f in files.take(files.length < maxFiles ? 0 : files.length - maxFiles + 1)) {

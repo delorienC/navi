@@ -40,7 +40,7 @@ class Scenery {
     try {
       final data = await rootBundle.load(asset);
       return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-    } catch (_) {
+    } catch (_) { // an app without the file offers no sights
       return null;
     }
   }

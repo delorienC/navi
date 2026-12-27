@@ -45,7 +45,7 @@ class GpsTracker {
     LocationAccess granted;
     try {
       granted = await _location.ensureAccess();
-    } catch (_) {
+    } catch (_) { // taken as refused: the driver is shown how to allow it
       granted = LocationAccess.denied;
     }
     if (_disposed) return;

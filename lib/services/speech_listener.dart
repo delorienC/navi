@@ -78,7 +78,7 @@ class PlatformSpeechListener implements SpeechListener {
   Future<bool> hasPermission() async {
     try {
       return await _stt.hasPermission;
-    } catch (_) {
+    } catch (_) { // unknown counts as not allowed
       return false;
     }
   }
@@ -95,7 +95,7 @@ class PlatformSpeechListener implements SpeechListener {
     bool ok;
     try {
       ok = await _stt.initialize(onStatus: _status, onError: _error);
-    } catch (_) {
+    } catch (_) { // the caller tells that there is no recogniser
       return ListenStart.unavailable;
     }
     if (!ok) {
@@ -152,7 +152,7 @@ class PlatformSpeechListener implements SpeechListener {
           ),
         ),
       );
-    } catch (_) {
+    } catch (_) { // _failed tells the driver
       _failed();
     }
   }
@@ -178,7 +178,7 @@ class PlatformSpeechListener implements SpeechListener {
     _trace('mic', {'status': 'hangs'});
     try {
       await _stt.cancel();
-    } catch (_) {}
+    } catch (_) {} // it hangs already: the next start is tried all the same
     _failed('error_hangs');
   }
 
@@ -262,6 +262,6 @@ class PlatformSpeechListener implements SpeechListener {
     await _beep.close();
     try {
       await _stt.cancel();
-    } catch (_) {}
+    } catch (_) {} // closing down: nothing left to do
   }
 }

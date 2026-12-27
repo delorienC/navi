@@ -52,8 +52,8 @@ class DriveHints extends ChangeNotifier {
     _clock
       ..reset()
       ..start();
-    _gyro = _gyroscope().listen((g) => _turn = g, onError: (_) {});
-    _acc = _accelerometer().listen(_onAccel, onError: (_) => stop());
+    _gyro = _gyroscope().listen((g) => _turn = g, onError: (_) {}); // without a gyroscope no turn rate is used
+    _acc = _accelerometer().listen(_onAccel, onError: (_) => stop()); // without the accelerometer there are no hints
     // The brake hint ends by time, also when no sample comes.
     _tick = Timer.periodic(const Duration(milliseconds: 500), (_) => _onAccel(null));
   }

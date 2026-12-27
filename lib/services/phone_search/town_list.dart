@@ -57,7 +57,7 @@ class TownList {
         // No room: it is picked out again next time.
       }
       return towns;
-    } catch (_) {
+    } catch (_) { // without the list the search goes on without towns
       return const [];
     }
   }

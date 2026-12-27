@@ -39,7 +39,7 @@ class TownGate {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       return TownGate(LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
           (j['in'] as num).toDouble() % 360);
-    } catch (_) {
+    } catch (_) { // a broken saved entry is left out
       return null;
     }
   }

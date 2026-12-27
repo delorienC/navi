@@ -44,7 +44,7 @@ class VoiceService {
       _tts.setCancelHandler(_cancelled);
       _tts.setErrorHandler((_) => _speaking = false);
       _ready = true;
-    } catch (_) {
+    } catch (_) { // no speech output: Navi drives on silently
       _ready = false;
     }
   }
@@ -81,13 +81,13 @@ class VoiceService {
       _longest = longest(text);
       _started();
       await _tts.speak(text);
-    } catch (_) {}
+    } catch (_) {} // a sentence not spoken must not stop the drive
   }
 
   Future<void> stop() async {
     _speaking = false;
     try {
       await _tts.stop();
-    } catch (_) {}
+    } catch (_) {} // nothing to stop then
   }
 }

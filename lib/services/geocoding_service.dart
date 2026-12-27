@@ -136,7 +136,7 @@ class GeocodingService {
       if (hit['addresstype'] != 'municipality') return null;
       final [south, north, west, east] = [for (final v in hit['boundingbox'] as List) double.parse('$v')];
       return await _town(name, (south: south, west: west, north: north, east: east));
-    } catch (_) {
+    } catch (_) { // without a better middle the hit stays as it was
       return null;
     }
   }
@@ -157,7 +157,7 @@ class GeocodingService {
           return Place(name: f.name, subtitle: f.subtitle, location: p);
         }
       }
-    } catch (_) {}
+    } catch (_) {} // no address: the point keeps a plain name
     return Place(
       name: ScreenTexts.markedPlace,
       subtitle: '${p.latitude.toStringAsFixed(5)}, ${p.longitude.toStringAsFixed(5)}',

@@ -80,7 +80,7 @@ Future<ExitDetour> findExitBeforeJam({
       if (next.distance <= limit) return found(next);
     } on RoutingException catch (e) {
       if (e.unreachable) return const ExitDetour(ExitStatus.failed);
-    } catch (_) {
+    } catch (_) { // no answer counts as no way out
       return const ExitDetour(ExitStatus.failed);
     }
   }

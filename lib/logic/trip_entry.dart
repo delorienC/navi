@@ -93,7 +93,7 @@ class TripEntry {
         tapped: m['tap'] == true,
         checked: m['ok'] == true,
       );
-    } catch (_) {
+    } catch (_) { // a broken saved entry is left out
       return null;
     }
   }

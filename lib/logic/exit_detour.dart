@@ -225,7 +225,7 @@ Future<ExitDetour> findExitDetour({
     }
     if (next.distance > limit) return result(ExitStatus.noRoute);
     return result(ExitStatus.found, next);
-  } catch (_) {
+  } catch (_) { // the driver is told that it failed
     return result(ExitStatus.failed);
   }
 }

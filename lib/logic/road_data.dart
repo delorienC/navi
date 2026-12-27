@@ -82,7 +82,7 @@ class RoadData extends ChangeNotifier with _Queue {
     if (!enabled) return;
     try {
       states = StateInfo.parse(await _list());
-    } catch (_) {}
+    } catch (_) {} // without the list no state is offered
     await scan();
     final prefs = await SharedPreferences.getInstance();
     consent = prefs.getBool('roadData.consent');
@@ -152,7 +152,7 @@ class RoadData extends ChangeNotifier with _Queue {
     final Map<String, RemoteState> there;
     try {
       there = await index();
-    } catch (_) {
+    } catch (_) { // no network: looked for again another time
       return;
     }
     final newer = [

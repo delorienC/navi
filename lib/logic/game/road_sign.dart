@@ -55,7 +55,7 @@ class RoadSign {
         bearing: (m['bearing'] as num?)?.toDouble(),
         length: m['length'] as int?,
       );
-    } catch (_) {
+    } catch (_) { // a broken saved entry is left out
       return null;
     }
   }

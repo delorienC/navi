@@ -26,7 +26,7 @@ class PlatformBeepMuter implements BeepMuter {
     if (!_android) return;
     try {
       await _channel.invokeMethod<void>(method);
-    } catch (_) {}
+    } catch (_) {} // without the channel the recogniser just beeps
   }
 }
 

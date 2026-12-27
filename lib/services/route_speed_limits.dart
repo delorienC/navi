@@ -75,7 +75,7 @@ class RouteSpeedLimits {
     } on OverpassException catch (e) {
       ways = e.found; // what is known is used all the same
       ok = false;
-    } catch (_) {
+    } catch (_) { // limits are a bonus; not ok means they are asked for again
       ok = false;
     }
     _following = false;

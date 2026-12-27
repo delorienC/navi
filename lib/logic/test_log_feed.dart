@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
+import '../services/error_trace.dart';
 import '../services/map_tiles.dart';
 import 'navi_controller.dart';
 import 'test_log.dart';
@@ -32,6 +33,7 @@ class TestLogFeed {
     _c.addListener(_feed);
     _log.addListener(_feed);
     _log.load();
+    ErrorTrace.sink = _log.error;
   }
 
   void _feed() {

@@ -74,7 +74,7 @@ Future<DetourResult> findDetour(
       if (heading == null || e.unreachable) rethrow;
       routes = await router.route(from, to, mode: mode, alternatives: true, avoid: avoid);
     }
-  } catch (_) {
+  } catch (_) { // the driver is told that no detour was found
     return const DetourResult(DetourStatus.failed);
   }
   final route = firstAvoiding(routes, avoid);

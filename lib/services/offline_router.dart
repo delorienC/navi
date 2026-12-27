@@ -1,4 +1,3 @@
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
@@ -9,6 +8,7 @@ import 'geo_math.dart';
 import 'osm_points.dart';
 import 'route_lights.dart';
 import 'own_trail.dart';
+import 'error_trace.dart';
 import 'parking.dart';
 import 'offline/graph.dart';
 import 'offline/own_paces.dart';
@@ -94,12 +94,14 @@ class OfflineRouter {
       List<OwnTrail> trails;
       try {
         trails = await _trails();
-      } catch (_) {
+      } catch (e) {
+        ErrorTrace.note('own trails', e);
         trails = const []; // the times of the map then
       }
       // In its own isolate: the screen must not stop while it calculates.
       return await _inIsolate(paths, stops, startBearing, bearingRange, avoid, trails);
-    } catch (_) {
+    } catch (e) {
+      ErrorTrace.note('route without network', e);
       return (route: null, outside: false);
     }
   }
@@ -107,7 +109,7 @@ class OfflineRouter {
   // Its own function, so that nothing but these values goes to the isolate.
   static Future<LocalAnswer> _inIsolate(List<String> paths, List<LatLng> stops, double? heading, int range,
           List<LatLng> avoid, List<OwnTrail> trails) =>
-      Isolate.run(() => calculate(paths, stops, heading, range, avoid: avoid, trails: trails));
+      ErrorTrace.isolate(() => calculate(paths, stops, heading, range, avoid: avoid, trails: trails));
 
   /// The best route for each of [wishes], in their order; empty if the phone
   /// cannot do it, or finds no scenic one.
@@ -117,7 +119,8 @@ class OfflineRouter {
     try {
       final asked = await _job(from, to, wishes, heading: heading, avoid: avoid, refused: refused, back: back, closed: closed, keep: keep);
       return asked == null ? const [] : await _wishesInIsolate(asked);
-    } catch (_) {
+    } catch (e) {
+      ErrorTrace.note('wished routes without network', e);
       return const [];
     }
   }
@@ -128,7 +131,7 @@ class OfflineRouter {
   Stream<List<RouteResult>> options(LatLng from, LatLng to, {List<List<LatLng>> closed = const []}) => inIsolate(() async {
         final asked = await _job(from, to, const [...RouteWish.plain, ...RouteWish.nice], closed: closed);
         return asked == null ? null : _optionsOf(asked);
-      });
+      }, name: 'routes to choose without network');
 
   // Its own function, too: see [_inIsolate].
   static Work<List<RouteResult>> _optionsOf(_Asked asked) =>
@@ -142,14 +145,15 @@ class OfflineRouter {
     try {
       final paths = await _paths();
       return paths.isEmpty || targets.isEmpty ? null : await _eachInIsolate(paths, from, targets, heading, closed);
-    } catch (_) {
+    } catch (e) {
+      ErrorTrace.note('ways to places without network', e);
       return null;
     }
   }
 
   static Future<List<RouteResult?>?> _eachInIsolate(List<String> paths, LatLng from, List<List<LatLng>> targets,
           double? heading, List<List<LatLng>> closed) =>
-      Isolate.run(() => calculateEach(paths, from, targets, heading: heading, closed: closed));
+      ErrorTrace.isolate(() => calculateEach(paths, from, targets, heading: heading, closed: closed));
 
   /// The calculation behind [toEach].
   static List<RouteResult?>? calculateEach(List<String> paths, LatLng from, List<List<LatLng>> targets,
@@ -185,7 +189,8 @@ class OfflineRouter {
     List<OwnTrail> trails;
     try {
       trails = await _trails();
-    } catch (_) {
+    } catch (e) {
+      ErrorTrace.note('own trails', e);
       trails = const [];
     }
     final job = WishJob([from, to], wishes,
@@ -196,7 +201,7 @@ class OfflineRouter {
   }
 
   static Future<List<RouteResult>> _wishesInIsolate(_Asked asked) =>
-      Isolate.run(() => calculateWishes(asked.paths, asked.job, trails: asked.trails));
+      ErrorTrace.isolate(() => calculateWishes(asked.paths, asked.job, trails: asked.trails));
 
   static Future<List<int>> _lightsAround(LatLng a, LatLng b) async {
     await OsmPoints.instance.load();

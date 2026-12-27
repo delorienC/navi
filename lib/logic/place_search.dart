@@ -136,7 +136,7 @@ class PlaceSearch extends ChangeNotifier {
     PhoneHits found;
     try {
       found = await _onPhone(text, _near());
-    } catch (_) {
+    } catch (_) { // the phone is the last resort: no hits then
       found = (hits: const [], house: false, noData: false);
     }
     if (_disposed || seq != _seq) return;
@@ -221,7 +221,7 @@ class PlaceSearch extends ChangeNotifier {
   Future<void> clearHistory() async {
     try {
       await _storage.clearRecent();
-    } catch (_) {}
+    } catch (_) {} // the shown list is emptied all the same
     recent = [];
     _changed();
   }
