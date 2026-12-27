@@ -23,6 +23,7 @@ import 'parking_ways_layer.dart';
 import 'report_marker.dart';
 import 'sights_layer.dart';
 import 'sign_groups_layer.dart';
+import 'traffic_sheet.dart';
 import 'traffic_symbols.dart';
 
 /// Most report symbols on the map at once.
@@ -186,10 +187,17 @@ class NaviMap extends StatelessWidget {
               rotate: true, // signs stay upright on a turned map
               width: 48,
               height: 48,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              // The "!" and "i" drawn on the sign are not read on their own.
+              child: Semantics(
+                button: true,
+                label: trafficSemantics(r.event),
+                excludeSemantics: true,
                 onTap: () => onTrafficTap(r),
-                child: Center(child: TrafficSymbol(kind: r.event.accident ? TrafficKind.accident : r.event.kind, size: 44)),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onTrafficTap(r),
+                  child: Center(child: TrafficSymbol(kind: r.event.accident ? TrafficKind.accident : r.event.kind, size: 44)),
+                ),
               ),
             ),
           for (final w in reports)

@@ -18,6 +18,16 @@ String trafficTitle(TrafficKind kind) => switch (kind) {
       TrafficKind.jam => Texts.jam,
     };
 
+/// The heading of one report: it says more than the kind where the report does.
+String trafficHeading(TrafficEvent e) => e.accident
+    ? (e.kind == TrafficKind.jam ? AccidentTexts.titleJamAccident : AccidentTexts.titleAccident)
+    : e.kind == TrafficKind.hazard
+        ? JamTexts.warning(e.cause)
+        : trafficTitle(e.kind);
+
+/// What a screen reader says for a report on the map.
+String trafficSemantics(TrafficEvent e) => [trafficHeading(e), if (e.road.isNotEmpty) e.road].join(', ');
+
 /// "Seit 14:43" for today, else with the date: "Seit 9.9., 14:43". The API
 /// gives other time zones, shown is the time of the phone.
 String sinceText(DateTime start, DateTime now) {
@@ -45,12 +55,7 @@ Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
               TrafficSymbol(kind: e.accident ? TrafficKind.accident : e.kind),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                    e.accident
-                        ? (e.kind == TrafficKind.jam ? AccidentTexts.titleJamAccident : AccidentTexts.titleAccident)
-                        : e.kind == TrafficKind.hazard
-                            ? JamTexts.warning(e.cause)
-                            : trafficTitle(e.kind),
+                child: Text(trafficHeading(e),
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
               ),
             ]),
