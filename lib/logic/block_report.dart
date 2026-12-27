@@ -1,12 +1,11 @@
-import 'package:latlong2/latlong.dart';
-
-import '../models.dart';
 import '../services/routing_service.dart';
 import '../services/exit_service.dart';
 import 'detour.dart';
 import 'exit_detour.dart';
 import 'road_report.dart';
+import 'road_reporter.dart';
 import 'road_reports.dart';
+import 'route_claim.dart';
 
 /// What came of a closure or jam the driver reported.
 enum BlockOutcome {
@@ -35,28 +34,49 @@ enum BlockOutcome {
   noWayRound,
 }
 
-/// The driver reports a closure or a jam ahead on [route]: the point is put on
-/// the route [reportAhead] metres in front, drawn on the map, and a new route
-/// that keeps clear of all such points is asked for. [apply] takes the new
-/// route; [stillValid] says whether the navigation is the same one afterwards.
+/// The driver reports a closure or a jam ahead on the route of [host]: the
+/// point is put on it [reportAhead] metres in front, drawn on the map, and a
+/// new route that keeps clear of all such points is asked for.
+///
+/// If the route or the destination changes while the servers think, the answer
+/// is for a way the car no longer goes. The report still counts, so it is
+/// asked once more from where the car is then, unless the new route keeps
+/// clear of the point by itself.
 Future<BlockOutcome> reportBlockedRoad({
   required ReportKind kind,
   required RoadReports reports,
   required RoutingService router,
-  required RouteResult? route,
-  required LatLng? destination,
-  required LatLng? me,
-  required double along,
-  required double? heading,
-  required bool Function() stillValid,
-  required void Function(RouteResult route) apply,
+  required ReporterHost host,
   ExitService? exits,
   void Function(ExitDetour detour)? onExit,
 }) async {
-  if (route == null || destination == null || me == null) return BlockOutcome.notNavigating;
-  final point = pointAhead(route, along);
+  final first = RouteClaim(host), route = first.route;
+  if (route == null || first.destination == null || host.me == null) return BlockOutcome.notNavigating;
+  final point = pointAhead(route, host.along);
   if (point == null) return BlockOutcome.tooClose;
-  reports.add(kind, point);
+  final id = reports.add(kind, point).id;
+  for (var tries = 0; tries < 2; tries++) {
+    final outcome = await _goRound(reports: reports, router: router, host: host, exits: exits, onExit: onExit);
+    if (outcome != null) return outcome;
+    final now = host.engine?.route;
+    // The navigation ended, or the driver took the report back.
+    if (host.disposed || now == null || !reports.all.any((r) => r.id == id)) return BlockOutcome.notNavigating;
+    if (!passesNear(now, point)) return BlockOutcome.rerouted;
+  }
+  return BlockOutcome.noDetour;
+}
+
+/// One try; null if the route or the destination changed meanwhile.
+Future<BlockOutcome?> _goRound({
+  required RoadReports reports,
+  required RoutingService router,
+  required ReporterHost host,
+  required ExitService? exits,
+  required void Function(ExitDetour detour)? onExit,
+}) async {
+  final claim = RouteClaim(host), along = host.along, heading = host.heading;
+  final route = claim.route, destination = claim.destination, me = host.me;
+  if (route == null || destination == null || me == null) return BlockOutcome.notNavigating;
   final result = await findDetour(
     router,
     from: me,
@@ -65,6 +85,7 @@ Future<BlockOutcome> reportBlockedRoad({
     avoid: reports.blockedPoints,
     heading: heading,
   );
+  if (!claim.holds) return null;
   switch (result.status) {
     case DetourStatus.failed:
       return BlockOutcome.failed;
@@ -79,11 +100,11 @@ Future<BlockOutcome> reportBlockedRoad({
         destination: destination,
         heading: heading,
       );
-      if (!stillValid()) return BlockOutcome.notNavigating;
+      if (!claim.holds) return null;
       switch (viaExit.status) {
         case ExitStatus.found:
           onExit?.call(viaExit);
-          apply(viaExit.route!);
+          host.adopt(viaExit.route!);
           return BlockOutcome.exitDetour;
         case ExitStatus.noExit:
           return BlockOutcome.noExit;
@@ -93,8 +114,7 @@ Future<BlockOutcome> reportBlockedRoad({
           return BlockOutcome.failed;
       }
     case DetourStatus.found:
-      if (!stillValid()) return BlockOutcome.notNavigating;
-      apply(result.route!);
+      host.adopt(result.route!);
       return BlockOutcome.rerouted;
   }
 }

@@ -62,7 +62,7 @@ class _Host implements ReporterHost {
   @override
   LatLng? get me => _at(alongNow);
   @override
-  LatLng? get destination => _at(60000);
+  LatLng? destination = _at(60000);
   @override
   double? get heading => 0;
   @override
@@ -167,6 +167,21 @@ void main() {
     drive(27300, 29500, 100);
     expect(host.adopted, same(_straight));
   });
+  test('shortly before the turn a detour is not undone towards an old destination', () async {
+    await start();
+    drive(0, 20000, 100);
+    await next([_jam('b')]);
+    drive(20000, 26900, 100);
+    expect(host.adopted, isNull);
+    drive(26900, 27300, 100);
+    expect(host.adopted, same(_around));
+    expect(said.last, JamTexts.detourSpoken(10));
+    host.destination = _at(1000);
+    host.adopt(_around);
+    await notices.last.undo!();
+    expect(host.engine!.route, same(_around));
+  });
+
 
   test('a detour that saves too little is not taken, and that is said', () async {
     service.events = [_jam('a', delay: 6)];

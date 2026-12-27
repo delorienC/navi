@@ -11,6 +11,7 @@ import 'detour.dart';
 import 'jam_detour.dart';
 import 'road_report.dart';
 import 'road_reporter.dart';
+import 'route_claim.dart';
 
 /// A jam with an accident is looked at when it is this close ahead (m).
 const accidentLookAhead = 30000.0;
@@ -42,7 +43,20 @@ class AccidentAvoider {
       ];
 
   /// Deals with the first accident not tried yet; returns true if it tried.
+  /// One question at a time: new data may come in while the servers think.
   Future<bool> check(List<RouteTrafficEvent> events) async {
+    if (_asking) return false;
+    _asking = true;
+    try {
+      return await _check(events);
+    } finally {
+      _asking = false;
+    }
+  }
+
+  bool _asking = false;
+
+  Future<bool> _check(List<RouteTrafficEvent> events) async {
     final engine = _host.engine, dest = _host.destination, me = _host.me;
     if (engine == null || dest == null || me == null) return false;
     final along = _host.along;
@@ -55,7 +69,7 @@ class AccidentAvoider {
   }
 
   Future<void> _avoid(AccidentJam a, RouteResult old, double along, LatLng dest, LatLng me) async {
-    final engine = _host.engine;
+    final claim = RouteClaim(_host);
     if (along >= a.alongStart - detourClearance) {
       _done.add(a.key);
       _finish(BlockOutcome.noDetour, AccidentTexts.noticeNone, AccidentTexts.speakNone);
@@ -74,14 +88,14 @@ class AccidentAvoider {
         jamEnd: a.alongEnd,
         avoid: avoid,
         heading: _host.heading);
-    if (_host.disposed || _host.engine != engine) return;
+    if (!claim.holds) return; // looked at again with the next data
     final route = result.route;
     switch (result.status) {
       case DetourStatus.found:
         _done.add(a.key);
         _host.adopt(route!);
         _finish(BlockOutcome.rerouted, AccidentTexts.noticeFound, AccidentTexts.speakFound,
-            undo: () => _undo(old));
+            undo: () => _undo(old, claim));
       case DetourStatus.none:
         _done.add(a.key);
         _finish(BlockOutcome.noDetour, AccidentTexts.noticeNone, AccidentTexts.speakNone);
@@ -103,10 +117,11 @@ class AccidentAvoider {
     _notify(BlockNotice(outcome, ReportKind.jam, accidentText: text, undo: undo));
   }
 
-  Future<void> _undo(RouteResult old) async {
+  /// [old] leads to the destination of [claim]: to another one it is no way back.
+  Future<void> _undo(RouteResult old, RouteClaim claim) async {
+    if (!claim.sameGoal) return _notify(null);
     _notify(const BlockNotice(BlockOutcome.rerouted, ReportKind.jam,
         accidentText: AccidentTexts.noticeUndone));
-    if (_host.engine == null) return;
     _host.adopt(old);
     _say(AccidentTexts.speakUndone);
   }

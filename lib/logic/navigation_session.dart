@@ -137,6 +137,7 @@ class NavigationSession {
   Future<void> reroute({int more = 2}) async {
     final w = _where(), dest = _plan.dest, here = engine;
     if (dest == null || w.me == null || here == null) return;
+    final old = here.route;
     final attempt = await _rerouter.attempt(
       from: w.me!,
       to: dest.location,
@@ -154,7 +155,10 @@ class NavigationSession {
     if (!attempt.started) return;
     rerouting = false;
     final routes = attempt.routes;
-    if (!_disposed() && routes != null && engine == here) {
+    // The engine stays the same when the driver picks another destination or a
+    // detour is taken: then the answer is for a way nobody wants any more.
+    final wanted = engine == here && identical(here.route, old) && identical(_plan.dest, dest);
+    if (!_disposed() && routes != null && wanted) {
       final now = _where(), me = now.me!;
       final driven = distanceMeters(w.me!, me);
       if (more > 0 && driven > 50 &&

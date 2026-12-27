@@ -13,6 +13,7 @@ import 'block_report.dart';
 import 'detour.dart';
 import 'jam_detour.dart';
 import 'road_reporter.dart';
+import 'route_claim.dart';
 import 'traffic_watch.dart';
 
 /// A jam farther away than this (m) has no strip yet: it is told in a notice.
@@ -157,6 +158,7 @@ class JamWatch {
     if (_searching) return;
     final engine = _host.engine, me = _host.me, dest = _host.destination, route = _route;
     if (engine == null || me == null || dest == null || route == null) return;
+    final claim = RouteClaim(_host);
     final along = _host.along, drive = _drive;
     final jam = _jams.values
         .where((j) =>
@@ -187,7 +189,7 @@ class JamWatch {
     } finally {
       _searching = false;
     }
-    if (_host.disposed || drive != _drive || _host.engine != engine || engine.route != route) return;
+    if (drive != _drive || !claim.holds || claim.route != route) return;
     if (result.status == DetourStatus.failed) return; // again with the next data
     jam.searched = true;
     jam.decideAt = e.alongStart - jamDecideBefore;
@@ -244,11 +246,12 @@ class JamWatch {
       return false;
     }
     final minutes = (saved / 60).round();
+    final claim = RouteClaim(_host);
     _host.adopt(detour);
     _say(JamTexts.detourSpoken(minutes));
     _notify(JamNotice(JamNews.detour, JamTexts.detourTitle(minutes), JamTexts.detourDetail(e.event.road),
         undo: () async {
-          if (_host.engine != null) _host.adopt(old);
+          if (claim.sameGoal) _host.adopt(old); // to another destination it is no way back
         }));
     return true;
   }

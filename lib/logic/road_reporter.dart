@@ -15,6 +15,7 @@ import 'exit_detour.dart';
 import 'jam_watch.dart';
 import 'road_report.dart';
 import 'road_reports.dart';
+import 'route_claim.dart';
 import 'works_ahead.dart';
 
 /// What the reporter needs to know of the navigation, and how it hands over a
@@ -94,19 +95,12 @@ class RoadReporter {
 
   /// The driver reports a closure or a jam ahead; a new route avoids it.
   Future<BlockOutcome> reportBlock(ReportKind kind) async {
-    final engine = _host.engine;
     ExitDetour? viaExit;
     final outcome = await reportBlockedRoad(
       kind: kind,
       reports: reports,
       router: _router,
-      route: engine?.route,
-      destination: _host.destination,
-      me: _host.me,
-      along: _host.along,
-      heading: _host.heading,
-      stillValid: () => !_host.disposed && _host.engine == engine,
-      apply: _host.adopt,
+      host: _host,
       exits: _exits,
       onExit: (d) => viaExit = d,
     );
@@ -141,22 +135,25 @@ class RoadReporter {
   }
 
   /// "Rückgängig": the report goes and the route is asked for again with the
-  /// reports that are left.
+  /// reports that are left. Asked once more if the route or the destination
+  /// changed before the answer came.
   Future<void> undo(String id) async {
     notice = null;
     reports.remove(id);
-    final engine = _host.engine, dest = _host.destination, me = _host.me;
-    if (engine != null && dest != null && me != null) {
+    for (var tries = 0; tries < 2; tries++) {
+      final claim = RouteClaim(_host), route = claim.route, dest = claim.destination, me = _host.me;
+      if (_host.disposed || route == null || dest == null || me == null) break;
       final result = await findDetour(
         _router,
         from: me,
         to: dest,
-        mode: engine.route.mode,
+        mode: route.mode,
         avoid: reports.blockedPoints,
         heading: _host.heading,
       );
-      final route = result.route;
-      if (route != null && !_host.disposed && _host.engine == engine) _host.adopt(route);
+      if (!claim.holds) continue;
+      if (result.route case final found?) _host.adopt(found);
+      break;
     }
     _onChange();
   }

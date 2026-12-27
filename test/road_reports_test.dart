@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -389,6 +390,23 @@ void main() {
       expect(await c.reporter.reportBlock(ReportKind.closure), BlockOutcome.tooClose);
       expect(c.reports.all, isEmpty);
       expect(c.reporter.notice!.reportId, isNull);
+    });
+
+    test('a late route to the old destination does not replace the one to a car park', () async {
+      await drive();
+      final late = Completer<http.Response>();
+      answer = (_) => late.future;
+      final rerouting = c.session.reroute();
+      await Future<void>.delayed(Duration.zero);
+      answer = (_) async => jsonResponse(_osrm([_around]));
+      const parking = Place(name: 'P', subtitle: '', location: LatLng(50.018, 10.001));
+      await c.plan.redirect(parking, say: '');
+      final toParking = c.engine!.route;
+      late.complete(jsonResponse(_osrm([_straight])));
+      await rerouting;
+      expect(c.dest, same(parking));
+      expect(c.engine!.route, same(toParking));
+      expect(c.route, same(toParking));
     });
 
     test('without a navigation nothing happens', () async {
