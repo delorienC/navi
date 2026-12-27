@@ -17,6 +17,7 @@ import 'package:navi/widgets/road_data_page.dart';
 import 'package:navi/widgets/road_data_status.dart';
 
 import 'support/harness.dart';
+import 'support/flutter_fonts.dart';
 
 class _Mobile extends PhoneNetwork {
   @override
@@ -227,7 +228,7 @@ void main() {
       data.states = StateInfo.parse(File('assets/roads/states.json').readAsStringSync());
       if (Platform.environment['NAVI_SHOTS'] != null) {
         await tester.runAsync(() async {
-          final dir = '${Platform.environment['HOME']}/.local/share/flutter/bin/cache/artifacts/material_fonts';
+          final dir = flutterFonts;
           for (final (f, n) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
             await (FontLoader(f)..addFont(File('$dir/$n').readAsBytes().then(ByteData.sublistView))).load();
           }

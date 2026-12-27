@@ -74,7 +74,7 @@ void main() {
 
   // The real letters: with those of the tests everything is wider.
   setUpAll(() async {
-    final env = Platform.environment, root = env['FLUTTER_ROOT'] ?? '${env['HOME']}/.local/share/flutter';
+    final env = Platform.environment, root = env['FLUTTER_ROOT'];
     final dir = '$root/bin/cache/artifacts/material_fonts';
     for (final (f, n) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
       await (FontLoader(f)..addFont(File('$dir/$n').readAsBytes().then(ByteData.sublistView))).load();

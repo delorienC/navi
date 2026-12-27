@@ -27,6 +27,7 @@ import 'package:navi/widgets/traffic_symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
+import 'support/flutter_fonts.dart';
 
 const _m = 1 / 111195.0;
 LatLng _at(double metres) => LatLng(50 + metres * _m, 10);
@@ -111,7 +112,7 @@ void main() {
     final shots = Platform.environment['NAVI_SHOTS'];
     if (shots != null) {
       await tester.runAsync(() async {
-        final dir = '${Platform.environment['HOME']}/.local/share/flutter/bin/cache/artifacts/material_fonts';
+        final dir = flutterFonts;
         for (final (f, n) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
           await (FontLoader(f)..addFont(File('$dir/$n').readAsBytes().then(ByteData.sublistView))).load();
         }

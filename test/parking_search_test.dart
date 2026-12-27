@@ -38,6 +38,7 @@ import 'support/fakes.dart';
 import 'support/pack_writer.dart';
 import 'support/parking_writer.dart';
 import 'support/wish_phone.dart';
+import 'support/flutter_fonts.dart';
 
 const _side = {'highway': 'residential'};
 
@@ -286,7 +287,7 @@ void main() {
         (_) async => Directory.systemTemp.path,
       );
       await tester.runAsync(() async {
-        final dir = '${Platform.environment['HOME']}/.local/share/flutter/bin/cache/artifacts/material_fonts';
+        final dir = flutterFonts;
         for (final (f, n) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
           await (FontLoader(f)..addFont(File('$dir/$n').readAsBytes().then(ByteData.sublistView))).load();
         }

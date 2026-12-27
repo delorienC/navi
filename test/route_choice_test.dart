@@ -31,6 +31,7 @@ import 'support/fakes.dart';
 import 'support/pack_writer.dart';
 import 'support/scenery_writer.dart';
 import 'support/wish_phone.dart';
+import 'support/flutter_fonts.dart';
 
 void main() {
   late Directory tmp;
@@ -212,7 +213,7 @@ void main() {
       final shots = Platform.environment['NAVI_SHOTS'];
       if (shots != null) {
         await tester.runAsync(() async {
-          final dir = '${Platform.environment['HOME']}/.local/share/flutter/bin/cache/artifacts/material_fonts';
+          final dir = flutterFonts;
           for (final (f, n) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
             await (FontLoader(f)..addFont(File('$dir/$n').readAsBytes().then(ByteData.sublistView))).load();
           }
