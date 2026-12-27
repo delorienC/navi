@@ -9,6 +9,7 @@ import '../services/format.dart';
 import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../services/parking.dart';
+import '../texts_screen.dart';
 import 'maneuver_icon.dart';
 import 'palette.dart';
 
@@ -112,7 +113,7 @@ class LandscapeBanner extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Row(children: [
-                        const Text('Dann',
+                        const Text(ScreenTexts.then,
                             style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
                         const SizedBox(width: 8),
                         ManeuverIcon(after!.maneuver, color: const Color(0xCCFFFFFF), size: 24),

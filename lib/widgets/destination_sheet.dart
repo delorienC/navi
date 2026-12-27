@@ -7,6 +7,7 @@ import '../logic/navi_controller.dart';
 import '../models.dart';
 import '../services/format.dart';
 import '../services/instructions.dart';
+import '../texts_screen.dart';
 import 'app_theme.dart';
 import 'maneuver_icon.dart';
 import '../texts.dart';
@@ -160,7 +161,7 @@ class DestinationSheet extends StatelessWidget {
       return ListTile(
         leading: const Icon(Icons.error_outline, color: Colors.red),
         title: Text(c.routeError!),
-        trailing: TextButton(onPressed: c.calculateRoute, child: const Text('Erneut')),
+        trailing: TextButton(onPressed: c.calculateRoute, child: const Text(ScreenTexts.retry)),
       );
     }
     return null;
@@ -227,8 +228,8 @@ class DestinationSheet extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: context.isDark ? const Color(0xFFF6C7C3) : ink)),
                 Text(
-                  '${first.event.road}, ${formatDistance(first.alongStart)} voraus'
-                  '${more > 0 ? ' · +$more weitere' : ''}',
+                  '${first.event.road}, ${ScreenTexts.ahead(formatDistance(first.alongStart))}'
+                  '${more > 0 ? ' · ${ScreenTexts.more(more)}' : ''}',
                   style: TextStyle(color: context.isDark ? const Color(0xFFF6C7C3) : ink),
                 ),
               ],
@@ -237,7 +238,7 @@ class DestinationSheet extends StatelessWidget {
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
             onPressed: () => onShowStep(first.event.position),
-            child: const Text('Auf Karte zeigen'),
+            child: const Text(ScreenTexts.showOnMap),
           ),
         ]),
       ),
@@ -248,7 +249,7 @@ class DestinationSheet extends StatelessWidget {
     final r = controller.route;
     final under = [
       if (r != null && !controller.routing)
-        'Ankunft ${formatClock(DateTime.now().add(Duration(seconds: r.duration.round())))}',
+        ScreenTexts.arrivalAt(formatClock(DateTime.now().add(Duration(seconds: r.duration.round())))),
       if (dest.subtitle.isNotEmpty) dest.subtitle,
     ].join(' · ');
     return Row(
@@ -287,14 +288,14 @@ class DestinationSheet extends StatelessWidget {
             ),
             onPressed: () => startDrive(context, c),
             icon: const Icon(Icons.navigation),
-            label: const Text('Starten', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 16)),
+            label: const Text(ScreenTexts.start, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 16)),
           ),
         ),
         const SizedBox(width: 8),
         // Large letters leave room for one word only: "Starten".
         if (MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.3)
           IconButton.outlined(
-            tooltip: c.showSteps ? 'Karte' : 'Schritte',
+            tooltip: c.showSteps ? Texts.menuMapView : ScreenTexts.steps,
             onPressed: c.toggleSteps,
             icon: Icon(c.showSteps ? Icons.map : Icons.list),
           )
@@ -304,11 +305,11 @@ class DestinationSheet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12)),
             onPressed: c.toggleSteps,
             icon: Icon(c.showSteps ? Icons.map : Icons.list),
-            label: Text(c.showSteps ? 'Karte' : 'Schritte'),
+            label: Text(c.showSteps ? Texts.menuMapView : ScreenTexts.steps),
           ),
         const SizedBox(width: 4),
         IconButton(
-          tooltip: 'Fahrt simulieren',
+          tooltip: ScreenTexts.simulate,
           onPressed: () => c.startNavigation(simulate: true),
           icon: const Icon(Icons.play_circle_outline),
         ),

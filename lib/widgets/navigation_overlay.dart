@@ -6,6 +6,7 @@ import '../logic/auto_close.dart';
 import '../logic/navi_controller.dart';
 import '../logic/speed_watch.dart';
 import '../texts.dart';
+import '../texts_screen.dart';
 import '../texts_town.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
@@ -154,7 +155,7 @@ class NavigationOverlay extends StatelessWidget {
       voiceCommandsMenuEntry(context, c.mic),
       ...testLogMenuEntries(context),
       soundMenuEntry(context, c),
-      MapMenuEntry(icon: Icons.alt_route, tooltip: 'Übersicht', onTap: onOverview),
+      MapMenuEntry(icon: Icons.alt_route, tooltip: ScreenTexts.overview, onTap: onOverview),
       MapMenuEntry(icon: Icons.flip, tooltip: Texts.menuHeadUp,
           semantics: Texts.menuHeadUpSemantics,
           onTap: c.openHeadUp),

@@ -1,5 +1,6 @@
 import 'logic/game/sign_kind.dart';
 import 'texts_ahead.dart';
+import 'texts_guidance.dart';
 
 /// What the voice says before a remembered danger sign (Diana). A whole
 /// sentence with a verb, so that it is no command for the microphone.
@@ -26,7 +27,7 @@ class HazardTexts {
 
   /// [kinds] at one place, [m] metres ahead; the first two count.
   static String spoken(List<SignKind> kinds, int m) {
-    final first = 'In ${AheadTexts.metersSpoken(m)} ${said[kinds.first]}';
+    final first = GuidanceTexts.inDistance(AheadTexts.metersSpoken(m), '${said[kinds.first]}');
     return kinds.length < 2 ? first : '$first. Danach ${said[kinds[1]]}.';
   }
 }

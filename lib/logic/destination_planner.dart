@@ -2,7 +2,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
@@ -15,6 +14,7 @@ import '../services/moon.dart';
 import '../services/way_store.dart';
 import '../texts_local_route.dart';
 import '../texts_offline.dart';
+import '../texts_screen.dart';
 import 'return_route.dart';
 import 'route_options.dart';
 import 'camera_request.dart';
@@ -138,7 +138,7 @@ class DestinationPlanner {
   /// no way; then everything stays.
   Future<String?> redirect(Place p, {double? heading, required String say}) async {
     final from = _position(), before = dest;
-    if (from == null) return 'Warte auf GPS-Position …';
+    if (from == null) return ScreenTexts.waitingForPosition;
     try {
       final found = await _router.route(from, p.location, mode: mode, alternatives: false, startBearing: heading);
       if (_disposed() || !identical(before, dest)) return null; // ended meanwhile
@@ -175,7 +175,7 @@ class DestinationPlanner {
 
   Future<void> setDestinationAt(LatLng point) async {
     final seq = ++_destSeq;
-    dest = Place(name: 'Wird gesucht …', subtitle: '', location: point);
+    dest = Place(name: ScreenTexts.searching, subtitle: '', location: point);
     _forget();
     _onUnfollow();
     _changed();
@@ -224,8 +224,8 @@ class DestinationPlanner {
     final from = _position();
     if (from == null) {
       routeError = _access() == LocationAccess.granted
-          ? 'Warte auf GPS-Position …'
-          : 'Standort nicht verfügbar. Bitte Standortzugriff erlauben.';
+          ? ScreenTexts.waitingForPosition
+          : ScreenTexts.noPosition;
       _changed();
       return;
     }

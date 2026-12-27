@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/auto_close.dart';
 import '../logic/map_view.dart';
 import '../texts.dart';
+import '../texts_screen.dart';
 import 'app_theme.dart';
 import 'end_button.dart';
 import 'hidden_under_menu.dart';
@@ -98,7 +99,7 @@ class _MapCornerState extends State<MapCorner> {
           );
     final centre = RoundButton(
       icon: Icons.my_location,
-      tooltip: 'Zentrieren',
+      tooltip: ScreenTexts.centre,
       onTap: widget.onRecenter,
       color: routeBlue,
       diameter: 48,

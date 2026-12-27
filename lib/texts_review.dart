@@ -1,3 +1,5 @@
+import 'texts_length.dart';
+
 /// The words of the page "Schilder prüfen" (Diana). Nothing here is spoken.
 class ReviewTexts {
   static const title = 'Schilder prüfen';
@@ -65,7 +67,7 @@ class ReviewTexts {
   static const chooseTitle = 'Was war es?';
 
   // Names
-  static String limit(int sign) => sign == 0 ? 'Tempolimit Ende' : 'Tempo $sign';
+  static String limit(int sign) => sign == 0 ? LengthTexts.limitEnd : 'Tempo $sign';
   static const town = 'Ortschaft';
   static const townEnd = 'Ortschaft Ende';
   static const works = 'Baustelle';

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/game/sign_kind.dart';
+import '../texts_screen.dart';
 import 'sign_icon_more.dart';
 import 'sign_icon_pictures.dart';
 
@@ -112,7 +113,7 @@ class SignIconPainter extends CustomPainter {
     SignKind.plateDangerLeft: mirrored(paintPlateBend),
     SignKind.plateChippings: paintPlateChippings,
     SignKind.parkingDisc: paintParkingDisc,
-    SignKind.parkingDisc2h: (c) => paintParkingDisc(c, hours: '2 Std.'),
+    SignKind.parkingDisc2h: (c) => paintParkingDisc(c, hours: ScreenTexts.twoHours),
   };
 
   /// Plates whose words are too small to read below 40 dp (Susi).

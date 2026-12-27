@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../texts_guidance.dart';
 import 'announce_lead.dart';
 import 'format.dart';
 import 'geo_math.dart';
@@ -280,16 +281,16 @@ class NavigationEngine {
     if (!_departAnnounced) {
       _departAnnounced = true;
       final first = route.steps.isNotEmpty ? route.steps.first : null;
-      final start = first != null ? instructionFor(first, mode: mode) : 'Route gestartet';
+      final start = first != null ? instructionFor(first, mode: mode) : GuidanceTexts.routeStarted;
       final then = '${spokenDistance(dist)} ${_lower(instructionFor(next, mode: mode))}';
-      onAnnounce?.call('$start. Dann nach $then');
+      onAnnounce?.call(GuidanceTexts.startThen(start, then));
       // Far away it is said once more in time.
       if (dist <= lead.early * 1.5) _announced.putIfAbsent(idx, () => {}).add(0);
       return;
     }
     final done = _announced.putIfAbsent(idx, () => {});
     final isArrive = next.maneuver.type == 'arrive';
-    final text = isArrive ? 'erreichen Sie Ihr Ziel' : instructionFor(next, mode: mode);
+    final text = isArrive ? GuidanceTexts.reachGoal : instructionFor(next, mode: mode);
 
     if (dist <= lead.now) {
       if (done.add(2)) {
@@ -300,31 +301,25 @@ class NavigationEngine {
             (after.alongRoute - next.alongRoute) < math.max(150, speed * 6) &&
             after.maneuver.type != 'arrive' &&
             !_isQuiet(after)) {
-          t += ', danach ${_lower(instructionFor(after, mode: mode))}';
+          t += GuidanceTexts.andThen(_lower(instructionFor(after, mode: mode)));
         }
         onAnnounce?.call(t);
       }
     } else if (dist <= lead.again) {
       if (done.add(1)) {
         done.add(0);
-        onAnnounce?.call('In ${spokenDistance(dist)} ${_lower(text)}');
+        onAnnounce?.call(GuidanceTexts.inDistance(spokenDistance(dist), _lower(text)));
       }
     } else if (dist <= lead.early && dist > lead.again * 1.5) {
-      if (done.add(0)) onAnnounce?.call('In ${spokenDistance(dist)} ${_lower(text)}');
+      if (done.add(0)) onAnnounce?.call(GuidanceTexts.inDistance(spokenDistance(dist), _lower(text)));
     }
   }
 
   static String _lower(String s) {
     // "Rechts abbiegen" -> "rechts abbiegen", Eigennamen am Satzanfang bleiben.
-    if (s.startsWith('Im ') || s.startsWith('Am ') || s.startsWith('An ') || s.startsWith('In ')) {
+    if (GuidanceTexts.lowerStarts.any(s.startsWith) || GuidanceTexts.lowerWords.contains(s.split(' ').first)) {
       return s[0].toLowerCase() + s.substring(1);
     }
-    final first = s.split(' ').first;
-    const lowerable = {
-      'Rechts', 'Links', 'Leicht', 'Scharf', 'Geradeaus', 'Wenden', 'Weiter', 'Nach',
-      'Einfädeln', 'Fahren', 'Gehen',
-    };
-    if (lowerable.contains(first)) return s[0].toLowerCase() + s.substring(1);
     return s;
   }
 }

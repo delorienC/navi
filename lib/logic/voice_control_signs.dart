@@ -7,14 +7,14 @@ extension VoiceControlSigns on VoiceControl {
     final spokenAt = _spokenAt;
     AheadResult? result; // the input runs at once, the point of the game follows
     unawaited(_game.score('works ahead', () => result = _actions.roadworksAhead(meters,
-        spokenAt: spokenAt, kmh: kmh, heard: 'Baustelle $kmh, in ${AheadVoiceTexts.shortDistance(meters)}', when: _now()),
+        spokenAt: spokenAt, kmh: kmh, heard: '${Texts.roadworks} $kmh, ${AheadVoiceTexts.listDistance(AheadVoiceTexts.shortDistance(meters))}', when: _now()),
         spokenAt: spokenAt));
     switch (result ?? AheadResult.none) {
       case AheadResult.marked:
         _cueOf(CueKind.roadworks);
         _show(kmh == null
             ? AheadVoiceTexts.roadworksAheadBanner(meters)
-            : AheadVoiceTexts.banner('Baustelle $kmh', AheadVoiceTexts.shortDistance(meters)));
+            : AheadVoiceTexts.banner('${Texts.roadworks} $kmh', AheadVoiceTexts.shortDistance(meters)));
       case AheadResult.noted:
         _cueOf(CueKind.roadworks);
         _show(AheadVoiceTexts.roadworksAheadNoRouteBanner(meters));

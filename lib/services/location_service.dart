@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../texts_screen.dart';
+
 /// Ergebnis der Standortfreigabe.
 enum LocationAccess { granted, serviceOff, denied, deniedForever }
 
@@ -67,8 +69,8 @@ class LocationService {
         intervalDuration: const Duration(seconds: 1),
         foregroundNotificationConfig: navigating
             ? const ForegroundNotificationConfig(
-                notificationTitle: 'Navigation aktiv',
-                notificationText: 'Die Route wird weiter verfolgt.',
+                notificationTitle: ScreenTexts.trackingTitle,
+                notificationText: ScreenTexts.trackingText,
                 enableWakeLock: true,
               )
             : null,

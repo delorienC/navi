@@ -6,7 +6,9 @@ import '../services/format.dart';
 import '../services/geo_math.dart';
 import '../services/location_service.dart';
 import '../texts.dart';
+import '../texts_mic.dart';
 import '../texts_offline.dart';
+import '../texts_screen.dart';
 import 'app_theme.dart';
 import 'palette.dart';
 import 'road_data_page.dart';
@@ -42,7 +44,7 @@ class SearchField extends StatelessWidget {
               focusNode: focus,
               textInputAction: TextInputAction.search,
               decoration: const InputDecoration(
-                hintText: 'Hier suchen',
+                hintText: ScreenTexts.searchHint,
                 border: InputBorder.none,
               ),
               onTap: c.reopenSearch,
@@ -58,7 +60,7 @@ class SearchField extends StatelessWidget {
           if (c.search.query.isNotEmpty || c.dest != null)
             IconButton(
               icon: const Icon(Icons.close),
-              tooltip: 'Löschen',
+              tooltip: Texts.clearHistoryYes,
               onPressed: c.dest != null ? c.closeDestination : c.search.clear,
             ),
         ],
@@ -85,16 +87,16 @@ class SearchList extends StatelessWidget {
     final s = controller.search;
     final items = <Widget>[];
     if (s.query.trim().length < 2) {
-      if (s.home != null) items.add(_tile(context, s.home!, icon: Icons.home, title: 'Zuhause', oneLine: little));
-      if (s.work != null) items.add(_tile(context, s.work!, icon: Icons.work, title: 'Arbeit', oneLine: little));
+      if (s.home != null) items.add(_tile(context, s.home!, icon: Icons.home, title: ScreenTexts.home, oneLine: little));
+      if (s.work != null) items.add(_tile(context, s.work!, icon: Icons.work, title: ScreenTexts.work, oneLine: little));
       for (final p in s.recent) {
         items.add(_tile(context, p, icon: Icons.history, oneLine: little));
       }
       if (items.isEmpty) {
         items.add(const ListTile(
           leading: Icon(Icons.info_outline),
-          title: Text('Adresse, Ort oder Geschäft eingeben'),
-          subtitle: Text('Tipp: Lange auf die Karte drücken setzt ein Ziel.'),
+          title: Text(ScreenTexts.searchPrompt),
+          subtitle: Text(ScreenTexts.searchTip),
         ));
       }
       if (s.recent.isNotEmpty) items.add(_clearHistory(context));
@@ -219,9 +221,9 @@ class LocationHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final (text, action, onTap) = switch (c.access!) {
-      LocationAccess.serviceOff => ('Standortdienste sind ausgeschaltet.', 'Einschalten', c.openLocationSettings),
-      LocationAccess.deniedForever => ('Standortzugriff wurde verweigert.', 'Einstellungen', c.openAppSettings),
-      _ => ('Die App braucht deinen Standort für die Navigation.', 'Erlauben', c.startLocation),
+      LocationAccess.serviceOff => (ScreenTexts.serviceOff, ScreenTexts.switchOn, c.openLocationSettings),
+      LocationAccess.deniedForever => (ScreenTexts.accessDenied, ScreenTexts.settings, c.openAppSettings),
+      _ => (ScreenTexts.accessNeeded, MicTexts.permissionYes, c.startLocation),
     };
     return Container(
       margin: const EdgeInsets.only(top: 8),

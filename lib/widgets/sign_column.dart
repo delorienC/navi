@@ -331,7 +331,7 @@ class _Spot extends StatelessWidget {
   const _Spot({super.key, required this.spot, required this.size, required this.glows});
 
   String get _label {
-    final names = spot.signs.map((s) => s.kind.semantics).join(' und ');
+    final names = spot.signs.map((s) => s.kind.semantics).join(GameTexts.and);
     final left = spot.left;
     if (left != null) return LengthTexts.restSemantics(names, restSpokenMeters(left));
     return spot.behind

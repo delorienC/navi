@@ -6,8 +6,10 @@ import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../services/parking.dart';
 import '../texts.dart';
+import '../texts_guidance.dart';
 import '../texts_offline.dart';
 import '../texts_parking.dart';
+import '../texts_screen.dart';
 import 'app_theme.dart';
 import 'landscape_banner.dart';
 import 'maneuver_icon.dart';
@@ -54,7 +56,7 @@ class ManeuverBanner extends StatelessWidget {
         child: const Row(children: [
           SizedBox(width: 28, height: 28, child: CircularProgressIndicator(color: Colors.white)),
           SizedBox(width: 16),
-          Text('Warte auf GPS …', style: TextStyle(color: Colors.white, fontSize: 20)),
+          Text(ScreenTexts.waitingForGps, style: TextStyle(color: Colors.white, fontSize: 20)),
         ]),
       );
     }
@@ -67,7 +69,7 @@ class ManeuverBanner extends StatelessWidget {
           const Icon(Icons.flag, color: Colors.white, size: 44),
           const SizedBox(width: 14),
           Expanded(
-            child: Text('${park == null ? 'Ziel erreicht\n$destinationName' : ParkingTexts.reached(park)}\n${Texts.arrivedAutoEndHint}',
+            child: Text('${park == null ? '${GuidanceTexts.arrived}\n$destinationName' : ParkingTexts.reached(park)}\n${Texts.arrivedAutoEndHint}',
                 style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600)),
           ),
         ]),
@@ -148,7 +150,7 @@ class ManeuverBanner extends StatelessWidget {
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Text('Dann', style: TextStyle(color: Colors.white, fontSize: 15)),
+              const Text(ScreenTexts.then, style: TextStyle(color: Colors.white, fontSize: 15)),
               const SizedBox(width: 8),
               ManeuverIcon(after!.maneuver, color: Colors.white, size: 24),
             ]),
@@ -220,12 +222,12 @@ class NavigationBottomBar extends StatelessWidget {
           children: [
             Text(formatDuration(seconds),
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: context.etaColor)),
-            Text('${formatDistance(remaining)} · Ankunft ${formatClock(eta)}',
+            Text('${formatDistance(remaining)} · ${ScreenTexts.arrivalAt(formatClock(eta))}',
                 style: TextStyle(fontSize: 15, color: context.softTextColor)),
           ],
         ),
       ),
-      if (simulating) const Chip(label: Text('Simulation')),
+      if (simulating) const Chip(label: Text(ScreenTexts.simulation)),
     ]);
   }
 
@@ -245,7 +247,7 @@ class NavigationBottomBar extends StatelessWidget {
               alignment: Alignment.center,
               decoration:
                   BoxDecoration(color: calmAmber, borderRadius: BorderRadius.circular(10)),
-              child: const Text('SIM',
+              child: const Text(ScreenTexts.simulationShort,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ink)),
             ),
           Text(formatDuration(seconds),

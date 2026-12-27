@@ -46,11 +46,11 @@ extension VoiceControlAdvance on VoiceControl {
 
   String _nameOf(VoiceCommand what) => switch (what) {
         SetLimit(:final kmh, :final window) => LengthTexts.limitName(kmh, window?.label),
-        LiftLimit() => 'Tempolimit Ende',
-        StartTown() => 'Ortschaft',
-        EndTown() => 'Ortschaft Ende',
+        LiftLimit() => LengthTexts.limitEnd,
+        StartTown() => Texts.roadUrban,
+        EndTown() => TownTexts.endSay,
         ReportSigns(:final kinds) => kinds.map((k) => k.label).join(', '),
-        _ => 'Schild',
+        _ => GameTexts.sign,
       };
 
   /// "Tempo 60 rechts": waits for the exit, nothing changes on the road.
@@ -101,7 +101,7 @@ extension VoiceControlAdvance on VoiceControl {
         return _show(understood);
       }
       final plan = _actions.planAhead(PlanKind.signs, meters,
-          signs: what.kinds, spokenAt: spokenAt, heard: '$name, in $dist', when: _now());
+          signs: what.kinds, spokenAt: spokenAt, heard: '$name, ${AheadVoiceTexts.listDistance(dist)}', when: _now());
       return _show(plan == null ? GameTexts.noPosition : AheadVoiceTexts.pending(name));
     }
     final (kind, kmh, window) = switch (what) {
@@ -112,7 +112,7 @@ extension VoiceControlAdvance on VoiceControl {
     };
     AheadPlan? plan;
     unawaited(_game.score('ahead $name', () => plan = _actions.planAhead(kind, meters,
-        kmh: kmh, window: window, spokenAt: spokenAt, heard: '$name, in $dist', when: _now()),
+        kmh: kmh, window: window, spokenAt: spokenAt, heard: '$name, ${AheadVoiceTexts.listDistance(dist)}', when: _now()),
         spokenAt: spokenAt));
     if (plan == null) return _show(GameTexts.noPosition);
     _cueOf(switch (kind) {

@@ -3,6 +3,8 @@ import 'package:latlong2/latlong.dart';
 import 'route_scenes.dart';
 import 'route_wish.dart';
 import 'services/geo_math.dart';
+import 'texts_parking.dart';
+import 'texts_screen.dart';
 
 /// Fortbewegungsart für die Routenberechnung.
 /// Saved by its place in the list: new ones at the end only.
@@ -10,10 +12,10 @@ enum TravelMode { car, bike, foot, motorbike }
 
 extension TravelModeX on TravelMode {
   String get label => switch (this) {
-        TravelMode.car => 'Auto',
-        TravelMode.bike => 'Fahrrad',
-        TravelMode.foot => 'Zu Fuß',
-        TravelMode.motorbike => 'Motorrad',
+        TravelMode.car => ParkingTexts.car,
+        TravelMode.bike => ScreenTexts.bicycle,
+        TravelMode.foot => ScreenTexts.onFoot,
+        TravelMode.motorbike => ParkingTexts.motorbike,
       };
 
   /// It drives on the roads for motor vehicles, with their signs and limits.

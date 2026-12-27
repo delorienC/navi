@@ -1,3 +1,5 @@
+import 'texts_guidance.dart';
+
 /// Texts the user reads, as worded by Diana (specs from 2026-12-21).
 class Texts {
   static const offlineBanner = 'Keine Verbindung, alte Route bleibt';
@@ -84,7 +86,7 @@ class Texts {
   static const mapZoomHeading = 'Zoom';
   static const mapZoomNear = 'Näher';
   static const mapZoomNormal = 'Normal';
-  static const mapZoomFar = 'Weiter';
+  static const mapZoomFar = GuidanceTexts.goOn;
   static const mapZoomAutoNote = 'Je schneller du fährst, desto weiter zoomt die Karte heraus.';
   static const mapOrientationHeading = 'Ausrichtung';
   static const mapOrientationUp = 'Fahrtrichtung';

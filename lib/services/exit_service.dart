@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:latlong2/latlong.dart';
 
+import '../texts_errors.dart';
 import 'geo_math.dart';
 import 'overpass_service.dart';
 
@@ -65,7 +66,7 @@ class ExitService {
     final json = _decode(body);
     final remark = json['remark'];
     if (remark is String && remark.contains('runtime error')) {
-      throw OverpassException('Overpass-Abfrage nicht fertig geworden');
+      throw OverpassException(ErrorTexts.overpassUnfinished);
     }
   }
 
@@ -74,7 +75,7 @@ class ExitService {
       final json = jsonDecode(body);
       if (json is Map<String, dynamic> && json['elements'] is List) return json;
     } catch (_) {}
-    throw OverpassException('Overpass-Antwort nicht lesbar');
+    throw OverpassException(ErrorTexts.overpassUnreadable);
   }
 
   /// Reads an Overpass answer into junctions (public for tests).

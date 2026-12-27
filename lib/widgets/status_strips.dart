@@ -10,8 +10,10 @@ import '../logic/ahead_tracker.dart';
 import '../texts.dart';
 import '../texts_accident.dart';
 import '../texts_ahead.dart';
+import '../texts_guidance.dart';
 import '../texts_local_route.dart';
 import '../texts_offline.dart';
+import '../texts_screen.dart';
 import '../traffic_models.dart';
 import '../texts_jam.dart';
 import '../texts_junction.dart';
@@ -177,7 +179,7 @@ class StatusStrips extends StatelessWidget {
               Icon(Icons.history, color: ink, size: 16),
             ])
           : TrafficSymbol(kind: TrafficKind.jam, size: capsule ? 24 : 28),
-      !capsule ? title : (clock == null || large ? short : '$short · Stand $clock'),
+      !capsule ? title : (clock == null || large ? short : '$short · ${Texts.sheetUpdated} $clock'),
       clock == null ? hazardRed : calmAmber,
       clock == null ? Colors.white : ink,
       report: r,
@@ -197,7 +199,7 @@ class StatusStrips extends StatelessWidget {
     };
     return _Warning(
       TrafficSymbol(kind: kind, size: capsule ? 24 : 28),
-      capsule ? '$title · ${h.shownMeters} m' : title,
+      capsule ? '$title · ${GuidanceTexts.metres(h.shownMeters)}' : title,
       fill,
       text,
       detail: AheadTexts.detail(h.shownMeters),
@@ -208,7 +210,7 @@ class StatusStrips extends StatelessWidget {
   /// "Einmündung voraus": amber like the other hints, no blinking.
   _Warning _junctionWarning(AheadHint h) => _Warning(
         JunctionSymbol(size: capsule ? 24 : 28),
-        capsule ? '${JunctionTexts.title} · ${h.shownMeters} m' : JunctionTexts.title,
+        capsule ? '${JunctionTexts.title} · ${GuidanceTexts.metres(h.shownMeters)}' : JunctionTexts.title,
         warnAmber,
         ink,
         detail: AheadTexts.detail(h.shownMeters),
@@ -263,7 +265,7 @@ class StatusStrips extends StatelessWidget {
     final distance = r.alongStart - w.along;
     final detail = w.detail ?? [
       r.event.road,
-      distance > 0 ? '${formatDistance(distance)} voraus' : 'jetzt',
+      distance > 0 ? ScreenTexts.ahead(formatDistance(distance)) : ScreenTexts.now,
     ].join(', ');
     return GestureDetector(
       onTap: () => onOpen(r),

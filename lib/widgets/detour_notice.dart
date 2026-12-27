@@ -6,6 +6,7 @@ import '../logic/block_report.dart';
 import '../logic/navi_controller.dart';
 import '../logic/road_report.dart';
 import '../texts.dart';
+import '../texts_guidance.dart';
 import '../texts_local_route.dart';
 import 'app_theme.dart';
 import 'palette.dart';
@@ -18,8 +19,8 @@ const detourNoticeTimeShort = Duration(seconds: 6);
 
 /// A distance for the strip: 50 m steps below a kilometre, else "1,2 km".
 String exitDistanceText(double metres) {
-  if (metres < 1000) return '${((metres / 50).round() * 50).clamp(50, 950)} m';
-  return '${(metres / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+  if (metres < 1000) return GuidanceTexts.metres(((metres / 50).round() * 50).clamp(50, 950));
+  return GuidanceTexts.km((metres / 1000).toStringAsFixed(1).replaceAll('.', ','));
 }
 
 /// The text the strip shows for [notice].

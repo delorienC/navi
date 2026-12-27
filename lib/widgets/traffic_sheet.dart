@@ -4,6 +4,8 @@ import '../services/format.dart';
 import '../texts.dart';
 import '../texts_accident.dart';
 import '../texts_jam.dart';
+import '../texts_screen.dart';
+import '../texts_voice_ahead.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'traffic_symbols.dart';
@@ -21,7 +23,7 @@ String trafficTitle(TrafficKind kind) => switch (kind) {
 String sinceText(DateTime start, DateTime now) {
   final t = start.toLocal();
   final today = t.year == now.year && t.month == now.month && t.day == now.day;
-  return 'Seit ${today ? '' : '${t.day}.${t.month}., '}${formatClock(t)}';
+  return ScreenTexts.since(today ? '' : '${t.day}.${t.month}., ', formatClock(t));
 }
 
 /// Details of one report. [updated] is when the data was fetched.
@@ -56,7 +58,7 @@ Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
             Text([e.road, if (e.subtitle.isNotEmpty) e.subtitle].join(' · '),
                 style: const TextStyle(fontSize: 16)),
             if (distance > 0)
-              Text('in ${formatDistance(distance)}',
+              Text(AheadVoiceTexts.listDistance(formatDistance(distance)),
                   style: TextStyle(fontSize: 16, color: context.linkColor)),
             if (e.kind == TrafficKind.jam)
               Text(JamTexts.sheet(report.length, e.delayMinutes), style: const TextStyle(fontSize: 16)),
@@ -64,7 +66,7 @@ Future<void> showTrafficSheet(BuildContext context, RouteTrafficEvent report,
               Text(sinceText(e.start!, DateTime.now()),
                   style: TextStyle(fontSize: 16, color: context.softTextColor)),
             const SizedBox(height: 8),
-            Text(e.description.isEmpty ? 'Keine weiteren Angaben.' : e.description,
+            Text(e.description.isEmpty ? ScreenTexts.noDetails : e.description,
                 maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
             const SizedBox(height: 8),
             Text(

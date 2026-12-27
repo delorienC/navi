@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-
 import 'package:latlong2/latlong.dart';
 
 import '../services/speech_listener.dart';
+import '../texts.dart';
 import 'listen_health.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
@@ -308,7 +308,7 @@ class VoiceControl extends ChangeNotifier {
       case LiftLimit():
         unawaited(_game.score('limit end', () => _actions.setLimit(liftSign)));
         _cueOf(CueKind.liftLimit);
-        _confirm('Tempolimit Ende');
+        _confirm(LengthTexts.limitEnd);
       case StartTown():
         unawaited(_game.score('town', _actions.startTown));
         _cueOf(CueKind.town);
@@ -320,19 +320,19 @@ class VoiceControl extends ChangeNotifier {
       case StartRoadworks(:final kmh):
         unawaited(_game.score('works $kmh', () => _actions.startRoadworks(kmh)));
         _cueOf(CueKind.roadworks, kmh);
-        _confirm(kmh == null ? 'Baustelle' : 'Baustelle $kmh');
+        _confirm(kmh == null ? Texts.roadworks : '${Texts.roadworks} $kmh');
       case EndRoadworks():
         unawaited(_game.score('works end', _actions.endRoadworks));
         _cueOf(CueKind.roadworksEnd);
-        _confirm('Baustelle Ende');
+        _confirm(Texts.roadworksEnd);
       case ReportClosure():
         _actions.block(ReportKind.closure);
         _cueOf(CueKind.closure);
-        _confirm('Sperre');
+        _confirm(Texts.actionClosure);
       case ReportJam():
         _actions.block(ReportKind.jam);
         _cueOf(CueKind.jam);
-        _confirm('Stau');
+        _confirm(Texts.jam);
       case ExitLimit():
         _exit(command);
       case RemoveLimit() || RemoveTown():

@@ -4,6 +4,7 @@ import '../logic/road_data.dart';
 import '../services/format.dart';
 import '../texts.dart';
 import '../texts_road_data.dart';
+import '../texts_screen.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 
@@ -37,7 +38,7 @@ class OsmAttribution extends StatelessWidget {
               widthFactor: 1,
               heightFactor: 1,
               child: Text(
-                withTraffic ? '© OpenStreetMap · Autobahn GmbH' : '© OpenStreetMap',
+                withTraffic ? ScreenTexts.attributionShortTraffic : ScreenTexts.attributionShort,
                 style: TextStyle(fontSize: 11, color: context.textColor),
               ),
             ),
@@ -69,13 +70,13 @@ Future<void> showSourcesDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: const Text('Quellen und Hinweise'),
+      title: const Text(ScreenTexts.sourcesTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('${Texts.attributionOsm} · Routing: OSRM/FOSSGIS · Suche: Photon/Nominatim'),
+            const Text('${Texts.attributionOsm} · ${ScreenTexts.otherSources}'),
             const SizedBox(height: 8),
             const Text(trafficAttribution),
             const SizedBox(height: 8),

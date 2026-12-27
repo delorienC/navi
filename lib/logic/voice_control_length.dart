@@ -69,7 +69,7 @@ extension VoiceControlLength on VoiceControl {
     if (length != null) {
       _show(LengthTexts.banner(LengthTexts.limitName(kmh, window?.label), length));
     } else if (window == null) {
-      _confirm('Tempolimit $kmh');
+      _confirm('${Texts.actionSpeedLimit} $kmh');
     } else {
       _show(off ? TimedTexts.nowOffBanner(kmh, window) : TimedTexts.banner(kmh, window));
     }

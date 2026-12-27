@@ -1,3 +1,5 @@
+import '../texts_screen.dart';
+
 /// Zentrale Konfiguration der genutzten freien Dienste.
 ///
 /// Alle Dienste basieren auf OpenStreetMap und sind für privaten Gebrauch mit
@@ -40,5 +42,5 @@ class ApiConfig {
 
   /// Note to show wherever a speed limit from OpenStreetMap is displayed.
   static const speedLimitNotice =
-      'laut OpenStreetMap, ohne Gewähr, Schilder gehen vor';
+      ScreenTexts.limitSource;
 }

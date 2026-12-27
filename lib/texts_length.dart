@@ -1,9 +1,13 @@
+import 'texts_guidance.dart';
+
 /// Texts for signs and limits that hold only so far ("Tempo 80 für 2 Kilometer").
 class LengthTexts {
+  static const limitEnd = 'Tempolimit Ende';
+
   static String _km(int m) => (m / 1000).toStringAsFixed(1).replaceAll('.', ',').replaceAll(',0', '');
 
   /// "1,2 km" or "800 m".
-  static String shown(int m) => m >= 1000 ? '${_km(m)} km' : '$m m';
+  static String shown(int m) => m >= 1000 ? GuidanceTexts.km(_km(m)) : GuidanceTexts.metres(m);
 
   /// "1,2 Kilometer" or "800 Meter".
   static String spoken(int m) => m >= 1000 ? '${_km(m)} Kilometer' : '$m Meter';

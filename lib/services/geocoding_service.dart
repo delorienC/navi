@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
+import '../texts_errors.dart';
+import '../texts_screen.dart';
 import 'api_config.dart';
 import 'town_middle.dart';
 
@@ -17,7 +19,7 @@ class SuggestionsUnavailableException implements Exception {
   SuggestionsUnavailableException({this.offline = false});
 
   @override
-  String toString() => 'Suchvorschläge nicht verfügbar';
+  String toString() => ErrorTexts.noSuggestions;
 }
 
 /// Ortssuche und Adressermittlung (Photon, Ersatz: Nominatim).
@@ -112,7 +114,7 @@ class GeocodingService {
     }
     final uri = Uri.parse('${ApiConfig.nominatimBase}/search').replace(queryParameters: params);
     final res = await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 10));
-    if (res.statusCode != 200) throw Exception('Suche fehlgeschlagen (${res.statusCode})');
+    if (res.statusCode != 200) throw Exception(ErrorTexts.searchFailed(res.statusCode));
     final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
     return Future.wait(list.map((e) async {
       final display = (e['display_name'] as String?) ?? '';
@@ -156,7 +158,7 @@ class GeocodingService {
       }
     } catch (_) {}
     return Place(
-      name: 'Markierter Ort',
+      name: ScreenTexts.markedPlace,
       subtitle: '${p.latitude.toStringAsFixed(5)}, ${p.longitude.toStringAsFixed(5)}',
       location: p,
     );
@@ -176,7 +178,7 @@ class GeocodingService {
       final cityLine = [props['postcode'], city].whereType<String>().join(' ');
 
       String name = (props['name'] as String?) ?? streetLine ?? cityLine;
-      if (name.isEmpty) name = 'Unbenannter Ort';
+      if (name.isEmpty) name = ScreenTexts.unnamedPlace;
       final sub = <String>[
         if (streetLine != null && streetLine != name) streetLine,
         if (cityLine.isNotEmpty && cityLine != name) cityLine,

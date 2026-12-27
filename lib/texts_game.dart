@@ -1,6 +1,8 @@
 /// Texts of the game mode (Diana). No spoken text may hold the word "Schild",
 /// "Spielemodus" or "Korrektur": the microphone could take it for a command.
 class GameTexts {
+  static const sign = 'Schild';
+  static const and = ' und ';
   // Menu switch
   static const switchTitle = 'Spielemodus';
   static const switchNote = 'Schilder ansagen, Punkte sammeln';

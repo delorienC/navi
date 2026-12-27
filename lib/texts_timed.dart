@@ -4,7 +4,10 @@ import 'logic/time_window.dart';
 /// No announcement begins or ends with a command word, so the microphone
 /// never takes them for a command.
 class TimedTexts {
-  static String _to(int m) => m % 60 == 0 ? '${TimeWindow.spoken(m)} Uhr' : TimeWindow.spoken(m);
+  static const name = 'Uhrzeit';
+  static String withUhr(String time) => '$time Uhr';
+  static String hourAndMinute(int hour, int minute) => '$hour Uhr $minute';
+  static String _to(int m) => m % 60 == 0 ? withUhr(TimeWindow.spoken(m)) : TimeWindow.spoken(m);
 
   static String _range(TimeWindow w) => '${TimeWindow.spoken(w.from)} bis ${_to(w.to)}';
 

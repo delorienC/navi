@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../route_wish.dart';
+import '../texts_errors.dart';
 import 'api_config.dart';
 import '../texts_local_route.dart';
 import '../texts_road_data.dart';
@@ -211,7 +212,7 @@ class RoutingService {
             .get(url, headers: {'User-Agent': ApiConfig.userAgent})
             .timeout(const Duration(seconds: 15));
         if (res.statusCode != 200) {
-          lastError = RoutingException('Routing-Server antwortet mit ${res.statusCode}',
+          lastError = RoutingException(ErrorTexts.routingStatus(res.statusCode),
               down: res.statusCode >= 500 || res.statusCode == 429);
           continue;
         }
@@ -219,18 +220,18 @@ class RoutingService {
       } on RoutingException catch (e) {
         lastError = e;
       } catch (e) {
-        lastError = RoutingException('Keine Verbindung zum Routing-Server', unreachable: true);
+        lastError = RoutingException(ErrorTexts.noRoutingServer, unreachable: true);
       }
     }
-    throw lastError ?? RoutingException('Route konnte nicht berechnet werden');
+    throw lastError ?? RoutingException(ErrorTexts.routeFailed);
   }
 
   /// Wandelt eine OSRM-Antwort in Routen um (öffentlich für Tests).
   static List<RouteResult> parseOsrm(Map<String, dynamic> json, TravelMode mode) {
     if (json['code'] != 'Ok') {
       final code = json['code'];
-      if (code == 'NoRoute') throw RoutingException('Keine Route gefunden');
-      throw RoutingException('Routing-Fehler: ${json['message'] ?? code}');
+      if (code == 'NoRoute') throw RoutingException(ErrorTexts.noRoute);
+      throw RoutingException(ErrorTexts.routing(json['message'] ?? code));
     }
     final routes = <RouteResult>[];
     for (final r in (json['routes'] as List)) {
@@ -274,7 +275,7 @@ class RoutingService {
         cumulative: cumulative,
       ));
     }
-    if (routes.isEmpty) throw RoutingException('Keine Route gefunden');
+    if (routes.isEmpty) throw RoutingException(ErrorTexts.noRoute);
     return routes;
   }
 

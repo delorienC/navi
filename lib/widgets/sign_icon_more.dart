@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../texts_screen.dart';
 import 'palette.dart';
 import 'sign_icon_pictures.dart';
 
@@ -197,7 +198,7 @@ void paintPlateChippings(Canvas canvas, {bool small = false}) {
     }
     return;
   }
-  paintLetter(canvas, 'Rollsplitt', const Offset(50, 50), 19, ink);
+  paintLetter(canvas, ScreenTexts.loseGravel, const Offset(50, 50), 19, ink);
 }
 
 /// The parking disc on its plate; [hours] beside it, if they were said.

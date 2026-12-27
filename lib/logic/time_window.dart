@@ -1,3 +1,5 @@
+import '../texts_timed.dart';
+
 /// The hours in which an own limit holds, e.g. 6 to 22 or, over midnight,
 /// 22 to 6. Minutes since midnight; the end is not part of the window.
 class TimeWindow {
@@ -28,7 +30,7 @@ class TimeWindow {
   String get label => '${_hm(from)}–${_hm(to)}';
 
   /// The same with "Uhr", for the board on the big sign.
-  String get labelUhr => '$label Uhr';
+  String get labelUhr => TimedTexts.withUhr(label);
 
   static String hm(int minutes) => _hm(minutes);
 
@@ -40,7 +42,7 @@ class TimeWindow {
   /// Spoken form of one time: "6" or "6 Uhr 30" without the Uhr of the end.
   static String spoken(int m) {
     final h = m ~/ 60, r = m % 60;
-    return r == 0 ? '$h' : '$h Uhr $r';
+    return r == 0 ? '$h' : TimedTexts.hourAndMinute(h, r);
   }
 
   List<int> toJson() => [from, to];

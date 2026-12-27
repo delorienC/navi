@@ -5,6 +5,7 @@ import 'logic/day_night.dart';
 import 'logic/map_view.dart';
 import 'screens/map_screen.dart';
 import 'services/storage_service.dart';
+import 'texts_screen.dart';
 import 'widgets/app_theme.dart';
 
 void main() {
@@ -53,7 +54,7 @@ class _NaviAppState extends State<NaviApp> {
     return ListenableBuilder(
       listenable: Listenable.merge([_appearance, _night]),
       builder: (context, _) => MaterialApp(
-        title: 'Navi',
+        title: ScreenTexts.appName,
         debugShowCheckedModeBanner: false,
         theme: lightTheme(),
         darkTheme: darkTheme(),

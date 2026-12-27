@@ -8,7 +8,9 @@ import '../services/instructions.dart';
 import '../services/navigation_engine.dart';
 import '../services/screen_service.dart';
 import '../texts.dart';
+import '../texts_guidance.dart';
 import '../texts_offline.dart';
+import '../texts_screen.dart';
 import 'breathe.dart';
 import 'drive_hint_badge.dart';
 import 'maneuver_icon.dart';
@@ -130,14 +132,14 @@ class _HeadUpViewState extends State<HeadUpView> {
                 Positioned(
                   left: 24,
                   bottom: 24,
-                  child: _button(Icons.close, 'Schließen', widget.onClose),
+                  child: _button(Icons.close, Texts.close, widget.onClose),
                 ),
                 Positioned(
                   right: 24,
                   bottom: 24,
                   child: _button(
                     Icons.swap_vert,
-                    _mirrored ? 'Normal anzeigen' : 'Spiegeln',
+                    _mirrored ? ScreenTexts.showNormal : ScreenTexts.mirror,
                     () => setState(() => _mirrored = !_mirrored),
                   ),
                 ),
@@ -152,9 +154,9 @@ class _HeadUpViewState extends State<HeadUpView> {
 
   Widget _content() {
     final nav = widget.nav;
-    if (nav != null && nav.arrived) return _status(Icons.flag, 'Ziel erreicht', _bright);
-    if (widget.gpsLost) return _status(Icons.gps_off, 'Kein GPS', _warning);
-    if (nav == null) return _status(Icons.gps_not_fixed, 'Warte auf GPS …', _warning);
+    if (nav != null && nav.arrived) return _status(Icons.flag, GuidanceTexts.arrived, _bright);
+    if (widget.gpsLost) return _status(Icons.gps_off, Texts.noGps, _warning);
+    if (nav == null) return _status(Icons.gps_not_fixed, ScreenTexts.waitingForGps, _warning);
     if (widget.rerouting || nav.offRoute) {
       return widget.offline && !widget.rerouting
           ? _status(Icons.cloud_off, OfflineTexts.noReroute, _warning)
@@ -222,15 +224,13 @@ class _HeadUpViewState extends State<HeadUpView> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            'Befestige das Handy fest und flach unter der Windschutzscheibe, '
-            'die Oberkante zur Scheibe. Bedienen nur bei stehendem Fahrzeug. '
-            'Stört die Spiegelung die Sicht, schalte sie aus.',
+            ScreenTexts.headUpHint,
             textAlign: TextAlign.center,
             style: TextStyle(color: _soft, fontSize: 22),
           ),
           TextButton(
             onPressed: widget.onHintSeen,
-            child: const Text('Verstanden', style: TextStyle(color: _bright, fontSize: 22)),
+            child: const Text(ScreenTexts.understood, style: TextStyle(color: _bright, fontSize: 22)),
           ),
         ],
       ),
@@ -286,7 +286,7 @@ class _Guidance extends StatelessWidget {
             child: Breathe(
               active: over,
               low: 0.5,
-              child: _Line('${(speed * 3.6).round()} km/h',
+              child: _Line(ScreenTexts.kmh((speed * 3.6).round()),
                   size: landscape ? 56 : 64, color: over ? _warning : _bright),
             ),
           ),
@@ -303,7 +303,7 @@ class _Guidance extends StatelessWidget {
       Expanded(
         flex: 8,
         child: _Line(
-          '${formatDuration(nav.remainingDuration)} · Ankunft ${formatClock(eta)}',
+          '${formatDuration(nav.remainingDuration)} · ${ScreenTexts.arrivalAt(formatClock(eta))}',
           size: landscape ? 22 : 24,
           color: _soft,
         ),

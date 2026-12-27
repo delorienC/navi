@@ -7,6 +7,7 @@ import '../models.dart';
 import '../services/geocoding_service.dart';
 import '../texts.dart';
 import '../texts_offline.dart';
+import '../texts_screen.dart';
 import 'saved_places.dart';
 import '../services/storage_service.dart';
 import '../services/own_map/land_pack.dart' show PlaceKind;
@@ -168,7 +169,7 @@ class PlaceSearch extends ChangeNotifier {
       final res = await _geocoder.search(text, near: _near(), submitted: submitted).timeout(submitted ? _afterEnter : patience);
       if (_disposed || seq != _seq) return;
       results = res;
-      error = res.isEmpty ? 'Nichts gefunden' : null;
+      error = res.isEmpty ? ScreenTexts.nothingFound : null;
     } on SuggestionsUnavailableException catch (e) {
       if (_disposed || seq != _seq) return;
       error = e.offline ? Texts.searchErrorOffline : Texts.searchErrorSuggestions;

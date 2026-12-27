@@ -5,6 +5,7 @@ import '../logic/listen_health.dart';
 import '../logic/test_log.dart';
 import '../logic/voice_control.dart';
 import '../texts_mic.dart';
+import '../texts_screen.dart';
 import 'map_menu.dart';
 import 'mic_banner.dart';
 import 'palette.dart';
@@ -41,7 +42,7 @@ class MicStatus extends StatelessWidget {
         return Padding(
           padding: EdgeInsets.only(left: mirrored ? 0 : 8, right: mirrored ? 8 : 0),
           child: Semantics(
-            label: problem ?? (deaf ? MicTexts.deafState : hearing ? 'Mikrofon hört ein Wort' : 'Mikrofon hört zu'),
+            label: problem ?? (deaf ? MicTexts.deafState : hearing ? ScreenTexts.micHearsWord : ScreenTexts.micListens),
             excludeSemantics: true,
             child: AnimatedContainer(
               key: const ValueKey('mic-indicator'),

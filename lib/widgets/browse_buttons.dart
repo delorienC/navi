@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/navi_controller.dart';
 import '../texts.dart';
 import '../logic/trip_review.dart';
+import '../texts_screen.dart';
 import 'legend_sheet.dart';
 import 'palette.dart';
 import 'parking_list.dart';
@@ -29,7 +30,7 @@ class BrowseButtons extends StatelessWidget {
         verticalDirection: VerticalDirection.up, textDirection: TextDirection.rtl, spacing: 10, runSpacing: 10, children: [
       RoundButton(
         icon: c.follow ? Icons.my_location : Icons.location_searching,
-        tooltip: 'Mein Standort',
+        tooltip: ScreenTexts.myPosition,
         onTap: c.recenter,
         color: c.follow ? routeBlue : null,
       ),
@@ -40,7 +41,7 @@ class BrowseButtons extends StatelessWidget {
         onTap: () => showLegend(context, trafficUnavailable: c.traffic.report.hasError, mic: c.mic),
       ),
       RoundButton(icon: Icons.tune, tooltip: Texts.mapViewTooltip, onTap: onMapView),
-      if (onNorth != null) RoundButton(icon: Icons.explore, tooltip: 'Nach Norden ausrichten', onTap: onNorth!),
+      if (onNorth != null) RoundButton(icon: Icons.explore, tooltip: ScreenTexts.alignNorth, onTap: onNorth!),
       if (TripReview(c).open > 0) ReviewButton(c),
     ]));
   }

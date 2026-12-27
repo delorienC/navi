@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
+import '../texts_parking.dart';
+import '../texts_screen.dart';
 
 /// Car, motorbike, bicycle, on foot. Four names do not fit beside their
 /// symbols on a phone: they stand below them, and with large letters not at all.
@@ -11,10 +13,10 @@ class ModeChoice extends StatelessWidget {
   const ModeChoice({super.key, required this.mode, required this.iconsOnly, required this.onMode});
 
   static const _modes = [
-    (TravelMode.car, Icons.directions_car, 'Auto'),
-    (TravelMode.motorbike, Icons.two_wheeler, 'Motorrad'),
-    (TravelMode.bike, Icons.directions_bike, 'Rad'),
-    (TravelMode.foot, Icons.directions_walk, 'Fuß'),
+    (TravelMode.car, Icons.directions_car, ParkingTexts.car),
+    (TravelMode.motorbike, Icons.two_wheeler, ParkingTexts.motorbike),
+    (TravelMode.bike, Icons.directions_bike, ScreenTexts.bikeShort),
+    (TravelMode.foot, Icons.directions_walk, ScreenTexts.footShort),
   ];
 
   @override

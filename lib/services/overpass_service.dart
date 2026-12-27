@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
+import '../texts_errors.dart';
 import 'api_config.dart';
 import 'speed_way.dart';
 import 'way_cells.dart';
@@ -133,7 +134,7 @@ class OverpassService {
     _store.release(cells);
     if (cells.any((c) => _store.fetchedAt(c) == null)) {
       throw OverpassException(
-        error?.message ?? 'Keine Straßendaten',
+        error?.message ?? ErrorTexts.noRoadData,
         rateLimited: error?.rateLimited ?? false,
         found: ways,
       );
@@ -168,7 +169,7 @@ class OverpassService {
   Future<String> post(String query, {required FutureOr<void> Function(String body) check}) async {
     var rateLimited = false;
     var splittable = true; // until a failure shows it is not about the size
-    var lastError = 'Keine Antwort vom Overpass-Server';
+    var lastError = ErrorTexts.overpassSilent;
     final live = endpoints.where((e) => !_isDown(e)).toList();
     for (final endpoint in live.isEmpty ? endpoints : live) {
       await _pace();
@@ -182,9 +183,9 @@ class OverpassService {
             .timeout(timeout);
         if (res.statusCode == 429) {
           rateLimited = true;
-          lastError = 'Overpass: zu viele Anfragen';
+          lastError = ErrorTexts.overpassBusy;
         } else if (res.statusCode != 200) {
-          lastError = 'Overpass antwortet mit ${res.statusCode}';
+          lastError = ErrorTexts.overpassStatus(res.statusCode);
           if (res.statusCode != 504) splittable = false;
         } else {
           final body = utf8.decode(res.bodyBytes);
@@ -194,9 +195,9 @@ class OverpassService {
       } on OverpassException catch (e) {
         lastError = e.message; // a 200 with a runtime error or an unreadable page
       } on TimeoutException {
-        lastError = 'Keine Antwort vom Overpass-Server';
+        lastError = ErrorTexts.overpassSilent;
       } catch (_) {
-        lastError = 'Keine Verbindung zum Overpass-Server';
+        lastError = ErrorTexts.noOverpass;
         splittable = false;
       }
       _downUntil[endpoint] = _now().add(_downFor);
@@ -242,15 +243,15 @@ class OverpassService {
     try {
       json = jsonDecode(body);
     } catch (_) {
-      throw OverpassException('Overpass-Antwort nicht lesbar');
+      throw OverpassException(ErrorTexts.overpassUnreadable);
     }
     if (json is! Map<String, dynamic> || json['elements'] is! List) {
-      throw OverpassException('Overpass-Antwort nicht lesbar');
+      throw OverpassException(ErrorTexts.overpassUnreadable);
     }
     // A server that ran out of time still answers 200 with a remark.
     final remark = json['remark'];
     if (remark is String && remark.contains('runtime error')) {
-      throw OverpassException('Overpass-Abfrage nicht fertig geworden');
+      throw OverpassException(ErrorTexts.overpassUnfinished);
     }
     final ways = <RawWay>[];
     for (final e in json['elements'] as List) {

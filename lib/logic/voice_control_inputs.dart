@@ -57,11 +57,11 @@ extension VoiceControlInputs on VoiceControl {
     final shown = switch (sign) {
       SetLimit(:final kmh, :final window) =>
         '${LengthTexts.limitName(kmh, window?.label)}${length == null ? '' : ', ${LengthTexts.shown(length)}'}',
-      LiftLimit() => 'Tempolimit Ende',
-      AddHours() => 'Uhrzeit',
-      StartTown() => 'Ortschaft',
-      EndTown() => 'Ortschaft Ende',
-      _ => 'Schild',
+      LiftLimit() => LengthTexts.limitEnd,
+      AddHours() => TimedTexts.name,
+      StartTown() => Texts.roadUrban,
+      EndTown() => TownTexts.endSay,
+      _ => GameTexts.sign,
     };
     switch (sign) {
       case SetLimit(:final kmh, :final window):
@@ -91,10 +91,10 @@ extension VoiceControlInputs on VoiceControl {
     if (where != null) {
       final name = switch (sign) {
         SetLimit(:final kmh) => LengthTexts.limitName(kmh),
-        LiftLimit() => 'Tempolimit Ende',
-        StartTown() => 'Ortschaft',
-        EndTown() => 'Ortschaft Ende',
-        _ => kmh == null ? 'Tempolimit' : LengthTexts.limitName(kmh),
+        LiftLimit() => LengthTexts.limitEnd,
+        StartTown() => Texts.roadUrban,
+        EndTown() => TownTexts.endSay,
+        _ => kmh == null ? Texts.actionSpeedLimit : LengthTexts.limitName(kmh),
       };
       _place(name, where, meters, kmh: sign is SetLimit || sign == null || sign is AddHours ? kmh : null);
     }

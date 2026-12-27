@@ -1,3 +1,5 @@
+import 'texts_guidance.dart';
+
 /// Texts of a jam on the route: its length, a detour round it and that it is
 /// gone (Diana). The spoken ones never end on Stau, Sperre, Baustelle or a
 /// number, else the microphone would take them for a command.
@@ -12,7 +14,7 @@ class JamTexts {
   /// "1 Kilometer", "3,5 Kilometer"; [dative]: "3,5 Kilometern".
   static String _spokenKm(double metres, {bool dative = true}) {
     final km = _km(metres);
-    if (km == '1') return dative ? 'einem Kilometer' : 'einen Kilometer';
+    if (km == '1') return dative ? GuidanceTexts.oneKilometreSpoken : 'einen Kilometer';
     return '$km Kilometer${dative ? 'n' : ''}';
   }
 

@@ -1,7 +1,9 @@
 import 'package:latlong2/latlong.dart';
 
+import 'texts.dart';
+
 /// Source line the app must show next to traffic reports.
-const String trafficAttribution = 'Verkehrsdaten: Die Autobahn GmbH des Bundes';
+const String trafficAttribution = Texts.attributionTraffic;
 
 /// The three report lists of the Autobahn API.
 enum TrafficFeed { warning, roadworks, closure }

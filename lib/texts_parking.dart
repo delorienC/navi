@@ -2,6 +2,7 @@ import 'services/format.dart';
 import 'logic/parking_permit.dart';
 import 'services/parking.dart';
 import 'services/week_hours.dart';
+import 'texts_guidance.dart';
 
 /// Texts for the car parks at the destination (Diana).
 class ParkingTexts {
@@ -144,10 +145,10 @@ class ParkingTexts {
   }
 
   static String _time(Duration d) => d.inMinutes % 60 == 0
-      ? '${d.inHours} Std.'
+      ? GuidanceTexts.hours(d.inHours)
       : d.inMinutes < 60
-          ? '${d.inMinutes} Min.'
-          : '${d.inHours} Std. ${d.inMinutes % 60} Min.';
+          ? GuidanceTexts.minutes(d.inMinutes)
+          : GuidanceTexts.hoursMinutes(d.inHours, d.inMinutes % 60);
 
   static String at(String goal) => goal.isEmpty ? '' : 'für $goal';
 
