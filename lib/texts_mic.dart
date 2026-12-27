@@ -1,7 +1,7 @@
-/// Texts of the microphone mode (Diana). Spoken texts have no extra
+/// Texts of the microphone mode. Spoken texts have no extra
 /// punctuation so the voice reads them fluently.
 class MicTexts {
-  /// Read by a screen reader when the own limit ends by itself (Diana).
+  /// Read by a screen reader when the own limit ends by itself.
   static const limitEnded = 'Limit beendet';
   static const switchTitle = 'Mikrofon';
   static const switchNote =
@@ -11,7 +11,6 @@ class MicTexts {
   static const onAnnouncement = 'Mikrofon an, ich höre zu';
   static const offAnnouncement = 'Mikrofon aus';
 
-  static const hintLimit = 'Sag: Tempolimit 50';
   /// Landscape: the button is only about 96 dp wide.
   static const hintLimitShort = 'Sag: Limit 50';
   static const hintRoadworks = 'Sag: Baustelle 70';
@@ -35,7 +34,7 @@ class MicTexts {
       'Mehrere Schilder an einer Stelle sagst du ohne Pause hintereinander, zum Beispiel „Ortschaft Tempo 50 Spurrillen Überholverbot“.';
 
   static const permissionTitle = 'Mikrofon erlauben';
-  // Diana's sentence 2 ("Navi speichert keine Aufnahmen") is true: the app
+  // The second sentence ("Navi speichert keine Aufnahmen") is true: the app
   // keeps nothing. Sentence 1 had to say who recognises the speech: with a
   // missing offline pack Android and iOS may use their online service.
   static const permissionBody =
@@ -48,7 +47,7 @@ class MicTexts {
   static const unavailable = 'Spracherkennung ist auf diesem Handy nicht verfügbar.';
   static const failedBanner = 'Das Mikrofon hört nicht mehr zu. Die Knöpfe bleiben zum Tippen.';
 
-  // The microphone is on but hears nothing (Diana)
+  // The microphone is on but hears nothing
   static const deafNoNetwork = 'Mikrofon hört nichts. Kein Netz, kein deutsches Sprachpaket auf dem Handy.';
   static const deafNoNetworkSemantics =
       'Das Mikrofon hört nichts. Kein Netz und kein deutsches Sprachpaket auf dem Handy. Siehe Hilfe unter Sprachbefehle.';

@@ -116,7 +116,7 @@ class SignIconPainter extends CustomPainter {
     SignKind.parkingDisc2h: (c) => paintParkingDisc(c, hours: ScreenTexts.twoHours),
   };
 
-  /// Plates whose words are too small to read below 40 dp (Susi).
+  /// Plates whose words are too small to read below 40 dp.
   static final _small = <SignKind, void Function(Canvas)>{
     SignKind.plateChippings: (c) => paintPlateChippings(c, small: true),
     SignKind.parkingDisc2h: (c) => paintParkingDisc(c, hours: '2', small: true),

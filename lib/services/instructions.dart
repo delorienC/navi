@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../models.dart';
 import '../texts_guidance.dart';
 
-/// Erzeugt deutsche Fahranweisungen aus OSRM-Manövern.
+/// Makes German driving instructions from OSRM manoeuvres.
 String _direction(String? modifier) => switch (modifier) {
       'uturn' => GuidanceTexts.uTurn,
       'sharp right' => GuidanceTexts.sharpRight,
@@ -24,7 +24,7 @@ String _side(String? modifier) {
 }
 
 /// "Dann" with a small sign: only for what comes at once, and only if there is
-/// something to do; an arrow straight ahead would say nothing (Susi).
+/// something to do; an arrow straight ahead would say nothing.
 bool showsThen(RouteStep? step, RouteStep? after, {required bool quiet, double speed = 0}) =>
     step != null &&
     after != null &&
@@ -34,7 +34,7 @@ bool showsThen(RouteStep? step, RouteStep? after, {required bool quiet, double s
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
-/// Anweisung ohne Entfernung, z. B. "Rechts abbiegen auf Hauptstraße".
+/// The instruction without a distance, such as "Rechts abbiegen auf Hauptstraße".
 String instructionFor(RouteStep step, {TravelMode mode = TravelMode.car}) {
   final m = step.maneuver;
   final road = step.roadName;

@@ -11,7 +11,7 @@ import 'palette.dart';
 const _icons = {RouteWish.scenic: Icons.landscape, RouteWish.outing: Icons.castle};
 
 /// The scenic route or the outing below the other cards, over the whole width;
-/// with both names if they are the same way (layout: Susi).
+/// with both names if they are the same way.
 class ScenicCard extends StatelessWidget {
   final RouteResult route;
   final bool chosen;

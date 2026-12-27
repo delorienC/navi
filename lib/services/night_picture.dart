@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-/// Nothing gets brighter than this: it must not dazzle (Susi).
+/// Nothing gets brighter than this: it must not dazzle.
 const _brightest = 0.72;
 
 /// How much of the colours stays; the hues are those of the day, so water is

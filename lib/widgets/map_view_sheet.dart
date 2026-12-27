@@ -14,7 +14,7 @@ import 'note_settings_group.dart';
 import 'permit_row.dart';
 import 'road_data_page.dart';
 
-/// The sheet to set the map view (layout by Susi, texts by Diana): three rows
+/// The sheet to set the map view: three rows
 /// of segmented buttons, every choice works at once, the map stays visible.
 Future<void> showMapViewSheet(
   BuildContext context, {

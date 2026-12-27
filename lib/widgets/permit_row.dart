@@ -6,7 +6,7 @@ import '../texts_parking.dart';
 import 'app_theme.dart';
 
 /// The driver's own parking permit in the sheet of the map view: a tap asks
-/// for its zone (layout by Susi, texts by Diana).
+/// for its zone.
 class PermitRow extends StatelessWidget {
   /// Where the driver is: the town the zone belongs to.
   final LatLng? me;

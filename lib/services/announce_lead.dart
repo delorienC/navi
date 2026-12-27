@@ -5,7 +5,7 @@ import '../models.dart';
 /// How far before a manoeuvre it is said, in metres: early, again, and now.
 typedef AnnounceLead = ({double early, double again, double now});
 
-/// The faster one drives, the earlier (wish of Dimitrios): time to understand
+/// The faster one drives, the earlier: time to understand
 /// and to change the lane, and the way it takes to brake gently down to the
 /// speed of the turn. Never later than at a slow drive.
 AnnounceLead announceLead(TravelMode mode, double speed, Maneuver m) {

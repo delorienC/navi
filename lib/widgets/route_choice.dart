@@ -20,7 +20,7 @@ const _icons = {
   RouteWish.economical: Icons.eco,
 };
 
-/// The routes to choose from as cards, two in a row (layout: Susi). While the
+/// The routes to choose from as cards, two in a row. While the
 /// phone still calculates, empty cards hold the places, so nothing jumps.
 class RouteChoice extends StatelessWidget {
   final NaviController controller;

@@ -1,6 +1,6 @@
 import 'logic/voice_level.dart';
 
-/// Texts of the sound button with three levels (Diana).
+/// Texts of the sound button with three levels.
 class SoundTexts {
   static const on = 'An';
   static const warningsOnly = 'Nur Warnungen';
@@ -34,8 +34,4 @@ class SoundTexts {
         VoiceLevel.off => null,
       };
 
-  static const explain =
-      'An: Navi sagt alles an. Nur Warnungen: keine Abbiegehinweise, nur Warnungen und Gefahren. Aus: Navi sagt nichts an.';
-  static const farTooFastNote =
-      'Bist du viel zu schnell, warnt Navi vor einem Limit auch bei „Nur Warnungen“.';
 }

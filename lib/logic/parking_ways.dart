@@ -32,7 +32,7 @@ class ParkingWay {
 
 /// On the drive, close to the goal: ways to the places to park all around, in
 /// grey beside the blue route. Who turns into one is led along it, without a
-/// tap; who turns back to the blue one or leaves both, too (Dimitrios).
+/// tap; who turns back to the blue one or leaves both, too.
 ///
 /// Without a destination it is a search ([roaming]): ways to the places around
 /// the car, the likeliest one in blue. Who turns off gets the one turned into,
@@ -265,7 +265,7 @@ class ParkingWays extends ChangeNotifier {
   }
 
   /// Whether the search is offered on a drive without a destination: not on
-  /// fast roads (Susi).
+  /// fast roads.
   bool get offered => roaming || _c.mode.motor && _c.me != null && _slow;
   bool _slow = true;
   void offer(double speed) => _slow = speed * 3.6 < (_slow ? 60 : 50);

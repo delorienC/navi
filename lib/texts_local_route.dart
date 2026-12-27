@@ -1,4 +1,4 @@
-/// Texts for the route the phone calculates itself (Diana). Spoken texts hold
+/// Texts for the route the phone calculates itself. Spoken texts hold
 /// no command word.
 class LocalRouteTexts {
   static const banner = 'Route auf dem Handy berechnet';

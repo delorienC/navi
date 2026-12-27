@@ -105,7 +105,7 @@ class NavigationOverlay extends StatelessWidget {
     final height = MediaQuery.sizeOf(context).height;
     final barHeight = actionBarHeight(landscape, height);
     final left = landscape ? bannerColumnWidth(width, pad.left) : 0.0;
-    // Portrait: above the notice at the bottom; landscape: Susi's 16 dp.
+    // Portrait: above the notice at the bottom; landscape: 16 dp.
     final rowBottom = landscape ? 16 + pad.bottom : panelHeight + 36;
     final route = c.engine!.route;
     ManeuverBanner banner([double? maxHeight]) => ManeuverBanner(
@@ -126,7 +126,7 @@ class NavigationOverlay extends StatelessWidget {
         8;
     final roomBelow = height - topInset - columnBottom;
     final places = rowSlots(roomBelow), tight = roomBelow < roomForMessages;
-    // Portrait: the open menu ends above the speedometer (Susi).
+    // Portrait: the open menu ends above the speedometer.
     // In landscape the menu ends above the end button and the map notice.
     final menuRoom = math.max(2 * MapMenu.size,
         landscape ? height - pad.top - 8 - MapMenu.size - rowBottom - EndButton.size - 8 : height - topInset - columnBottom);

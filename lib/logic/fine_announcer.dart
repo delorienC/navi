@@ -1,7 +1,6 @@
 import 'fine_table.dart';
 
-/// Decides when the screen reader says the fine aloud (Diana,
-/// specs/diana-strafe.md): only when the step goes up and brings points, at
+/// Decides when the screen reader says the fine aloud: only when the step goes up and brings points, at
 /// most every 15 seconds, never when going back or staying.
 class FineAnnouncer {
   final DateTime Function() _now;

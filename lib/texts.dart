@@ -1,10 +1,7 @@
 import 'texts_guidance.dart';
 
-/// Texts the user reads, as worded by Diana (specs from 2026-12-21).
+/// Texts the user reads.
 class Texts {
-  static const offlineBanner = 'Keine Verbindung, alte Route bleibt';
-  static const offlineAnnouncement = 'Keine Verbindung. Die alte Route bleibt.';
-  static const rerouteAnnouncement = 'Route wird neu berechnet';
   static const arrivedAnnouncement = 'Du hast dein Ziel erreicht';
   static const sendNotesSwitchTitle = 'Meldungen senden';
   static const sendNotesSwitchNote =
@@ -48,25 +45,15 @@ class Texts {
   static const attributionTraffic = 'Verkehrsdaten: Die Autobahn GmbH des Bundes';
   static const copyrightLink = 'openstreetmap.org/copyright';
   static const speedLimitLabel = 'Tempolimit laut OpenStreetMap';
-  static const speedOwnLabel = 'Dein Tempo';
   static const close = 'Schließen';
   static const sheetUpdated = 'Stand';
 
-  // End slider and speed limit signs (Diana, specs/diana-tempo.md)
-  static const signFallbackLive = 'Tempolimit aus der Karte';
-  static const signNoLimit = 'kein Limit';
+  // End slider and speed limit signs
   static const roadUrban = 'Ortschaft';
-  static const roadRural = 'Landstraße';
-  static const roadMotorway = 'Autobahn';
   static const legendManualSigns =
       'Schilder unten: Antippen setzt das Tempolimit selbst. Deine Angabe gilt vor der Karte. Tippe erneut zum Ausschalten.';
-  static String signRow(String road) => 'Tempolimit setzen, $road';
-  static String signGrey(int speed) => 'Tempolimit $speed setzen';
-  static String signActive(int speed) => 'Tempolimit $speed, von dir gesetzt. Tippen zum Ausschalten.';
-  static const signLiftGrey = 'Aufhebung setzen. Alle Streckenverbote enden.';
-  static const signLiftActive = 'Aufhebung, von dir gesetzt. Tippen zum Ausschalten.';
 
-  // Drive hints from the phone's motion sensors (texts by Diana).
+  // Drive hints from the phone's motion sensors.
   static const legendCurve =
       'Gelbes Symbol mit Kurve: Das Handy spürt starken Druck zur Seite. Etwas weniger Gas kann helfen.';
   static const legendBrake =
@@ -77,7 +64,7 @@ class Texts {
   static const brakeHintLabel = 'Starke Bremsung. Warnblinker einschalten möglich.';
   static const brakeAnnouncement = 'Warnblinker einschalten';
 
-  // Map view while driving (texts by Diana).
+  // Map view while driving.
   static const mapViewTitle = 'Kartenansicht';
   static const mapViewTooltip = 'Kartenansicht einstellen';
   static const menuMapView = 'Karte';
@@ -116,7 +103,7 @@ class Texts {
   static String mapLightFrom(String time) => 'Wieder hell ab $time';
   static String mapLightFromLabel(String time) => 'Die Karte wird um $time Uhr wieder hell.';
 
-  // "What it would cost" in the LED display (Diana, specs/diana-strafe.md)
+  // "What it would cost" in the LED display
   static const fineUnitPoints = 'P';
   static const fineUnitEuro = '€';
   static const fineUnitMonths = 'M';
@@ -144,7 +131,7 @@ class Texts {
   static const fineSwitchSemantics =
       'Strafe anzeigen. Zeigt, was zu schnell laut Bußgeldkatalog kosten würde.';
 
-  // Appearance (light / dark), texts by Diana (specs/diana-dark.md).
+  // Appearance (light / dark).
   static const appearanceHeading = 'Darstellung';
   static const appearanceLight = 'Hell';
   static const appearanceDark = 'Dunkel';
@@ -157,44 +144,31 @@ class Texts {
   static const legendAppearance =
       'Darstellung: Hell, Dunkel oder Automatisch. Gilt für die App, nicht für die Karte. Verkehrsschilder bleiben weiß mit rotem Rand.';
 
-  // Menu top left, end button, speedometer (Diana, specs/diana-umbau.md)
+  // Menu top left, end button, speedometer
   static const menuOpen = 'Menü';
   static const menuOpenSemantics =
       'Menü öffnen. Ton, Route, Ansicht und Kartenansicht. Schließt nach 5 Minuten von selbst.';
   static const menuCloseSemantics = 'Menü schließen';
   static const menuOpenedAnnouncement = 'Menü geöffnet';
   static const menuClosedAnnouncement = 'Menü geschlossen';
-  static const endButton = 'Beenden';
   static const endButtonSemantics = 'Navigation beenden. Fragt vorher nach.';
   static const endConfirmTitle = 'Navigation beenden?';
   static const endConfirmBody = 'Die Route wird nicht mehr angezeigt.';
   static const endConfirmYes = 'Ja, beenden';
   static const endConfirmNo = 'Nein, weiterfahren';
-  static const endDone = 'Navigation beendet';
-  // LED speed display (Diana, specs/diana-led.md)
+  // LED speed display
   static const ledUnit = 'KM/H';
-  static const ledTooFast = 'ZU SCHNELL';
-  static const ledCurve = 'KURVE';
-  static const ledHazard = 'WARNUNG';
   static String ledSemantics(int speed, int? limit) => limit == null
       ? 'Dein Tempo: $speed Kilometer pro Stunde. Kein Tempolimit bekannt.'
       : 'Dein Tempo: $speed Kilometer pro Stunde. Tempolimit: $limit.';
-  static const speedometerUnit = 'km/h';
-  static String speedometerSemantics(int speed) => 'Dein Tempo: $speed Kilometer pro Stunde';
-  static String speedometerWithLimitSemantics(int speed, int limit) =>
-      'Dein Tempo: $speed Kilometer pro Stunde. Erlaubt: $limit.';
-  static const speedometerNoSpeed = 'Tempo unbekannt';
-  static const tooFastLabel = 'Zu schnell';
   static String tooFastSemantics(int limit) => 'Zu schnell. Erlaubt sind $limit.';
-  static const lateralLabel = 'Kurve';
-  static const brakeLabel = 'Bremsung';
   static const legendMenu =
       'Knopf oben links: Öffnet Ton, Route, Ansicht und Kartenansicht. Er schließt nach 5 Minuten von selbst.';
   static const legendEnd = 'Beenden unten rechts: Fragt vorher, ob du wirklich beenden willst.';
   static const legendSpeedometer =
       'Tacho: Zeigt dein Tempo. Zu schnell, Kurve und Warnung leuchten als Lampen darunter.';
 
-  // Action bar, speed picker, reports on the map (Diana, specs/diana-umbau.md; Bau B)
+  // Action bar, speed picker, reports on the map
   static const actionSpeedLimit = 'Tempolimit';
   static const actionRoadworks = 'Baustelle';
   static const actionClosure = 'Sperre';
@@ -205,36 +179,21 @@ class Texts {
   static const actionClosureSemantics = 'Straßensperre vor dir melden und eine andere Route suchen.';
   static const actionJamSemantics = 'Stau vor dir melden und eine andere Route suchen.';
   static const actionActiveSuffix = 'Eingeschaltet.';
-  static const speedPickerTitle = 'Welches Tempo gilt hier?';
-  static const speedPickerTitleRoadworks = 'Welches Tempo gilt an der Baustelle?';
   static const speedGroupUrban = 'Ortschaft';
-  static const speedGroupRural = 'Landstraße';
-  static const speedGroupMotorway = 'Autobahn';
-  static const speedPickerClose = 'Schließen';
-  static const speedPickerCloseSemantics = 'Auswahl schließen, ohne etwas zu ändern';
-  static String speedGroupSemantics(String group) => 'Tempolimits für $group';
-  static String speedValueSemantics(int speed) => 'Tempolimit $speed setzen';
   static String speedValueActiveSemantics(int speed) =>
       'Tempolimit $speed, von dir gesetzt. Tippen zum Ausschalten.';
   static const speedLiftSemantics = 'Tempolimit aufheben. Alle Streckenverbote enden.';
   static const speedLiftActiveSemantics = 'Aufhebung, von dir gesetzt. Tippen zum Ausschalten.';
-  static const roadworksOnMap = 'Baustelle von dir';
   static String roadworksOnMapSemantics(String speed) =>
       'Baustelle von dir gemeldet, Tempolimit $speed. Tippen zum Aufheben.';
   static const roadworksOnMapNoLimit = 'Baustelle von dir gemeldet. Tippen zum Aufheben.';
   static const roadworksLiftAsk = 'Baustelle aufheben?';
   static const roadworksLiftYes = 'Aufheben';
   static const roadworksLiftNo = 'Behalten';
-  static const closureSet = 'Sperre gemeldet. Neue Route wird gesucht.';
-  static const jamSet = 'Stau gemeldet. Neue Route wird gesucht.';
   static const detourFound = 'Neue Route gefunden';
-  static const detourFoundAnnouncement = 'Neue Route gefunden. Du fährst jetzt außen herum.';
-  static const detourNone = 'Keine andere Route gefunden';
-  static const detourNoneBody = 'Es gibt keine Route, die die Stelle meidet. Die alte Route bleibt.';
-  static const detourNoneAnnouncement = 'Keine andere Route gefunden. Die alte Route bleibt.';
   static const detourOffline = 'Keine Verbindung. Die alte Route bleibt.';
   static const detourTooClose = 'Du bist gleich da. Die Route bleibt.';
-  // Detour over the next motorway exit (texts by Diana, spec ausfahrt.md)
+  // Detour over the next motorway exit
   static const detourExitNoRef = 'Umleitung über die nächste Ausfahrt';
   static String detourExit(String distance) => 'Umleitung: nächste Ausfahrt in $distance';
   static String detourExitRef(String ref, String distance) =>
@@ -252,27 +211,19 @@ class Texts {
   static const detourNoneShort = 'Keine andere Route gefunden. Die Route bleibt.';
   static const detourUndo = 'Rückgängig';
   static const detourRemove = 'Meldung aufheben';
-  static const closureOnMap = 'Sperre von dir';
-  static const jamOnMap = 'Stau von dir';
   static const closureOnMapSemantics = 'Sperre von dir gemeldet. Tippen zum Aufheben.';
   static const jamOnMapSemantics = 'Stau von dir gemeldet. Tippen zum Aufheben.';
-  static const legendActionBar =
-      'Knöpfe unten links: Tempolimit und Baustelle setzen ein Tempo selbst. Sperre und Stau suchen eine andere Route.';
-  // Baustelle mit Ende (Diana)
+  // Roadworks with an end
   static const roadworksEnd = 'Baustelle Ende';
   static const roadworksEndSemantics =
       'Baustelle hier beenden. Das Tempolimit der Baustelle endet. Die Strecke bleibt auf der Karte.';
   static const roadworksEndDone = 'Baustelle zu Ende. Die Strecke bleibt auf der Karte.';
-  static const speedPickerTitleRoadworksRunning = 'Baustelle läuft. Welches Tempo gilt jetzt?';
   static const actionRoadworksRunningSemantics =
       'Baustelle läuft. Öffnet die Auswahl, um das Tempo zu ändern oder die Baustelle zu beenden. Eingeschaltet.';
   static String speedValueRoadworksActiveSemantics(int speed) => 'Tempo $speed gilt in der Baustelle. Ausgewählt.';
-  static const roadworksOnMapEnded = 'Baustelle von dir, zu Ende';
   static String roadworksOnMapEndedSemantics(String speed) =>
       'Baustelle von dir, zu Ende. Tempolimit war $speed. Tippen zum Aufheben.';
   static const roadworksOnMapEndedNoLimit = 'Baustelle von dir, zu Ende. Tippen zum Aufheben.';
-  static const legendRoadworks =
-      'Baustelle von dir: Tippe noch einmal auf Baustelle, um das Tempo zu ändern oder sie zu beenden. Die Strecke bleibt auf der Karte, bis du sie aufhebst.';
 
   // Text sent to OpenStreetMap (a public note; read by volunteers, also abroad).
   // German first, English second. Only what the driver entered. No claim about signs.
@@ -329,19 +280,14 @@ class Texts {
       'Gilt, wenn Navi nicht fragt. Meldungen sind öffentlich, mit Ort und Uhrzeit, ohne Namen, und nicht zurücknehmbar.';
   static const osmSettingSend = 'Senden';
   static const osmSettingDontSend = 'Nicht senden';
-  static const osmSettingAskSemantics = 'Vor der Fahrt fragen. Schalter';
 
   // During the drive: small hint, sent 30 s after the entry, Undo still works until then
   static const osmPendingHint = 'Wird in 30 Sekunden an OpenStreetMap gemeldet. Rückgängig geht bis dahin.';
-  static const osmPendingNoNet = 'Kein Netz. Navi meldet es später von selbst.';
-  static const osmSentAnnouncement = 'An OpenStreetMap gemeldet';
-  static const osmFailedLater = 'Meldung klappt gerade nicht. Navi versucht es später noch einmal.';
 
-  // Tempo-Auswahl über den ganzen Bildschirm (Diana, Testfahrt 2026-12-21)
+  // Choosing the limit on the whole screen
   static const pickerTitleLimit = 'Tempolimit';
   static const pickerTitleRoadworks = 'Baustelle';
   static const pickerSubtitle = 'Tippe auf das Tempo';
-  static const pickerLift = 'Aufhebung';
   static const pickerCancel = 'Abbrechen';
   static String pickerSemantics(String title) =>
       '$title wählen. Tippe auf ein Tempo. Schließt nach wenigen Sekunden von selbst.';

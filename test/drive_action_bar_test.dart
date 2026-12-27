@@ -85,7 +85,7 @@ void main() {
     for (final name in [Texts.actionSpeedLimit, Texts.actionRoadworks, Texts.actionClosure, Texts.actionJam]) {
       expect(find.text(name), findsOneWidget);
     }
-    // 412 x 915 dp: one row of 64 dp buttons (Dimitrios, Susi)
+    // 412 x 915 dp: one row of 64 dp buttons
     expect(tester.getSize(find.byType(DriveActionBar)).height, 64);
     for (final key in ['speed', 'roadworks', 'closure', 'jam']) {
       final size = tester.getSize(find.byKey(ValueKey('action-$key')));

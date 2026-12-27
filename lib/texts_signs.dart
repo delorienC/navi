@@ -1,4 +1,4 @@
-/// Names of the signs added on 2026-12-23 (Diana), as in the list beside the
+/// Names of the signs added on 2026-12-23, as in the list beside the
 /// picture; the "Read" ones are for screen readers.
 class SignNames {
   static const skid = 'Rutschgefahr';

@@ -60,7 +60,7 @@ class StatusStrips extends StatelessWidget {
   final bool capsule;
 
   /// Places of the list of signs on this screen: "Einmündung voraus" is only
-  /// a strip while its sign is not in the list (Dimitrios).
+  /// a strip while its sign is not in the list.
   final int listSlots;
 
   const StatusStrips({
@@ -143,7 +143,7 @@ class StatusStrips extends StatelessWidget {
           calmAmber, ink,
           semantics: OfflineTexts.mapCoarseSemantics, info: 'map'));
     }
-    // Loading road data only when there is nothing else to say (Susi).
+    // Loading road data only when there is nothing else to say.
     if (list.isEmpty && road != null && infos.wants(road.text, holds: true)) {
       list.add(_Warning(const Icon(Icons.download, color: ink, size: 22), road.text, calmAmber, ink,
           semantics: road.semantics, info: road.text));
@@ -159,7 +159,7 @@ class StatusStrips extends StatelessWidget {
   }
 
   /// A jam with its length and the time it costs; old data (no network) are
-  /// amber and carry the time they are from instead (Susi).
+  /// amber and carry the time they are from instead.
   _Warning _jamWarning(RouteTrafficEvent r, double along, {required bool large}) {
     final e = r.event, ahead = r.alongStart - along, inside = ahead <= 0;
     final since = controller.traffic.oldSince(r);

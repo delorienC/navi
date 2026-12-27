@@ -6,10 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../texts_screen.dart';
 
-/// Ergebnis der Standortfreigabe.
+/// Whether the position may be used.
 enum LocationAccess { granted, serviceOff, denied, deniedForever }
 
-/// Kapselt GPS-Zugriff und Berechtigungen.
+/// Access to GPS and its permissions.
 class LocationService {
   static const _plainKey = 'gps_without_google';
 

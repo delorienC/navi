@@ -23,7 +23,7 @@ class SuggestionsUnavailableException implements Exception {
   String toString() => ErrorTexts.noSuggestions;
 }
 
-/// Ortssuche und Adressermittlung (Photon, Ersatz: Nominatim).
+/// Searches places and finds addresses (Photon, in its place Nominatim).
 class GeocodingService {
   final http.Client _client;
   final Future<LatLng?> Function(String name, Area area) _town;
@@ -141,7 +141,7 @@ class GeocodingService {
     }
   }
 
-  /// Adresse zu einer Koordinate (z. B. nach langem Drücken auf die Karte).
+  /// The address of a position (such as after a long press on the map).
   Future<Place> reverse(LatLng p) async {
     try {
       final uri = Uri.parse('${ApiConfig.photonBase}/reverse').replace(queryParameters: {
@@ -165,7 +165,7 @@ class GeocodingService {
     );
   }
 
-  /// Wandelt Photon-GeoJSON in Orte um (öffentlich für Tests).
+  /// Reads Photon GeoJSON into places (public for tests).
   static List<Place> parsePhoton(Map<String, dynamic> json) {
     final out = <Place>[];
     for (final f in (json['features'] as List? ?? const [])) {
@@ -191,7 +191,7 @@ class GeocodingService {
         location: LatLng((coords[1] as num).toDouble(), (coords[0] as num).toDouble()),
       ));
     }
-    // Doppelte Treffer entfernen.
+    // Drop hits that come twice.
     final seen = <String>{};
     return out.where((p) => seen.add('${p.name}|${p.subtitle}')).toList();
   }

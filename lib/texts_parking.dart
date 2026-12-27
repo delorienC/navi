@@ -4,7 +4,7 @@ import 'services/parking.dart';
 import 'services/week_hours.dart';
 import 'texts_guidance.dart';
 
-/// Texts for the car parks at the destination (Diana).
+/// Texts for the car parks at the destination.
 class ParkingTexts {
   static const title = 'Parken am Ziel';
   static const car = 'Auto';

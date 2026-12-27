@@ -1,4 +1,4 @@
-/// Texts of the hint "ahead" (Diana). The spoken ones never contain the
+/// Texts of the hint "ahead". The spoken ones never contain the
 /// words Tempolimit, Tempo or Limit and never end on a command word or a
 /// number, so the recognition cannot take them for a voice command.
 class AheadTexts {
@@ -30,7 +30,4 @@ class AheadTexts {
 
   static String semantics(String shown) => 'Hinweis voraus. $shown';
 
-  static String ownMarkerSemantics(int kmh) => 'Dein Limit $kmh. Von dir eingetragen.';
-  static const ownMarkerLiftedSemantics = 'Dein Limit aufgehoben. Von dir eingetragen.';
-  static const ownMarkerNote = 'Von dir eingetragen';
 }

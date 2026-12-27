@@ -2,7 +2,7 @@ import 'logic/game/sign_kind.dart';
 import 'texts_ahead.dart';
 import 'texts_guidance.dart';
 
-/// What the voice says before a remembered danger sign (Diana). A whole
+/// What the voice says before a remembered danger sign. A whole
 /// sentence with a verb, so that it is no command for the microphone.
 class HazardTexts {
   static const said = <SignKind, String>{

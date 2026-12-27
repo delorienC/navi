@@ -42,7 +42,7 @@ class DestinationSheet extends StatelessWidget {
   }
 
   /// Landscape: a column beside the map, as high as the parent allows. The
-  /// buttons always stay, everything between title and buttons scrolls (Susi).
+  /// buttons always stay, everything between title and buttons scrolls.
   Widget _beside(BuildContext context) {
     final c = controller, r = c.route;
     final large = MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.3;

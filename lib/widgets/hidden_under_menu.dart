@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/auto_close.dart';
 
-/// Fades [child] out while the menu is open over its place (Susi).
+/// Fades [child] out while the menu is open over its place.
 class HiddenUnderMenu extends StatefulWidget {
   final AutoClose menu;
   final Widget child;

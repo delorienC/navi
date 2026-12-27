@@ -2,7 +2,7 @@
 enum ListenReaction { retry, giveUp }
 
 /// Decides where speech is recognised. The normal recognition of the phone
-/// (through the network) comes first: on Dimitrios' phone the one on the
+/// (through the network) comes first: on some phones the one on the
 /// device listened and never delivered a word. Without network the device
 /// takes over, and the normal way is tried again every minute.
 class ListenChoice {

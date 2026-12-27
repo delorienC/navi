@@ -13,7 +13,7 @@ enum DriveHint { curve, brake }
 DriveHint? driveHintOf({required bool curve, required bool brake}) =>
     brake ? DriveHint.brake : (curve ? DriveHint.curve : null);
 
-/// The round badge for a drive hint (layout by Susi): red with the hazard
+/// The round badge for a drive hint: red with the hazard
 /// triangle after full braking, pulsing like the hazard lights; amber with a
 /// curve and an arrow down ("less gas") in a fast curve, calm. It is not
 /// operated, so it lets taps through to the map.

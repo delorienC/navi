@@ -79,7 +79,7 @@ class AheadWatch {
     _listed = null;
   }
 
-  /// Dimitrios' rule: "limit ahead" (strip and voice) only at sound "on", or at
+  /// "limit ahead" (strip and voice) only at sound "on", or at
   /// every level when the car is far too fast for it. The other hints are
   /// always shown.
   bool _visible(AheadSpot spot, double speedKmh) => switch (spot.kind) {
@@ -89,7 +89,7 @@ class AheadWatch {
       };
 
   /// May the spot be said at the sound level now? A limit only when the car is
-  /// faster than it allows (Dimitrios): at "on" as soon as it is, at "only
+  /// faster than it allows: at "on" as soon as it is, at "only
   /// warnings" when it is far too fast, at "off" never. The end of a limit only at "on"; roadworks, closures and jams at
   /// "on" and "only warnings".
   @visibleForTesting

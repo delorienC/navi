@@ -4,7 +4,7 @@ import '../logic/note_settings.dart';
 import '../texts.dart';
 import 'app_theme.dart';
 
-/// The settings for notes to OpenStreetMap (layout by Susi, texts by Diana):
+/// The settings for notes to OpenStreetMap:
 /// a switch "ask before the drive" and, when it is off, the fixed answer.
 class NoteSettingsGroup extends StatelessWidget {
   final NoteSettings settings;

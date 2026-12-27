@@ -207,7 +207,7 @@ void main() {
     });
   });
 
-  group('portrait: the fine never drops out of the flat display (Susi)', () {
+  group('portrait: the fine never drops out of the flat display', () {
     for (final size in [const Size(360, 640), const Size(360, 760), const Size(411, 891)]) {
       testWidgets('$size, 109 km/h at limit 70: amount and points show, digits at least 20 dp', (tester) async {
         final maxHeight = tachoMaxHeight(size.height, size.height < 700 ? 56 : (size.height <= 840 ? 60 : 64));

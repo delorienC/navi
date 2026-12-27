@@ -44,7 +44,7 @@ class MapMenuEntry {
 /// The one button on the map that holds the round buttons: a tap opens them
 /// downwards, a second tap or five minutes close them again ([state] holds
 /// the time and can be given another one in tests). Each entry is a round
-/// button with a text pill beside it (layout by Susi).
+/// button with a text pill beside it.
 class MapMenu extends StatefulWidget {
   final AutoClose state;
   final List<MapMenuEntry> entries;
@@ -130,7 +130,7 @@ class _MapMenuState extends State<MapMenu> {
                   : ConstrainedBox(
                       constraints: BoxConstraints(
                           maxHeight: widget.maxHeight ?? MediaQuery.sizeOf(context).height - 2 * size),
-                      // Always visible while there is more than fits (Susi).
+                      // Always visible while there is more than fits.
                       child: RawScrollbar(
                         controller: _scroll,
                         thumbVisibility: true,

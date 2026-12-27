@@ -1,6 +1,6 @@
 import 'route_wish.dart';
 
-/// Texts for choosing a route (Diana).
+/// Texts for choosing a route.
 class RouteChoiceTexts {
   static const names = {
     RouteWish.fastest: 'Schnellste',

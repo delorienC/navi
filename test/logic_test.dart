@@ -12,7 +12,7 @@ import 'package:navi/services/routing_service.dart';
 Map<String, dynamic> sampleOsrm() {
   const a = [10.0, 50.0];
   const b = [10.0, 50.009]; // ~1000 m nördlich
-  const c = [10.007, 50.009]; // ~500 m östlich
+  const c = [10.007, 50.009]; // about 500 m to the east
   return {
     'code': 'Ok',
     'routes': [
@@ -187,7 +187,7 @@ void main() {
       expect(said, contains('Rechts abbiegen auf Bahnhofstraße'));
       expect(said.last, 'Du hast dein Ziel erreicht');
       expect(said, contains('In 400 Metern erreichen Sie Ihr Ziel'));
-      // Jede Ansage nur einmal.
+      // Each announcement only once.
       expect(said.toSet().length, said.length);
     });
 
@@ -195,7 +195,7 @@ void main() {
       final r = RoutingService.parseOsrm(sampleOsrm(), TravelMode.car).first;
       final engine = NavigationEngine(r);
       engine.update(pointAlong(r.points, r.cumulative, 300), accuracy: 5);
-      const off = LatLng(50.0027, 10.003); // ~215 m östlich der Strecke
+      const off = LatLng(50.0027, 10.003); // about 215 m east of the route
       engine.update(off, accuracy: 5);
       engine.update(off, accuracy: 5);
       expect(engine.needsReroute, isFalse);

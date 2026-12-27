@@ -63,7 +63,7 @@ class RoadDataPage extends StatelessWidget {
             ? _button(RoadDataTexts.load, () => _load(context, data, s.id))
             : _button(RoadDataTexts.delete, () => _delete(context, data, s));
     final large = MediaQuery.textScalerOf(context).scale(10) >= 13;
-    // Two lines (Susi): the name, and under it what the sentence says about it.
+    // Two lines: the name, and under it what the sentence says about it.
     final state = text.startsWith('${s.name}: ') ? text.substring(s.name.length + 2) : text;
     return Semantics(
       container: true,

@@ -1,5 +1,4 @@
-/// Texts of the test announcement (Diana). "positiv" and "negativ" are
-/// Dimitrios' words.
+/// Texts of the test announcement, answered with "positiv" or "negativ".
 class TestCallTexts {
   static const cardTitle = 'Testansage';
   static const cardSay = 'Testansage';

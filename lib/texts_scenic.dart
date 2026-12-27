@@ -4,7 +4,7 @@ import 'services/format.dart';
 
 typedef _Place = ({String shown, String spoken});
 
-/// Texts for the scenic route and the outing (Diana).
+/// Texts for the scenic route and the outing.
 class ScenicTexts {
   static const _pending = {
     RouteWish.scenic: 'Suche eine schöne Strecke …',

@@ -1,6 +1,6 @@
 import 'logic/time_window.dart';
 
-/// Texts for a limit with hours ("Tempo 80, Uhrzeit 6 bis 22"), by Diana.
+/// Texts for a limit with hours ("Tempo 80, Uhrzeit 6 bis 22").
 /// No announcement begins or ends with a command word, so the microphone
 /// never takes them for a command.
 class TimedTexts {

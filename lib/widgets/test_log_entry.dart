@@ -5,7 +5,7 @@ import '../texts_test_log.dart';
 import 'map_menu.dart';
 import 'palette.dart';
 
-/// The switch of the test mode under "Sprachbefehle" (Susi) and, once
+/// The switch of the test mode under "Sprachbefehle" and, once
 /// something was written, the entry that deletes it.
 List<MapMenuEntry> testLogMenuEntries(BuildContext context, [TestLog? of]) {
   final log = of ?? TestLog.instance;
@@ -57,7 +57,7 @@ List<MapMenuEntry> testLogMenuEntries(BuildContext context, [TestLog? of]) {
 }
 
 /// The small dark "TEST" beside the microphone sign while the test mode
-/// writes; it never blinks (Susi).
+/// writes; it never blinks.
 class TestLogPill extends StatelessWidget {
   final TestLog? log;
   const TestLogPill({super.key, this.log});

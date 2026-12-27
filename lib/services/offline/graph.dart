@@ -46,7 +46,7 @@ class Graph {
   double pace(int edge) => (paces.isEmpty ? null : paces[edge]) ?? _pace[edge >> 1];
   final paces = <int, double>{};
 
-  /// Edges the driver does not want, and the traffic lights of every link.
+  /// Edges the driver does not want.
   Set<int> refused = const {};
 
   /// The way driven, the other way round.

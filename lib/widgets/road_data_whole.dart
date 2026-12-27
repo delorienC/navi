@@ -9,7 +9,7 @@ import '../texts_road_data.dart';
 import 'app_theme.dart';
 import 'road_data_questions.dart';
 
-/// Above the list of states (layout: Susi): loads the whole country, shows how
+/// Above the list of states: loads the whole country, shows how
 /// far it is, and deletes everything. All three looks are equally high.
 class WholeCountry extends StatefulWidget {
   final RoadData data;

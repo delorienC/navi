@@ -5,15 +5,14 @@ import '../texts.dart';
 import 'app_theme.dart';
 import 'palette.dart';
 
-/// Ends the navigation: a round button at the bottom right of the map (layout
-/// by Susi). A tap does not end anything, it asks first. The safe answer
+/// Ends the navigation: a round button at the bottom right of the map. A tap does not end anything, it asks first. The safe answer
 /// ("Nein, weiterfahren") is first and has the focus, so a tap in a hurry does
 /// not end the drive. Tapping next to the dialog or going back also keeps
 /// navigating.
 class EndButton extends StatelessWidget {
   final VoidCallback onEnd;
 
-  /// Diameter; portrait puts it small next to the menu button (Susi).
+  /// Diameter; portrait puts it small next to the menu button.
   final double diameter;
 
   const EndButton({super.key, required this.onEnd, this.diameter = size});

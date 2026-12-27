@@ -1,10 +1,9 @@
-/// Texts of the "Ortschaft" command (Diana, specs/diana-voraus.md Teil G).
+/// Texts of the "Ortschaft" command.
 class TownTexts {
   static const pillStart = 'Verstanden: Ortschaft';
   static const pillEnd = 'Verstanden: Ortschaft Ende';
   static const endedSemantics = 'Ortschaft beendet';
   static const townSignSemantics = 'Ortschaft, hier gilt 50';
-  static const townEndedSignSemantics = 'Ortschaft zu Ende';
 
   static const startTitle = 'Ortschaft beginnt';
   static const startSay = 'Ortschaft';

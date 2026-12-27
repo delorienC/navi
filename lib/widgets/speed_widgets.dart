@@ -100,7 +100,7 @@ class LimitNumber extends StatelessWidget {
   }
 }
 
-/// The limit sign from the map at the right of the map, 64 dp (Susi). Without
+/// The limit sign from the map at the right of the map, 64 dp. Without
 /// a limit nothing shows.
 class MapLimitSign extends StatelessWidget {
   final int? limit;
@@ -119,7 +119,7 @@ class MapLimitSign extends StatelessWidget {
   final bool town;
 
   /// Not 0: the town began by itself ([pulseId] tells which time), so the
-  /// badge pulses once and a screen reader says so (Susi, Diana).
+  /// badge pulses once and a screen reader says so.
   final int pulseId;
 
   /// What a screen reader says for the lifting sign, null: the usual text.

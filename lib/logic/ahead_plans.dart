@@ -42,7 +42,6 @@ class AheadPlan {
   /// Metres still to drive to the sign.
   double get left => meters - driven;
 
-  bool get isLimit => kind == PlanKind.limit || kind == PlanKind.liftLimit;
 }
 
 /// The announcements that wait for the car, in the order of their distance.

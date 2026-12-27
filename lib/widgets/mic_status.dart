@@ -10,7 +10,7 @@ import 'map_menu.dart';
 import 'mic_banner.dart';
 import 'palette.dart';
 
-/// The round microphone indicator beside the menu button (layout by Susi).
+/// The round microphone indicator beside the menu button.
 /// Nothing shows while the microphone is off and nothing went wrong. What it
 /// understood stands in [MicBanner] at the top, why it stopped in [MicPills] below.
 class MicStatus extends StatelessWidget {

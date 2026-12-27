@@ -73,7 +73,7 @@ class MapPalette {
     farEdge: 0.35,
   );
 
-  /// For the dark (Susi): the bigger the road, the lighter and warmer; no blue,
+  /// For the dark: the bigger the road, the lighter and warmer; no blue,
   /// which is the route, and no red, which looks like a jam.
   static const _nightEdge = Color(0xFF111316);
   static const night = MapPalette(

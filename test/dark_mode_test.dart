@@ -90,7 +90,7 @@ void main() {
     expect(((ring.decoration as BoxDecoration).border as Border).top.color, const Color(0xFFD93025));
   });
 
-  testWidgets('the choice row offers Hell, Dunkel, Automatisch with the words of Diana', (tester) async {
+  testWidgets('the choice row offers Hell, Dunkel, Automatisch', (tester) async {
     final seen = <MapViewSettings>[];
     await tester.pumpWidget(MaterialApp(
         theme: darkTheme(),

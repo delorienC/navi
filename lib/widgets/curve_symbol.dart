@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 /// A winding road without a tip: the side of the curve is not known, so it
-/// must not point to one (Susi).
+/// must not point to one.
 class CurveSymbol extends StatelessWidget {
   final double size;
   final Color color;

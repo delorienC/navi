@@ -12,7 +12,7 @@ import 'support/north_drive.dart';
 
 const _school = SetLimit(30, TimeWindow(420, 1200));
 
-/// What Dimitrios said on 24 December and Navi heard but did not know.
+/// What was said on a test drive and Navi heard but did not know.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

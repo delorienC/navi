@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 /// A roundabout seen from the driver: in from below, the way driven round it
-/// and an arrow to where the route leaves (layout: Susi). Without a known
+/// and an arrow to where the route leaves. Without a known
 /// [angle] (0 is straight on, right is positive) only the ring, no arrow.
 class RoundaboutSymbol extends StatelessWidget {
   final double size;

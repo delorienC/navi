@@ -1,7 +1,7 @@
 import 'dart:async';
 
 /// Brings the map back to the car by itself while driving, some seconds after
-/// the driver moved or zoomed it for the last time (times by Susi).
+/// the driver moved or zoomed it for the last time.
 class BackToMe {
   /// The drive view is on; while planning the map stays where it is.
   final bool Function() driving;

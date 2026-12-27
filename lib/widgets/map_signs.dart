@@ -22,7 +22,7 @@ const freshSignNear = 80.0;
 /// An own limit in a group: smaller, so that its blue ring covers no neighbour.
 const _limitSize = 28.0;
 
-/// The turn of the kinds in a group (Susi); the others come after them.
+/// The turn of the kinds in a group; the others come after them.
 const _ranks = {
   SignKind.trafficLightHere: 2, SignKind.trafficLight: 2,
   SignKind.stop: 3,

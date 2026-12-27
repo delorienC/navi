@@ -1,4 +1,4 @@
-/// Texts for loading the road data of the states (Diana). Nothing is spoken.
+/// Texts for loading the road data of the states. Nothing is spoken.
 class RoadDataTexts {
   // (5) Setting / list
   static const title = 'Offline-Karten';
@@ -16,7 +16,6 @@ class RoadDataTexts {
   static const deleteConfirmYes = 'Löschen';
   static const deleteConfirmNo = 'Abbrechen';
   static String deletedBanner(String land) => '$land gelöscht';
-  static String semanticsState(String line) => line;                 // same text as shown
 
   // The whole country at once
   static const whole = 'Ganz Deutschland';
@@ -45,7 +44,6 @@ class RoadDataTexts {
   static String loading(String land) => '$land wird geladen';
   static String loadingPercent(String land, int prozent) => '$land wird geladen, $prozent Prozent';
   static String loadingSemantics(String land) => '$land wird geladen. Du kannst weiterfahren.';
-  static String loadingFirst(String land) => '$land wird zuerst entlang deiner Route geladen';   // optional when the route leads there
 
   // (2) Before the first load (dialog)
   static const consentTitle = 'Offline-Karten laden?';
@@ -54,15 +52,12 @@ class RoadDataTexts {
   static const consentYes = 'Zustimmen';
   static const consentNo = 'Ablehnen';
   static const consentNoBanner = 'Ohne Offline-Karten braucht Navi unterwegs Netz.';
-  static const consentSemantics =
-      'Frage: Offline-Karten laden? Navi lädt auch später von selbst, auch über mobile Daten. GitHub sieht deine IP-Adresse und das Bundesland.';
 
   // (3) Results
   static String done(String land) => '$land ist geladen';
   static String interrupted(String land) => '$land wurde unterbrochen. Navi macht später weiter.';
   static String corrupt(String land) => '$land ist beschädigt. Navi lädt es neu.';
   static String failed(String land) => '$land konnte nicht geladen werden. Navi versucht es später noch einmal.';
-  static String doneSemantics(String land) => '$land ist geladen.';
 
   // (4) New version
   static String updateAvailable(String land) => 'Neuer Stand für $land. Laden?';
@@ -70,7 +65,6 @@ class RoadDataTexts {
   static const updateWifiNote = 'Ohne WLAN fragt Navi nur. Es lädt nichts von selbst.';
   static const updateYes = 'Laden';
   static const updateLater = 'Später';
-  static String updateSemantics(String land, String groesse) => 'Neuer Stand für $land verfügbar, $groesse. Laden oder später.';
   static const updateLoadedBanner = 'Stand aktualisiert';
 
   // (6) Sources window: ODbL line for the loaded files
@@ -79,7 +73,6 @@ class RoadDataTexts {
   static const odblLinkLabel = 'Lizenz ODbL 1.0';
   static const odblSemantics = 'Quelle der Karten- und Straßendaten: OpenStreetMap-Mitwirkende, Lizenz ODbL 1.0, bereitgestellt von Geofabrik.';
 
-  // Additions (Diana)
   static const notOnPhone = 'Ohne Netz fehlen die Daten für Start oder Ziel.';
   static const notOnPhoneHint = 'Lade das Bundesland unter „Offline-Karten“, solange du Netz hast.';
   static String used(String groesse) => 'Belegt: $groesse';

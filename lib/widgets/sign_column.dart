@@ -41,7 +41,7 @@ double listSignSizeFor(Size screen, EdgeInsets pad, TextScaler scaler) {
 const _largeSign = 56.0, _smallSign = 48.0;
 
 /// Room of the limit sign with the board of hours under it: the signs of the
-/// game stand below, so the limit never moves when one comes or goes (Susi).
+/// game stand below, so the limit never moves when one comes or goes.
 double limitRoom(double size) => size + 2 + restBoardHeight + slotGap;
 
 /// Most signs below the limit: above the speedometer, and beside the map.
@@ -75,7 +75,7 @@ const secondBoardRoom = listBoardHeight + 4;
 /// Width of a place in the row at the top (portrait).
 const rowSlotWidth = 60.0;
 
-/// Upright, the list is a row under the buttons at the top (Susi): how many
+/// Upright, the list is a row under the buttons at the top: how many
 /// signs stand beside the limit with [room] dp left down to the speedometer.
 int rowSlots(double room) => room < 100 ? 0 : (room < 140 ? 1 : maxSlotsPortrait);
 
@@ -115,7 +115,7 @@ class SignColumn extends StatefulWidget {
   final NaviController controller;
   final MapLimitSign limit;
 
-  /// How long an entry said with "minus" is shown behind the car (Susi).
+  /// How long an entry said with "minus" is shown behind the car.
   static const placedFor = Duration(seconds: 8);
 
   /// Places for signs that fit on this screen.

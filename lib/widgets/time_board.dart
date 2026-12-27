@@ -8,7 +8,7 @@ import '../texts_length.dart';
 import '../texts_timed.dart';
 import 'palette.dart';
 
-/// Size of the board under the big sign and under the sign on the map (Susi).
+/// Size of the board under the big sign and under the sign on the map.
 const double bigBoardWidth = 72, bigBoardHeight = 24;
 const double mapBoardWidth = 40, mapBoardHeight = 16;
 const double listBoardHeight = 18;
@@ -56,13 +56,13 @@ class TimeBoard extends StatelessWidget {
 }
 
 /// The metres left, rounded up in steps that get finer towards the end: 100 m
-/// from a kilometre on, then 50 m, below 100 m 10 m (Susi). Never 0.
+/// from a kilometre on, then 50 m, below 100 m 10 m. Never 0.
 int restMeters(double left) {
   final step = left > 1000 ? 100 : (left > 100 ? 50 : 10);
   return math.max(1, (left / step).ceil()) * step;
 }
 
-/// In steps of 100 m, so a screen reader is not told every change (Diana).
+/// In steps of 100 m, so a screen reader is not told every change.
 int restSpokenMeters(double left) => math.max(1, (left / 100).ceil()) * 100;
 
 /// How much of a sign or limit with a length is left, counting down: a white
@@ -111,7 +111,7 @@ const behindBoardMaxWidth = 120.0;
 
 /// Where "minus ... Meter" has put an entry: how far behind the car it lies.
 /// It begins at the edge of the sign above, [signSize] dp wide, that is away
-/// from the screen's edge, and reaches as far as its text needs (Susi): from
+/// from the screen's edge, and reaches as far as its text needs: from
 /// the left edge in landscape (list at the left), from the right in portrait.
 class BehindBoard extends StatelessWidget {
   final int meters;

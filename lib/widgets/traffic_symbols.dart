@@ -38,7 +38,7 @@ class TrafficSymbol extends StatelessWidget {
         child: Icon(Icons.directions_car, color: Colors.white, size: size * 0.6),
       ));
 
-  /// Any other warning: a grey diamond with an "i", calmer than a jam (Susi).
+  /// Any other warning: a grey diamond with an "i", calmer than a jam.
   Widget _hazard() => SizedBox(
         width: size,
         height: size,

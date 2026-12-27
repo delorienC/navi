@@ -1,6 +1,6 @@
 import 'texts_ahead.dart';
 
-/// Texts of "accident ahead" and of the detour around an accident jam (Diana).
+/// Texts of "accident ahead" and of the detour around an accident jam.
 /// The spoken ones never end on Stau, Sperre, Baustelle or a number.
 class AccidentTexts {
   static const titleAccident = 'Unfall voraus';
@@ -19,8 +19,5 @@ class AccidentTexts {
   static const noticeOffline = 'Unfall mit Stau voraus. Keine Verbindung, alte Route bleibt.';
   static const noticeUndone = 'Alte Route wieder da';
 
-  static String semanticsStrip(String title, int m) => 'Hinweis voraus. $title, in ${AheadTexts.meters(m)}.';
-  static const noticeUndoSemantics = 'Zurück zur alten Route';
-  static const markSemantics = 'Unfall. Gefahrstelle auf deiner Route.';
   static const legendAccident = 'Weißes Dreieck mit rotem Rand: Unfall.';
 }

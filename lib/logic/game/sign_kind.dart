@@ -54,7 +54,7 @@ enum SignKind {
     'ende lastwagen überholverbot',
   ], spoken: GameTexts.noOvertakingTrucksEndRead),
 
-  // Seen often by Dimitrios; "Schild Stau" is the warning, "Stau" alone the jam.
+  // Seen often; "Schild Stau" is the warning, "Stau" alone the jam.
   skid(SignNames.skid, ['rutschgefahr', 'schleudergefahr', 'schleuder oder rutschgefahr']),
   danger(SignNames.danger, ['gefahrstelle', 'gefahrenstelle', 'achtung gefahr']),
   rockfall(SignNames.rockfall, ['steinschlag']),

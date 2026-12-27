@@ -1,5 +1,4 @@
-/// Texts of the free drive, without a destination (Diana,
-/// specs/diana-freie-fahrt.md). Nothing here is spoken.
+/// Texts of the free drive, without a destination. Nothing here is spoken.
 class FreeDriveTexts {
   static const title = 'Freie Fahrt';
   static const detail = 'ohne Ziel';

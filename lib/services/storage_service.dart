@@ -11,7 +11,8 @@ import '../models.dart';
 import 'own_trail.dart';
 import 'town_gate.dart';
 
-/// Speichert zuletzt gesuchte Ziele und Favoriten (Zuhause, Arbeit) auf dem Gerät.
+/// What the app keeps on the phone: the last destinations, home and work, and
+/// what the driver marked.
 class StorageService {
   static const _recentKey = 'recent_places';
   static const _homeKey = 'fav_home';

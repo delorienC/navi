@@ -10,8 +10,7 @@ class NoteAnswer {
   const NoteAnswer({required this.send, this.remember = false});
 }
 
-/// Asks whether the notes of this drive may go to OpenStreetMap (layout by
-/// Susi, texts by Diana). The back key counts as "No" for this drive only.
+/// Asks whether the notes of this drive may go to OpenStreetMap. The back key counts as "No" for this drive only.
 Future<NoteAnswer> askNoteSending(BuildContext context) async {
   final answer = await showDialog<NoteAnswer>(
     context: context,

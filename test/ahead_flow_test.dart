@@ -160,7 +160,7 @@ void main() {
     expect(c.toggleVoice(), VoiceLevel.warningsOnly);
     await driveTo(50.0040);
     expect(limitSaid(), isEmpty);
-    expect(c.ahead.limitHint, isNull); // Dimitrios: only at "on" or far too fast
+    expect(c.ahead.limitHint, isNull); // only at "on" or far too fast
   });
 
   test('at off nothing is said and the limit is not shown', () async {

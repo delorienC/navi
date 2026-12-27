@@ -7,7 +7,7 @@ import 'sign_icon.dart';
 import 'tempo_sign.dart';
 
 /// A limit or sign of OpenStreetMap on the map: smaller than an own one, on a
-/// white board with a dashed edge (Susi). Not tappable.
+/// white board with a dashed edge. Not tappable.
 class ProvidedSignBoard extends StatelessWidget {
   static const board = 30.0, sign = 24.0;
 

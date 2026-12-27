@@ -9,7 +9,7 @@ import 'parking_list.dart';
 /// Where the "© OpenStreetMap" notice stands: last child of the map screen's
 /// stack, so nothing can cover it. It sits just above the lowest panel; what floats above the panel keeps clear
 /// of it. While navigating on a wide screen the end button is at the bottom
-/// right, so the notice keeps to the room beside it (Susi): in the middle when
+/// right, so the notice keeps to the room beside it: in the middle when
 /// there is enough, else at the left, and smaller if it must.
 class PlacedNotice extends StatelessWidget {
   final NaviController controller;

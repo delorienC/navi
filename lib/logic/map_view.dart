@@ -104,7 +104,7 @@ double navZoom({required TravelMode mode, required double kmh, required MapZoom 
 }
 
 /// A little further away while the ways to the places to park are shown; the
-/// car stays where it is on the screen (Susi).
+/// car stays where it is on the screen.
 double parkingZoom(double zoom) => math.min(zoom, math.max(15.5, zoom - 0.7));
 
 /// Moves the zoom towards [target] by at most [step] per position update, so

@@ -10,14 +10,14 @@ import 'palette.dart';
 import 'speed_widgets.dart';
 import 'traffic_symbols.dart';
 
-/// Size of a report on the map (Susi).
+/// Size of a report on the map.
 const double reportMarkerSize = 44;
 
 /// How far the board of announced roadworks reaches past the mark on each side.
 const double _boardOverhang = 24;
 
 /// The board under the mark of announced roadworks: "in 2 km", counting down
-/// in 100 m steps below a kilometre, "in 50 m" below 100 m (Susi).
+/// in 100 m steps below a kilometre, "in 50 m" below 100 m.
 String aheadBoardText(double meters) {
   const nb = '\u00A0'; // "2 km" is never split
   if (meters >= 1000) return 'in$nb${formatDistance(meters).replaceAll(',0 ', ' ').replaceAll(' ', nb)}';

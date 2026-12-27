@@ -31,7 +31,7 @@ class MapSign {
 
 /// All signs on the map in one layer, so that none covers another: what is
 /// close together on the screen stands in one group beside the road, with a
-/// dot on the exact place (Susi).
+/// dot on the exact place.
 class SignGroupsLayer extends StatelessWidget {
   /// Closer than this on the screen (dp) signs are one group.
   static const together = 48.0;

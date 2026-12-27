@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 /// clearly (red, blinking).
 enum OverLevel { none, warn, critical }
 
-/// Colours, levels and segments of the LED speed display (specs/susi-led.md).
+/// Colours, levels and segments of the LED speed display.
 class LedMath {
   static const amber = Color(0xFFFFB000);
   static const orange = Color(0xFFFF5A1F);

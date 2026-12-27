@@ -113,7 +113,7 @@ class NaviMap extends StatelessWidget {
     final left = c.navigating && (c.nav?.offRoute ?? false);
     if (r != null && !left) {
       // The ways round at the next junctions, under the route: thinner and
-      // lighter. No line there means: no way round (colours by Susi).
+      // lighter. No line there means: no way round.
       if (c.navigating && !c.parkWays.on) {
         for (final line in c.sideRoads.ahead(c.along)) {
           polylines.add(Polyline(
@@ -164,7 +164,7 @@ class NaviMap extends StatelessWidget {
         initialCenter: const LatLng(51.1657, 10.4515), // middle of Germany
         initialZoom: 6,
         maxZoom: 19,
-        // What a missing tile leaves free (Susi).
+        // What a missing tile leaves free.
         backgroundColor: dark ? MapPalette.night.ground : const Color(0xFFE8EAED),
         minZoom: 3,
         onMapReady: onReady,

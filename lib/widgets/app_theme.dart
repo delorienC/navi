@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
 
-/// The two looks of the app (colours by Susi, specs/susi-dark.md). Traffic
+/// The two looks of the app. Traffic
 /// colours, signs and the banners are not part of it: they stay the same.
 const darkSurface = Color(0xFF202124);
 const darkRaised = Color(0xFF2D2F31);

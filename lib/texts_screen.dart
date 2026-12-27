@@ -72,7 +72,6 @@ class ScreenTexts {
   static const attributionShort = '© OpenStreetMap';
   static const attributionShortTraffic = '© OpenStreetMap · Autobahn GmbH';
   static const otherSources = 'Routing: OSRM/FOSSGIS · Suche: Photon/Nominatim';
-  static const limitSource = 'laut OpenStreetMap, ohne Gewähr, Schilder gehen vor';
   static const noDetails = 'Keine weiteren Angaben.';
   static String since(String day, String clock) => 'Seit $day$clock';
 

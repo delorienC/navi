@@ -11,7 +11,7 @@ import 'app_theme.dart';
 import 'palette.dart';
 import 'tempo_sign.dart';
 
-/// How long the picker stays open without a tap (Susi): the driver looks at
+/// How long the picker stays open without a tap: the driver looks at
 /// the phone as briefly as possible.
 const limitPickerTimeout = Duration(seconds: 8);
 
@@ -178,7 +178,7 @@ class _LimitPickerState extends State<LimitPicker> {
     });
   }
 
-  /// "Baustelle Ende" (Susi): full width, 64 dp, amber, a flag.
+  /// "Baustelle Ende": full width, 64 dp, amber, a flag.
   Widget _end() {
     return Padding(
       padding: const EdgeInsets.only(bottom: _gap),

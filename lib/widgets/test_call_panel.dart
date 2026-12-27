@@ -8,7 +8,7 @@ import 'breathe.dart';
 import 'palette.dart';
 
 /// The button "Testansage starten" and the field below it that shows the three
-/// states: waiting, positive, negative (layout by Susi, texts by Diana). The
+/// states: waiting, positive, negative. The
 /// place of the field is kept from the start, so the page does not jump.
 class TestCallPanel extends StatelessWidget {
   final VoiceControl mic;

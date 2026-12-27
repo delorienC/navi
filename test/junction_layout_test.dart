@@ -70,7 +70,7 @@ Rect _strip(WidgetTester t) {
 }
 
 /// The strip where the list has no place for the sign, else the glowing sign
-/// in the list and nothing said twice (Dimitrios).
+/// in the list and nothing said twice.
 void _expectHint(WidgetTester tester, Size size, List<Finder> others) {
   final glow = find.byType(SignGlow);
   if (glow.evaluate().isNotEmpty) {

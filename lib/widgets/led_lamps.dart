@@ -60,7 +60,7 @@ class _Lamp extends StatelessWidget {
       active: on && blink,
       builder: (_, a) {
         final c = color.withValues(alpha: on ? a : LedMath.unlit);
-        // Lamps sit 4 dp apart (6 dp side by side), specs by Susi.
+        // Lamps sit 4 dp apart (6 dp side by side).
         return Padding(
           padding: EdgeInsets.all(compact ? 1 : (size >= 32 ? 3 : 2)),
           child: compact

@@ -8,7 +8,7 @@ import '../texts_scenic.dart';
 import 'palette.dart';
 import 'sight_list.dart';
 
-/// What the scenic route leads to, as small signs on the map (Susi): on the
+/// What the scenic route leads to, as small signs on the map: on the
 /// drive only what still lies ahead, and only from [_near] on.
 class SightsLayer extends StatelessWidget {
   final NaviController controller;

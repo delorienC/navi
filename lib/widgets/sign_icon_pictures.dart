@@ -228,7 +228,7 @@ void paintFuel(Canvas canvas) {
 }
 
 /// The changeable display over the motorway: a dark board with its name and
-/// no value, so no limit can be read from it (Susi). [named]: false where the
+/// no value, so no limit can be read from it. [named]: false where the
 /// words would be too small to read.
 void paintDigitalSign(Canvas canvas, {required bool named}) {
   final board = Path()..addRRect(rounded(2, 14, 96, 72, 8));

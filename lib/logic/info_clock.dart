@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 /// Hints that only inform (where the route comes from, how good the map is)
 /// are shown for a while and then go; warnings are none of these. One such
-/// hint is shown once per drive (Susi, wish of Dimitrios).
+/// hint is shown once per drive.
 class InfoClock extends ChangeNotifier {
   static const shown = Duration(seconds: 8);
 

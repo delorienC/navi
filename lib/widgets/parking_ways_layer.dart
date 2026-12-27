@@ -14,7 +14,7 @@ import 'app_theme.dart';
 import 'palette.dart';
 import 'parking_list.dart';
 
-/// The grey ways to the places to park, under the blue route (colours: Susi).
+/// The grey ways to the places to park, under the blue route.
 /// The one [driven] lies on it, as wide as it: the car follows that one.
 List<Polyline> parkingLines(ParkingWays w, bool dark, {bool driven = false}) => [
       for (final way in w.ways)
@@ -28,7 +28,7 @@ List<Polyline> parkingLines(ParkingWays w, bool dark, {bool driven = false}) => 
     ];
 
 /// A small dot at the end of every grey way, so that the map stays free; the
-/// full sign only for the way driven and the one asked about (Susi). A tap says
+/// full sign only for the way driven and the one asked about. A tap says
 /// more about the place.
 class ParkingSignsLayer extends StatelessWidget {
   final NaviController controller;
@@ -199,7 +199,7 @@ class _WayCardState extends State<_WayCard> {
           top: false,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
-            // "Dorthin" is always seen, what is above it scrolls (Susi).
+            // "Dorthin" is always seen, what is above it scrolls.
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Flexible(
                 child: SingleChildScrollView(

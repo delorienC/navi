@@ -19,7 +19,7 @@ Widget noCorner({bool narrow = false, bool noticeBeside = false}) => const Sized
 /// The buttons for the map while driving: which way is up (always there, one
 /// tap changes it) and above it "Zentrieren" once the map was moved by hand, at
 /// the right edge, where neither covers the way ahead. After a change the new
-/// state stands beside the button for two seconds (Susi).
+/// state stands beside the button for two seconds.
 class MapCorner extends StatefulWidget {
   final MapOrientation orientation;
   final ValueChanged<MapOrientation> onOrientation;

@@ -7,7 +7,7 @@ import '../texts_timed.dart';
 import 'tempo_sign.dart';
 import 'time_board.dart';
 
-/// Size of an own limit sign on the map (Susi).
+/// Size of an own limit sign on the map.
 const double ownMarkSize = 32;
 
 /// Room one mark takes on the map: the sign and its outer ring and shadow.

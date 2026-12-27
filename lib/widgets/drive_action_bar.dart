@@ -10,14 +10,14 @@ import 'action_button.dart';
 import 'limit_picker.dart';
 import 'palette.dart';
 
-/// Height of one button in portrait by screen height (Susi): 56 dp under 700,
+/// Height of one button in portrait by screen height: 56 dp under 700,
 /// 60 dp up to 840, 64 dp above. The four buttons stand in one row, each
 /// 80 dp wide on 360 dp (8 dp margin and gaps).
 double actionButtonHeight(double screenHeight) =>
     screenHeight < 700 ? 56 : (screenHeight <= 840 ? 60 : 64);
 
 /// Height of the whole bar: one row of buttons in portrait and landscape
-/// (Dimitrios: side by side in portrait too, so the map gets the room).
+/// (side by side in portrait too, so the map gets the room).
 double actionBarHeight(bool landscape, double screenHeight) =>
     landscape ? 64 : actionButtonHeight(screenHeight);
 

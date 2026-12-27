@@ -1,4 +1,4 @@
-/// Texts of the test mode (Diana).
+/// Texts of the test mode.
 class TestLogTexts {
   static const menuTitle = 'Testmodus';
   static const offLine = 'Aus. Schreibt nichts mit.';

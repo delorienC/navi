@@ -99,7 +99,7 @@ void main() {
       driveTo(2440);
       expect(shown(), isNull);
       expect(left(), isNull);
-      expect(c.limits.showsLiftSign, isFalse); // no notice that the metres are over (Dimitrios)
+      expect(c.limits.showsLiftSign, isFalse); // no notice that the metres are over
       expect(voice.said, hasLength(1)); // only "microphone on"
     });
   });

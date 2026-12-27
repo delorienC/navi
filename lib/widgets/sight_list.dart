@@ -20,7 +20,7 @@ const _stopIcons = {
 };
 
 /// A sight in a row: what it is, on which side, whether one can stop, and how
-/// far on the route it comes (layout: Susi).
+/// far on the route it comes.
 class SightRow extends StatelessWidget {
   final SightOnWay sight;
   final VoidCallback? onTap;

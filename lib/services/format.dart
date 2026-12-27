@@ -1,7 +1,7 @@
 import '../texts_ahead.dart';
 import '../texts_guidance.dart';
 
-/// Formatierung von Strecken, Zeiten und Uhrzeiten auf Deutsch.
+/// Distances, durations and times of day in German.
 String formatDistance(double meters) {
   if (meters < 0) meters = 0;
   if (meters < 1000) {
@@ -15,7 +15,7 @@ String formatDistance(double meters) {
   return GuidanceTexts.km('${(meters / 1000).round()}');
 }
 
-/// Strecke für die Sprachansage ("300 Metern", "1,5 Kilometern").
+/// A distance as the voice says it ("300 Metern", "1,5 Kilometern").
 String spokenDistance(double meters) {
   if (meters < 1000) {
     final step = meters < 100 ? 10 : (meters < 500 ? 50 : 100);

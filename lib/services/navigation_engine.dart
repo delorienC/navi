@@ -10,7 +10,7 @@ import 'geo_math.dart';
 import '../texts.dart';
 import 'instructions.dart';
 
-/// Momentaufnahme der laufenden Navigation.
+/// The state of the navigation at one moment.
 class NavState {
   final RouteStep? nextStep;
   final RouteStep? stepAfter;
@@ -51,8 +51,8 @@ class NavState {
   });
 }
 
-/// Reine Navigationslogik ohne UI: verfolgt die Position auf der Route,
-/// erkennt Abweichungen und entscheidet, wann angesagt wird.
+/// The navigation without any UI: follows the position on the route, notices
+/// when the car has left it and decides when to speak.
 class NavigationEngine {
   /// Fixes in a row needed before a deviation or a jump is believed.
   static const _confirmations = 3;
@@ -99,7 +99,7 @@ class NavigationEngine {
     return at.offset <= 25 + math.min(accuracy, 50) ? at : null;
   }
 
-  /// Neue Route nach Neuberechnung übernehmen. [at]: where the car is on it.
+  /// Takes a newly calculated route. [at]: where the car is on it.
   void replaceRoute(RouteResult r, {LineProjection? at}) {
     route = r;
     arrivalText = null;
@@ -110,7 +110,7 @@ class NavigationEngine {
     _jumpCount = 0;
     _announced.clear();
     _stillSince = null;
-    _departAnnounced = true; // nach Neuberechnung kein "Fahren Sie los"
+    _departAnnounced = true; // no "Fahren Sie los" on a new route
     _quietUTurn = true;
   }
 
@@ -130,7 +130,7 @@ class NavigationEngine {
         TravelMode.foot => 30,
       };
 
-  /// Verarbeitet eine neue GPS-Position.
+  /// Takes a new GPS position.
   ///
   /// [heading] is the driving direction if known, [time] the time of the fix.
   NavState update(LatLng position,
@@ -141,7 +141,7 @@ class NavigationEngine {
 
     final proj = _locate(position, limit, _reach(accuracy, speed, time), heading);
 
-    // Nicht zurückspringen (GPS-Rauschen), sondern langsam korrigieren.
+    // No jump back (GPS noise): corrected slowly.
     // Far behind the last position means driving back the way we came.
     // Heading clearly away from the road at a distance: believed sooner.
     final diverging = heading != null &&
@@ -162,7 +162,7 @@ class NavigationEngine {
     final remaining = math.max(0.0, total - _along);
     final remainingDuration = total <= 0 ? 0.0 : route.duration * (remaining / total);
 
-    // Nächstes Manöver: erster Schritt (nach dem Start) vor uns.
+    // The next manoeuvre: the first step ahead (after the start).
     int nextIdx = route.steps.length - 1;
     for (var i = 1; i < route.steps.length; i++) {
       if (route.steps[i].alongRoute > _along + 5) {
@@ -270,7 +270,7 @@ class NavigationEngine {
     return projectOnLine(position, pts, cum, fromSegment: from, toSegment: to);
   }
 
-  /// Muss neu berechnet werden?
+  /// Is a new route needed?
   bool get needsReroute => _offRouteCount >= _confirmations && !_arrived;
 
   void _announce(int idx, RouteStep? next, RouteStep? after, double dist, double speed) {
@@ -295,7 +295,7 @@ class NavigationEngine {
     if (dist <= lead.now) {
       if (done.add(2)) {
         done.addAll({0, 1});
-        if (isArrive) return; // "Ziel erreicht" kommt separat
+        if (isArrive) return; // "Ziel erreicht" is said on its own
         var t = text;
         if (after != null &&
             (after.alongRoute - next.alongRoute) < math.max(150, speed * 6) &&
@@ -316,7 +316,7 @@ class NavigationEngine {
   }
 
   static String _lower(String s) {
-    // "Rechts abbiegen" -> "rechts abbiegen", Eigennamen am Satzanfang bleiben.
+    // "Rechts abbiegen" becomes "rechts abbiegen"; a name at the start stays.
     if (GuidanceTexts.lowerStarts.any(s.startsWith) || GuidanceTexts.lowerWords.contains(s.split(' ').first)) {
       return s[0].toLowerCase() + s.substring(1);
     }

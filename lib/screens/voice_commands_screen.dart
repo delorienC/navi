@@ -10,8 +10,7 @@ import '../widgets/test_call_panel.dart';
 import '../widgets/town_sign.dart';
 import '../widgets/traffic_symbols.dart';
 
-/// The page that lists every voice command, to learn them at rest
-/// (layout by Susi, texts by Diana). With [mic] it has the test announcement.
+/// The page that lists every voice command, to learn them at rest. With [mic] it has the test announcement.
 class VoiceCommandsScreen extends StatelessWidget {
   final VoiceControl? mic;
   const VoiceCommandsScreen({super.key, this.mic});

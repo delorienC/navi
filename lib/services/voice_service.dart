@@ -2,7 +2,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 import '../logic/voice_level.dart';
 
-/// Sprachausgabe der Fahranweisungen auf Deutsch.
+/// Says the driving instructions in German.
 class VoiceService {
   final FlutterTts _tts = FlutterTts();
   /// What may be said: [say] needs [VoiceLevel.on], [warn] also works at warnings only.
@@ -34,7 +34,7 @@ class VoiceService {
       await _tts.setSpeechRate(0.5);
       await _tts.setVolume(1.0);
       await _tts.awaitSpeakCompletion(false);
-      // iOS: Ansagen auch bei Stummschalter, andere Audioquellen leiser stellen.
+      // iOS: speak also with the mute switch on, and turn other sound down.
       await _tts.setIosAudioCategory(IosTextToSpeechAudioCategory.playback, [
         IosTextToSpeechAudioCategoryOptions.duckOthers,
         IosTextToSpeechAudioCategoryOptions.interruptSpokenAudioAndMixWithOthers,

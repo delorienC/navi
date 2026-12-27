@@ -6,7 +6,7 @@ extension VoiceControlAdvance on VoiceControl {
   /// "Nicht verstanden" stays a little longer: the words must be read.
   static const unclearFor = Duration(seconds: 4);
 
-  /// Longer: nothing else shows that the exit is noted (Susi).
+  /// Longer: nothing else shows that the exit is noted.
   static const exitFor = Duration(seconds: 8);
 
   /// An input of one word may come again as the whole sentence: "Baustelle"

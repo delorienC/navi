@@ -4,7 +4,7 @@ import '../logic/navi_controller.dart';
 import '../texts_game.dart';
 import 'map_menu.dart';
 
-/// The "Spielemodus" switch of the menu, under the microphone (Susi). Without
+/// The "Spielemodus" switch of the menu, under the microphone. Without
 /// the microphone it cannot be switched on; while on it shows today's points.
 MapMenuEntry gameMenuEntry(NaviController c) {
   final game = c.game;

@@ -1,4 +1,4 @@
-/// Texts of the game mode (Diana). No spoken text may hold the word "Schild",
+/// Texts of the game mode. No spoken text may hold the word "Schild",
 /// "Spielemodus" or "Korrektur": the microphone could take it for a command.
 class GameTexts {
   static const sign = 'Schild';
@@ -22,11 +22,9 @@ class GameTexts {
   static const noPosition = 'Noch keine Position';
 
   // Where an entry said with "minus" lies (the board beside the map).
-  static const behindBoardTitle = 'Eingetragen';
   static String behindBoardDetail(String name, int meters) => '$name, $meters Meter hinter dir';
   static String behindShown(int m) => '$m m hinter dir';
   static String behindSemantics(int m) => '$m Meter hinter dir';
-  static const behindBoardSemantics = 'Eintrag gesetzt. Er liegt auf der Karte.';
   static const undoneBanner = 'Zurückgenommen, 1 Punkt weniger';
   static const tooFarBanner = 'Mehr als 500 Meter geht nicht';
 
@@ -75,7 +73,6 @@ class GameTexts {
       'In einem Satz („da ist ein Kreisverkehr“) passiert nichts.';
 
   // Signs on the map
-  static String signNowSemantics(String name) => '$name gilt gerade.';
   static String signMapSemantics(String name, String dist) => 'Schild auf der Karte: $name, $dist voraus.';
   static String signMapBehindSemantics(String name) => 'Schild auf der Karte: $name, schon passiert.';
 

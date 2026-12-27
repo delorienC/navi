@@ -10,10 +10,10 @@ class FinePart {
   const FinePart(this.value, this.places, this.unit);
 }
 
-/// A line of the fine display (layout by Susi, specs/susi-strafe.md): seven
+/// A line of the fine display: seven
 /// segment numbers with a small unit text behind each, right aligned. The place
 /// is always reserved, so nothing jumps. Like the speed, every place shows its
-/// dark unlit segments and a dim unit when [shaded] (Dimitrios, 2026-12-21);
+/// dark unlit segments and a dim unit when [shaded];
 /// what [parts] holds lights up. Not shaded and without parts it stays empty.
 class FineLine extends StatelessWidget {
   /// What the line can show at most (sets the reserved width).

@@ -26,7 +26,7 @@ import '../texts_road_data.dart';
   return (text: RoadDataTexts.loading(land), semantics: RoadDataTexts.loadingSemantics(land), land: land, running: true);
 }
 
-/// The line under the route summary while a state is loaded (Susi): text, thin
+/// The line under the route summary while a state is loaded: text, thin
 /// bar and a button to stop.
 class RoadDataLine extends StatelessWidget {
   const RoadDataLine({super.key});

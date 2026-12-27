@@ -1,4 +1,4 @@
-/// Texts of the own speed limits on the map (Diana, specs/diana-voraus.md).
+/// Texts of the own speed limits on the map.
 class OwnMarkTexts {
   static String semantics(int kmh) => 'Dein Limit $kmh. Von dir eingetragen.';
   static const liftedSemantics = 'Dein Limit aufgehoben. Von dir eingetragen.';

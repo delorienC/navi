@@ -11,7 +11,7 @@ import 'led_blink.dart';
 import 'led_digits.dart';
 import 'led_lamps.dart';
 
-/// The most the portrait speedometer may take (Susi): 80 dp under 700 dp
+/// The most the portrait speedometer may take: 80 dp under 700 dp
 /// screen height, 88 dp up to 840, 96 dp above, and the button row plus
 /// speedometer together at most 24 % of the height.
 double tachoMaxHeight(double screenHeight, double barHeight) {
@@ -24,15 +24,15 @@ double portraitTachoHeight(Size size, EdgeInsets pad, double barHeight) => math.
     math.min((size.width - 12 - (12 + pad.right) - 88) / 2, 120.0) + 24,
     tachoMaxHeight(size.height, barHeight));
 
-/// The own speed as a retro seven-segment LED display (layout by Susi,
-/// specs/susi-led.md): a dark housing with the speed and a strip of three lamps (too fast, curve, hazard). The places stay reserved, so nothing jumps. It is not operated
-/// and lets taps through to the map.
+/// The own speed as a retro seven-segment LED display: a dark housing with the speed and a strip of
+/// three lamps (too fast, curve, hazard). The places stay reserved, so nothing jumps. It is not
+/// operated and lets taps through to the map.
 class Speedometer extends StatefulWidget {
   /// Speed in m/s.
   final double speed;
 
   /// The limit shown on the map; it only sets the colour, the display
-  /// itself does not show it (Dimitrios, 2026-12-21).
+  /// itself does not show it.
   final int? limit;
   final bool over;
   final DriveHint? hint;
@@ -46,10 +46,10 @@ class Speedometer extends StatefulWidget {
   /// Landscape: the measured height of the gap; the digits follow it.
   final double gap;
 
-  /// Show what the speed would cost (Dimitrios, 2026-12-21).
+  /// Show what the speed would cost.
   final bool showFine;
 
-  /// Portrait: the housing is at most this high (Susi: the map needs room).
+  /// Portrait: the housing is at most this high: the map needs room.
   final double maxHeight;
 
   const Speedometer({
@@ -102,8 +102,8 @@ class _SpeedometerState extends State<Speedometer> {
     } else {
       label = over && lim != null ? '$base ${Texts.tooFastSemantics(lim)}' : base;
     }
-    // Digit height H: the digit block is 2.0 x H wide (specs/susi-osm.md).
-    // Portrait: the right 40 % is the fine column (Susi, STRAFE HOCHKANT).
+    // Digit height H: the digit block is 2.0 x H wide.
+    // Portrait: the right 40 % is the fine column.
     final side = portrait ? 0.4 * width : 110.0;
     final h = portrait
         ? math.min(math.min((width - 16 - side) / 2, 120.0), widget.maxHeight - 24)
@@ -127,7 +127,7 @@ class _SpeedometerState extends State<Speedometer> {
     final boxHeight = portrait
         ? digit + 24
         : (compact ? math.min(gap - 4, 76.0) : math.min(gap - 4, 124.0));
-    // Digits of the fine (specs/susi-strafe.md, GRÖSSER): big enough to read at
+    // Digits of the fine: big enough to read at
     // a glance; compact takes what the height leaves, under 12 dp it drops.
     final fineSize = portrait
         ? portraitFine
@@ -222,8 +222,7 @@ class _SpeedometerState extends State<Speedometer> {
       ),
     );
     if (!unit) return number;
-    // Portrait: "km/h" small and centred in front of the digits (Dimitrios,
-    // 2026-12-21); it shrinks with them if the place gets narrow.
+    // Portrait: "km/h" small and centred in front of the digits; it shrinks with them if the place gets narrow.
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -246,7 +245,7 @@ class _SpeedometerState extends State<Speedometer> {
   }) {
     final fontSize = fineFont;
     // Points (and months) above the lamps, the amount under them; the places
-    // stay reserved, so nothing jumps (specs/susi-strafe.md).
+    // stay reserved, so nothing jumps.
     Widget line(List<FinePart> slots, List<FinePart> parts) => FineLine(
           slots: slots,
           parts: parts,
@@ -265,7 +264,7 @@ class _SpeedometerState extends State<Speedometer> {
     final bottom = line(euroSlots, [if (f != null) FinePart(f.euro, 4, Texts.fineUnitEuro)]);
     if (!compact) {
       // Never dropped: points and months, the lamps, the amount in three rows,
-      // in portrait and landscape alike (Dimitrios, 2026-12-21); it only
+      // in portrait and landscape alike; it only
       // shrinks when the place gets small.
       return FittedBox(
         fit: BoxFit.scaleDown,

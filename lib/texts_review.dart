@@ -1,6 +1,6 @@
 import 'texts_length.dart';
 
-/// The words of the page "Schilder prüfen" (Diana). Nothing here is spoken.
+/// The words of the page "Schilder prüfen". Nothing here is spoken.
 class ReviewTexts {
   static const title = 'Schilder prüfen';
   static String menuLine(int open) => '$open noch ungeprüft';

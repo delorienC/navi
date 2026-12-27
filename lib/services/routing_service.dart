@@ -34,7 +34,7 @@ class RoutingException implements Exception {
   String toString() => message;
 }
 
-/// Berechnet Routen über OSRM.
+/// Asks OSRM for routes.
 class RoutingService {
   final http.Client _client;
 
@@ -195,7 +195,7 @@ class RoutingService {
       'alternatives': alternatives && via.isEmpty ? 'true' : 'false',
     };
     if (startBearing != null) {
-      // Bevorzugt Routen in aktueller Fahrtrichtung (wichtig beim Neuberechnen).
+      // Prefers routes in the driving direction (matters for a new route on the way).
       query['bearings'] = '${startBearing.round() % 360},$bearingRange${';' * (stops.length - 1)}';
     }
     final urls = [
@@ -238,7 +238,7 @@ class RoutingService {
     }
   }
 
-  /// Wandelt eine OSRM-Antwort in Routen um (öffentlich für Tests).
+  /// Reads an OSRM answer into routes (public for tests).
   static List<RouteResult> parseOsrm(Map<String, dynamic> json, TravelMode mode) {
     if (json['code'] != 'Ok') {
       final code = json['code'];
@@ -291,13 +291,13 @@ class RoutingService {
     return routes;
   }
 
-  /// Bestimmt, wo jedes Manöver entlang der Linie liegt (vorwärts suchend).
+  /// Finds where each manoeuvre lies along the line (searching forward).
   static void _assignAlongRoute(
       List<RouteStep> steps, List<LatLng> pts, List<double> cumulative) {
     var seg = 0;
     for (final step in steps) {
-      // Nur in einem Fenster ab dem letzten Treffer suchen, damit Schleifen
-      // (gleicher Punkt zweimal) richtig zugeordnet werden.
+      // Only within a window after the last hit, so loops (the same point twice)
+      // are matched rightly.
       final proj = projectOnLine(step.maneuver.location, pts, cumulative,
           fromSegment: seg, toSegment: seg + 2000);
       step.alongRoute = proj.along;

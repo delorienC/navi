@@ -4,7 +4,7 @@ import 'palette.dart';
 
 /// The general sign of a town (no place name): a yellow rounded board, 4:3,
 /// black border, the town symbol. [ended] crosses it with a red bar. [width]
-/// is the width; the height is three quarters of it (Susi).
+/// is the width; the height is three quarters of it.
 class TownSign extends StatelessWidget {
   final double width;
   final bool ended;

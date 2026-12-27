@@ -14,7 +14,7 @@ import 'app_theme.dart';
 import 'palette.dart';
 
 /// Opens the car parks at the destination: over the map, which stays seen and
-/// shows their numbers (layout: Susi).
+/// shows their numbers.
 Future<void> showParking(BuildContext context, NaviController c) async {
   final size = MediaQuery.sizeOf(context), wide = size.width > size.height;
   final large = MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.3;
@@ -146,7 +146,7 @@ class _ParkingListState extends State<ParkingList> {
   }
 }
 
-/// Big letters: the lines break, so symbols stand beside the first one (Susi).
+/// Big letters: the lines break, so symbols stand beside the first one.
 bool _large(BuildContext context) => MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.5;
 
 class ParkingRow extends StatelessWidget {

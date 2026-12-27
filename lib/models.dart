@@ -6,7 +6,7 @@ import 'services/geo_math.dart';
 import 'texts_parking.dart';
 import 'texts_screen.dart';
 
-/// Fortbewegungsart für die Routenberechnung.
+/// How one travels; the routes are calculated for it.
 /// Saved by its place in the list: new ones at the end only.
 enum TravelMode { car, bike, foot, motorbike }
 
@@ -26,7 +26,7 @@ extension TravelModeX on TravelMode {
   TravelMode get routed => this == TravelMode.motorbike ? TravelMode.car : this;
 }
 
-/// Ein gefundener oder gewählter Ort.
+/// A place found or chosen.
 enum PlaceSign { home, work, saved, town, street }
 
 class Place {
@@ -64,7 +64,7 @@ class Place {
       location.longitude.toStringAsFixed(5));
 }
 
-/// Ein Manöver (Abbiegen, Kreisverkehr …) aus der Routing-Antwort.
+/// A manoeuvre (turn, roundabout …) from the routing answer.
 class Maneuver {
   final String type;
   final String? modifier;
@@ -95,16 +95,16 @@ class Maneuver {
       );
 }
 
-/// Ein Routenschritt: ein Manöver und die Strecke bis zum nächsten.
+/// A step of the route: a manoeuvre and the way to the next one.
 class RouteStep {
   final Maneuver maneuver;
   final String name;
   final String? ref;
   final String? destinations;
-  final double distance; // Meter bis zum nächsten Manöver
-  final double duration; // Sekunden
+  final double distance; // metres to the next manoeuvre
+  final double duration; // seconds
 
-  /// Position des Manövers entlang der Route in Metern (wird berechnet).
+  /// Where the manoeuvre lies along the route, in metres (calculated).
   double alongRoute;
 
   RouteStep({
@@ -152,7 +152,7 @@ class RouteStep {
         alongRoute: alongRoute,
       );
 
-  /// Straßenname zum Anzeigen (Name, sonst Nummer wie "A 8").
+  /// The road to show (its name, else its number, such as "A 8").
   String get roadName {
     if (name.isNotEmpty && ref != null && ref!.isNotEmpty) return '$name ($ref)';
     if (name.isNotEmpty) return name;
@@ -160,15 +160,15 @@ class RouteStep {
   }
 }
 
-/// Eine berechnete Route.
+/// A calculated route.
 class RouteResult {
   final List<LatLng> points;
   final List<RouteStep> steps;
-  final double distance; // Meter
-  final double duration; // Sekunden
+  final double distance; // metres
+  final double duration; // seconds
   final TravelMode mode;
 
-  /// Kumulierte Distanz bis zu jedem Punkt der Linie.
+  /// The distance from the start to every point of the line.
   final List<double> cumulative;
 
   /// True for a route that Navi saved on the phone earlier (no network).

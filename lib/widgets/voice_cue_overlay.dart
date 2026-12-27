@@ -12,7 +12,7 @@ import 'tempo_sign.dart';
 import 'town_sign.dart';
 import 'traffic_symbols.dart';
 
-/// Timing of the sign (layout by Susi): pops in, stands, flies to its place
+/// Timing of the sign: pops in, stands, flies to its place
 /// in the list of signs.
 const cuePopIn = Duration(milliseconds: 150);
 const cueHold = Duration(milliseconds: 600);
@@ -23,7 +23,7 @@ const cueFlight = Duration(milliseconds: 350);
 const cueFade = Duration(milliseconds: 200);
 
 /// Size of the sign in the middle: three times the former 96, but short, so
-/// the map is soon seen again (a trial, Dimitrios 2026-12-24). It never takes
+/// the map is soon seen again. It never takes
 /// more than [cueShare] of the shorter side of the free map.
 const cueSize = 288.0;
 const cueShare = 0.85;

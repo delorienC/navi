@@ -4,7 +4,7 @@ import '../logic/voice_control.dart';
 import 'palette.dart';
 
 /// What the microphone understood (green) or did not (amber), at the top of
-/// the screen for a few seconds (Dimitrios; place by Susi). The reasons in red
+/// the screen for a few seconds. The reasons in red
 /// stay under the microphone, see `MicPills`.
 class MicBanner extends StatelessWidget {
   final VoiceControl mic;

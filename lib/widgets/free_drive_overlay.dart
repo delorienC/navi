@@ -331,7 +331,7 @@ class FreeDriveOverlay extends StatelessWidget {
             ]),
           ),
           TopCorners(
-            // End first, then the search (Susi).
+            // End first, then the search.
             leading: Row(mainAxisSize: MainAxisSize.min, children: [
               end(EndButton.compactSize),
               const SizedBox(width: 12),

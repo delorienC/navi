@@ -35,7 +35,7 @@ class CommandEntry {
   }
 }
 
-/// Texts of the voice command page (Diana).
+/// Texts of the voice command page.
 class CommandTexts {
   static const menuTitle = 'Sprachbefehle';
   static const menuSubtitle = 'Zum Lernen: Das kannst du sagen';

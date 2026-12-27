@@ -57,7 +57,7 @@ final _streets = [
 ];
 final _garage = Parking(ParkingKind.underground, at(3200, 80), name: 'Markt', fee: ParkingFee.paid);
 
-/// Looking for a place to park without a destination (Dimitrios): all ways in
+/// Looking for a place to park without a destination: all ways in
 /// grey, the likeliest in blue; who drives past gets the next one.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

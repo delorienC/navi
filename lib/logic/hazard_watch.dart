@@ -3,8 +3,7 @@ import 'game/road_sign.dart';
 import 'game/sign_kind.dart';
 import 'navi_controller.dart';
 
-/// Says a remembered danger sign ahead once, about ten seconds before it
-/// (Susi). Only signs on the way of the car and in its direction, and none
+/// Says a remembered danger sign ahead once, about ten seconds before it. Only signs on the way of the car and in its direction, and none
 /// that was put in on this very trip.
 class HazardWatch {
   static const seconds = 10.0;

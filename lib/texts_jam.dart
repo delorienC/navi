@@ -1,7 +1,7 @@
 import 'texts_guidance.dart';
 
 /// Texts of a jam on the route: its length, a detour round it and that it is
-/// gone (Diana). The spoken ones never end on Stau, Sperre, Baustelle or a
+/// gone. The spoken ones never end on Stau, Sperre, Baustelle or a
 /// number, else the microphone would take them for a command.
 class JamTexts {
   static String _km(double metres) {

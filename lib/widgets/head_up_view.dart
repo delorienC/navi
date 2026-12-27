@@ -35,7 +35,7 @@ class HeadUpView extends StatefulWidget {
   final int? limit;
   final bool over;
 
-  /// After full braking: the hazard symbol, red on black (Susi).
+  /// After full braking: the hazard symbol, red on black.
   final bool brakeHint;
   final bool gpsLost;
   final bool rerouting;
