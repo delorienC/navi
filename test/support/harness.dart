@@ -6,6 +6,7 @@ import 'package:geolocator_platform_interface/geolocator_platform_interface.dart
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/return_route.dart';
 import 'package:navi/main.dart';
 import 'package:navi/widgets/end_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +14,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
 
 import 'fakes.dart';
+import 'memory_dir.dart';
 
 class _FakeWakelock extends WakelockPlusPlatformInterface {
   @override
@@ -127,6 +129,10 @@ Future<void> runNavi(
   Map<String, Object> prefs = const {'note_settings': '{"ask":false,"send":false}'},
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
+  if (ReturnRoutes.overrideDir == null) {
+    ReturnRoutes.overrideDir = MemoryDir(); // a phone has a folder, the tests have none
+    addTearDown(() => ReturnRoutes.overrideDir = null);
+  }
   final geolocator = FakeGeolocator();
   GeolocatorPlatform.instance = geolocator;
   wakelockPlusPlatformInstance = _FakeWakelock();

@@ -61,10 +61,11 @@ const _exceptions = <String, Set<String>>{
   'services/speed_limit.dart': {'§ km/h§', 'no limit'},
   'services/street_parking.dart': {'no street parking'},
   // Places of an error, written into the test log.
+  'services/road_pack_file.dart': {'road file copy'},
   'services/in_isolate.dart': {'calculation in the background'},
   'services/road_data/road_library.dart': {'road file list'},
   'services/offline_router.dart': {
-    'own trails', 'route without network', 'wished routes without network', 'routes to choose without network', //
+    'own trails', 'ways to places without network', 'route without network', 'wished routes without network', 'routes to choose without network', //
   },
   // The name of a font.
   'services/own_map/scene_painter.dart': {'Roboto'},
