@@ -63,18 +63,19 @@ void northDrive(void Function(NaviController c, NorthDrive d, FakeAsync a) body,
   fakeAsync((async) {
     final voice = TestVoice();
     final d = NorthDrive._(
-        async,
-        voice,
-        (d) => NaviController(
-              location: TestLocation(),
-              geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
-              storage: StorageService(),
-              voice: voice,
-              speech: d.speech,
-              keepAwake: TestKeepAwake(),
-              overpass: overpass ?? OverpassService(client: MockClient((_) async => jsonResponse({'elements': []}))),
-              now: () => d.now,
-            ));
+      async,
+      voice,
+      (d) => NaviController(
+        location: TestLocation(),
+        geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
+        storage: StorageService(),
+        voice: voice,
+        speech: d.speech,
+        keepAwake: TestKeepAwake(),
+        overpass: overpass ?? OverpassService(client: MockClient((_) async => jsonResponse({'elements': []}))),
+        now: () => d.now,
+      ),
+    );
     d.c.game.setOn(true);
     async.flushMicrotasks();
     d.to(400);

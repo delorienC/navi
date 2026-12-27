@@ -19,18 +19,30 @@ List<(int, String)> _drive(double kmh, Maneuver m) {
   final said = <(int, String)>[];
   var left = 12000.0;
   final engine = NavigationEngine(
-      RouteResult(points: points, steps: [
+    RouteResult(
+      points: points,
+      steps: [
         step(Maneuver(type: 'depart', location: points.first), 0),
         step(m, 12000),
         step(Maneuver(type: 'arrive', location: points.last), cum.last),
-      ], distance: cum.last, duration: 600, mode: TravelMode.car, cumulative: cum),
-      onAnnounce: (t) => said.add((left.round(), t)));
+      ],
+      distance: cum.last,
+      duration: 600,
+      mode: TravelMode.car,
+      cumulative: cum,
+    ),
+    onAnnounce: (t) => said.add((left.round(), t)),
+  );
   final from = DateTime(2026);
   for (var s = 0; left > 0; s++) {
     left = 12000 - s * kmh / 3.6;
     if (left <= 0) break;
-    engine.update(pointAlong(points, cum, 12000 - left),
-        speed: kmh / 3.6, heading: 0, time: from.add(Duration(seconds: s)));
+    engine.update(
+      pointAlong(points, cum, 12000 - left),
+      speed: kmh / 3.6,
+      heading: 0,
+      time: from.add(Duration(seconds: s)),
+    );
   }
   return said.skip(1).toList(); // without "Fahren Sie los"
 }

@@ -37,25 +37,34 @@ void main() {
   testWidgets('a limit with a length shows what is left below the sign, counting down', (tester) async {
     final handle = tester.ensureSemantics();
     Future<void> show(double? left, [TimeWindow? window]) async {
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(
+        MaterialApp(
           home: Center(
-              child: SizedBox(
-                  width: 72,
-                  child: MapLimitSign(limit: 80, own: true, size: 48, left: left, window: window)))));
+            child: SizedBox(
+              width: 72,
+              child: MapLimitSign(limit: 80, own: true, size: 48, left: left, window: window),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
     }
 
     await show(1180);
     expect(find.text('noch 1,2 km'), findsOneWidget);
-    expect(tester.getTopLeft(find.byType(RestBoard)).dy,
-        greaterThan(tester.getBottomLeft(find.byType(SpeedLimitSign)).dy));
+    expect(
+      tester.getTopLeft(find.byType(RestBoard)).dy,
+      greaterThan(tester.getBottomLeft(find.byType(SpeedLimitSign)).dy),
+    );
     expect(find.bySemanticsLabel(RegExp('Limit 80 gilt noch 1,2 Kilometer')), findsOneWidget);
     await show(780);
     expect(find.text('noch 800 m'), findsOneWidget);
     // With hours too: the length right below the sign, the hours below it.
     await show(780, const TimeWindow(6 * 60, 22 * 60));
-    expect(tester.getTopLeft(find.byType(TimeBoard)).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(find.byType(RestBoard)).dy + 4));
+    expect(
+      tester.getTopLeft(find.byType(TimeBoard)).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(RestBoard)).dy + 4),
+    );
     await show(null);
     expect(find.byType(RestBoard), findsNothing);
     handle.dispose();
@@ -79,18 +88,19 @@ void main() {
 
   testWidgets('a sign with a length counts down in the list once the car is at it', (tester) async {
     Map<String, Object> stored() => {
-          'note_settings': '{"ask":false,"send":false}',
-          'sign_game': jsonEncode({
+      'note_settings': '{"ask":false,"send":false}',
+      'sign_game': jsonEncode({
         'version': 2,
-            'on': true,
-            'signs': [
-              jsonEncode({'id': 0, 'kind': 'wildlife', 'lat': 50.0005, 'lon': 10.0, 'bearing': 0, 'length': 1200}),
-            ],
-          }),
-        };
+        'on': true,
+        'signs': [
+          jsonEncode({'id': 0, 'kind': 'wildlife', 'lat': 50.0005, 'lon': 10.0, 'bearing': 0, 'length': 1200}),
+        ],
+      }),
+    };
     await runNavi(tester, const Size(412, 915), FakeServers(), prefs: stored(), (gps, settle) async {
       for (var s = 0; s < 14; s++) {
-        gps.positions.add(Position(
+        gps.positions.add(
+          Position(
             latitude: 50 + s * 0.00012,
             longitude: 10,
             timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: s)),
@@ -100,7 +110,9 @@ void main() {
             heading: 0,
             headingAccuracy: 0,
             speed: 14,
-            speedAccuracy: 0));
+            speedAccuracy: 0,
+          ),
+        );
         await settle();
       }
       final inList = find.descendant(of: find.byType(SignColumn), matching: find.byType(RestBoard));

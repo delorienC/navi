@@ -93,7 +93,8 @@ class GameTexts {
   static const pageRemoveTitle = 'Schild löschen';
   static const pageRemoveSay = 'Korrektur Vorfahrt achten löschen';
   static const pageRemoveAlso = ['Vorfahrt achten weg', 'Schild Vorfahrt achten löschen'];
-  static const pageRemoveEffect = 'Navi löscht das alte passende Schild, an dem du gerade bist oder eben vorbeigefahren bist, '
+  static const pageRemoveEffect =
+      'Navi löscht das alte passende Schild, an dem du gerade bist oder eben vorbeigefahren bist, '
       'und gibt 1 Punkt. Eben Gesagtes nimmst du mit „Zurück“ weg.';
   static const pageRemoveLastTitle = 'Letztes Schild löschen';
   static const pageRemoveLastSay = 'Schild löschen';

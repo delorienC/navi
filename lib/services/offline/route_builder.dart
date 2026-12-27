@@ -36,7 +36,17 @@ RouteResult buildRoute(Graph g, List<int> path, LatLng to) {
   final marks = <(int, Maneuver, int)>[
     (0, Maneuver(type: 'depart', location: points.first), 0),
     for (final t in maneuvers(g, path))
-      (starts[t.at], Maneuver(type: t.type, modifier: t.modifier, exit: t.exit, exitAngle: t.exitAngle, location: points[starts[t.at]]), t.on),
+      (
+        starts[t.at],
+        Maneuver(
+          type: t.type,
+          modifier: t.modifier,
+          exit: t.exit,
+          exitAngle: t.exitAngle,
+          location: points[starts[t.at]],
+        ),
+        t.on,
+      ),
     (points.length - 1, Maneuver(type: 'arrive', modifier: _sideOf(points, to), location: points.last), -1),
   ];
   final steps = <RouteStep>[];
@@ -53,14 +63,16 @@ RouteResult buildRoute(Graph g, List<int> path, LatLng to) {
       name = g.road(path[k]).name;
       ref = g.road(path[k]).ref.replaceAll(';', ' / ');
     }
-    steps.add(RouteStep(
-      maneuver: maneuver,
-      name: name,
-      ref: ref.isEmpty ? null : ref,
-      distance: cumulative[next] - cumulative[p],
-      duration: times[next] - times[p],
-      alongRoute: cumulative[p],
-    ));
+    steps.add(
+      RouteStep(
+        maneuver: maneuver,
+        name: name,
+        ref: ref.isEmpty ? null : ref,
+        distance: cumulative[next] - cumulative[p],
+        duration: times[next] - times[p],
+        alongRoute: cumulative[p],
+      ),
+    );
   }
   return RouteResult(
     points: points,

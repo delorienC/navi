@@ -45,13 +45,13 @@ extension VoiceControlAdvance on VoiceControl {
       : (text: sentence.trim().toLowerCase(), at: _now(), inputs: _actions.inputs, spoken: _spokenAt);
 
   String _nameOf(VoiceCommand what) => switch (what) {
-        SetLimit(:final kmh, :final window) => LengthTexts.limitName(kmh, window?.label),
-        LiftLimit() => LengthTexts.limitEnd,
-        StartTown() => Texts.roadUrban,
-        EndTown() => TownTexts.endSay,
-        ReportSigns(:final kinds) => kinds.map((k) => k.label).join(', '),
-        _ => GameTexts.sign,
-      };
+    SetLimit(:final kmh, :final window) => LengthTexts.limitName(kmh, window?.label),
+    LiftLimit() => LengthTexts.limitEnd,
+    StartTown() => Texts.roadUrban,
+    EndTown() => TownTexts.endSay,
+    ReportSigns(:final kinds) => kinds.map((k) => k.label).join(', '),
+    _ => GameTexts.sign,
+  };
 
   /// "Tempo 60 rechts": waits for the exit, nothing changes on the road.
   void _exit(ExitLimit command) {
@@ -100,8 +100,14 @@ extension VoiceControlAdvance on VoiceControl {
         _cueOf(CueKind.sign, null, what.kinds.first);
         return _show(understood);
       }
-      final plan = _actions.planAhead(PlanKind.signs, meters,
-          signs: what.kinds, spokenAt: spokenAt, heard: '$name, ${AheadVoiceTexts.listDistance(dist)}', when: _now());
+      final plan = _actions.planAhead(
+        PlanKind.signs,
+        meters,
+        signs: what.kinds,
+        spokenAt: spokenAt,
+        heard: '$name, ${AheadVoiceTexts.listDistance(dist)}',
+        when: _now(),
+      );
       return _show(plan == null ? GameTexts.noPosition : AheadVoiceTexts.pending(name));
     }
     final (kind, kmh, window) = switch (what) {
@@ -111,9 +117,21 @@ extension VoiceControlAdvance on VoiceControl {
       _ => (PlanKind.townEnd, null, null),
     };
     AheadPlan? plan;
-    unawaited(_game.score('ahead $name', () => plan = _actions.planAhead(kind, meters,
-        kmh: kmh, window: window, spokenAt: spokenAt, heard: '$name, ${AheadVoiceTexts.listDistance(dist)}', when: _now()),
-        spokenAt: spokenAt));
+    unawaited(
+      _game.score(
+        'ahead $name',
+        () => plan = _actions.planAhead(
+          kind,
+          meters,
+          kmh: kmh,
+          window: window,
+          spokenAt: spokenAt,
+          heard: '$name, ${AheadVoiceTexts.listDistance(dist)}',
+          when: _now(),
+        ),
+        spokenAt: spokenAt,
+      ),
+    );
     if (plan == null) return _show(GameTexts.noPosition);
     _cueOf(switch (kind) {
       PlanKind.limit => CueKind.limit,
@@ -129,7 +147,9 @@ extension VoiceControlAdvance on VoiceControl {
   void _unclear(String sentence, {required bool hinted}) {
     // A command comes first: "ich fuhr Tempo 40 heute" is talk, not a try.
     final words = sentence.trim().split(RegExp(r'\s+'));
-    final lead = words.length > 1 && const {'bitte', 'jetzt', 'hier', 'noch', 'also', 'ja', 'mal'}.contains(words.first.toLowerCase());
+    final lead =
+        words.length > 1 &&
+        const {'bitte', 'jetzt', 'hier', 'noch', 'also', 'ja', 'mal'}.contains(words.first.toLowerCase());
     if (words.length > 10 || !hasCommandWord(words[lead ? 1 : 0])) return;
     if (!hinted) _show(AheadVoiceTexts.notUnderstoodBanner(sentence.trim()), unclear: true);
     _actions.unclear(sentence.trim(), _now(), spokenAt: _spokenAt);

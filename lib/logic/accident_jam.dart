@@ -20,9 +20,8 @@ class AccidentJam {
       ? accident.alongStart
       : (accident.alongStart < jam!.alongStart ? accident.alongStart : jam!.alongStart);
 
-  double get alongEnd => jam == null
-      ? accident.alongEnd
-      : (accident.alongEnd > jam!.alongEnd ? accident.alongEnd : jam!.alongEnd);
+  double get alongEnd =>
+      jam == null ? accident.alongEnd : (accident.alongEnd > jam!.alongEnd ? accident.alongEnd : jam!.alongEnd);
 
   /// Stays the same for the same accident, so it is dealt with once.
   String get key => accident.event.id;
@@ -33,7 +32,10 @@ class AccidentJam {
 /// with a jam report that overlaps it or lies right next to it. Reports run
 /// the same way as the route already, so opposite lanes are not mixed up.
 List<AccidentJam> accidentJams(List<RouteTrafficEvent> events) {
-  final jams = [for (final e in events) if (e.event.kind == TrafficKind.jam) e];
+  final jams = [
+    for (final e in events)
+      if (e.event.kind == TrafficKind.jam) e,
+  ];
   final out = <AccidentJam>[];
   for (final e in events) {
     if (!e.event.accident) continue;
@@ -47,8 +49,8 @@ List<AccidentJam> accidentJams(List<RouteTrafficEvent> events) {
       final apart = j.alongStart > e.alongEnd
           ? j.alongStart - e.alongEnd
           : e.alongStart > j.alongEnd
-              ? e.alongStart - j.alongEnd
-              : 0.0;
+          ? e.alongStart - j.alongEnd
+          : 0.0;
       if (apart <= accidentJamGap && (near == null || j.alongStart < near.alongStart)) near = j;
     }
     out.add(AccidentJam(e, near));

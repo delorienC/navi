@@ -55,33 +55,32 @@ class TestKeepAwake extends KeepAwake {
 }
 
 Position testPosition(double lat, double lon) => Position(
-      latitude: lat,
-      longitude: lon,
-      timestamp: DateTime(2026),
-      accuracy: 5,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 0,
-      headingAccuracy: 0,
-      speed: 10,
-      speedAccuracy: 0,
-    );
+  latitude: lat,
+  longitude: lon,
+  timestamp: DateTime(2026),
+  accuracy: 5,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: 10,
+  speedAccuracy: 0,
+);
 
-http.Response jsonResponse(Object body, [int status = 200]) => http.Response.bytes(
-    utf8.encode(jsonEncode(body)), status,
-    headers: {'content-type': 'application/json'});
+http.Response jsonResponse(Object body, [int status = 200]) =>
+    http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
 
 /// An OSRM answer for a way straight north from 50.0, 10.0 (2 km for the default end).
 Map<String, dynamic> osrmNorth({double end = 50.018, String? ref, double east = 0}) {
   final lon = 10 + east / (111195 * 0.6428); // [east]: metres beside it
   final start = [lon, 50.0], stop = [lon, end];
   Map<String, Object> step(String type, List<double> at, double distance) => {
-        'distance': distance,
-        'duration': distance / 14,
-        'name': 'Hauptstraße',
-        'ref': ?ref,
-        'maneuver': {'type': type, 'location': at},
-      };
+    'distance': distance,
+    'duration': distance / 14,
+    'name': 'Hauptstraße',
+    'ref': ?ref,
+    'maneuver': {'type': type, 'location': at},
+  };
   return {
     'code': 'Ok',
     'routes': [
@@ -89,14 +88,18 @@ Map<String, dynamic> osrmNorth({double end = 50.018, String? ref, double east = 
         'distance': 2000.0,
         'duration': 143.0,
         'geometry': {
-          'coordinates': [start, [lon, (50.0 + end) / 2], stop]
+          'coordinates': [
+            start,
+            [lon, (50.0 + end) / 2],
+            stop,
+          ],
         },
         'legs': [
           {
-            'steps': [step('depart', start, 2000), step('arrive', stop, 0)]
-          }
+            'steps': [step('depart', start, 2000), step('arrive', stop, 0)],
+          },
         ],
-      }
+      },
     ],
   };
 }

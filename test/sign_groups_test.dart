@@ -18,11 +18,14 @@ const _spot = LatLng(50, 10);
 
 MapSign _game(SignKind k, [LatLng at = _spot]) => gameSign(RoadSign(id: k.index, kind: k, at: at));
 
-Future<void> _pump(WidgetTester t, List<MapSign> signs, {double zoom = 17, double turned = 0}) =>
-    t.pumpWidget(MaterialApp(
-        home: FlutterMap(
-            options: MapOptions(initialCenter: _spot, initialZoom: zoom, initialRotation: turned),
-            children: [SignGroupsLayer(signs: signs, car: _spot)])));
+Future<void> _pump(WidgetTester t, List<MapSign> signs, {double zoom = 17, double turned = 0}) => t.pumpWidget(
+  MaterialApp(
+    home: FlutterMap(
+      options: MapOptions(initialCenter: _spot, initialZoom: zoom, initialRotation: turned),
+      children: [SignGroupsLayer(signs: signs, car: _spot)],
+    ),
+  ),
+);
 
 void main() {
   // "Ortschaft, Tempo 50, Spurrillen, Überholverbot" at one place.
@@ -64,8 +67,14 @@ void main() {
     final handle = t.ensureSemantics();
     await _pump(t, [
       for (final k in [
-        SignKind.curve, SignKind.wildlife, SignKind.children, SignKind.parking,
-        SignKind.fuel, SignKind.zebra, SignKind.stop, SignKind.trafficLightHere,
+        SignKind.curve,
+        SignKind.wildlife,
+        SignKind.children,
+        SignKind.parking,
+        SignKind.fuel,
+        SignKind.zebra,
+        SignKind.stop,
+        SignKind.trafficLightHere,
       ])
         _game(k),
     ]);
@@ -73,8 +82,10 @@ void main() {
     expect(shown.take(3), [SignKind.trafficLightHere, SignKind.stop, SignKind.zebra]);
     expect(shown, hasLength(5));
     expect(find.text('+3'), findsOneWidget);
-    expect(find.bySemanticsLabel('${SignKind.children.semantics} ${SignKind.parking.semantics} ${SignKind.fuel.semantics}'),
-        findsOneWidget);
+    expect(
+      find.bySemanticsLabel('${SignKind.children.semantics} ${SignKind.parking.semantics} ${SignKind.fuel.semantics}'),
+      findsOneWidget,
+    );
     handle.dispose();
   });
 

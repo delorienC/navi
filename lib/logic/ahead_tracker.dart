@@ -154,9 +154,8 @@ class AheadTracker {
       _active[s.key] = s;
       _unsaid[s.key] = tiers[_tier];
     }
-    final shown = [
-      for (final s in _active.values) AheadHint(s, s.along - along),
-    ]..sort((a, b) => a.distance.compareTo(b.distance));
+    final shown = [for (final s in _active.values) AheadHint(s, s.along - along)]
+      ..sort((a, b) => a.distance.compareTo(b.distance));
     AheadHint? toSay;
     // A turn or a limit goes before the junction when both wait to be said.
     final order = [...shown]

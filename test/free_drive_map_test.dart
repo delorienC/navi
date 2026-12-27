@@ -19,17 +19,17 @@ import 'support/harness.dart';
 
 /// Eastwards at 50 km/h.
 Position _east(int second) => Position(
-      latitude: 50,
-      longitude: 10 + second * 0.0002,
-      timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
-      accuracy: 5,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 90,
-      headingAccuracy: 0,
-      speed: 14,
-      speedAccuracy: 0,
-    );
+  latitude: 50,
+  longitude: 10 + second * 0.0002,
+  timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
+  accuracy: 5,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 90,
+  headingAccuracy: 0,
+  speed: 14,
+  speedAccuracy: 0,
+);
 
 Future<void> _drive(FakeGeolocator gps, Future<void> Function() settle, {int from = 0, int to = 30}) async {
   for (var s = from; s < to; s++) {
@@ -44,8 +44,9 @@ void main() {
 
   for (final size in [const Size(360, 760), const Size(760, 360)]) {
     final wide = size.width > size.height;
-    testWidgets('free drive $size: the direction of travel is up, the arrow stands low in the free part',
-        (tester) async {
+    testWidgets('free drive $size: the direction of travel is up, the arrow stands low in the free part', (
+      tester,
+    ) async {
       await runNavi(tester, size, FakeServers(), (gps, settle) async {
         await _drive(gps, settle);
         expect(find.byType(FreeDriveOverlay), findsOneWidget);

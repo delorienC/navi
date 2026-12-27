@@ -17,9 +17,9 @@ const _rad = math.pi / 180;
   final sidereal = (280.46061837 + 360.98564736629 * d + at.longitude) * _rad;
   final hour = sidereal - ascension, lat = at.latitude * _rad;
   final height = math.asin(
-      math.sin(lat) * math.sin(declination) + math.cos(lat) * math.cos(declination) * math.cos(hour));
-  final azimuth = math.atan2(
-      -math.sin(hour), math.tan(declination) * math.cos(lat) - math.sin(lat) * math.cos(hour));
+    math.sin(lat) * math.sin(declination) + math.cos(lat) * math.cos(declination) * math.cos(hour),
+  );
+  final azimuth = math.atan2(-math.sin(hour), math.tan(declination) * math.cos(lat) - math.sin(lat) * math.cos(hour));
   return (height: height / _rad, azimuth: (azimuth / _rad + 360) % 360);
 }
 

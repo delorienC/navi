@@ -61,7 +61,8 @@ class ScreenTexts {
   // Head-up view.
   static const showNormal = 'Normal anzeigen';
   static const mirror = 'Spiegeln';
-  static const headUpHint = 'Befestige das Handy fest und flach unter der Windschutzscheibe, '
+  static const headUpHint =
+      'Befestige das Handy fest und flach unter der Windschutzscheibe, '
       'die Oberkante zur Scheibe. Bedienen nur bei stehendem Fahrzeug. '
       'Stört die Spiegelung die Sicht, schalte sie aus.';
   static const understood = 'Verstanden';

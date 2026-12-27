@@ -14,8 +14,7 @@ import 'package:navi/widgets/speed_widgets.dart';
 import 'support/harness.dart';
 
 Color? _barColor(WidgetTester tester) => tester
-    .widget<Material>(find.descendant(
-        of: find.byType(NavigationBottomBar), matching: find.byType(Material)).first)
+    .widget<Material>(find.descendant(of: find.byType(NavigationBottomBar), matching: find.byType(Material)).first)
     .color;
 
 ThemeMode? _mode(WidgetTester tester) => tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode;
@@ -24,7 +23,9 @@ Future<void> _startDriving(WidgetTester tester, FakeGeolocator gps, Future<void>
   gps.positions.add(fix(50, 10));
   await settle();
   tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-      const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+    const TapPosition(Offset.zero, Offset.zero),
+    const LatLng(50.01, 10),
+  );
   await settle();
   await tester.tap(find.text('Starten'));
   await settle();
@@ -79,22 +80,32 @@ void main() {
   });
 
   testWidgets('a speed limit sign is white with a red ring in the dark theme too', (tester) async {
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(
+      MaterialApp(
         theme: darkTheme(),
-        home: const Scaffold(body: Center(child: SpeedLimitSign(kmh: 50)))));
+        home: const Scaffold(body: Center(child: SpeedLimitSign(kmh: 50))),
+      ),
+    );
     final sign = tester.widget<Material>(
-        find.descendant(of: find.byType(SpeedLimitSign), matching: find.byType(Material)).first);
+      find.descendant(of: find.byType(SpeedLimitSign), matching: find.byType(Material)).first,
+    );
     expect(sign.color, Colors.white);
-    final ring = tester.widget<Container>(find.descendant(
-        of: find.byType(SpeedLimitSign), matching: find.byType(Container)).first);
+    final ring = tester.widget<Container>(
+      find.descendant(of: find.byType(SpeedLimitSign), matching: find.byType(Container)).first,
+    );
     expect(((ring.decoration as BoxDecoration).border as Border).top.color, const Color(0xFFD93025));
   });
 
   testWidgets('the choice row offers Hell, Dunkel, Automatisch', (tester) async {
     final seen = <MapViewSettings>[];
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(
+      MaterialApp(
         theme: darkTheme(),
-        home: Scaffold(body: MapViewPanel(settings: const MapViewSettings(), onChanged: seen.add))));
+        home: Scaffold(
+          body: MapViewPanel(settings: const MapViewSettings(), onChanged: seen.add),
+        ),
+      ),
+    );
     for (final t in [Texts.appearanceLight, Texts.appearanceDark, Texts.appearanceSystem]) {
       // The night map has an "Automatisch" too.
       final field = find.descendant(of: find.byType(SegmentedButton<Appearance>), matching: find.text(t));

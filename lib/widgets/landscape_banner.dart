@@ -32,8 +32,8 @@ double instructionSize(String text, double width, double height) {
   return _sizes.last;
 }
 
-TextStyle _style(double size) => TextStyle(
-    color: Colors.white, fontSize: size, fontWeight: FontWeight.w600, height: _lineHeight);
+TextStyle _style(double size) =>
+    TextStyle(color: Colors.white, fontSize: size, fontWeight: FontWeight.w600, height: _lineHeight);
 
 /// The green banner in the landscape column: as high as its content, never
 /// higher than [maxHeight]. The instruction shrinks to 16 sp before it is cut,
@@ -50,7 +50,14 @@ class LandscapeBanner extends StatelessWidget {
   /// From this height on the following manoeuvre is shown too.
   static const thenMinHeight = 120.0;
 
-  const LandscapeBanner({super.key, required this.nav, required this.mode, required this.maxHeight, this.parking, this.away});
+  const LandscapeBanner({
+    super.key,
+    required this.nav,
+    required this.mode,
+    required this.maxHeight,
+    this.parking,
+    this.away,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -60,71 +67,94 @@ class LandscapeBanner extends StatelessWidget {
     final text = nav.quietNext
         ? OfflineTexts.keepGoing
         : park != null && step?.maneuver.type == 'arrive'
-            ? ParkingTexts.ahead(park)
-            : nextInstruction(step, mode: mode);
+        ? ParkingTexts.ahead(park)
+        : nextInstruction(step, mode: mode);
     final showThen = maxHeight >= thenMinHeight && showsThen(step, after, quiet: nav.quietAfter, speed: nav.speed);
-    return LayoutBuilder(builder: (context, box) {
-      final textWidth = box.maxWidth - 20 - 64 - 10;
-      final thenHeight = showThen ? 28.0 : 0.0;
-      final room = math.max(0.0, maxHeight - 20 - thenHeight - (parking != null ? MediaQuery.textScalerOf(context).scale(14) * 1.5 : 0));
-      final size = instructionSize(text, textWidth, room);
-      final lines = math.max(1, math.min(_maxLines, (room / (size * _lineHeight)).floor()));
-      return ConstrainedBox(
-        constraints: BoxConstraints(minHeight: math.min(84, maxHeight), maxHeight: maxHeight),
-        child: Material(
-          elevation: 6,
-          color: parking != null ? neutralGrey : navGreen,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(
-                width: 64,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  ManeuverIcon(nav.quietNext ? null : step?.maneuver,
-                      color: Colors.white, size: 40),
-                  if (!nav.quietNext) // no distance to a turn that is not shown
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(formatDistance(nav.distanceToNext),
-                          softWrap: false,
-                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final textWidth = box.maxWidth - 20 - 64 - 10;
+        final thenHeight = showThen ? 28.0 : 0.0;
+        final room = math.max(
+          0.0,
+          maxHeight - 20 - thenHeight - (parking != null ? MediaQuery.textScalerOf(context).scale(14) * 1.5 : 0),
+        );
+        final size = instructionSize(text, textWidth, room);
+        final lines = math.max(1, math.min(_maxLines, (room / (size * _lineHeight)).floor()));
+        return ConstrainedBox(
+          constraints: BoxConstraints(minHeight: math.min(84, maxHeight), maxHeight: maxHeight),
+          child: Material(
+            elevation: 6,
+            color: parking != null ? neutralGrey : navGreen,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 64,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ManeuverIcon(nav.quietNext ? null : step?.maneuver, color: Colors.white, size: 40),
+                        if (!nav.quietNext) // no distance to a turn that is not shown
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              formatDistance(nav.distanceToNext),
+                              softWrap: false,
+                              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                      ],
                     ),
-                ]),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (park != null)
-                    FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(ParkingTexts.onWayFrom(away),
-                            maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 14))),
-                  Semantics(
-                    label: text,
-                    excludeSemantics: true,
-                    child: Text(text,
-                        key: const ValueKey('landscape-instruction'),
-                        maxLines: lines,
-                        overflow: TextOverflow.ellipsis,
-                        style: _style(size)),
                   ),
-                  if (showThen)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Row(children: [
-                        const Text(ScreenTexts.then,
-                            style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
-                        const SizedBox(width: 8),
-                        ManeuverIcon(after!.maneuver, color: const Color(0xCCFFFFFF), size: 24),
-                      ]),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (park != null)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              ParkingTexts.onWayFrom(away),
+                              maxLines: 1,
+                              style: const TextStyle(color: Colors.white, fontSize: 14),
+                            ),
+                          ),
+                        Semantics(
+                          label: text,
+                          excludeSemantics: true,
+                          child: Text(
+                            text,
+                            key: const ValueKey('landscape-instruction'),
+                            maxLines: lines,
+                            overflow: TextOverflow.ellipsis,
+                            style: _style(size),
+                          ),
+                        ),
+                        if (showThen)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              children: [
+                                const Text(ScreenTexts.then, style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14)),
+                                const SizedBox(width: 8),
+                                ManeuverIcon(after!.maneuver, color: const Color(0xCCFFFFFF), size: 24),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
-                ]),
+                  ),
+                ],
               ),
-            ]),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }

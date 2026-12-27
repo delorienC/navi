@@ -70,8 +70,8 @@ class _Lamp extends StatelessWidget {
                   decoration: BoxDecoration(shape: BoxShape.circle, color: c),
                 )
               : icon == null
-                  ? CurveSymbol(size: size, color: c)
-                  : Icon(icon, size: size, color: c),
+              ? CurveSymbol(size: size, color: c)
+              : Icon(icon, size: size, color: c),
         );
       },
     );

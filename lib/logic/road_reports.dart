@@ -20,17 +20,23 @@ class RoadReports {
   final _list = <RoadReport>[];
   int _counter = 0;
 
-  RoadReports({StorageService? storage, DateTime Function()? now, void Function()? onChange,
-      void Function(String id)? onRemoved})
-      : _onRemoved = onRemoved, // ignore: prefer_initializing_formals
-        _storage = storage ?? StorageService(),
-        _now = now ?? DateTime.now,
-        _onChange = onChange ?? (() {});
+  RoadReports({
+    StorageService? storage,
+    DateTime Function()? now,
+    void Function()? onChange,
+    void Function(String id)? onRemoved,
+  }) : _onRemoved = onRemoved, // ignore: prefer_initializing_formals
+       _storage = storage ?? StorageService(),
+       _now = now ?? DateTime.now,
+       _onChange = onChange ?? (() {});
 
   List<RoadReport> get all => List.unmodifiable(_list);
 
   /// The reports the route has to avoid.
-  List<LatLng> get blockedPoints => [for (final r in _list) if (r.blocks) r.position];
+  List<LatLng> get blockedPoints => [
+    for (final r in _list)
+      if (r.blocks) r.position,
+  ];
 
   RoadReport? ofKind(ReportKind kind) {
     for (final r in _list.reversed) {
@@ -72,12 +78,15 @@ class RoadReports {
       return false;
     }
     final saved = {for (final r in raw) r: RoadReport.decode(r)};
-    _unreadable = [for (final e in saved.entries) if (e.value == null) e.key];
+    _unreadable = [
+      for (final e in saved.entries)
+        if (e.value == null) e.key,
+    ];
     final known = {for (final r in _list) r.id, ..._lifted};
     final open = openRoadworks != null;
     final fresh = [
       for (final r in saved.values)
-        if (r != null && !known.contains(r.id) && !_outdated(r)) open && r.open ? r.copyWith(end: r.position) : r
+        if (r != null && !known.contains(r.id) && !_outdated(r)) open && r.open ? r.copyWith(end: r.position) : r,
     ];
     if (fresh.isEmpty) return true;
     _restored.addAll(fresh.map((r) => r.id));
@@ -123,7 +132,14 @@ class RoadReports {
     return true;
   }
 
-  RoadReport add(ReportKind kind, LatLng position, {int? kmh, bool ahead = false, bool announced = false, double? bearing}) {
+  RoadReport add(
+    ReportKind kind,
+    LatLng position, {
+    int? kmh,
+    bool ahead = false,
+    bool announced = false,
+    double? bearing,
+  }) {
     final now = _now();
     final report = RoadReport(
       id: '${now.microsecondsSinceEpoch}-${_counter++}',
@@ -155,7 +171,15 @@ class RoadReports {
   void reopen(RoadReport r, int? kmh) {
     final i = _list.indexOf(r);
     if (i < 0) return;
-    _list[i] = RoadReport(id: r.id, kind: r.kind, position: r.position, madeAt: _now(), kmh: kmh, announced: r.announced, bearing: r.bearing);
+    _list[i] = RoadReport(
+      id: r.id,
+      kind: r.kind,
+      position: r.position,
+      madeAt: _now(),
+      kmh: kmh,
+      announced: r.announced,
+      bearing: r.bearing,
+    );
     _save();
     _onChange();
   }
@@ -164,7 +188,15 @@ class RoadReports {
   /// car is in them from there on.
   RoadReport expect(RoadReport r, int? kmh) {
     final again = RoadReport(
-        id: r.id, kind: r.kind, position: r.position, madeAt: _now(), kmh: kmh ?? r.kmh, ahead: true, announced: r.announced, bearing: r.bearing);
+      id: r.id,
+      kind: r.kind,
+      position: r.position,
+      madeAt: _now(),
+      kmh: kmh ?? r.kmh,
+      ahead: true,
+      announced: r.announced,
+      bearing: r.bearing,
+    );
     _list[_list.indexOf(r)] = again;
     _save();
     _onChange();
@@ -204,7 +236,16 @@ class RoadReports {
     if (i < 0) return;
     final r = _list[i];
     _list[i] = RoadReport(
-        id: r.id, kind: r.kind, position: to, madeAt: r.madeAt, kmh: r.kmh, end: r.end, ahead: r.ahead, announced: r.announced, bearing: r.bearing);
+      id: r.id,
+      kind: r.kind,
+      position: to,
+      madeAt: r.madeAt,
+      kmh: r.kmh,
+      end: r.end,
+      ahead: r.ahead,
+      announced: r.announced,
+      bearing: r.bearing,
+    );
     _save();
     _onChange();
   }
@@ -234,8 +275,14 @@ class RoadReports {
   /// car, a little ahead (up to [lookAhead] m, in the driving direction) or
   /// behind ([lookBehind] m), also anywhere along stretches that go on or
   /// were ended here. Null if there is none.
-  RoadReport? nearestWorks(LatLng pos, double? heading,
-      {double lookAhead = 400, double lookBehind = 150, double side = 100, Duration? freshFor}) {
+  RoadReport? nearestWorks(
+    LatLng pos,
+    double? heading, {
+    double lookAhead = 400,
+    double lookBehind = 150,
+    double side = 100,
+    Duration? freshFor,
+  }) {
     RoadReport? best;
     var bestScore = double.infinity;
     for (final r in _list) {
@@ -295,7 +342,10 @@ class RoadReports {
   /// Removes the closures and jams that lie behind the car: [behind] says if
   /// a point has been passed.
   void dropPassed(bool Function(LatLng point) behind) {
-    final gone = [for (final r in _list) if (r.blocks && behind(r.position)) r.id];
+    final gone = [
+      for (final r in _list)
+        if (r.blocks && behind(r.position)) r.id,
+    ];
     if (gone.isEmpty) return;
     _list.removeWhere((r) => gone.contains(r.id));
     _save();
@@ -321,9 +371,11 @@ class RoadReports {
   Future<void> _saving = Future.value();
 
   void _save() {
-    _saving = _saving.then((_) async {
-      if (!await (_reading ??= _read())) return;
-      await _storage.setRoadReports([..._unreadable, for (final r in _list) r.encode()]);
-    }).catchError((Object _) {});
+    _saving = _saving
+        .then((_) async {
+          if (!await (_reading ??= _read())) return;
+          await _storage.setRoadReports([..._unreadable, for (final r in _list) r.encode()]);
+        })
+        .catchError((Object _) {});
   }
 }

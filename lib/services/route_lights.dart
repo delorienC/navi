@@ -70,7 +70,11 @@ int? lightsAlong(RouteResult r, OsmPoints points) {
     final lat = [for (var i = from; i <= to; i++) r.points[i].latitude]..sort();
     final lon = [for (var i = from; i <= to; i++) r.points[i].longitude]..sort();
     for (final p in points.around(
-        south: lat.first - room, north: lat.last + room, west: lon.first - room, east: lon.last + room)) {
+      south: lat.first - room,
+      north: lat.last + room,
+      west: lon.first - room,
+      east: lon.last + room,
+    )) {
       if (p.kind != OsmPointKind.light) continue;
       final on = projectOnLine(p.at, r.points, r.cumulative, fromSegment: from, toSegment: to - 1);
       if (on.offset < _beside) along.add(on.along);

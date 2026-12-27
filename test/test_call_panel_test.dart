@@ -15,7 +15,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_speech.dart';
 import 'support/fakes.dart';
 
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late NaviController c;
@@ -37,8 +36,7 @@ void main() {
       speech: speech,
       keepAwake: TestKeepAwake(),
       now: () => now,
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -46,11 +44,13 @@ void main() {
   tearDown(() => c.dispose());
 
   Widget page(Brightness b) => MaterialApp(
-        theme: ThemeData(brightness: b),
-        builder: (ctx, w) => MediaQuery(
-            data: MediaQuery.of(ctx).copyWith(textScaler: const TextScaler.linear(1.3)), child: w!),
-        home: VoiceCommandsScreen(mic: c.mic),
-      );
+    theme: ThemeData(brightness: b),
+    builder: (ctx, w) => MediaQuery(
+      data: MediaQuery.of(ctx).copyWith(textScaler: const TextScaler.linear(1.3)),
+      child: w!,
+    ),
+    home: VoiceCommandsScreen(mic: c.mic),
+  );
 
   for (final b in Brightness.values) {
     for (final size in const [Size(360, 760), Size(760, 360)]) {

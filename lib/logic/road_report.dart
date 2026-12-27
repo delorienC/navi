@@ -45,32 +45,33 @@ class RoadReport {
   bool get open => kind == ReportKind.roadworks && end == null && !ahead;
 
   RoadReport copyWith({int? kmh, bool clearKmh = false, LatLng? end, bool? ahead, DateTime? madeAt}) => RoadReport(
-      id: id,
-      kind: kind,
-      position: position,
-      madeAt: madeAt ?? this.madeAt,
-      kmh: clearKmh ? null : kmh ?? this.kmh,
-      end: end ?? this.end,
-      ahead: ahead ?? this.ahead,
-      announced: announced,
-      bearing: bearing);
+    id: id,
+    kind: kind,
+    position: position,
+    madeAt: madeAt ?? this.madeAt,
+    kmh: clearKmh ? null : kmh ?? this.kmh,
+    end: end ?? this.end,
+    ahead: ahead ?? this.ahead,
+    announced: announced,
+    bearing: bearing,
+  );
 
   /// Closure and jam: the new route has to avoid them.
   bool get blocks => kind != ReportKind.roadworks;
 
   String encode() => jsonEncode({
-        'id': id,
-        'k': kind.index,
-        'lat': position.latitude,
-        'lon': position.longitude,
-        'kmh': ?kmh,
-        't': madeAt.millisecondsSinceEpoch,
-        if (ahead) 'ah': true,
-        if (announced) 'an': true,
-        'b': ?bearing,
-        if (end != null) 'elat': end!.latitude,
-        if (end != null) 'elon': end!.longitude,
-      });
+    'id': id,
+    'k': kind.index,
+    'lat': position.latitude,
+    'lon': position.longitude,
+    'kmh': ?kmh,
+    't': madeAt.millisecondsSinceEpoch,
+    if (ahead) 'ah': true,
+    if (announced) 'an': true,
+    'b': ?bearing,
+    if (end != null) 'elat': end!.latitude,
+    if (end != null) 'elon': end!.longitude,
+  });
 
   static RoadReport? decode(String raw) {
     try {
@@ -86,9 +87,7 @@ class RoadReport {
         ahead: m['ah'] == true,
         announced: m['an'] == true,
         bearing: (m['b'] as num?)?.toDouble(),
-        end: m['elat'] == null
-            ? null
-            : LatLng((m['elat'] as num).toDouble(), (m['elon'] as num).toDouble()),
+        end: m['elat'] == null ? null : LatLng((m['elat'] as num).toDouble(), (m['elon'] as num).toDouble()),
       );
     } catch (_) {
       return null;

@@ -37,8 +37,8 @@ Future<void> prepareSearch() async {
 
 // Their own functions, so that nothing but these values goes to the isolate.
 Future<void> _prepare(List<String> lands) => Isolate.run(() {
-      TownList.of(lands);
-    });
+  TownList.of(lands);
+});
 Future<PhoneHits> _inIsolate(List<String> lands, List<String> roads, String query, LatLng? near) =>
     Isolate.run(() => PhoneSearch(TownList.of(lands), roads).find(query, near));
 
@@ -61,19 +61,27 @@ class PhoneSearch {
     if (words.isEmpty) return (hits: const [], house: false, noData: false);
     final named = _named(words, near);
     final places = named.where((n) => n.rest.isEmpty).toList();
-    final streets = _streets(words, [for (final n in named) if (!n.rest.every(_common.contains)) n], near);
+    final streets = _streets(words, [
+      for (final n in named)
+        if (!n.rest.every(_common.contains)) n,
+    ], near);
     // At most four towns, unless there are too few streets.
     final some = places.take(math.max(_places, _most - streets.length));
     if (some.isEmpty && streets.isEmpty) {
       // The street is not there, but the town is: better than nothing.
-      final near = [for (final n in named) if (n.whole && n.rest.length < words.length) _townHit(n.town)];
+      final near = [
+        for (final n in named)
+          if (n.whole && n.rest.length < words.length) _townHit(n.town),
+      ];
       return (hits: near.take(_places).toList(), house: false, noData: false);
     }
     // The same name first, then what begins so; towns before streets.
     final hits = [
       for (final rank in const [0, 1, 2]) ...[
-        for (final n in some) if (rank == (n.whole ? 0 : 1)) _townHit(n.town),
-        for (final (r, hit) in streets) if (r == rank) hit,
+        for (final n in some)
+          if (rank == (n.whole ? 0 : 1)) _townHit(n.town),
+        for (final (r, hit) in streets)
+          if (r == rank) hit,
       ],
     ].take(_most).toList();
     return (hits: hits, house: numbers.isNotEmpty && hits.any((h) => h.kind == null), noData: false);
@@ -110,16 +118,21 @@ class PhoneSearch {
           n++;
         }
         // The last word may still be typed.
-        final typing = i + n == words.length - 1 && n < key.length && words.last.length >= 3 && key[n].startsWith(words.last);
+        final typing =
+            i + n == words.length - 1 && n < key.length && words.last.length >= 3 && key[n].startsWith(words.last);
         if (typing) n++;
         // "Bad" alone names no town if a street is asked for, too.
         if (n == 0 || (n < key.length && n < words.length && key[n - 1].length < 4)) continue;
         final rest = [...words.take(i), ...words.skip(i + n)];
-        if (best == null || rest.length < best.rest.length) best = (town: t, rest: rest, exact: n == key.length && !typing, whole: !typing);
+        if (best == null || rest.length < best.rest.length)
+          best = (town: t, rest: rest, exact: n == key.length && !typing, whole: !typing);
       }
       if (best != null) out.add(best);
     }
-    int order(({Town town, List<String> rest, bool exact, bool whole}) a, ({Town town, List<String> rest, bool exact, bool whole}) b) {
+    int order(
+      ({Town town, List<String> rest, bool exact, bool whole}) a,
+      ({Town town, List<String> rest, bool exact, bool whole}) b,
+    ) {
       if (a.rest.length != b.rest.length) return a.rest.length - b.rest.length;
       if (_big(a.town) != _big(b.town)) return _big(a.town) ? -1 : 1;
       if (a.whole != b.whole) return a.whole ? -1 : 1;
@@ -135,7 +148,22 @@ class PhoneSearch {
 
   /// Words that alone are no name of a street: "Berliner Straße" is none in
   /// the "Berliner Siedlung".
-  static const _common = {'strasse', 'weg', 'platz', 'allee', 'am', 'an', 'im', 'in', 'auf', 'der', 'den', 'dem', 'zum', 'zur'};
+  static const _common = {
+    'strasse',
+    'weg',
+    'platz',
+    'allee',
+    'am',
+    'an',
+    'im',
+    'in',
+    'auf',
+    'der',
+    'den',
+    'dem',
+    'zum',
+    'zur',
+  };
 
   PhoneHit _townHit(Town t) {
     final twins = towns.where((o) => o.key == t.key && !identical(o, t)).length;
@@ -159,7 +187,10 @@ class PhoneSearch {
 
   /// With how well the name fits (see [_Name.rank]).
   List<(int, PhoneHit)> _streets(
-      List<String> words, List<({Town town, List<String> rest, bool exact, bool whole})> named, LatLng? near) {
+    List<String> words,
+    List<({Town town, List<String> rest, bool exact, bool whole})> named,
+    LatLng? near,
+  ) {
     final pack = RoadPacks.open(_roads);
     if (pack == null) return const [];
     try {
@@ -193,10 +224,15 @@ class PhoneSearch {
         final found = pack.at(y, x);
         if (found == null) continue;
         final names = found.$1.names, fits = known[found.$1] ??= Uint8List(names.length);
-        set.add(found.$1, found.$1.rawAt(found.$2), (_) => true, named: (name) {
-          if (fits[name] == 0) fits[name] = wanted.rank(names[name]) + 2; // 1: does not fit
-          return fits[name] > 1;
-        });
+        set.add(
+          found.$1,
+          found.$1.rawAt(found.$2),
+          (_) => true,
+          named: (name) {
+            if (fits[name] == 0) fits[name] = wanted.rank(names[name]) + 2; // 1: does not fit
+            return fits[name] > 1;
+          },
+        );
       }
     }
     final byName = <String, List<List<LatLng>>>{};
@@ -218,7 +254,10 @@ class PhoneSearch {
     final out = <List<LatLng>>[];
     for (final line in lines) {
       final ends = [line.first, line[line.length ~/ 2], line.last];
-      final mine = [for (final o in out) if (close(ends, o)) o];
+      final mine = [
+        for (final o in out)
+          if (close(ends, o)) o,
+      ];
       out.removeWhere(mine.contains);
       out.add([...ends, for (final o in mine) ...o]);
     }
@@ -276,10 +315,10 @@ class _Street implements Comparable<_Street> {
   int compareTo(_Street o) => rank != o.rank
       ? rank - o.rank
       : order != o.order
-          ? order - o.order
-          : (beside == null) != (o.beside == null)
-              ? (beside == null ? -1 : 1)
-              : off.compareTo(o.off);
+      ? order - o.order
+      : (beside == null) != (o.beside == null)
+      ? (beside == null ? -1 : 1)
+      : off.compareTo(o.off);
 }
 
 /// The name of a street that is looked for.

@@ -12,11 +12,7 @@ import 'package:latlong2/latlong.dart';
   required double shift,
 }) {
   final metersPerPixel = 156543.03392 * math.cos(me.latitude * math.pi / 180) / math.pow(2, zoom);
-  return (
-    center: const Distance().offset(me, shift * metersPerPixel, bearing),
-    zoom: zoom,
-    rotation: -bearing,
-  );
+  return (center: const Distance().offset(me, shift * metersPerPixel, bearing), zoom: zoom, rotation: -bearing);
 }
 
 /// A free drive has no arrival bar: its controls stand 16 dp above the safe

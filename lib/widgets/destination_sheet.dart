@@ -28,12 +28,7 @@ class DestinationSheet extends StatelessWidget {
   final void Function(String message) onSaved;
   final void Function(LatLng point) onShowStep;
 
-  const DestinationSheet({
-    super.key,
-    required this.controller,
-    required this.onSaved,
-    required this.onShowStep,
-  });
+  const DestinationSheet({super.key, required this.controller, required this.onSaved, required this.onShowStep});
 
   @override
   Widget build(BuildContext context) {
@@ -50,26 +45,35 @@ class DestinationSheet extends StatelessWidget {
     final ready = r != null && !c.routing && c.routeError == null;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 8, 8, 8 + MediaQuery.paddingOf(context).bottom),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (!large) Padding(padding: beside.copyWith(bottom: 8), child: _title(context, c.dest!, small: true)),
-        Expanded(
-          child: _Scrolled(
-            bar: ready,
-            child: Padding(padding: beside, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (large) ...[_title(context, c.dest!, small: true), const SizedBox(height: 8)],
-              ModeChoice(mode: c.mode, iconsOnly: true, onMode: c.setMode),
-              const SizedBox(height: 8),
-              if (!ready)
-                ?_state(context)
-              else if (c.showSteps)
-                _stepsList(context, r, whole: true)
-              else
-                _routes(context, r, compact: true),
-            ])),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!large) Padding(padding: beside.copyWith(bottom: 8), child: _title(context, c.dest!, small: true)),
+          Expanded(
+            child: _Scrolled(
+              bar: ready,
+              child: Padding(
+                padding: beside,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (large) ...[_title(context, c.dest!, small: true), const SizedBox(height: 8)],
+                    ModeChoice(mode: c.mode, iconsOnly: true, onMode: c.setMode),
+                    const SizedBox(height: 8),
+                    if (!ready)
+                      ?_state(context)
+                    else if (c.showSteps)
+                      _stepsList(context, r, whole: true)
+                    else
+                      _routes(context, r, compact: true),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-        if (ready) Padding(padding: beside.copyWith(top: 8), child: _actions(context)),
-      ]),
+          if (ready) Padding(padding: beside.copyWith(top: 8), child: _actions(context)),
+        ],
+      ),
     );
   }
 
@@ -81,9 +85,7 @@ class DestinationSheet extends StatelessWidget {
     // Little height: less around the routes, so they and the map stay seen.
     final low = screen.height < 700;
     // The scenic card below the others: a little of it is seen, too.
-    final tight = low &&
-        c.plan.anyNice &&
-        MediaQuery.textScalerOf(context).scale(14) < 14 * 1.3;
+    final tight = low && c.plan.anyNice && MediaQuery.textScalerOf(context).scale(14) < 14 * 1.3;
     return Material(
       elevation: 12,
       color: context.panelColor,
@@ -96,39 +98,42 @@ class DestinationSheet extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: math.max(260, screen.height - (tight ? 180 : 240))),
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!low) Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: context.isDark ? darkOutline : Colors.black26,
-                  borderRadius: BorderRadius.circular(2),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!low)
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: context.isDark ? darkOutline : Colors.black26,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            if (!low) const SizedBox(height: 10),
-            _title(context, c.dest!),
-            const SizedBox(height: 10),
-            ModeChoice(mode: c.mode, iconsOnly: low, onMode: c.setMode),
-            const SizedBox(height: 10),
-            if (_state(context) case final state?)
-              state
-            else if (r != null) ...[
-              // The middle scrolls if it does not fit; "Starten" always stays.
-              Flexible(
-                child: c.showSteps ? _stepsList(context, r) : _Scrolled(
-                  bar: c.plan.anyNice,
-                  child: _routes(context, r, compact: low),
-                ),
-              ),
+              if (!low) const SizedBox(height: 10),
+              _title(context, c.dest!),
               const SizedBox(height: 10),
-              _actions(context),
+              ModeChoice(mode: c.mode, iconsOnly: low, onMode: c.setMode),
+              const SizedBox(height: 10),
+              if (_state(context) case final state?)
+                state
+              else if (r != null) ...[
+                // The middle scrolls if it does not fit; "Starten" always stays.
+                Flexible(
+                  child: c.showSteps
+                      ? _stepsList(context, r)
+                      : _Scrolled(
+                          bar: c.plan.anyNice,
+                          child: _routes(context, r, compact: low),
+                        ),
+                ),
+                const SizedBox(height: 10),
+                _actions(context),
+              ],
             ],
-          ],
-        ),
+          ),
         ),
       ),
     );
@@ -146,9 +151,7 @@ class DestinationSheet extends StatelessWidget {
     if (c.waitingForNet && c.route == null) {
       return Semantics(
         liveRegion: true,
-        label: c.netNote == null
-            ? OfflineTexts.noNetSemantics
-            : '${OfflineTexts.noNetTitle}. ${c.netNote}',
+        label: c.netNote == null ? OfflineTexts.noNetSemantics : '${OfflineTexts.noNetTitle}. ${c.netNote}',
         excludeSemantics: true,
         child: ListTile(
           leading: const Icon(Icons.cloud_off),
@@ -167,35 +170,37 @@ class DestinationSheet extends StatelessWidget {
     return null;
   }
 
-  Widget _routes(BuildContext context, RouteResult r, {required bool compact}) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (r.stored)
-          Semantics(
-            label: OfflineTexts.savedSemantics,
-            excludeSemantics: true,
-            child: const ListTile(
-              dense: true,
-              leading: Icon(Icons.history),
-              title: Text(OfflineTexts.savedTitle),
-              subtitle: Text(OfflineTexts.savedDetail),
-            ),
+  Widget _routes(BuildContext context, RouteResult r, {required bool compact}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (r.stored)
+        Semantics(
+          label: OfflineTexts.savedSemantics,
+          excludeSemantics: true,
+          child: const ListTile(
+            dense: true,
+            leading: Icon(Icons.history),
+            title: Text(OfflineTexts.savedTitle),
+            subtitle: Text(OfflineTexts.savedDetail),
           ),
-        if (r.offline)
-          Semantics(
-            label: LocalRouteTexts.semantics,
-            excludeSemantics: true,
-            child: const ListTile(
-              dense: true,
-              leading: Icon(Icons.smartphone, size: 20),
-              title: Text(LocalRouteTexts.banner),
-              subtitle: Text(LocalRouteTexts.detail),
-            ),
+        ),
+      if (r.offline)
+        Semantics(
+          label: LocalRouteTexts.semantics,
+          excludeSemantics: true,
+          child: const ListTile(
+            dense: true,
+            leading: Icon(Icons.smartphone, size: 20),
+            title: Text(LocalRouteTexts.banner),
+            subtitle: Text(LocalRouteTexts.detail),
           ),
-        RouteChoice(controller: controller, compact: compact, onShow: onShowStep),
-        const SizedBox(height: 8),
-        ..._closureWarning(context),
-        const RoadDataLine(),
-      ]);
+        ),
+      RouteChoice(controller: controller, compact: compact, onShow: onShowStep),
+      const SizedBox(height: 8),
+      ..._closureWarning(context),
+      const RoadDataLine(),
+    ],
+  );
 
   /// Warns before the start when the route runs into a closure.
   List<Widget> _closureWarning(BuildContext context) {
@@ -215,32 +220,37 @@ class DestinationSheet extends StatelessWidget {
           border: Border.all(color: hazardRed, width: 1.5),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Row(children: [
-          const TrafficSymbol(kind: TrafficKind.closure, size: 32),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(Texts.closureOnRoute,
+        child: Row(
+          children: [
+            const TrafficSymbol(kind: TrafficKind.closure, size: 32),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    Texts.closureOnRoute,
                     style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: context.isDark ? const Color(0xFFF6C7C3) : ink)),
-                Text(
-                  '${first.event.road}, ${ScreenTexts.ahead(formatDistance(first.alongStart))}'
-                  '${more > 0 ? ' · ${ScreenTexts.more(more)}' : ''}',
-                  style: TextStyle(color: context.isDark ? const Color(0xFFF6C7C3) : ink),
-                ),
-              ],
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: context.isDark ? const Color(0xFFF6C7C3) : ink,
+                    ),
+                  ),
+                  Text(
+                    '${first.event.road}, ${ScreenTexts.ahead(formatDistance(first.alongStart))}'
+                    '${more > 0 ? ' · ${ScreenTexts.more(more)}' : ''}',
+                    style: TextStyle(color: context.isDark ? const Color(0xFFF6C7C3) : ink),
+                  ),
+                ],
+              ),
             ),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-            onPressed: () => onShowStep(first.event.position),
-            child: const Text(ScreenTexts.showOnMap),
-          ),
-        ]),
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+              onPressed: () => onShowStep(first.event.position),
+              child: const Text(ScreenTexts.showOnMap),
+            ),
+          ],
+        ),
       ),
     ];
   }
@@ -258,15 +268,19 @@ class DestinationSheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(dest.name,
-                  style: TextStyle(fontSize: small ? 18 : 20, fontWeight: FontWeight.w600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
+              Text(
+                dest.name,
+                style: TextStyle(fontSize: small ? 18 : 20, fontWeight: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               if (under.isNotEmpty)
-                Text(under,
-                    style: TextStyle(fontSize: small ? 13 : null, color: context.softTextColor),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  under,
+                  style: TextStyle(fontSize: small ? 13 : null, color: context.softTextColor),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
             ],
           ),
         ),
@@ -301,8 +315,7 @@ class DestinationSheet extends StatelessWidget {
           )
         else
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12)),
+            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12)),
             onPressed: c.toggleSteps,
             icon: Icon(c.showSteps ? Icons.map : Icons.list),
             label: Text(c.showSteps ? Texts.menuMapView : ScreenTexts.steps),
@@ -364,8 +377,8 @@ class _ScrolledState extends State<_Scrolled> {
 
   @override
   Widget build(BuildContext context) => Scrollbar(
-        controller: _scroll,
-        thumbVisibility: widget.bar,
-        child: SingleChildScrollView(controller: _scroll, child: widget.child),
-      );
+    controller: _scroll,
+    thumbVisibility: widget.bar,
+    child: SingleChildScrollView(controller: _scroll, child: widget.child),
+  );
 }

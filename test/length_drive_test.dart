@@ -38,8 +38,12 @@ void main() {
   var at = 0.0;
 
   /// A free drive north with the microphone on; [game]: with the game on.
-  void run(void Function(FakeAsync async, void Function(double) driveTo, void Function(String) say) body,
-      {bool game = true, double from = 400, bool keep = false}) {
+  void run(
+    void Function(FakeAsync async, void Function(double) driveTo, void Function(String) say) body, {
+    bool game = true,
+    double from = 400,
+    bool keep = false,
+  }) {
     fakeAsync((async) {
       if (!keep) SharedPreferences.setMockInitialValues({});
       now = DateTime(2026, 12, 22, 10);

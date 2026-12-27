@@ -24,25 +24,30 @@ const _start = LatLng(50.0, 10.0);
 const _goal = Place(name: 'Ziel', subtitle: 'Stadt', location: LatLng(50.018, 10.0));
 
 Widget _app(NaviController c, {bool landscape = false, Size size = const Size(412, 915)}) => MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(size: size),
-        child: Scaffold(
-          body: Stack(children: [
-            Align(
-              alignment: Alignment.bottomLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: SizedBox(
-                    width: landscape ? 420 : 340,
-                    child: DriveActionBar(controller: c, landscape: landscape)),
+  home: MediaQuery(
+    data: MediaQueryData(size: size),
+    child: Scaffold(
+      body: Stack(
+        children: [
+          Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: SizedBox(
+                width: landscape ? 420 : 340,
+                child: DriveActionBar(controller: c, landscape: landscape),
               ),
             ),
-            Align(alignment: Alignment.topCenter, child: DetourNotice(controller: c)),
-          ]),
-        ),
+          ),
+          Align(
+            alignment: Alignment.topCenter,
+            child: DetourNotice(controller: c),
+          ),
+        ],
       ),
-    );
-
+    ),
+  ),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,8 +62,7 @@ void main() {
       storage: StorageService(),
       voice: TestVoice(),
       keepAwake: TestKeepAwake(),
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -184,33 +188,39 @@ void main() {
     });
 
     for (final size in [const Size(360, 760), const Size(760, 360), const Size(360, 640)]) {
-      testWidgets('buttons are at least 56 x 96 dp (76 wide upright, in one row), cells 64 dp at $size, the grid needs no scrolling', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        await navigate(tester);
-        await tester.pumpWidget(_app(c, landscape: size.width > size.height, size: size));
-        for (final key in ['speed', 'roadworks', 'closure', 'jam']) {
-          final r = tester.getSize(find.byKey(ValueKey('action-$key')));
-          expect(r.width, greaterThanOrEqualTo(size.width > size.height ? 96 : 76), reason: '$key at $size');
-          expect(r.height, greaterThanOrEqualTo(56), reason: '$key at $size');
-        }
-        await tester.tap(find.byKey(const ValueKey('action-speed')));
-        await tester.pumpAndSettle();
-        for (final v in [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 0]) {
-          final r = tester.getSize(find.byKey(ValueKey('pick-sign-$v')));
-          expect(r.width, greaterThanOrEqualTo(64), reason: '$v at $size');
-          expect(r.height, greaterThanOrEqualTo(64), reason: '$v at $size');
-          expect(tester.getRect(find.byKey(ValueKey('pick-sign-$v'))).bottom, lessThanOrEqualTo(size.height));
-        }
-        expect(tester.getSize(find.byKey(const ValueKey('pick-cancel'))).height, 56);
-      });
+      testWidgets(
+        'buttons are at least 56 x 96 dp (76 wide upright, in one row), cells 64 dp at $size, the grid needs no scrolling',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await navigate(tester);
+          await tester.pumpWidget(_app(c, landscape: size.width > size.height, size: size));
+          for (final key in ['speed', 'roadworks', 'closure', 'jam']) {
+            final r = tester.getSize(find.byKey(ValueKey('action-$key')));
+            expect(r.width, greaterThanOrEqualTo(size.width > size.height ? 96 : 76), reason: '$key at $size');
+            expect(r.height, greaterThanOrEqualTo(56), reason: '$key at $size');
+          }
+          await tester.tap(find.byKey(const ValueKey('action-speed')));
+          await tester.pumpAndSettle();
+          for (final v in [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 0]) {
+            final r = tester.getSize(find.byKey(ValueKey('pick-sign-$v')));
+            expect(r.width, greaterThanOrEqualTo(64), reason: '$v at $size');
+            expect(r.height, greaterThanOrEqualTo(64), reason: '$v at $size');
+            expect(tester.getRect(find.byKey(ValueKey('pick-sign-$v'))).bottom, lessThanOrEqualTo(size.height));
+          }
+          expect(tester.getSize(find.byKey(const ValueKey('pick-cancel'))).height, 56);
+        },
+      );
     }
 
     testWidgets('in microphone mode the buttons only show what to say and do not react', (tester) async {
       await navigate(tester);
-      await tester.pumpWidget(MaterialApp(
-          home: Scaffold(body: DriveActionBar(controller: c, landscape: false, voiceMode: true))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: DriveActionBar(controller: c, landscape: false, voiceMode: true)),
+        ),
+      );
       expect(find.text('Sag: Limit 50'), findsOneWidget);
       expect(find.text('Sag: Stau'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('action-speed')), warnIfMissed: false);
@@ -220,8 +230,11 @@ void main() {
 
     testWidgets('in microphone mode the landscape button says the short "Sag: Limit 50", no symbol', (tester) async {
       await navigate(tester);
-      await tester.pumpWidget(MaterialApp(
-          home: Scaffold(body: DriveActionBar(controller: c, landscape: true, voiceMode: true))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: DriveActionBar(controller: c, landscape: true, voiceMode: true)),
+        ),
+      );
       expect(find.text('Sag: Limit 50'), findsOneWidget);
       expect(find.text('Sag: Tempolimit 50'), findsNothing);
       expect(find.byIcon(Icons.speed), findsNothing);

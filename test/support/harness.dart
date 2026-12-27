@@ -61,19 +61,24 @@ class FakeServers {
       return jsonResponse({
         'features': [
           {
-            'geometry': {'coordinates': [10.0, 50.01]},
+            'geometry': {
+              'coordinates': [10.0, 50.01],
+            },
             'properties': {'name': 'Testort'},
-          }
-        ]
+          },
+        ],
       });
     }
     Map<String, Object> step(String type, double lat, [String? ref]) => {
-          'distance': 0,
-          'duration': 0,
-          'name': 'Ringstraße',
-          'ref': ?ref,
-          'maneuver': {'type': type, 'location': [10.0, lat]},
-        };
+      'distance': 0,
+      'duration': 0,
+      'name': 'Ringstraße',
+      'ref': ?ref,
+      'maneuver': {
+        'type': type,
+        'location': [10.0, lat],
+      },
+    };
     return jsonResponse({
       'code': 'Ok',
       'routes': [
@@ -81,14 +86,17 @@ class FakeServers {
           'distance': 1112,
           'duration': 100,
           'geometry': {
-            'coordinates': [[10.0, 50.0], [10.0, 50.01]]
+            'coordinates': [
+              [10.0, 50.0],
+              [10.0, 50.01],
+            ],
           },
           'legs': [
             {
-              'steps': [step('depart', 50, routeRef), step('arrive', 50.01)]
-            }
+              'steps': [step('depart', 50, routeRef), step('arrive', 50.01)],
+            },
           ],
-        }
+        },
       ],
     });
   }
@@ -97,28 +105,28 @@ class FakeServers {
 /// A closure on the route in the shape of the Autobahn API (the real answers
 /// in the fixtures hold no closure near the test route).
 Map<String, Object> closureAnswer() => {
-      'closure': [
-        {
-          'identifier': 'TEST_CLOSURE_1',
-          'isBlocked': 'true',
-          'future': false,
-          'title': 'A8 | Teststrecke',
-          'subtitle': ' Nord -> Süd',
-          'startTimestamp': '2026-12-21T06:54:00+01:00',
-          'coordinate': {'lat': 50.004, 'long': 10.0},
-          'description': ['Vollsperrung'],
-          'geometry': {
-            'type': 'LineString',
-            'coordinates': [
-              [10.0, 50.003],
-              [10.0, 50.004],
-              [10.0, 50.006],
-              [10.0, 50.007],
-            ]
-          },
-        }
-      ]
-    };
+  'closure': [
+    {
+      'identifier': 'TEST_CLOSURE_1',
+      'isBlocked': 'true',
+      'future': false,
+      'title': 'A8 | Teststrecke',
+      'subtitle': ' Nord -> Süd',
+      'startTimestamp': '2026-12-21T06:54:00+01:00',
+      'coordinate': {'lat': 50.004, 'long': 10.0},
+      'description': ['Vollsperrung'],
+      'geometry': {
+        'type': 'LineString',
+        'coordinates': [
+          [10.0, 50.003],
+          [10.0, 50.004],
+          [10.0, 50.006],
+          [10.0, 50.007],
+        ],
+      },
+    },
+  ],
+};
 
 /// Starts the app with fake GPS and servers and runs [body].
 Future<void> runNavi(
@@ -156,10 +164,7 @@ Future<void> runNavi(
     zoneSpecification: ZoneSpecification(print: (_, _, _, line) => printed.add(line)),
   );
   // The only thing printed may be the notice of flutter_map about the OSM tile servers.
-  final rest = printed
-      .join('\n')
-      .replaceAll(RegExp(r'\S*\[flutter_map\][\s\S]*?about this warning'), '')
-      .trim();
+  final rest = printed.join('\n').replaceAll(RegExp(r'\S*\[flutter_map\][\s\S]*?about this warning'), '').trim();
   expect(rest, isEmpty);
 }
 
@@ -179,16 +184,16 @@ Future<void> openMenu(WidgetTester tester, Future<void> Function() settle) async
 }
 
 Position fix(double lat, double lon, {double speed = 0}) => Position(
-      latitude: lat,
-      longitude: lon,
-      timestamp: DateTime(2026),
-      accuracy: 5,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 0,
-      headingAccuracy: 0,
-      speed: speed,
-      speedAccuracy: 0,
-    );
+  latitude: lat,
+  longitude: lon,
+  timestamp: DateTime(2026),
+  accuracy: 5,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: speed,
+  speedAccuracy: 0,
+);
 
 String jsonText(Object o) => jsonEncode(o);

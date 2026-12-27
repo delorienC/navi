@@ -5,7 +5,6 @@ class OfflineTexts {
   static const noNetNewDestinationSpoken = 'Kein Netz, ich versuche es weiter';
   static const routeArrivedSpoken = 'Route steht';
 
-
   // Search without network: saved places, towns and streets of the states loaded
   static const searchOfflineNote = 'Kein Netz. Navi sucht auf dem Handy.';
   static const searchOfflineEmpty = 'Kein Netz. Auf dem Handy nichts gefunden.';
@@ -30,10 +29,10 @@ class OfflineTexts {
   static const rerouting = 'Neue Route wird berechnet';
   static const reroutingSpoken = 'Neue Route wird berechnet';
   static const reroutedSpoken = 'Neue Route steht';
+
   /// Instead of "Wenden" in the first 2 km after turning off.
   static const keepGoing = 'Fahr einfach weiter';
   static const noReroute = 'Keine neue Route. Fahr einfach weiter.';
-
 
   // Strips
   static const freeTitle = 'Freie Fahrt';

@@ -17,7 +17,10 @@ class SignIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sign = SizedBox.square(dimension: size, child: CustomPaint(painter: SignIconPainter(kind)));
+    final sign = SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: SignIconPainter(kind)),
+    );
     final text = label;
     if (text == null) return ExcludeSemantics(child: sign);
     return Semantics(label: text, image: true, excludeSemantics: true, child: sign);

@@ -26,24 +26,30 @@ const _start = LatLng(50.0, 10.0);
 const _goal = Place(name: 'Ziel', subtitle: 'Stadt', location: LatLng(50.018, 10.0));
 
 Widget _app(NaviController c, {bool landscape = false, Size size = const Size(412, 915)}) => MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(size: size),
-        child: Scaffold(
-          body: Stack(children: [
-            Align(
-              alignment: Alignment.bottomLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: SizedBox(
-                    width: landscape ? 300 : 340,
-                    child: DriveActionBar(controller: c, landscape: landscape)),
+  home: MediaQuery(
+    data: MediaQueryData(size: size),
+    child: Scaffold(
+      body: Stack(
+        children: [
+          Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: SizedBox(
+                width: landscape ? 300 : 340,
+                child: DriveActionBar(controller: c, landscape: landscape),
               ),
             ),
-            Align(alignment: Alignment.topCenter, child: DetourNotice(controller: c)),
-          ]),
-        ),
+          ),
+          Align(
+            alignment: Alignment.topCenter,
+            child: DetourNotice(controller: c),
+          ),
+        ],
       ),
-    );
+    ),
+  ),
+);
 
 Finder _inPicker(String text) => find.descendant(of: find.byType(LimitPicker), matching: find.text(text));
 
@@ -63,8 +69,7 @@ void main() {
       storage: StorageService(),
       voice: TestVoice(),
       keepAwake: TestKeepAwake(),
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -269,13 +274,17 @@ void main() {
   });
 
   group('report on the map', () {
-    final works = RoadReport(
-        id: 'w', kind: ReportKind.roadworks, position: _start, madeAt: DateTime(2026), kmh: 60);
+    final works = RoadReport(id: 'w', kind: ReportKind.roadworks, position: _start, madeAt: DateTime(2026), kmh: 60);
 
     testWidgets('roadworks show the limit and read it out', (tester) async {
       final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(MaterialApp(
-          home: Center(child: ReportMarker(report: works, onTap: () {}))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: ReportMarker(report: works, onTap: () {}),
+          ),
+        ),
+      );
       expect(find.text('60'), findsOneWidget);
       expect(find.bySemanticsLabel(Texts.roadworksOnMapSemantics('60')), findsOneWidget);
       semantics.dispose();
@@ -287,11 +296,16 @@ void main() {
         (ReportKind.closure, Texts.closureOnMapSemantics),
         (ReportKind.jam, Texts.jamOnMapSemantics),
       ]) {
-        await tester.pumpWidget(MaterialApp(
+        await tester.pumpWidget(
+          MaterialApp(
             home: Center(
-                child: ReportMarker(
-                    report: RoadReport(id: 'x', kind: kind, position: _start, madeAt: DateTime(2026)),
-                    onTap: () {}))));
+              child: ReportMarker(
+                report: RoadReport(id: 'x', kind: kind, position: _start, madeAt: DateTime(2026)),
+                onTap: () {},
+              ),
+            ),
+          ),
+        );
         expect(find.bySemanticsLabel(label), findsOneWidget);
       }
       semantics.dispose();
@@ -302,10 +316,16 @@ void main() {
       c.limits.tapSign(60);
       c.reports.add(ReportKind.roadworks, _start, kmh: 60);
       late BuildContext ctx;
-      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
-        ctx = context;
-        return const SizedBox();
-      })));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              ctx = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
       final r = c.reports.all.single;
       askLiftReport(ctx, c, r);
       await tester.pumpAndSettle();
@@ -323,28 +343,33 @@ void main() {
 
   for (final scale in [1.0, 1.3]) {
     for (final size in [const Size(923, 411), const Size(411, 923)]) {
-      testWidgets('the notice is read in full and "Rückgängig" sits below ($size, x$scale)',
-          (tester) async {
+      testWidgets('the notice is read in full and "Rückgängig" sits below ($size, x$scale)', (tester) async {
         await navigate(tester);
         final wide = size.width > size.height;
-        await tester.pumpWidget(MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
-            child: Scaffold(
-              body: Align(
-                alignment: Alignment.topLeft,
-                child: SizedBox(width: wide ? 297 : 390, child: DetourNotice(controller: c)),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+              child: Scaffold(
+                body: Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: wide ? 297 : 390,
+                    child: DetourNotice(controller: c),
+                  ),
+                ),
               ),
             ),
           ),
-        ));
+        );
         await tester.runAsync(() async {
           await c.reporter.reportBlock(ReportKind.closure);
         });
         await tester.pump();
         final text = find.byKey(const ValueKey('detour-text'));
-        final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
-            of: text, matching: find.byType(RichText)));
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        );
         expect(paragraph.didExceedMaxLines, isFalse);
         expect(tester.widget<Text>(text).overflow, isNull);
         expect(tester.widget<Text>(text).maxLines, isNull);

@@ -52,10 +52,13 @@ class OwnMarkSign extends StatelessWidget {
       child: IgnorePointer(
         child: hours == null
             ? sign
-            : Stack(alignment: Alignment.center, children: [
-                sign,
-                Positioned(bottom: 0, child: TimeBoard(window: hours, short: true)),
-              ]),
+            : Stack(
+                alignment: Alignment.center,
+                children: [
+                  sign,
+                  Positioned(bottom: 0, child: TimeBoard(window: hours, short: true)),
+                ],
+              ),
       ),
     );
   }

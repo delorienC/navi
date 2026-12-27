@@ -58,13 +58,14 @@ void main() {
         storage: StorageService(),
         voice: TestVoice(),
         keepAwake: TestKeepAwake(),
-        overpass: OverpassService(
-            client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+        overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
         traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
-        osmNotes: OsmNotesService(client: MockClient((r) async {
-          osm.add(r);
-          return http.Response('', 200);
-        })),
+        osmNotes: OsmNotesService(
+          client: MockClient((r) async {
+            osm.add(r);
+            return http.Response('', 200);
+          }),
+        ),
         now: () => now,
         arrivalTimeout: const Duration(milliseconds: 40),
       );
@@ -94,9 +95,7 @@ void main() {
       addTearDown(() => NoteCenter.enabled = true);
       SharedPreferences.setMockInitialValues({
         'note_settings': const NoteSettings(ask: false, send: true).encode(),
-        'note_queue': [
-          QueuedNote(kind: NoteKind.closure, position: _start, text: 'x', queuedAt: now).encode(),
-        ],
+        'note_queue': [QueuedNote(kind: NoteKind.closure, position: _start, text: 'x', queuedAt: now).encode()],
       });
       await c.loadStored();
       await startDriving(send: true);
@@ -173,7 +172,9 @@ void main() {
       gps.positions.add(fix(50, 10));
       await settle();
       tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-          const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+        const TapPosition(Offset.zero, Offset.zero),
+        const LatLng(50.01, 10),
+      );
       await settle();
     }
 
@@ -195,8 +196,9 @@ void main() {
       expect(servers.hosts, isNot(contains('api.openstreetmap.org')));
     });
 
-    testWidgets('"Ja" with a tick on "Nicht mehr fragen" saves the answer; the next start does not ask',
-        (tester) async {
+    testWidgets('"Ja" with a tick on "Nicht mehr fragen" saves the answer; the next start does not ask', (
+      tester,
+    ) async {
       await runNavi(tester, const Size(412, 915), _Spy(), (gps, settle) async {
         await toDestination(tester, gps, settle);
         await tester.tap(find.text('Starten'));

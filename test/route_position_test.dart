@@ -7,8 +7,7 @@ import 'package:navi/services/navigation_engine.dart';
 const _latPerMetre = 1 / 111195.0;
 const _lonPerMetre = 1 / (111195.0 * 0.6428); // at 50° N
 
-LatLng _at(double east, double north) =>
-    LatLng(50 + north * _latPerMetre, 10 + east * _lonPerMetre);
+LatLng _at(double east, double north) => LatLng(50 + north * _latPerMetre, 10 + east * _lonPerMetre);
 
 /// 1 km north, U-turn, back south on the opposite lane 15 m further east.
 RouteResult _thereAndBack({double backTo = 0}) {
@@ -18,13 +17,12 @@ RouteResult _thereAndBack({double backTo = 0}) {
   ];
   final cumulative = cumulativeDistances(points);
   RouteStep step(String type, double along, [String? modifier]) => RouteStep(
-        maneuver: Maneuver(
-            type: type, modifier: modifier, location: pointAlong(points, cumulative, along)),
-        name: 'Ringstraße',
-        distance: 0,
-        duration: 0,
-        alongRoute: along,
-      );
+    maneuver: Maneuver(type: type, modifier: modifier, location: pointAlong(points, cumulative, along)),
+    name: 'Ringstraße',
+    distance: 0,
+    duration: 0,
+    alongRoute: along,
+  );
   return RouteResult(
     points: points,
     cumulative: cumulative,
@@ -56,8 +54,7 @@ void main() {
       final route = _thereAndBack();
       final engine = NavigationEngine(route);
       for (var n = 0.0; n <= 700; n += 14) {
-        final state =
-            engine.update(_at(n == 98 ? 9 : 0, n), accuracy: 10, speed: 14, heading: heading);
+        final state = engine.update(_at(n == 98 ? 9 : 0, n), accuracy: 10, speed: 14, heading: heading);
         expect(state.remainingDistance, closeTo(route.lineLength - n, 20), reason: 'at $n m');
       }
     });
@@ -77,8 +74,12 @@ void main() {
     final t0 = DateTime(2026, 12, 21, 9);
     NavigationEngine at(List<String> said) => NavigationEngine(_oneWay(), onAnnounce: said.add);
 
-    NavState fix(NavigationEngine e, double north, double speed, int second) =>
-        e.update(_at(8, north), accuracy: 5, speed: speed, time: t0.add(Duration(seconds: second)));
+    NavState fix(NavigationEngine e, double north, double speed, int second) => e.update(
+      _at(8, north),
+      accuracy: 5,
+      speed: speed,
+      time: t0.add(Duration(seconds: second)),
+    );
 
     test('standing still 60 m before the goal for 10 s counts as arrived', () {
       final said = <String>[];
@@ -126,8 +127,7 @@ void main() {
   });
 
   test('a shortcut is accepted after three matching fixes, without rerouting', () {
-    final engine = NavigationEngine(
-        _plain([_at(0, 0), _at(0, 500), _at(500, 500), _at(500, 0), _at(1500, 0)]));
+    final engine = NavigationEngine(_plain([_at(0, 0), _at(0, 500), _at(500, 500), _at(500, 0), _at(1500, 0)]));
     engine.update(_at(0, 0), accuracy: 5, speed: 10);
     final remaining = [
       for (final east in [800.0, 810.0, 820.0])
@@ -142,8 +142,7 @@ void main() {
     final engine = NavigationEngine(_oneWay());
     final start = DateTime(2026);
     engine.update(_at(0, 100), speed: 20, heading: 0, time: start);
-    final state = engine.update(_at(0, 1300),
-        speed: 20, heading: 0, time: start.add(const Duration(seconds: 60)));
+    final state = engine.update(_at(0, 1300), speed: 20, heading: 0, time: start.add(const Duration(seconds: 60)));
     expect(state.remainingDistance, closeTo(1700, 5));
   });
 

@@ -28,12 +28,17 @@ class RouteSights {
   static const _country = 0.6;
 
   static bool _seen(SightOnWay s, double off) => switch (s.kind) {
-        SightKind.town => false,
-        SightKind.view => s.stop == SightStop.halt && off <= SightStops.atIt,
-        _ => s.stop == SightStop.pass,
-      };
+    SightKind.town => false,
+    SightKind.view => s.stop == SightStop.halt && off <= SightStops.atIt,
+    _ => s.stop == SightStop.pass,
+  };
 
-  static const _reach = {SightKind.view: 150.0, SightKind.castle: 400.0, SightKind.town: 450.0, SightKind.monument: 400.0};
+  static const _reach = {
+    SightKind.view: 150.0,
+    SightKind.castle: 400.0,
+    SightKind.town: 450.0,
+    SightKind.monument: 400.0,
+  };
 
   SightOnWay onWay(Sight s, RouteResult r) =>
       SightOnWay(kind: s.kind, name: s.name, at: s.at, along: projectOnLine(s.at, r.points, r.cumulative).along);
@@ -61,7 +66,8 @@ class RouteSights {
       seen += g.length(e);
       final land = scenery.land(middle.$1, middle.$2);
       metres[land] = (metres[land] ?? 0) + g.length(e);
-      if (land != Land.built && land != Land.industry && kind.index <= RoadKind.unclassified.index) country += g.length(e);
+      if (land != Land.built && land != Land.industry && kind.index <= RoadKind.unclassified.index)
+        country += g.length(e);
     }
     final sights = <SightOnWay>[], line = RouteBoxes(route);
     for (final s in scenery.sights) {
@@ -88,10 +94,16 @@ class RouteSights {
     }
     sights.sort((a, b) => a.along.compareTo(b.along));
     bool much(Land land, double part) => seen > 0 && (metres[land] ?? 0) >= math.max(1500, gone * part);
-    return RouteScenes(sights: sights, country: onlySeen && country >= gone * _country, night: dark, moonlit: !dark && !day, lands: {
-      if (much(Land.forest, 0.25)) NiceLand.forest,
-      if (much(Land.vineyard, 0.08)) NiceLand.vineyards,
-      if (much(Land.water, 0.12)) NiceLand.water,
-    });
+    return RouteScenes(
+      sights: sights,
+      country: onlySeen && country >= gone * _country,
+      night: dark,
+      moonlit: !dark && !day,
+      lands: {
+        if (much(Land.forest, 0.25)) NiceLand.forest,
+        if (much(Land.vineyard, 0.08)) NiceLand.vineyards,
+        if (much(Land.water, 0.12)) NiceLand.water,
+      },
+    );
   }
 }

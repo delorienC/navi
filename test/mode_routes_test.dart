@@ -62,21 +62,32 @@ void main() {
       asked.add(q.url.pathSegments.first);
       List<double> p(LatLng l) => [l.longitude, l.latitude];
       Map<String, Object> step(String type, LatLng l, double m) => {
-            'distance': m, 'duration': m / 15, 'name': 'Hauptstraße', 'maneuver': {'type': type, 'location': p(l)},
-          };
+        'distance': m,
+        'duration': m / 15,
+        'name': 'Hauptstraße',
+        'maneuver': {'type': type, 'location': p(l)},
+      };
       return http.Response(
-          jsonEncode({
-            'code': 'Ok',
-            'routes': [
-              {
-                'distance': 3000, 'duration': 200,
-                'geometry': {'coordinates': [p(at(0, 0)), p(at(3000, 0))]},
-                'legs': [{'steps': [step('depart', at(0, 0), 3000), step('arrive', at(3000, 0), 0)]}],
-              }
-            ],
-          }),
-          200,
-          headers: {'content-type': 'application/json; charset=utf-8'});
+        jsonEncode({
+          'code': 'Ok',
+          'routes': [
+            {
+              'distance': 3000,
+              'duration': 200,
+              'geometry': {
+                'coordinates': [p(at(0, 0)), p(at(3000, 0))],
+              },
+              'legs': [
+                {
+                  'steps': [step('depart', at(0, 0), 3000), step('arrive', at(3000, 0), 0)],
+                },
+              ],
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
     });
     c = NaviController(
       location: TestLocation(),
@@ -186,7 +197,11 @@ void main() {
     });
 
     test('without a closed road the way of the server', () async {
-      MotorbikeBans.override = MotorbikeBans(bansFile([(weekend: false, line: [at(1200, -100), at(1200, 100)])]));
+      MotorbikeBans.override = MotorbikeBans(
+        bansFile([
+          (weekend: false, line: [at(1200, -100), at(1200, 100)]),
+        ]),
+      );
       c.plan.mode = TravelMode.motorbike;
       await choose();
       expect(straight(c.routes.first), isTrue, reason: 'it only crosses the closed road');

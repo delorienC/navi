@@ -25,12 +25,7 @@ class OverpassException implements Exception {
   /// True if the request probably was too big or too slow (not: the server
   /// is down or refuses), so asking for less may work.
   final bool splittable;
-  OverpassException(
-    this.message, {
-    this.rateLimited = false,
-    this.found = const [],
-    this.splittable = false,
-  });
+  OverpassException(this.message, {this.rateLimited = false, this.found = const [], this.splittable = false});
   @override
   String toString() => message;
 }
@@ -112,15 +107,21 @@ class OverpassService {
     return reader.rawIn(cells);
   }
 
-  Future<List<SpeedWay>> _ensure(List<String> cells, bool Function()? cancelled,
-      List<SpeedWay> Function(Iterable<SpeedWay>) pick) async {
+  Future<List<SpeedWay>> _ensure(
+    List<String> cells,
+    bool Function()? cancelled,
+    List<SpeedWay> Function(Iterable<SpeedWay>) pick,
+  ) async {
     await _store.load(cells);
     bool fresh(String c) {
       final at = _store.fetchedAt(c);
       return at != null && _now().difference(at) < storeTtl;
     }
 
-    final old = [for (final c in cells) if (!fresh(c)) c];
+    final old = [
+      for (final c in cells)
+        if (!fresh(c)) c,
+    ];
     OverpassException? error;
     // Nothing but refreshing to do and every server is down: keep the old ones.
     final refreshOnly = old.every((c) => _store.fetchedAt(c) != null);
@@ -176,11 +177,7 @@ class OverpassService {
       await _pace();
       try {
         final res = await _client
-            .post(
-              Uri.parse(endpoint),
-              headers: {'User-Agent': ApiConfig.userAgent},
-              body: {'data': query},
-            )
+            .post(Uri.parse(endpoint), headers: {'User-Agent': ApiConfig.userAgent}, body: {'data': query})
             .timeout(timeout);
         if (res.statusCode == 429) {
           rateLimited = true;
@@ -199,7 +196,8 @@ class OverpassService {
         lastError = ErrorTexts.overpassSilent;
       } on ResponseTooLarge {
         lastError = ErrorTexts.overpassSilent; // a smaller request may do
-      } catch (_) { // the caller gets it through lastError
+      } catch (_) {
+        // the caller gets it through lastError
         lastError = ErrorTexts.noOverpass;
         splittable = false;
       }
@@ -270,16 +268,14 @@ class OverpassService {
     final geometry = e['geometry'];
     if (id is! int || geometry is! List || geometry.length < 2) return null;
     try {
-      final points = [
-        for (final g in geometry)
-          LatLng((g['lat'] as num).toDouble(), (g['lon'] as num).toDouble()),
-      ];
+      final points = [for (final g in geometry) LatLng((g['lat'] as num).toDouble(), (g['lon'] as num).toDouble())];
       final tags = <String, String>{
         for (final t in ((e['tags'] as Map?) ?? const {}).entries)
           if (RawWay.keptTags.contains(t.key)) '${t.key}': '${t.value}',
       };
       return RawWay(id, points, tags);
-    } catch (_) { // one odd element does not spoil the rest
+    } catch (_) {
+      // one odd element does not spoil the rest
       return null;
     }
   }

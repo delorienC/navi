@@ -62,9 +62,10 @@ void main() {
 
   test('a phone without sensors shows nothing and does not fail', () {
     final none = DriveHints(
-        accelerometer: () => Stream<Axes>.error(UnsupportedError('no sensor')),
-        gyroscope: () => const Stream<Axes>.empty(),
-        clock: clock);
+      accelerometer: () => Stream<Axes>.error(UnsupportedError('no sensor')),
+      gyroscope: () => const Stream<Axes>.empty(),
+      clock: clock,
+    );
     none.start();
     expect(none.curveHint, isFalse);
     none.dispose();

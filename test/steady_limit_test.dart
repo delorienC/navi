@@ -22,7 +22,10 @@ LatLng _at(double north, [double east = 0]) => LatLng(50 + north * _metre, 10 + 
 /// The limit does not jump while the car stays on its road.
 void main() {
   SpeedWay way(int id, String highway, String? limit, List<LatLng> line, {String? only}) => SpeedWay.fromTags(
-      id, line, {'highway': highway, 'maxspeed': ?limit, 'oneway': 'yes', 'maxspeed:conditional': ?only});
+    id,
+    line,
+    {'highway': highway, 'maxspeed': ?limit, 'oneway': 'yes', 'maxspeed:conditional': ?only},
+  );
 
   /// Drives north from [from] to [to], [east] metres beside the road; the
   /// limits shown, each once.
@@ -60,23 +63,25 @@ void main() {
   });
 
   test('from a small street onto a big one the big one counts at once', () {
-    final t = SpeedLimitTracker(SpeedWayIndex()
-      ..addAll([
+    final t = SpeedLimitTracker(
+      SpeedWayIndex()..addAll([
         way(1, 'residential', '30', [_at(0), _at(500)]),
         way(2, 'primary', '70', [_at(500), _at(1500)]),
         way(3, 'residential', '30', [_at(500), _at(560, 6), _at(700, 60)]),
-      ]));
+      ]),
+    );
     expect(drive(t, 0, 700, east: 1), [null, 30, 70]);
   });
 
   group('a piece of the road without a value', () {
     SpeedLimitTracker road(double end, {String? behind = '70', String kind = 'primary', String? only}) =>
-        SpeedLimitTracker(SpeedWayIndex()
-          ..addAll([
+        SpeedLimitTracker(
+          SpeedWayIndex()..addAll([
             way(1, 'primary', '70', [_at(0), _at(500)]),
             way(2, kind, only == null ? null : '70', [_at(500), _at(end)], only: only),
             way(3, 'primary', behind, [_at(end), _at(end + 600)]),
-          ]));
+          ]),
+        );
 
     test('short, with the same limit behind it: the limit stays', () {
       expect(drive(road(600), 0, 1000), [null, 70]);
@@ -102,16 +107,19 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       net = Completer()..complete();
       watch = SpeedWatch(
-          OverpassService(
-              client: MockClient((_) async {
-                await net.future;
-                return http.Response(
-                    '{"elements":[{"type":"way","id":1,"tags":{"highway":"primary","maxspeed":"70"},'
-                    '"geometry":[{"lat":50.0,"lon":10.0},{"lat":50.02,"lon":10.0}]}]}',
-                    200);
-              }),
-              wait: (_) async {}),
-          storage: StorageService());
+        OverpassService(
+          client: MockClient((_) async {
+            await net.future;
+            return http.Response(
+              '{"elements":[{"type":"way","id":1,"tags":{"highway":"primary","maxspeed":"70"},'
+              '"geometry":[{"lat":50.0,"lon":10.0},{"lat":50.02,"lon":10.0}]}]}',
+              200,
+            );
+          }),
+          wait: (_) async {},
+        ),
+        storage: StorageService(),
+      );
       watch.start(route);
       await Future<void>.delayed(const Duration(milliseconds: 30));
       watch.update(_at(300), 0, 14, along: 300);

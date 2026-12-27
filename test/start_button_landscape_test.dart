@@ -28,7 +28,9 @@ void main() {
         gps.positions.add(fix(50, 10));
         await settle();
         tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-            const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+          const TapPosition(Offset.zero, Offset.zero),
+          const LatLng(50.01, 10),
+        );
         await settle();
         expect(tester.takeException(), isNull);
         final start = find.ancestor(of: find.text('Starten'), matching: find.bySubtype<FilledButton>());

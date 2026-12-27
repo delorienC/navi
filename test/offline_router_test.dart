@@ -16,11 +16,15 @@ void main() {
   setUp(() => tmp = Directory.systemTemp.createTempSync('navi_route'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  RouteResult? route(List<TestWay> ways, LatLng from, LatLng to,
-      {double? heading,
-      List<LatLng> via = const [],
-      List<(int, int, bool, (num, num))> rules = const [],
-      List<(num, num)> closed = const []}) {
+  RouteResult? route(
+    List<TestWay> ways,
+    LatLng from,
+    LatLng to, {
+    double? heading,
+    List<LatLng> via = const [],
+    List<(int, int, bool, (num, num))> rules = const [],
+    List<(num, num)> closed = const [],
+  }) {
     writePack('${tmp.path}/a.pack', ways, rules: rules, closed: closed);
     return OfflineRouter.calculate(['${tmp.path}/a.pack'], [from, ...via, to], heading, 60).route;
   }
@@ -90,7 +94,14 @@ void main() {
     final back = route(const [block], at(0, 300), at(0, 100), heading: 270)!;
     expect(back.distance, closeTo(200, 5));
     // A dead end ahead: the car turns at its end.
-    final dead = route(const [TestWay(1, [(0, 0), (0, 600)])], at(0, 300), at(0, 100), heading: 90)!;
+    final dead = route(
+      const [
+        TestWay(1, [(0, 0), (0, 600)]),
+      ],
+      at(0, 300),
+      at(0, 100),
+      heading: 90,
+    )!;
     expect(dead.distance, closeTo(800, 8));
     expect((dead.steps[1].maneuver.type, dead.steps[1].maneuver.modifier), ('turn', 'uturn'));
   });
@@ -104,8 +115,13 @@ void main() {
   test('goes round a place to avoid; with no other way it leads past it', () {
     RouteResult run(List<TestWay> ways) {
       writePack('${tmp.path}/a.pack', ways);
-      return OfflineRouter.calculate(['${tmp.path}/a.pack'], [at(0, 0), at(500, 500)], null, 60,
-          avoid: [at(500, 250)]).route!;
+      return OfflineRouter.calculate(
+        ['${tmp.path}/a.pack'],
+        [at(0, 0), at(500, 500)],
+        null,
+        60,
+        avoid: [at(500, 250)],
+      ).route!;
     }
 
     expect(passes(run(const [a, on, east, round]), 1000, 500), isTrue);
@@ -119,8 +135,16 @@ void main() {
       TestWay(2, [(0, 0), (-520, 0), (-520, 1000), (0, 1000)]),
     ];
     OwnTrail trail(List<LatLng> path, {TimeWindow? window}) => OwnTrail(
-        sign: 10, kmh: 10, roadClass: RoadClass.rural, from: path.first, to: path.last,
-        startedAt: DateTime(2026), endedAt: DateTime(2026), path: path, window: window);
+      sign: 10,
+      kmh: 10,
+      roadClass: RoadClass.rural,
+      from: path.first,
+      to: path.last,
+      startedAt: DateTime(2026),
+      endedAt: DateTime(2026),
+      path: path,
+      window: window,
+    );
     final east = [for (var e = 0; e <= 1000; e += 100) at(500, e)];
     RouteResult run(List<OwnTrail> trails) {
       writePack('${tmp.path}/a.pack', ways);
@@ -139,8 +163,15 @@ void main() {
     writePack('${tmp.path}/a.pack', const [fast]);
     final path = [at(0, 0), at(1000, 0)];
     final slowly = OwnTrail(
-        sign: 10, kmh: 10, roadClass: RoadClass.rural, from: path.first, to: path.last,
-        startedAt: DateTime(2026), endedAt: DateTime(2026), path: path);
+      sign: 10,
+      kmh: 10,
+      roadClass: RoadClass.rural,
+      from: path.first,
+      to: path.last,
+      startedAt: DateTime(2026),
+      endedAt: DateTime(2026),
+      path: path,
+    );
     final router = OfflineRouter(() async => ['${tmp.path}/a.pack'], trails: () async => [slowly]);
     final answer = await router.route(at(0, 0), at(1000, 1000));
     expect(answer.route!.duration, greaterThan(400));
@@ -191,7 +222,13 @@ void main() {
   });
 
   test('says on which side the destination lies', () {
-    final r = route(const [TestWay(1, [(0, 0), (1000, 0)])], at(0, 0), at(800, 30))!;
+    final r = route(
+      const [
+        TestWay(1, [(0, 0), (1000, 0)]),
+      ],
+      at(0, 0),
+      at(800, 30),
+    )!;
     expect(r.steps.last.maneuver.modifier, 'right');
     expect(r.distance, closeTo(800, 5));
   });

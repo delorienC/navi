@@ -119,22 +119,20 @@ class NavigationEngine {
   bool _quietUTurn = false;
   static const _quietFor = 2000.0;
 
-  bool _isQuiet(RouteStep? s) =>
-      _quietUTurn && s != null && s.maneuver.modifier == 'uturn' && s.alongRoute < _quietFor;
+  bool _isQuiet(RouteStep? s) => _quietUTurn && s != null && s.maneuver.modifier == 'uturn' && s.alongRoute < _quietFor;
 
   bool get arrived => _arrived;
 
   double get _offRouteLimit => switch (route.mode) {
-        TravelMode.car || TravelMode.motorbike => 45,
-        TravelMode.bike => 35,
-        TravelMode.foot => 30,
-      };
+    TravelMode.car || TravelMode.motorbike => 45,
+    TravelMode.bike => 35,
+    TravelMode.foot => 30,
+  };
 
   /// Takes a new GPS position.
   ///
   /// [heading] is the driving direction if known, [time] the time of the fix.
-  NavState update(LatLng position,
-      {double accuracy = 10, double speed = 0, double? heading, DateTime? time}) {
+  NavState update(LatLng position, {double accuracy = 10, double speed = 0, double? heading, DateTime? time}) {
     final pts = route.points;
     final cum = route.cumulative;
     final limit = _offRouteLimit + math.min(accuracy, 50);
@@ -144,12 +142,12 @@ class NavigationEngine {
     // No jump back (GPS noise): corrected slowly.
     // Far behind the last position means driving back the way we came.
     // Heading clearly away from the road at a distance: believed sooner.
-    final diverging = heading != null &&
+    final diverging =
+        heading != null &&
         speed > _divergeSpeed &&
         proj.segment + 1 < pts.length &&
         angleBetween(heading, bearingDegrees(pts[proj.segment], pts[proj.segment + 1])) > _divergeAngle;
-    final onRoute =
-        proj.offset <= (diverging ? limit * _divergeShare : limit) && proj.along >= _along - 50;
+    final onRoute = proj.offset <= (diverging ? limit * _divergeShare : limit) && proj.along >= _along - 50;
     if (onRoute) {
       _along = math.max(proj.along, _along - 5);
       _segment = proj.segment;
@@ -233,8 +231,7 @@ class NavigationEngine {
   /// How far ahead on the route the next fix can plausibly be, in metres.
   double _reach(double accuracy, double speed, DateTime? time) {
     final last = _lastTime;
-    final seconds =
-        time == null || last == null ? 1.0 : math.max(1.0, time.difference(last).inMilliseconds / 1000);
+    final seconds = time == null || last == null ? 1.0 : math.max(1.0, time.difference(last).inMilliseconds / 1000);
     final fastest = math.max(speed, _lastSpeed);
     _lastTime = time;
     _lastSpeed = speed;
@@ -254,8 +251,7 @@ class NavigationEngine {
     while (to < pts.length - 2 && cum[to + 1] < _along + reach) {
       to++;
     }
-    final near = projectOnLine(position, pts, cum,
-        fromSegment: from, toSegment: to, heading: heading);
+    final near = projectOnLine(position, pts, cum, fromSegment: from, toSegment: to, heading: heading);
     if (near.offset <= limit) {
       _jumpCount = 0;
       return near;

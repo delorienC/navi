@@ -32,8 +32,7 @@ class _MemoryDir implements WayDir {
   Future<void> delete(String name) async => files.remove(name);
   @override
   Future<List<(String, int, DateTime)>> list() async => [
-    for (final e in files.entries)
-      (e.key, e.value.length, DateTime(2026).add(Duration(seconds: _order[e.key]!))),
+    for (final e in files.entries) (e.key, e.value.length, DateTime(2026).add(Duration(seconds: _order[e.key]!))),
   ];
 }
 
@@ -47,8 +46,7 @@ Map<String, dynamic> _way(int id, double from, double to, {String? maxspeed}) =>
   ],
 };
 
-http.Response _answer(List<Map<String, dynamic>> ways) =>
-    http.Response(jsonEncode({'elements': ways}), 200);
+http.Response _answer(List<Map<String, dynamic>> ways) => http.Response(jsonEncode({'elements': ways}), 200);
 
 void main() {
   late _MemoryDir file;
@@ -97,8 +95,11 @@ void main() {
     final body = Uri.decodeQueryComponent(asked.single.body);
     for (final c in cellsB) {
       final (s, w, _, _) = WayCells.bounds(c);
-      expect('way(${s.toStringAsFixed(5)},${w.toStringAsFixed(5)}'.allMatches(body).length,
-          cellsA.contains(c) ? 0 : 1, reason: c);
+      expect(
+        'way(${s.toStringAsFixed(5)},${w.toStringAsFixed(5)}'.allMatches(body).length,
+        cellsA.contains(c) ? 0 : 1,
+        reason: c,
+      );
     }
     expect(ways, isNotEmpty);
   });
@@ -248,8 +249,7 @@ void main() {
     final wide = [const LatLng(50.005, 8.002), const LatLng(50.005, 8.30)];
     final cells = WayCells.along(wide).length;
 
-    int cellsIn(http.Request r) =>
-        'way('.allMatches(Uri.decodeQueryComponent(r.body)).length;
+    int cellsIn(http.Request r) => 'way('.allMatches(Uri.decodeQueryComponent(r.body)).length;
 
     test('is tried once more in two halves; the whole stretch is saved', () async {
       server = (r) => cellsIn(r) > 6
@@ -327,11 +327,17 @@ void main() {
     final store = WayStore(dir: dir);
     List<RawWay> cellWays(int cell) => [
       for (var i = 0; i < 2500; i++)
-        RawWay(cell * 10000 + i, [
-          for (var k = 0; k < 20; k++)
-            LatLng(50.001 + cell * 0.01 + (i % 100) * 0.00008 + k * 0.000001,
-                8.001 + (i ~/ 100) * 0.0005 + k * 0.00002),
-        ], {'highway': 'residential', 'maxspeed': '30'}),
+        RawWay(
+          cell * 10000 + i,
+          [
+            for (var k = 0; k < 20; k++)
+              LatLng(
+                50.001 + cell * 0.01 + (i % 100) * 0.00008 + k * 0.000001,
+                8.001 + (i ~/ 100) * 0.0005 + k * 0.00002,
+              ),
+          ],
+          {'highway': 'residential', 'maxspeed': '30'},
+        ),
     ];
     var worst = Duration.zero;
     var last = Stopwatch()..start();
@@ -351,7 +357,9 @@ void main() {
     ticker.cancel();
     expect(again.cellCount, greaterThan(20));
     // ignore: avoid_print
-    print('longest stop of the app while saving and reading ${dir.total ~/ (1024 * 1024)} MB: ${worst.inMilliseconds} ms');
+    print(
+      'longest stop of the app while saving and reading ${dir.total ~/ (1024 * 1024)} MB: ${worst.inMilliseconds} ms',
+    );
     expect(worst, lessThan(const Duration(milliseconds: 150)));
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

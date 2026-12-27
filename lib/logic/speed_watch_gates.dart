@@ -47,7 +47,12 @@ extension SpeedWatchGates on SpeedWatch {
     final again = _corrects && said != null && said.inward == inward && _saidJustNow(said) && _gates.contains(said.gate)
         ? said.gate
         : null;
-    _setGates(withGate([for (final g in _gates) if (g != again) g], gate));
+    _setGates(
+      withGate([
+        for (final g in _gates)
+          if (g != again) g,
+      ], gate),
+    );
     _said = (gate: gate, at: at, inward: inward, time: _now());
     again == null ? onGate?.call(gate, inward) : onGateMoved?.call(again.at, gate.at);
   }
@@ -59,7 +64,12 @@ extension SpeedWatchGates on SpeedWatch {
     final place = _track.before(said.at, meters);
     if (place == null || !_gates.contains(said.gate)) return false;
     final gate = TownGate(place.at, said.gate.inward);
-    _setGates(withGate([for (final g in _gates) if (g != said.gate) g], gate));
+    _setGates(
+      withGate([
+        for (final g in _gates)
+          if (g != said.gate) g,
+      ], gate),
+    );
     onGateMoved?.call(said.gate.at, gate.at);
     _said = (gate: gate, at: said.at, inward: said.inward, time: said.time);
     _onChange();
@@ -70,10 +80,18 @@ extension SpeedWatchGates on SpeedWatch {
     final old = _gates;
     _gates = gates;
     _gateEdits++;
-    unawaited(_storage.changeTownGates(
-      removed: [for (final g in old) if (!gates.contains(g)) g],
-      added: [for (final g in gates) if (!old.contains(g)) g],
-    ));
+    unawaited(
+      _storage.changeTownGates(
+        removed: [
+          for (final g in old)
+            if (!gates.contains(g)) g,
+        ],
+        added: [
+          for (final g in gates)
+            if (!old.contains(g)) g,
+        ],
+      ),
+    );
   }
 
   /// The saved borders. Reads again if one was marked meanwhile, so it is not
@@ -107,10 +125,8 @@ extension SpeedWatchGates on SpeedWatch {
     if (_town || _leave.motorway) return false; // a border beside the motorway
     _leave.restart();
     final t = _trail;
-    final fresh = own.active &&
-        own.sign != liftSign &&
-        t != null &&
-        _now().difference(t.startedAt) <= SpeedWatchGates.keepOwnFor;
+    final fresh =
+        own.active && own.sign != liftSign && t != null && _now().difference(t.startedAt) <= SpeedWatchGates.keepOwnFor;
     if (fresh) {
       _town = true;
     } else {

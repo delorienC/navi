@@ -17,7 +17,12 @@ void main() {
 
   test('the driver\'s limit goes before the map on the same place, each place once', () {
     final l = nextListedLimit(
-        spots: [_limit(70, 300), _limit(50, 320, own: true)], base: 0, plans: [], speedMs: v, current: 100);
+      spots: [_limit(70, 300), _limit(50, 320, own: true)],
+      base: 0,
+      plans: [],
+      speedMs: v,
+      current: 100,
+    );
     expect(l?.kmh, 50);
     expect(l?.own, isTrue);
   });

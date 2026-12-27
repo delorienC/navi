@@ -29,14 +29,33 @@ import 'support/pack_writer.dart';
 final states = jsonEncode({
   'v': 1,
   'states': [
-    {'id': 'hessen', 'name': 'Hessen', 'size': 10, 'outline': [_square(8.0, 9.04)]},
-    {'id': 'bayern', 'name': 'Bayern', 'size': 20, 'outline': [_square(9.035, 11.0)]},
-    {'id': 'sachsen', 'name': 'Sachsen', 'size': 30, 'outline': [_square(11.0, 13.0)]},
+    {
+      'id': 'hessen',
+      'name': 'Hessen',
+      'size': 10,
+      'outline': [_square(8.0, 9.04)],
+    },
+    {
+      'id': 'bayern',
+      'name': 'Bayern',
+      'size': 20,
+      'outline': [_square(9.035, 11.0)],
+    },
+    {
+      'id': 'sachsen',
+      'name': 'Sachsen',
+      'size': 30,
+      'outline': [_square(11.0, 13.0)],
+    },
   ],
 });
 
-List<List<double>> _square(double west, double east) =>
-    [[49.0, west], [49.0, east], [51.0, east], [51.0, west]];
+List<List<double>> _square(double west, double east) => [
+  [49.0, west],
+  [49.0, east],
+  [51.0, east],
+  [51.0, west],
+];
 
 const inHessen = LatLng(50.005, 9.0), onBorder = LatLng(50.005, 9.037), inBayern = LatLng(50.005, 9.06);
 
@@ -56,24 +75,26 @@ class Host {
       final name = req.uri.pathSegments.last;
       asked.add(name);
       if (name == 'index.json') {
-        req.response.write(jsonEncode({
-          'states': [
-            for (final f in files.entries.where((f) => f.key.endsWith('.roads')))
-              {
-                'id': f.key.replaceFirst('.roads', ''),
-                'file': f.key,
-                'size': f.value.length,
-                'sha256': f.key == wrongSum ? '0' * 64 : sha256.convert(f.value).toString(),
-                'date': date,
-                if (files[f.key.replaceFirst('.roads', '.land')] case final land?)
-                  'land': {
-                    'file': f.key.replaceFirst('.roads', '.land'),
-                    'size': land.length,
-                    'sha256': sha256.convert(land).toString(),
-                  },
-              }
-          ]
-        }));
+        req.response.write(
+          jsonEncode({
+            'states': [
+              for (final f in files.entries.where((f) => f.key.endsWith('.roads')))
+                {
+                  'id': f.key.replaceFirst('.roads', ''),
+                  'file': f.key,
+                  'size': f.value.length,
+                  'sha256': f.key == wrongSum ? '0' * 64 : sha256.convert(f.value).toString(),
+                  'date': date,
+                  if (files[f.key.replaceFirst('.roads', '.land')] case final land?)
+                    'land': {
+                      'file': f.key.replaceFirst('.roads', '.land'),
+                      'size': land.length,
+                      'sha256': sha256.convert(land).toString(),
+                    },
+                },
+            ],
+          }),
+        );
       } else {
         final range = req.headers.value('range');
         ranges.add(range);
@@ -108,12 +129,15 @@ class Network extends PhoneNetwork {
 /// A route eastwards along the test road.
 Map<String, dynamic> get _east {
   final from = at(0, 0), to = at(0, 3000);
-  final line = [[from.longitude, from.latitude], [to.longitude, to.latitude]];
+  final line = [
+    [from.longitude, from.latitude],
+    [to.longitude, to.latitude],
+  ];
   Map<String, Object> step(String type, List<double> where, double length) => {
-        'maneuver': {'type': type, 'location': where},
-        'distance': length,
-        'duration': length / 20,
-      };
+    'maneuver': {'type': type, 'location': where},
+    'distance': length,
+    'duration': length / 20,
+  };
   return {
     'code': 'Ok',
     'routes': [
@@ -122,9 +146,11 @@ Map<String, dynamic> get _east {
         'distance': 3000.0,
         'duration': 150.0,
         'legs': [
-          {'steps': [step('depart', line.first, 3000), step('arrive', line.last, 0)]}
+          {
+            'steps': [step('depart', line.first, 3000), step('arrive', line.last, 0)],
+          },
         ],
-      }
+      },
     ],
   };
 }
@@ -154,7 +180,12 @@ void main() {
 
   RoadData build({String? at}) {
     final data = RoadData(
-        base: at ?? base, library: library, network: network, list: () async => states, now: () => now);
+      base: at ?? base,
+      library: library,
+      network: network,
+      list: () async => states,
+      now: () => now,
+    );
     made.add(data);
     return data;
   }
@@ -335,7 +366,10 @@ void main() {
     final whole = host.files['bayern.roads']!;
     final sum = sha256.convert(whole).toString().substring(0, 12);
     File('${folder.path}/bayern.$sum.part').writeAsBytesSync(whole.sublist(0, 100));
-    SharedPreferences.setMockInitialValues({'roadData.consent': true, 'roadData.wanted': ['bayern']});
+    SharedPreferences.setMockInitialValues({
+      'roadData.consent': true,
+      'roadData.wanted': ['bayern'],
+    });
     final data = build();
     await data.init();
     await idle(data);
@@ -403,12 +437,14 @@ void main() {
     Future<SpeedWatch> drive() async {
       // as after a new start of the app
       final watch = SpeedWatch(
-          OverpassService(
-              store: WayStore(pack: library.cells),
-              client: MockClient((_) async => jsonResponse({'elements': []})),
-              wait: (_) async {}),
-          storage: StorageService(),
-          onChange: () {});
+        OverpassService(
+          store: WayStore(pack: library.cells),
+          client: MockClient((_) async => jsonResponse({'elements': []})),
+          wait: (_) async {},
+        ),
+        storage: StorageService(),
+        onChange: () {},
+      );
       addTearDown(watch.dispose);
       watch.start(route);
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -436,8 +472,18 @@ void main() {
     final west = '${tmp.path}/w.roads', east = '${tmp.path}/e.roads';
     const border = [(0, 0), (0, 3000)];
     // columns of cells: west of 9.015 and east of it
-    writePack(west, const [TestWay(1, border, name: 'alt')], date: '2026-11-01', columns: (595, 600));
-    writePack(east, const [TestWay(1, border, name: 'neu')], date: '2026-12-01', columns: (600, 606));
+    writePack(
+      west,
+      const [TestWay(1, border, name: 'alt')],
+      date: '2026-11-01',
+      columns: (595, 600),
+    );
+    writePack(
+      east,
+      const [TestWay(1, border, name: 'neu')],
+      date: '2026-12-01',
+      columns: (600, 606),
+    );
     final both = RoadPacks.open([west, east])!;
     addTearDown(both.close);
     expect(both.cell('5000_600')!.ways.single.name, 'neu');

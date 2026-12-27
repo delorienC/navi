@@ -15,8 +15,10 @@ class RouteGrid {
       final parts = (distanceMeters(a, b) / 300).ceil() + 1;
       int? last;
       for (var k = 0; k <= parts; k++) {
-        final key = _key(_row(a.latitude + (b.latitude - a.latitude) * k / parts),
-            _column(a.longitude + (b.longitude - a.longitude) * k / parts));
+        final key = _key(
+          _row(a.latitude + (b.latitude - a.latitude) * k / parts),
+          _column(a.longitude + (b.longitude - a.longitude) * k / parts),
+        );
         if (key == last) continue;
         last = key;
         final cell = _cells[key] ??= [];
@@ -48,8 +50,14 @@ class RouteGrid {
           while (j + 1 < segments.length && segments[j + 1] == segments[j] + 1) {
             j++;
           }
-          final hit = projectOnLine(p, route.points, route.cumulative,
-              fromSegment: segments[i], toSegment: segments[j], heading: heading);
+          final hit = projectOnLine(
+            p,
+            route.points,
+            route.cumulative,
+            fromSegment: segments[i],
+            toSegment: segments[j],
+            heading: heading,
+          );
           if (best == null || hit.offset < best.offset || (hit.offset == best.offset && hit.along < best.along)) {
             best = hit;
           }

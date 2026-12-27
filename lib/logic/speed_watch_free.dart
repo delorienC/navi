@@ -20,9 +20,11 @@ extension SpeedWatchFree on SpeedWatch {
     _detector.reset();
     final limits = _limits = RouteSpeedLimits.free(service: _service);
     _takeOver(limits);
-    unawaited(_storage.townGates().then((g) {
-      if (_gates.isEmpty) _gates = g;
-    }));
+    unawaited(
+      _storage.townGates().then((g) {
+        if (_gates.isEmpty) _gates = g;
+      }),
+    );
     if (!own.active) unawaited(_restore());
     unawaited(_loadFreeMemory());
   }
@@ -82,8 +84,7 @@ extension SpeedWatchFree on SpeedWatch {
       _used.add(key);
       if (_townHolds) _closeTrail(pos);
       _freeActive = t;
-      own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
-          window: t.window);
+      own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh), window: t.window);
       // Set up to [memoryNear] before its sign: that way does not count yet.
       final early = distanceMeters(pos, t.from!);
       final ahead = angleBetween(heading, bearingDegrees(pos, t.from!)) < 90;
@@ -141,8 +142,7 @@ extension SpeedWatchFree on SpeedWatch {
       if (_townHolds) _closeTrail(_pos);
       _fromMemory = s;
       final t = s.trail;
-      own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh),
-          window: t.window);
+      own.restore(t.sign, t.sign == liftSign || t.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(t.kmh), window: t.window);
       _takeLength(t.length, along - s.start);
       return true;
     }
@@ -184,14 +184,25 @@ extension SpeedWatchFree on SpeedWatch {
   /// in the direction of travel, with [AheadSpot.along] the distance from the
   /// car. Limits of the map are not given: without a route the road ahead is
   /// not known well enough.
-  List<AheadSpot> freeAhead(LatLng pos, double? heading, {double horizon = 525, List<RoadSign> signs = const [], bool higher = false}) {
+  List<AheadSpot> freeAhead(
+    LatLng pos,
+    double? heading, {
+    double horizon = 525,
+    List<RoadSign> signs = const [],
+    bool higher = false,
+  }) {
     if (!_free || heading == null) return const [];
     final current = shownLimit;
     final out = <AheadSpot>[];
     for (final t in _freeTrails) {
       final from = t.from!;
       final dir = _startBearing(t);
-      if (t.exit || dir == null || !(t.window?.contains(_now()) ?? true) || _used.contains(t.encode()) || !_reliablyAhead(pos, heading, from, dir, horizon)) continue;
+      if (t.exit ||
+          dir == null ||
+          !(t.window?.contains(_now()) ?? true) ||
+          _used.contains(t.encode()) ||
+          !_reliablyAhead(pos, heading, from, dir, horizon))
+        continue;
       final key = 'own:${from.latitude.toStringAsFixed(4)},${from.longitude.toStringAsFixed(4)}';
       final d = distanceMeters(pos, from);
       if (t.kmh < 0) {

@@ -116,42 +116,51 @@ class NaviMap extends StatelessWidget {
       // lighter. No line there means: no way round.
       if (c.navigating && !c.parkWays.on) {
         for (final line in c.sideRoads.ahead(c.along)) {
-          polylines.add(Polyline(
-            points: line,
-            strokeWidth: 5,
-            color: dark ? const Color(0xFFA6C8FF) : const Color(0xFF8AB4F8),
-            borderStrokeWidth: 1.5,
-            borderColor: dark ? const Color(0xFF2F5FA8) : const Color(0xFF4A86D8),
-          ));
+          polylines.add(
+            Polyline(
+              points: line,
+              strokeWidth: 5,
+              color: dark ? const Color(0xFFA6C8FF) : const Color(0xFF8AB4F8),
+              borderStrokeWidth: 1.5,
+              borderColor: dark ? const Color(0xFF2F5FA8) : const Color(0xFF4A86D8),
+            ),
+          );
         }
       }
       polylines.addAll(parkingLines(c.parkWays, dark));
       // Along a grey way the route to the goal stays blue.
       final blue = c.parkWays.followed == null || c.parkWays.roaming ? r : c.parkWays.home;
       if (blue != null) {
-        polylines.add(Polyline(
-          points: blue.points,
-          strokeWidth: 8,
-          color: routeBlue,
-          borderStrokeWidth: 2.5,
-          borderColor: const Color(0xFF0D47A1),
-        ));
+        polylines.add(
+          Polyline(
+            points: blue.points,
+            strokeWidth: 8,
+            color: routeBlue,
+            borderStrokeWidth: 2.5,
+            borderColor: const Color(0xFF0D47A1),
+          ),
+        );
       }
       if (!c.parkWays.roaming) polylines.addAll(parkingLines(c.parkWays, dark, driven: true));
     }
 
     // Roadworks of the driver: a dashed amber line up to the mark while they
     // go on, from the mark to their end once ended; only along the route.
-    final reports = [for (final w in c.reports.all) if (_concerns(w)) w];
+    final reports = [
+      for (final w in c.reports.all)
+        if (_concerns(w)) w,
+    ];
     for (final w in reports.where((x) => x.kind == ReportKind.roadworks)) {
       final line = roadworksLine(w, r);
       if (line.length < 2) continue;
-      polylines.add(Polyline(
-        points: line,
-        strokeWidth: 6,
-        color: warnAmber,
-        pattern: StrokePattern.dashed(segments: const [14, 10]),
-      ));
+      polylines.add(
+        Polyline(
+          points: line,
+          strokeWidth: 6,
+          color: warnAmber,
+          pattern: StrokePattern.dashed(segments: const [14, 10]),
+        ),
+      );
     }
 
     final nav = c.nav;
@@ -180,48 +189,52 @@ class NaviMap extends StatelessWidget {
         SightsLayer(controller: c),
         // Signs only while navigating or driving: nothing is computed otherwise.
         if (c.navigating || c.free.active) SignGroupsLayer(signs: mapSigns(c), car: me),
-        MarkerLayer(markers: [
-          for (final r in trafficMarks(c.traffic.ahead(c.along, withDismissed: true)))
-            Marker(
-              point: r.event.position,
-              rotate: true, // signs stay upright on a turned map
-              width: 48,
-              height: 48,
-              // The "!" and "i" drawn on the sign are not read on their own.
-              child: Semantics(
-                button: true,
-                label: trafficSemantics(r.event),
-                excludeSemantics: true,
-                onTap: () => onTrafficTap(r),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+        MarkerLayer(
+          markers: [
+            for (final r in trafficMarks(c.traffic.ahead(c.along, withDismissed: true)))
+              Marker(
+                point: r.event.position,
+                rotate: true, // signs stay upright on a turned map
+                width: 48,
+                height: 48,
+                // The "!" and "i" drawn on the sign are not read on their own.
+                child: Semantics(
+                  button: true,
+                  label: trafficSemantics(r.event),
+                  excludeSemantics: true,
                   onTap: () => onTrafficTap(r),
-                  child: Center(child: TrafficSymbol(kind: r.event.accident ? TrafficKind.accident : r.event.kind, size: 44)),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onTrafficTap(r),
+                    child: Center(
+                      child: TrafficSymbol(kind: r.event.accident ? TrafficKind.accident : r.event.kind, size: 44),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          for (final w in reports)
-            Marker(
-              point: w.position,
-              rotate: true,
-              width: reportMarkerSize + 8,
-              height: reportMarkerSize + 8,
-              child: ReportMarker(
-                report: w,
-                distance: w.ahead && c.me != null ? distanceMeters(c.me!, w.position) : null,
-                onTap: () => askLiftReport(context, c, w),
+            for (final w in reports)
+              Marker(
+                point: w.position,
+                rotate: true,
+                width: reportMarkerSize + 8,
+                height: reportMarkerSize + 8,
+                child: ReportMarker(
+                  report: w,
+                  distance: w.ahead && c.me != null ? distanceMeters(c.me!, w.position) : null,
+                  onTap: () => askLiftReport(context, c, w),
+                ),
               ),
-            ),
-          if (dest != null && !(nav?.arrived ?? false))
-            Marker(
-              point: dest.location,
-              width: 44,
-              height: 44,
-              alignment: Alignment.topCenter,
-              rotate: true,
-              child: const Icon(Icons.location_on, color: Color(0xFFEA4335), size: 44),
-            ),
-        ]),
+            if (dest != null && !(nav?.arrived ?? false))
+              Marker(
+                point: dest.location,
+                width: 44,
+                height: 44,
+                alignment: Alignment.topCenter,
+                rotate: true,
+                child: const Icon(Icons.location_on, color: Color(0xFFEA4335), size: 44),
+              ),
+          ],
+        ),
         ParkingLayer(finder: c.plan.parking),
         if (c.parkWays.on) ParkingSignsLayer(controller: c, dark: dark),
         CarLayer(glide: glide, me: me, heading: c.heading, navigating: c.navigating),

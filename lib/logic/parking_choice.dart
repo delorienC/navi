@@ -49,7 +49,12 @@ class ParkingChoice {
   /// is free, then the nearest, of each street one before the second. Where one
   /// needs a permit one has not got: only what room is left, but the nearest in
   /// any case if it is close, and none in the town of the own permit.
-  static List<ParkingOffer> pick(List<(Parking, double)> near, {required bool motorbike, Set<LatLng> driven = const {}, int most = 4}) {
+  static List<ParkingOffer> pick(
+    List<(Parking, double)> near, {
+    required bool motorbike,
+    Set<LatLng> driven = const {},
+    int most = 4,
+  }) {
     final permit = ParkingPermit.instance;
     final open = <(Parking, double)>[], foreign = <(Parking, double)>[];
     for (final p in near) {
@@ -64,10 +69,10 @@ class ParkingChoice {
     }
     final out = <(Parking, double)>[];
     bool fits(Parking p, {required bool newStreet}) => out.every((o) {
-          final d = distanceMeters(o.$1.at, p.at);
-          if (p.kind != ParkingKind.street || o.$1.kind != ParkingKind.street) return o.$1.kind != p.kind || d >= _same;
-          return p.name == o.$1.name && p.name.isNotEmpty ? !newStreet && d >= _apart : d >= _same;
-        });
+      final d = distanceMeters(o.$1.at, p.at);
+      if (p.kind != ParkingKind.street || o.$1.kind != ParkingKind.street) return o.$1.kind != p.kind || d >= _same;
+      return p.name == o.$1.name && p.name.isNotEmpty ? !newStreet && d >= _apart : d >= _same;
+    });
     void take(Iterable<(Parking, double)> from, int room) {
       for (final newStreet in [true, false]) {
         for (final p in from) {
@@ -84,7 +89,8 @@ class ParkingChoice {
     ]) {
       take(open.where((p) => sort(p.$1)), out.length + 1);
     }
-    if (!out.any((p) => permit.freeNow(p.$1))) take(open.where((p) => permit.freeNow(p.$1)), math.min(out.length + 1, most));
+    if (!out.any((p) => permit.freeNow(p.$1)))
+      take(open.where((p) => permit.freeNow(p.$1)), math.min(out.length + 1, most));
     take(open, most);
     take(foreign, most);
     take(foreign.where((p) => p.$2 <= _beyond), out.any((p) => foreign.contains(p)) ? 0 : out.length + 1);

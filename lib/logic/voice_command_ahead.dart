@@ -37,7 +37,8 @@ const _kmUnits = {'kilometer', 'kilometern', 'km'};
 const _mUnits = {'meter', 'metern', 'm'};
 const _halves = {'anderthalb': 1.5, 'eineinhalb': 1.5, 'zweieinhalb': 2.5, 'dreieinhalb': 3.5, 'viereinhalb': 4.5};
 final _bigNumbers = {
-  'tausend': 1000, 'eintausend': 1000,
+  'tausend': 1000,
+  'eintausend': 1000,
   for (var h = 2; h <= 9; h++) '${_units.entries.firstWhere((e) => e.value == h).key}hundert': h * 100,
 };
 
@@ -71,7 +72,10 @@ final _bigNumbers = {
 /// or null. In kilometres a number from 10 up (a limit, "50 km/h") needs "in"
 /// before it or "voraus" after it; metres and numbers below 10 are clear.
 VoiceCommand? _worksAhead(List<String> all) {
-  var words = [for (final w in all) if (w != 'ist' && w != 'bitte' && w != 'jetzt') w];
+  var words = [
+    for (final w in all)
+      if (w != 'ist' && w != 'bitte' && w != 'jetzt') w,
+  ];
   var lead = false;
   while (words.isNotEmpty && _distLead.contains(words.first)) {
     lead = lead || words.first == 'in';
@@ -90,11 +94,19 @@ VoiceCommand? _worksAhead(List<String> all) {
   return RoadworksAhead(metres.round());
 }
 
-const _goneRests = {'weg', 'loschen', 'entfernen', 'entfernt', 'nicht mehr da', 'nicht mehr', 'gibt es nicht mehr', 'nicht mehr vorhanden'};
+const _goneRests = {
+  'weg',
+  'loschen',
+  'entfernen',
+  'entfernt',
+  'nicht mehr da',
+  'nicht mehr',
+  'gibt es nicht mehr',
+  'nicht mehr vorhanden',
+};
 
 /// "Baustelle weg" and its forms, after the keyword.
-VoiceCommand? _worksGone(List<String> rest) =>
-    _goneRests.contains(rest.join(' ')) ? const RoadworksGone() : null;
+VoiceCommand? _worksGone(List<String> rest) => _goneRests.contains(rest.join(' ')) ? const RoadworksGone() : null;
 
 /// "keine Baustelle mehr": the "keine" stands before the keyword.
 VoiceCommand? _noWorksLeft(List<String> words) {

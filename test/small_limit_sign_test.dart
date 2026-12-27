@@ -31,43 +31,64 @@ Future<void> _loadRoboto() async {
 void main() {
   setUpAll(_loadRoboto);
   testWidgets('the small limit on the button has the number of a road sign', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: Center(
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
             child: SizedBox(
-                width: 80,
-                height: 64,
-                child: ActionButton(
-                    icon: Icons.speed,
-                    label: 'Tempolimit',
-                    semanticsLabel: 'Tempolimit',
-                    fill: Colors.white,
-                    foreground: Colors.black,
-                    badge: '70',
-                    onTap: () {}))))));
+              width: 80,
+              height: 64,
+              child: ActionButton(
+                icon: Icons.speed,
+                label: 'Tempolimit',
+                semanticsLabel: 'Tempolimit',
+                fill: Colors.white,
+                foreground: Colors.black,
+                badge: '70',
+                onTap: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
     expectRoadSignNumber(tester, '70', 28);
     expect(tester.getSize(find.byType(ActionButton)), const Size(80, 64));
   });
 
   testWidgets('the small limit on announced roadworks too', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: Center(
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
             child: ReportMarker(
-                report: RoadReport(
-                    id: 'a',
-                    kind: ReportKind.roadworks,
-                    position: const LatLng(50, 10),
-                    madeAt: DateTime(2026, 12, 22),
-                    kmh: 60),
-                onTap: () {})))));
+              report: RoadReport(
+                id: 'a',
+                kind: ReportKind.roadworks,
+                position: const LatLng(50, 10),
+                madeAt: DateTime(2026, 12, 22),
+                kmh: 60,
+              ),
+              onTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
     expectRoadSignNumber(tester, '60', 24);
   });
 
   testWidgets('the small limit in the strip too, with and without the blue ring', (tester) async {
     for (final own in [false, true]) {
-      await tester.pumpWidget(MaterialApp(
-          home: Scaffold(body: Center(
-              child: AheadSign(
-                  hint: AheadHint(AheadSpot('a', AheadKind.limit, 200, kmh: 70, own: own), 120))))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: AheadSign(hint: AheadHint(AheadSpot('a', AheadKind.limit, 200, kmh: 70, own: own), 120)),
+            ),
+          ),
+        ),
+      );
       expectRoadSignNumber(tester, '70', own ? 24 : 28);
       expect(tester.getSize(find.byType(AheadSign)), const Size(28, 28));
     }

@@ -16,20 +16,21 @@ import 'package:navi/widgets/sign_groups_layer.dart';
 
 import 'package:navi/texts.dart';
 import 'package:navi/widgets/destination_sheet.dart';
+
 import 'support/harness.dart';
 
 Position _at(double lat, int second, {double speed = 14}) => Position(
-      latitude: lat,
-      longitude: 10.0,
-      timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
-      accuracy: 5,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 0,
-      headingAccuracy: 0,
-      speed: speed,
-      speedAccuracy: 0,
-    );
+  latitude: lat,
+  longitude: 10.0,
+  timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
+  accuracy: 5,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: speed,
+  speedAccuracy: 0,
+);
 
 Future<void> _freeDrive(FakeGeolocator gps, Future<void> Function() settle) async {
   for (var s = 0; s < 14; s++) {
@@ -47,7 +48,14 @@ void main() {
         final errors = <String>[];
         await runNavi(tester, size, FakeServers(), (gps, settle) async {
           final old = FlutterError.onError;
-          FlutterError.onError = (d) => errors.add(d.toString().split('\n').where((l) => l.contains('widget') || l.contains('.dart') || l.contains('overflowed')).take(4).join(' | '));
+          FlutterError.onError = (d) => errors.add(
+            d
+                .toString()
+                .split('\n')
+                .where((l) => l.contains('widget') || l.contains('.dart') || l.contains('overflowed'))
+                .take(4)
+                .join(' | '),
+          );
           expect(find.byType(FreeDriveOverlay), findsNothing);
           await _freeDrive(gps, settle);
           expect(find.byType(FreeDriveOverlay), findsOneWidget);
@@ -74,14 +82,12 @@ void main() {
       await settle();
       final board = find.byWidgetPredicate((w) => w is TimeBoard && !w.short);
       expect(board, findsOneWidget);
-      final gap = tester.getTopLeft(find.byTooltip(FreeDriveTexts.endTooltip)).dy -
-          tester.getBottomLeft(board).dy;
+      final gap = tester.getTopLeft(find.byTooltip(FreeDriveTexts.endTooltip)).dy - tester.getBottomLeft(board).dy;
       expect(gap, greaterThanOrEqualTo(16));
     });
   });
 
-  testWidgets('the end button ends the free drive without asking; the signs layers go with it',
-      (tester) async {
+  testWidgets('the end button ends the free drive without asking; the signs layers go with it', (tester) async {
     await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
       await _freeDrive(gps, settle);
       expect(find.byType(SignGroupsLayer), findsOneWidget);
@@ -101,7 +107,9 @@ void main() {
       expect(find.byType(FreeDriveOverlay), findsNothing);
       expect(find.byType(TextField), findsOneWidget);
       tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onTap!(
-          const TapPosition(Offset.zero, Offset.zero), const LatLng(50, 10));
+        const TapPosition(Offset.zero, Offset.zero),
+        const LatLng(50, 10),
+      );
       await settle();
       expect(find.byType(FreeDriveOverlay), findsOneWidget);
     });
@@ -130,7 +138,9 @@ void main() {
       await tester.tap(find.byTooltip(FreeDriveTexts.searchTooltip));
       await settle();
       tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-          const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+        const TapPosition(Offset.zero, Offset.zero),
+        const LatLng(50.01, 10),
+      );
       await settle();
       await settle();
       final sheet = tester.getRect(find.byType(DestinationSheet)), field = tester.getRect(find.byTooltip('Löschen'));
@@ -146,7 +156,9 @@ void main() {
 
   testWidgets('a screen reader hears whether the limit is the own one or from the map', (tester) async {
     final handle = tester.ensureSemantics();
-    Widget sign(bool own) => MaterialApp(home: Center(child: MapLimitSign(limit: 30, own: own)));
+    Widget sign(bool own) => MaterialApp(
+      home: Center(child: MapLimitSign(limit: 30, own: own)),
+    );
     await tester.pumpWidget(sign(true));
     expect(find.bySemanticsLabel('Dein Limit 30. Von dir eingetragen.'), findsOneWidget);
     await tester.pumpWidget(sign(false));
@@ -177,8 +189,7 @@ void main() {
     }
   });
 
-  testWidgets('portrait: the map notice sits right above the speedometer, search and end have room',
-      (tester) async {
+  testWidgets('portrait: the map notice sits right above the speedometer, search and end have room', (tester) async {
     await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
       await _freeDrive(gps, settle);
       final notice = tester.getRect(find.byType(OsmAttribution));
@@ -196,8 +207,7 @@ void main() {
     });
   });
 
-  testWidgets('landscape: the map notice stays clear of the buttons, the column and the end button',
-      (tester) async {
+  testWidgets('landscape: the map notice stays clear of the buttons, the column and the end button', (tester) async {
     await runNavi(tester, const Size(760, 360), FakeServers(), (gps, settle) async {
       await _freeDrive(gps, settle);
       final notice = tester.getRect(find.byType(OsmAttribution));

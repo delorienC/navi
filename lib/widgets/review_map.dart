@@ -20,13 +20,14 @@ class ReviewMap extends StatefulWidget {
   final ValueChanged<LatLng> onMoving;
   final ValueChanged<TripItem> onTap;
 
-  const ReviewMap(
-      {super.key,
-      required this.items,
-      required this.chosen,
-      required this.moving,
-      required this.onMoving,
-      required this.onTap});
+  const ReviewMap({
+    super.key,
+    required this.items,
+    required this.chosen,
+    required this.moving,
+    required this.onMoving,
+    required this.onTap,
+  });
 
   static const zoom = 17.0;
 
@@ -69,8 +70,10 @@ class _ReviewMapState extends State<ReviewMap> {
     final box = _box.currentContext!.findRenderObject()! as RenderBox;
     final p = box.globalToLocal(global), size = box.size;
     var at = _map.camera.screenOffsetToLatLng(p);
-    final push = Offset(p.dx < ReviewMap._edge ? -6 : (p.dx > size.width - ReviewMap._edge ? 6 : 0),
-        p.dy < ReviewMap._edge ? -6 : (p.dy > size.height - ReviewMap._edge ? 6 : 0));
+    final push = Offset(
+      p.dx < ReviewMap._edge ? -6 : (p.dx > size.width - ReviewMap._edge ? 6 : 0),
+      p.dy < ReviewMap._edge ? -6 : (p.dy > size.height - ReviewMap._edge ? 6 : 0),
+    );
     if (push != Offset.zero) {
       _map.move(_map.camera.screenOffsetToLatLng(size.center(Offset.zero) + push), _map.camera.zoom);
       at = _map.camera.screenOffsetToLatLng(p);
@@ -90,7 +93,10 @@ class _ReviewMapState extends State<ReviewMap> {
         onTap: () => widget.onTap(i),
         child: Container(
           decoration: chosen
-              ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: routeBlue, width: 4))
+              ? BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: routeBlue, width: 4),
+                )
               : null,
           child: Center(child: ReviewPicture(i.what, size: size)),
         ),
@@ -102,33 +108,40 @@ class _ReviewMapState extends State<ReviewMap> {
   Widget build(BuildContext context) {
     final moving = widget.moving;
     final chosen = widget.chosen;
-    final others = [for (final i in widget.items) if (i.id != chosen?.id) _marker(i)];
-    return Stack(key: _box, clipBehavior: Clip.hardEdge, children: [
-      FlutterMap(
-        mapController: _map,
-        options: MapOptions(
-          initialCenter: chosen?.at ?? const LatLng(51, 10),
-          initialZoom: ReviewMap.zoom,
-          interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-          onMapReady: () => _ready = true,
-          onPositionChanged: (_, _) {
-            if (widget.moving != null) setState(() {});
-          },
-        ),
-        children: [
-          TileLayer(
-            urlTemplate: ApiConfig.tileUrl,
-            userAgentPackageName: ApiConfig.packageName,
-            maxNativeZoom: 19,
-            tileProvider: MapTiles.shared.provider,
-            reset: MapTiles.shared.reset,
+    final others = [
+      for (final i in widget.items)
+        if (i.id != chosen?.id) _marker(i),
+    ];
+    return Stack(
+      key: _box,
+      clipBehavior: Clip.hardEdge,
+      children: [
+        FlutterMap(
+          mapController: _map,
+          options: MapOptions(
+            initialCenter: chosen?.at ?? const LatLng(51, 10),
+            initialZoom: ReviewMap.zoom,
+            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+            onMapReady: () => _ready = true,
+            onPositionChanged: (_, _) {
+              if (widget.moving != null) setState(() {});
+            },
           ),
-          MarkerLayer(markers: [...others, if (chosen != null && moving == null) _marker(chosen)]),
-        ],
-      ),
-      if (moving != null && chosen != null && _ready) _handle(moving, chosen.what),
-      const Positioned(right: 0, bottom: 0, child: OsmAttribution()),
-    ]);
+          children: [
+            TileLayer(
+              urlTemplate: ApiConfig.tileUrl,
+              userAgentPackageName: ApiConfig.packageName,
+              maxNativeZoom: 19,
+              tileProvider: MapTiles.shared.provider,
+              reset: MapTiles.shared.reset,
+            ),
+            MarkerLayer(markers: [...others, if (chosen != null && moving == null) _marker(chosen)]),
+          ],
+        ),
+        if (moving != null && chosen != null && _ready) _handle(moving, chosen.what),
+        const Positioned(right: 0, bottom: 0, child: OsmAttribution()),
+      ],
+    );
   }
 
   Widget _handle(LatLng at, TripWhat what) {
@@ -146,20 +159,28 @@ class _ReviewMapState extends State<ReviewMap> {
           key: const ValueKey('move-handle'),
           behavior: HitTestBehavior.opaque,
           onPanUpdate: (d) => _drag(d.globalPosition),
-          child: Stack(alignment: Alignment.topCenter, children: [
-            Positioned(top: width / 2, child: Container(width: 2, height: lift, color: ink)),
-            Positioned(
-              bottom: 0,
-              child: Container(
+          child: Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              Positioned(
+                top: width / 2,
+                child: Container(width: 2, height: lift, color: ink),
+              ),
+              Positioned(
+                bottom: 0,
+                child: Container(
                   width: 12,
                   height: 12,
                   decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: routeBlue,
-                      border: Border.all(color: Colors.white, width: 2))),
-            ),
-            Positioned(top: (width - 48) / 2, child: ReviewPicture(what, size: 48)),
-          ]),
+                    shape: BoxShape.circle,
+                    color: routeBlue,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                ),
+              ),
+              Positioned(top: (width - 48) / 2, child: ReviewPicture(what, size: 48)),
+            ],
+          ),
         ),
       ),
     );

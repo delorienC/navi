@@ -19,7 +19,20 @@ class Lasting extends VoiceCommand {
   String toString() => 'Lasting($sign, $meters)';
 }
 
-const _lengthLead = {'fur', 'auf', 'ca', 'circa', 'etwa', 'ungefahr', 'noch', 'uber', 'den', 'die', 'nachste', 'nachsten'};
+const _lengthLead = {
+  'fur',
+  'auf',
+  'ca',
+  'circa',
+  'etwa',
+  'ungefahr',
+  'noch',
+  'uber',
+  'den',
+  'die',
+  'nachste',
+  'nachsten',
+};
 const _lengthTail = {'lang', 'lange'};
 const _speedTail = {'h', 'pro', 'stunde'};
 
@@ -27,9 +40,8 @@ const _speedTail = {'h', 'pro', 'stunde'};
 /// distance ("in 2 Kilometern", "... voraus") and "minus 20 Meter" are none.
 ({int meters, List<String> rest, bool stretch})? _takeLength(List<String> words) {
   for (var i = 0; i < words.length; i++) {
-    final one = const {'ein', 'einen', 'einem'}.contains(words[i]) &&
-        i + 1 < words.length &&
-        _kmUnits.contains(words[i + 1]);
+    final one =
+        const {'ein', 'einen', 'einem'}.contains(words[i]) && i + 1 < words.length && _kmUnits.contains(words[i + 1]);
     final size = one ? (value: 1.0, used: 1, inKm: false) : _size(words.sublist(i));
     if (size == null) continue;
     final at = i + size.used;
@@ -54,10 +66,15 @@ const _speedTail = {'h', 'pro', 'stunde'};
 
 /// A written dash is "minus" only before a small number of metres:
 /// "Wild – 800 Meter" or "Wild – 1,2 km" is a length.
-String _dashes(String heard) => _spellMinus(heard.replaceAll(
-    RegExp(r'[-–−]\s*(?=(?:\d+[.,]\d|\d+\s*(?:km|kilometer)|(?:50[1-9]|5[1-9]\d|[6-9]\d\d|\d{4,})(?!\d)))',
-        caseSensitive: false),
-    ' '));
+String _dashes(String heard) => _spellMinus(
+  heard.replaceAll(
+    RegExp(
+      r'[-–−]\s*(?=(?:\d+[.,]\d|\d+\s*(?:km|kilometer)|(?:50[1-9]|5[1-9]\d|[6-9]\d\d|\d{4,})(?!\d)))',
+      caseSensitive: false,
+    ),
+    ' ',
+  ),
+);
 
 /// A sentence with a length: for a limit or for signs, alone or with "minus".
 VoiceCommand? _lasting(String heard) {

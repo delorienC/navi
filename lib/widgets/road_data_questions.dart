@@ -14,7 +14,15 @@ const _narrow = Size(96, 56);
 /// The question before the first load, a sheet from the bottom. True: load;
 /// false: do not; null: closed without an answer.
 ModalBottomSheetRoute<bool> roadDataConsentRoute(RoadData data, List<String> ids) {
-  final size = ids.fold<int>(0, (a, id) => a + switch (data.state(id)) { null => 0, final s => data.missingOf(s) });
+  final size = ids.fold<int>(
+    0,
+    (a, id) =>
+        a +
+        switch (data.state(id)) {
+          null => 0,
+          final s => data.missingOf(s),
+        },
+  );
   return ModalBottomSheetRoute<bool>(
     isScrollControlled: true,
     builder: (context) => SafeArea(
@@ -26,8 +34,10 @@ ModalBottomSheetRoute<bool> roadDataConsentRoute(RoadData data, List<String> ids
           children: [
             const Text(RoadDataTexts.consentTitle, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 10),
-            Text('${ids.length > 1 && ids.length == data.missing.length ? RoadDataTexts.whole : ids.map(data.nameOf).join(', ')}${size > 0 ? ' · ${formatSize(size)}' : ''}',
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(
+              '${ids.length > 1 && ids.length == data.missing.length ? RoadDataTexts.whole : ids.map(data.nameOf).join(', ')}${size > 0 ? ' · ${formatSize(size)}' : ''}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             const Text(RoadDataTexts.consentBody),
             const SizedBox(height: 8),
@@ -40,19 +50,27 @@ ModalBottomSheetRoute<bool> roadDataConsentRoute(RoadData data, List<String> ids
               ),
             ),
             const SizedBox(height: 8),
-            Wrap(alignment: WrapAlignment.end, spacing: 12, runSpacing: 8, children: [
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: _button),
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text(RoadDataTexts.consentNo),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                    minimumSize: _button, backgroundColor: navGreen, foregroundColor: Colors.white),
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text(RoadDataTexts.consentYes),
-              ),
-            ]),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(minimumSize: _button),
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text(RoadDataTexts.consentNo),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: _button,
+                    backgroundColor: navGreen,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text(RoadDataTexts.consentYes),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -70,13 +88,15 @@ Future<bool> askRoadData(BuildContext context, String title, String body, String
         content: Text(body),
         actions: [
           TextButton(
-              style: TextButton.styleFrom(minimumSize: _narrow),
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text(RoadDataTexts.deleteConfirmNo)),
+            style: TextButton.styleFrom(minimumSize: _narrow),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text(RoadDataTexts.deleteConfirmNo),
+          ),
           FilledButton(
-              style: FilledButton.styleFrom(minimumSize: _narrow),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(yes)),
+            style: FilledButton.styleFrom(minimumSize: _narrow),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(yes),
+          ),
         ],
       ),
     ) ??

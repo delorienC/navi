@@ -8,9 +8,7 @@ import 'map_menu.dart';
 /// the microphone it cannot be switched on; while on it shows today's points.
 MapMenuEntry gameMenuEntry(NaviController c) {
   final game = c.game;
-  final note = !c.mic.on
-      ? GameTexts.needsMic
-      : (game.on ? GameTexts.scoreLine(game.points) : GameTexts.switchNote);
+  final note = !c.mic.on ? GameTexts.needsMic : (game.on ? GameTexts.scoreLine(game.points) : GameTexts.switchNote);
   return MapMenuEntry(
     icon: Icons.emoji_events,
     tooltip: GameTexts.switchTitle,

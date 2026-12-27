@@ -108,8 +108,7 @@ class _LimitPickerState extends State<LimitPicker> {
   void _timeout() {
     if (!mounted) return;
     _close();
-    SemanticsService.sendAnnouncement(
-        View.of(context), Texts.pickerClosedAnnouncement, TextDirection.ltr);
+    SemanticsService.sendAnnouncement(View.of(context), Texts.pickerClosedAnnouncement, TextDirection.ltr);
   }
 
   void _pick(int sign) {
@@ -156,26 +155,35 @@ class _LimitPickerState extends State<LimitPicker> {
 
   /// The grid fills the free area; below [pickerMinCell] per row it scrolls.
   Widget _grid(List<int> values) {
-    return LayoutBuilder(builder: (context, box) {
-      final cols = math.max(3, (box.maxWidth / 96).floor());
-      final rows = (values.length / cols).ceil();
-      final w = (box.maxWidth - (cols - 1) * _gap) / cols;
-      final fit = (box.maxHeight - (rows - 1) * _gap) / rows;
-      final h = math.max(pickerMinCell, fit);
-      return SingleChildScrollView(
-        child: Column(children: [
-          for (var r = 0; r < rows; r++) ...[
-            if (r > 0) const SizedBox(height: _gap),
-            Row(children: [
-              for (var c = 0; c < cols; c++) ...[
-                if (c > 0) const SizedBox(width: _gap),
-                if (r * cols + c < values.length) _cell(values[r * cols + c], w, h) else SizedBox(width: w, height: h),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cols = math.max(3, (box.maxWidth / 96).floor());
+        final rows = (values.length / cols).ceil();
+        final w = (box.maxWidth - (cols - 1) * _gap) / cols;
+        final fit = (box.maxHeight - (rows - 1) * _gap) / rows;
+        final h = math.max(pickerMinCell, fit);
+        return SingleChildScrollView(
+          child: Column(
+            children: [
+              for (var r = 0; r < rows; r++) ...[
+                if (r > 0) const SizedBox(height: _gap),
+                Row(
+                  children: [
+                    for (var c = 0; c < cols; c++) ...[
+                      if (c > 0) const SizedBox(width: _gap),
+                      if (r * cols + c < values.length)
+                        _cell(values[r * cols + c], w, h)
+                      else
+                        SizedBox(width: w, height: h),
+                    ],
+                  ],
+                ),
               ],
-            ]),
-          ],
-        ]),
-      );
-    });
+            ],
+          ),
+        );
+      },
+    );
   }
 
   /// "Baustelle Ende": full width, 64 dp, amber, a flag.
@@ -200,11 +208,17 @@ class _LimitPickerState extends State<LimitPicker> {
             child: const SizedBox(
               height: 64,
               width: double.infinity,
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.flag, color: ink, size: 32),
-                SizedBox(width: 8),
-                Text(Texts.roadworksEnd, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink)),
-              ]),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.flag, color: ink, size: 32),
+                  SizedBox(width: 8),
+                  Text(
+                    Texts.roadworksEnd,
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -214,27 +228,34 @@ class _LimitPickerState extends State<LimitPicker> {
 
   Widget _header() {
     final title = widget.roadworks ? Texts.pickerTitleRoadworks : Texts.pickerTitleLimit;
-    return Row(children: [
-      Expanded(
-        child: Semantics(
-          header: true,
-          label: Texts.pickerSemantics(title),
-          excludeSemantics: true,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: context.textColor)),
-            Text(Texts.pickerSubtitle, style: TextStyle(fontSize: 16, color: context.softTextColor)),
-          ]),
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            label: Texts.pickerSemantics(title),
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: context.textColor),
+                ),
+                Text(Texts.pickerSubtitle, style: TextStyle(fontSize: 16, color: context.softTextColor)),
+              ],
+            ),
+          ),
         ),
-      ),
-      IconButton(
-        key: const ValueKey('pick-close'),
-        tooltip: Texts.pickerCancelSemantics,
-        constraints: const BoxConstraints.tightFor(width: 56, height: 56),
-        icon: const Icon(Icons.close, size: 32),
-        onPressed: _close,
-      ),
-    ]);
+        IconButton(
+          key: const ValueKey('pick-close'),
+          tooltip: Texts.pickerCancelSemantics,
+          constraints: const BoxConstraints.tightFor(width: 56, height: 56),
+          icon: const Icon(Icons.close, size: 32),
+          onPressed: _close,
+        ),
+      ],
+    );
   }
 
   Widget _cancel() {
@@ -266,13 +287,16 @@ class _LimitPickerState extends State<LimitPicker> {
         minimum: const EdgeInsets.all(12),
         child: ListenableBuilder(
           listenable: widget.controller,
-          builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _header(),
-            const SizedBox(height: 8),
-            if (widget.onEnd != null) _end(),
-            Expanded(child: _grid(widget.controller.limitRanking.order)),
-            _cancel(),
-          ]),
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _header(),
+              const SizedBox(height: 8),
+              if (widget.onEnd != null) _end(),
+              Expanded(child: _grid(widget.controller.limitRanking.order)),
+              _cancel(),
+            ],
+          ),
         ),
       ),
     );

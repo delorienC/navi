@@ -36,17 +36,21 @@ class SightRow extends StatelessWidget {
         title: Text(ScenicTexts.name(s), maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: how.isEmpty
             ? null
-            : Text.rich(TextSpan(children: [
-                if (mark != null)
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Icon(mark, size: 16, color: context.softTextColor),
-                    ),
-                  ),
-                TextSpan(text: how),
-              ])),
+            : Text.rich(
+                TextSpan(
+                  children: [
+                    if (mark != null)
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Icon(mark, size: 16, color: context.softTextColor),
+                        ),
+                      ),
+                    TextSpan(text: how),
+                  ],
+                ),
+              ),
         trailing: Text(formatDistance(s.along), style: const TextStyle(fontSize: 14)),
         onTap: onTap,
       ),
@@ -66,35 +70,39 @@ Future<void> showSights(BuildContext context, RouteScenes scenes, void Function(
     builder: (ctx) => ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.75),
       child: SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text(ScenicTexts.list, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-          ),
-          Flexible(
-            child: Scrollbar(
-              child: ListView.builder(
-                shrinkWrap: true,
-                primary: true,
-                itemCount: sights.length + 1,
-                itemBuilder: (_, i) => i == sights.length
-                    ? Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(ScenicTexts.note, style: TextStyle(fontSize: 13, color: ctx.softTextColor)),
-                      )
-                    : SightRow(
-                        sight: sights[i],
-                        onTap: onShow == null
-                            ? null
-                            : () {
-                                Navigator.pop(ctx);
-                                onShow(sights[i].at);
-                              },
-                      ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Text(ScenicTexts.list, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            ),
+            Flexible(
+              child: Scrollbar(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  primary: true,
+                  itemCount: sights.length + 1,
+                  itemBuilder: (_, i) => i == sights.length
+                      ? Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(ScenicTexts.note, style: TextStyle(fontSize: 13, color: ctx.softTextColor)),
+                        )
+                      : SightRow(
+                          sight: sights[i],
+                          onTap: onShow == null
+                              ? null
+                              : () {
+                                  Navigator.pop(ctx);
+                                  onShow(sights[i].at);
+                                },
+                        ),
+                ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     ),
   );
@@ -102,8 +110,8 @@ Future<void> showSights(BuildContext context, RouteScenes scenes, void Function(
 
 /// One sight, tapped on the map.
 Future<void> showSight(BuildContext context, SightOnWay sight) => showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 480),
-      builder: (_) => SafeArea(child: SightRow(sight: sight)),
-    );
+  context: context,
+  showDragHandle: true,
+  constraints: const BoxConstraints(maxWidth: 480),
+  builder: (_) => SafeArea(child: SightRow(sight: sight)),
+);

@@ -37,9 +37,12 @@ class TownGate {
   static TownGate? decode(String raw) {
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
-      return TownGate(LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
-          (j['in'] as num).toDouble() % 360);
-    } catch (_) { // a broken saved entry is left out
+      return TownGate(
+        LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
+        (j['in'] as num).toDouble() % 360,
+      );
+    } catch (_) {
+      // a broken saved entry is left out
       return null;
     }
   }
@@ -48,6 +51,10 @@ class TownGate {
 /// [gates] with [gate] added; an old border of the same road at the same
 /// place goes. At most [max] are kept, the newest last.
 List<TownGate> withGate(List<TownGate> gates, TownGate gate, {int max = 500}) {
-  final kept = [for (final g in gates) if (!g.sameAs(gate)) g, gate];
+  final kept = [
+    for (final g in gates)
+      if (!g.sameAs(gate)) g,
+    gate,
+  ];
   return kept.length > max ? kept.sublist(kept.length - max) : kept;
 }

@@ -15,7 +15,9 @@ Future<void> _drive(WidgetTester tester, FakeGeolocator gps, Future<void> Functi
   gps.positions.add(fix(50, 10));
   await settle();
   tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-      const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+    const TapPosition(Offset.zero, Offset.zero),
+    const LatLng(50.01, 10),
+  );
   await settle();
   await tester.tap(find.text('Starten'));
   await settle();
@@ -23,8 +25,7 @@ Future<void> _drive(WidgetTester tester, FakeGeolocator gps, Future<void> Functi
 
 void main() {
   for (final size in [const Size(360, 640), const Size(412, 915)]) {
-    testWidgets('portrait $size: menu top right, end top left, tacho and bar bottom left',
-        (tester) async {
+    testWidgets('portrait $size: menu top right, end top left, tacho and bar bottom left', (tester) async {
       await runNavi(tester, size, FakeServers(), (gps, settle) async {
         await _drive(tester, gps, settle);
         final screen = Offset.zero & size;
@@ -106,19 +107,14 @@ void main() {
     });
   });
 
-  for (final size in [
-    const Size(360, 640),
-    const Size(360, 760),
-    const Size(360, 800),
-    const Size(411, 891),
-  ]) {
+  for (final size in [const Size(360, 640), const Size(360, 760), const Size(360, 800), const Size(411, 891)]) {
     testWidgets('portrait $size: one row of four buttons, the map keeps 50 percent', (tester) async {
       await runNavi(tester, size, FakeServers(), (gps, settle) async {
         await _drive(tester, gps, settle);
         final expected = size.height < 700 ? 56.0 : (size.height <= 840 ? 60.0 : 64.0);
         final rects = [
           for (final key in ['speed', 'roadworks', 'closure', 'jam'])
-            tester.getRect(find.byKey(ValueKey('action-$key')))
+            tester.getRect(find.byKey(ValueKey('action-$key'))),
         ];
         for (var i = 0; i < rects.length; i++) {
           expect(rects[i].height, expected, reason: 'height at $size');
@@ -143,7 +139,9 @@ void main() {
     });
   }
 
-  testWidgets('landscape 760x360: one row, 64 dp high, at least 64 dp wide (the column is 300 dp), nothing overlaps', (tester) async {
+  testWidgets('landscape 760x360: one row, 64 dp high, at least 64 dp wide (the column is 300 dp), nothing overlaps', (
+    tester,
+  ) async {
     await runNavi(tester, const Size(760, 360), FakeServers(), (gps, settle) async {
       await _drive(tester, gps, settle);
       for (final key in ['speed', 'roadworks', 'closure', 'jam']) {

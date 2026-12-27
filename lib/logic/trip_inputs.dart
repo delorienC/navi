@@ -28,8 +28,8 @@ class TripInputs extends ChangeNotifier {
   bool wanted = false;
 
   TripInputs({required StorageService storage, DateTime Function()? now})
-      : _storage = storage, // ignore: prefer_initializing_formals
-        _now = now ?? DateTime.now {
+    : _storage = storage, // ignore: prefer_initializing_formals
+      _now = now ?? DateTime.now {
     unawaited(loaded);
   }
 
@@ -77,9 +77,18 @@ class TripInputs extends ChangeNotifier {
   void unclear(String heard, LatLng at, double? bearing, DateTime when) =>
       add(TripKind.unclear, at, bearing, heard: heard, when: when);
 
-  void add(TripKind kind, LatLng at, double? bearing,
-      {String? ref, int? sign, bool townStart = false, String? heard, DateTime? when}) {
-    _entries.add(TripEntry(
+  void add(
+    TripKind kind,
+    LatLng at,
+    double? bearing, {
+    String? ref,
+    int? sign,
+    bool townStart = false,
+    String? heard,
+    DateTime? when,
+  }) {
+    _entries.add(
+      TripEntry(
         id: _nextId++,
         kind: kind,
         at: at,
@@ -89,7 +98,9 @@ class TripInputs extends ChangeNotifier {
         sign: sign,
         townStart: townStart,
         heard: heard ?? _hearing,
-        tapped: _tapping));
+        tapped: _tapping,
+      ),
+    );
     if (_entries.length > _maxEntries) _entries.removeAt(0);
     _store();
   }
@@ -129,9 +140,7 @@ class TripInputs extends ChangeNotifier {
   void _store() {
     _changed();
     // Writes wait for the load, so nothing stored before is overwritten.
-    _saving = _saving
-        .then((_) => loaded)
-        .then((_) => _storage.setTripInputs([for (final e in _entries) e.encode()]));
+    _saving = _saving.then((_) => loaded).then((_) => _storage.setTripInputs([for (final e in _entries) e.encode()]));
   }
 
   void _changed() {

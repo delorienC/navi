@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:navi/widgets/end_button.dart';
 
 Widget _app(Widget child, {Brightness brightness = Brightness.light}) => MaterialApp(
-      theme: ThemeData(brightness: brightness),
-      home: Scaffold(body: Align(alignment: Alignment.bottomRight, child: child)),
-    );
+  theme: ThemeData(brightness: brightness),
+  home: Scaffold(
+    body: Align(alignment: Alignment.bottomRight, child: child),
+  ),
+);
 
 void main() {
   late List<int> ends;
@@ -73,7 +75,8 @@ void main() {
   testWidgets('in the dark mode the button has an outline', (tester) async {
     await tester.pumpWidget(_app(EndButton(onEnd: () {}), brightness: Brightness.dark));
     final m = tester.widget<Material>(
-        find.descendant(of: find.byType(EndButton), matching: find.byType(Material)).first);
+      find.descendant(of: find.byType(EndButton), matching: find.byType(Material)).first,
+    );
     expect((m.shape as CircleBorder).side.width, 2);
   });
 }

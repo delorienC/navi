@@ -10,8 +10,9 @@ class JunctionSymbol extends StatelessWidget {
   const JunctionSymbol({super.key, this.size = 28});
 
   @override
-  Widget build(BuildContext context) =>
-      ExcludeSemantics(child: CustomPaint(size: Size(size, size), painter: _JunctionPainter()));
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(size: Size(size, size), painter: _JunctionPainter()),
+  );
 }
 
 class _JunctionPainter extends CustomPainter {
@@ -25,12 +26,13 @@ class _JunctionPainter extends CustomPainter {
       ..close();
     canvas.drawPath(tri, Paint()..color = Colors.white);
     canvas.drawPath(
-        tri,
-        Paint()
-          ..color = hazardRed
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = w * 0.12
-          ..strokeJoin = StrokeJoin.round);
+      tri,
+      Paint()
+        ..color = hazardRed
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.12
+        ..strokeJoin = StrokeJoin.round,
+    );
     final black = Paint()..color = ink;
     canvas.drawRect(Rect.fromLTWH(w * 0.455, h * 0.28, w * 0.09, h * 0.52), black); // upright, strong
     canvas.drawRect(Rect.fromLTWH(w * 0.30, h * 0.53, w * 0.40, h * 0.06), black);

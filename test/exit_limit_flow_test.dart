@@ -20,13 +20,13 @@ const _m = 1 / 111195.0;
 LatLng _at(double north, [double east = 0]) => LatLng(50 + north * _m, 10 + east * _m * 1.556);
 
 Map<String, dynamic> _way(int id, String highway, String limit, List<LatLng> line) => {
-      'type': 'way',
-      'id': id,
-      'tags': {'highway': highway, 'maxspeed': limit, 'oneway': 'yes'},
-      'geometry': [
-        for (final p in line) {'lat': p.latitude, 'lon': p.longitude}
-      ],
-    };
+  'type': 'way',
+  'id': id,
+  'tags': {'highway': highway, 'maxspeed': limit, 'oneway': 'yes'},
+  'geometry': [
+    for (final p in line) {'lat': p.latitude, 'lon': p.longitude},
+  ],
+};
 
 /// "Tempo 60 rechts" on a motorway without a destination, with an exit at
 /// 1500 m.
@@ -51,14 +51,17 @@ void main() {
       keepAwake: TestKeepAwake(),
       now: () => now,
       overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({
-                'elements': [
-                  _way(1, 'motorway', '120', [_at(0), _at(1500)]),
-                  _way(2, 'motorway', '120', [_at(1500), _at(6000)]),
-                  _way(3, 'motorway_link', '80', ramp),
-                ]
-              })),
-          wait: (_) async {}),
+        client: MockClient(
+          (_) async => jsonResponse({
+            'elements': [
+              _way(1, 'motorway', '120', [_at(0), _at(1500)]),
+              _way(2, 'motorway', '120', [_at(1500), _at(6000)]),
+              _way(3, 'motorway_link', '80', ramp),
+            ],
+          }),
+        ),
+        wait: (_) async {},
+      ),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -71,8 +74,12 @@ void main() {
       for (var k = 1; k <= n; k++) {
         now = now.add(const Duration(seconds: 1));
         c.applyPosition(
-            LatLng(a.latitude + (b.latitude - a.latitude) * k / n, a.longitude + (b.longitude - a.longitude) * k / n),
-            speed: 20, accuracy: 5, heading: bearingDegrees(a, b), time: now);
+          LatLng(a.latitude + (b.latitude - a.latitude) * k / n, a.longitude + (b.longitude - a.longitude) * k / n),
+          speed: 20,
+          accuracy: 5,
+          heading: bearingDegrees(a, b),
+          time: now,
+        );
         await Future<void>.delayed(const Duration(milliseconds: 1));
       }
     }

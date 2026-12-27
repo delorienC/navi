@@ -107,7 +107,10 @@ class _ReviewGateState extends State<ReviewGate> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: navGreen, foregroundColor: Colors.white, minimumSize: const Size(140, 56)),
+              backgroundColor: navGreen,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(140, 56),
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text(ReviewTexts.check, style: TextStyle(fontSize: 18)),
           ),
@@ -123,14 +126,12 @@ class _ReviewGateState extends State<ReviewGate> {
   Future<void> _open() async {
     if (_busy) return;
     _busy = true;
-    await Navigator.of(context, rootNavigator: true)
-        .push(MaterialPageRoute<void>(builder: (_) => ReviewPage(_c)));
+    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => ReviewPage(_c)));
     _busy = false;
     _c.tripInputs.dropChecked();
     if (mounted) _drop();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      const Positioned(left: 0, top: 0, child: SizedBox.shrink());
+  Widget build(BuildContext context) => const Positioned(left: 0, top: 0, child: SizedBox.shrink());
 }

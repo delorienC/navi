@@ -16,31 +16,31 @@ import 'package:navi/widgets/speedometer.dart';
 import 'support/harness.dart';
 
 Position _at(int second) => Position(
-      latitude: 50.0 + second * 0.00012,
-      longitude: 10.0,
-      timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
-      accuracy: 5,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 0,
-      headingAccuracy: 0,
-      speed: 20,
-      speedAccuracy: 0,
-    );
+  latitude: 50.0 + second * 0.00012,
+  longitude: 10.0,
+  timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
+  accuracy: 5,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: 20,
+  speedAccuracy: 0,
+);
 
 /// A Vorfahrt sign about 100 m ahead of where the drive ends, and a stop sign
 /// after it, so the right column has a sign too.
 Map<String, Object> stored() => {
-      'note_settings': '{"ask":false,"send":false}',
-      'sign_game': jsonEncode({
-        'version': 2,
-        'on': true,
-        'signs': [
-          RoadSign(id: 1, kind: SignKind.priority, at: const LatLng(50.0027, 10), bearing: 0).encode(),
-          RoadSign(id: 2, kind: SignKind.stop, at: const LatLng(50.0032, 10), bearing: 0).encode(),
-        ],
-      }),
-    };
+  'note_settings': '{"ask":false,"send":false}',
+  'sign_game': jsonEncode({
+    'version': 2,
+    'on': true,
+    'signs': [
+      RoadSign(id: 1, kind: SignKind.priority, at: const LatLng(50.0027, 10), bearing: 0).encode(),
+      RoadSign(id: 2, kind: SignKind.stop, at: const LatLng(50.0032, 10), bearing: 0).encode(),
+    ],
+  }),
+};
 
 /// The test route is a country road (L 3001), not the motorway of the default.
 FakeServers servers() => FakeServers()
@@ -51,9 +51,9 @@ FakeServers servers() => FakeServers()
       'id': 1,
       'tags': {'highway': 'primary', 'maxspeed': '100'},
       'geometry': [
-        for (var i = 0; i <= 20; i++) {'lat': 50.0 + 0.001 * i, 'lon': 10.0}
+        for (var i = 0; i <= 20; i++) {'lat': 50.0 + 0.001 * i, 'lon': 10.0},
       ],
-    }
+    },
   ];
 
 Future<void> drive(FakeGeolocator gps, Future<void> Function() settle) async {
@@ -140,7 +140,9 @@ void main() {
           gps.positions.add(fix(50, 10));
           await settle();
           tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-              const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+            const TapPosition(Offset.zero, Offset.zero),
+            const LatLng(50.01, 10),
+          );
           await settle();
           await tester.ensureVisible(find.text('Starten'));
           await tester.tap(find.text('Starten'));

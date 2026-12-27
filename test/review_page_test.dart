@@ -32,25 +32,33 @@ Future<void> _settle(WidgetTester tester) async {
 
 /// The map's stack with the gate and the points window, standing at [_here]
 /// with two signs reported; the drive has not ended yet.
-Future<void> _run(WidgetTester tester, Future<void> Function(NaviController c) body,
-    {Size size = const Size(375, 667), double textScale = 1}) async {
+Future<void> _run(
+  WidgetTester tester,
+  Future<void> Function(NaviController c) body, {
+  Size size = const Size(375, 667),
+  double textScale = 1,
+}) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await http.runWithClient(() async {
     final c = NaviController(
-        location: TestLocation(),
-        storage: StorageService(),
-        voice: TestVoice(),
-        speech: FakeSpeech(),
-        keepAwake: TestKeepAwake());
-    await tester.pumpWidget(MaterialApp(
-      builder: (context, child) => MediaQuery(
+      location: TestLocation(),
+      storage: StorageService(),
+      voice: TestVoice(),
+      speech: FakeSpeech(),
+      keepAwake: TestKeepAwake(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!),
-      home: Scaffold(body: Stack(children: [TripScoreWindow.of(c), ReviewGate(c)])),
-    ));
+          child: child!,
+        ),
+        home: Scaffold(body: Stack(children: [TripScoreWindow.of(c), ReviewGate(c)])),
+      ),
+    );
     await c.game.setOn(true);
     await c.game.add([SignKind.stop], _here, 0);
     await c.game.add([SignKind.zebra], const LatLng(50.001, 10), 0);
@@ -131,8 +139,13 @@ void main() {
       final sign = c.game.insert(SignKind.parking, const LatLng(50.003, 10), 0);
       c.tripInputs.tappedIn(() => c.tripInputs.add(TripKind.sign, sign.at, 0, ref: '${sign.id}'));
       final navigator = Navigator.of(tester.element(find.byType(ReviewGate)));
-      unawaited(navigator.push(MaterialPageRoute<void>(
-          builder: (_) => ReviewPage(c, street: (at) async => at.latitude > 50.0025 ? 'Testweg' : null))));
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => ReviewPage(c, street: (at) async => at.latitude > 50.0025 ? 'Testweg' : null),
+          ),
+        ),
+      );
       await _settle(tester);
       expect(find.text('Automatisch eingetragen'), findsOneWidget);
       expect(find.textContaining('Ort:'), findsNothing);
@@ -178,7 +191,12 @@ void main() {
         await _tap(tester, 'Prüfen');
         await tester.ensureVisible(find.text('Verschieben'));
         await _tap(tester, 'Verschieben');
-        await tester.drag(find.byKey(const ValueKey('move-handle')), const Offset(40, 30), touchSlopX: 0, touchSlopY: 0);
+        await tester.drag(
+          find.byKey(const ValueKey('move-handle')),
+          const Offset(40, 30),
+          touchSlopX: 0,
+          touchSlopY: 0,
+        );
         await _settle(tester);
         await tester.ensureVisible(find.text('Hier'));
         await _tap(tester, 'Hier');
@@ -187,8 +205,11 @@ void main() {
         await tester.ensureVisible(find.text('Falsch verstanden'));
         await _tap(tester, 'Falsch verstanden');
         expect(find.text('Was war es?'), findsOneWidget);
-        await tester.scrollUntilVisible(find.byKey(const ValueKey('choice-Kinder')), 100,
-            scrollable: find.byType(Scrollable).last);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('choice-Kinder')),
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
         await tester.ensureVisible(find.byKey(const ValueKey('choice-Kinder')));
         await _settle(tester);
         await tester.tap(find.byKey(const ValueKey('choice-Kinder')));
@@ -205,9 +226,15 @@ void main() {
   testWidgets('old roadworks: "Noch da?" with two buttons, confirmed or deleted', (tester) async {
     for (final (button, left) in const [('Noch da', 1), ('Löschen', 0)]) {
       await _run(tester, (c) async {
-        c.reports.restore(RoadReport(
-            id: 'old', kind: ReportKind.roadworks, position: _here, end: const LatLng(50.002, 10),
-            madeAt: DateTime.now().subtract(const Duration(days: 36))));
+        c.reports.restore(
+          RoadReport(
+            id: 'old',
+            kind: ReportKind.roadworks,
+            position: _here,
+            end: const LatLng(50.002, 10),
+            madeAt: DateTime.now().subtract(const Duration(days: 36)),
+          ),
+        );
         await _end(tester, c);
         await _tap(tester, 'Prüfen');
         await _tap(tester, 'Alle');
@@ -218,8 +245,10 @@ void main() {
         expect(find.text('Baustelle noch da?'), findsOneWidget);
         expect(find.text('Zuletzt bestätigt vor 5 Wochen'), findsOneWidget);
         expect(find.text('Verschieben'), findsNothing);
-        expect(tester.getSize(find.ancestor(of: find.text(button), matching: find.bySubtype<ButtonStyleButton>())).width,
-            greaterThanOrEqualTo(150));
+        expect(
+          tester.getSize(find.ancestor(of: find.text(button), matching: find.bySubtype<ButtonStyleButton>())).width,
+          greaterThanOrEqualTo(150),
+        );
         await _tap(tester, button);
         expect(c.reports.all, hasLength(left));
         if (left == 1) expect(find.byType(ReviewPage), findsNothing);

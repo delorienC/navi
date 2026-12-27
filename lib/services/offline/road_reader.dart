@@ -24,8 +24,11 @@ RoadSet roadsAround(RoadPacks pack, List<LatLng> stops, Reach reach) {
   for (final c in _cells(stops, reach)) {
     final found = pack.at(c.y, c.x);
     if (found == null) continue;
-    set.add(found.$1, found.$1.rawAt(found.$2),
-        (kind) => c.close || kind.isMajor || (reach.all && kind.index <= RoadKind.residential.index));
+    set.add(
+      found.$1,
+      found.$1.rawAt(found.$2),
+      (kind) => c.close || kind.isMajor || (reach.all && kind.index <= RoadKind.residential.index),
+    );
   }
   return set;
 }
@@ -33,7 +36,7 @@ RoadSet roadsAround(RoadPacks pack, List<LatLng> stops, Reach reach) {
 List<_Cell> _cells(List<LatLng> stops, Reach reach) {
   final legs = [
     for (var i = 0; i + 1 < stops.length; i++)
-      (stops[i], stops[i + 1], distanceMeters(stops[i], stops[i + 1]) * reach.stretch + reach.spare)
+      (stops[i], stops[i + 1], distanceMeters(stops[i], stops[i + 1]) * reach.stretch + reach.spare),
   ];
   var south = 90.0, north = -90.0, west = 180.0, east = -180.0;
   for (final p in stops) {

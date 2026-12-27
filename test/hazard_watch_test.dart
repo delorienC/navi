@@ -12,8 +12,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   /// Puts signs at 1500 m on an earlier drive; [body] drives there again.
-  void again(List<SignKind> kinds, void Function(NaviController c, NorthDrive d, List<String> Function() said) body,
-      {double bearing = 0}) {
+  void again(
+    List<SignKind> kinds,
+    void Function(NaviController c, NorthDrive d, List<String> Function() said) body, {
+    double bearing = 0,
+  }) {
     northDrive((c, d, a) {
       c.game.add(kinds, NorthDrive.at(1500), bearing);
       a.flushMicrotasks();
@@ -21,9 +24,9 @@ void main() {
       d.park();
       d.restart();
       List<String> said() => [
-            for (final s in d.voice.said)
-              if (HazardTexts.said.values.any(s.contains)) s,
-          ];
+        for (final s in d.voice.said)
+          if (HazardTexts.said.values.any(s.contains)) s,
+      ];
       expect(said(), isEmpty, reason: 'not on the trip it was put in');
       body(c, d, said);
     });
@@ -87,7 +90,10 @@ void main() {
 
   test('no announcement is a command for the microphone', () {
     for (final kind in HazardTexts.said.keys) {
-      for (final s in [HazardTexts.spoken([kind], 200), HazardTexts.spoken([SignKind.danger, kind], 200)]) {
+      for (final s in [
+        HazardTexts.spoken([kind], 200),
+        HazardTexts.spoken([SignKind.danger, kind], 200),
+      ]) {
         expect(parseVoiceCommand(s), isNull, reason: s);
         expect(severalCommands(s), anyOf(isNull, isEmpty), reason: s);
       }

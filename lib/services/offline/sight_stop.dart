@@ -32,10 +32,10 @@ class SightStops {
   /// Whether [s] may be seen from a road: nothing high stands around it. A
   /// view counts if one can halt there, an old town never.
   bool open(Sight s) => switch (s.kind) {
-        SightKind.town => false,
-        SightKind.view => haltAt(s.at),
-        _ => !_hides.contains(scenery.land((s.at.latitude * 1e5).round(), (s.at.longitude * 1e5).round())),
-      };
+    SightKind.town => false,
+    SightKind.view => haltAt(s.at),
+    _ => !_hides.contains(scenery.land((s.at.latitude * 1e5).round(), (s.at.longitude * 1e5).round())),
+  };
 
   /// Seen from the road at most so far off (m), with nothing high in between.
   static const _seen = 400.0;
@@ -44,7 +44,8 @@ class SightStops {
   Iterable<(double, Land)> _between(LatLng a, LatLng b) sync* {
     final far = distanceMeters(a, b), n = math.max(1, (far / 25).ceil());
     for (var i = 0; i <= n; i++) {
-      final lat = a.latitude + (b.latitude - a.latitude) * i / n, lon = a.longitude + (b.longitude - a.longitude) * i / n;
+      final lat = a.latitude + (b.latitude - a.latitude) * i / n,
+          lon = a.longitude + (b.longitude - a.longitude) * i / n;
       yield (far * i / n, scenery.land((lat * 1e5).round(), (lon * 1e5).round()));
     }
   }
@@ -72,8 +73,10 @@ class SightStops {
   /// river is on the other side of the road.
   int _waterTowards(LatLng road, LatLng place, int sign) {
     final k = sign * 400 / math.max(1, distanceMeters(road, place));
-    final end = LatLng(road.latitude + (place.latitude - road.latitude) * k,
-        road.longitude + (place.longitude - road.longitude) * k);
+    final end = LatLng(
+      road.latitude + (place.latitude - road.latitude) * k,
+      road.longitude + (place.longitude - road.longitude) * k,
+    );
     return _between(road, end).where((p) => p.$2 == Land.water).length;
   }
 
@@ -81,24 +84,34 @@ class SightStops {
   RouteScenes on(RouteResult route, RouteScenes scenes) {
     final sun = scenes.sun;
     return RouteScenes(
-        sun: sun == null ? null : (rise: sun.rise, at: sun.at, view: placed(route, sun.view)),
-        sights: [for (final s in scenes.sights) placed(route, s)],
-        lands: scenes.lands,
-        country: scenes.country,
-        night: scenes.night,
-        moonlit: scenes.moonlit);
+      sun: sun == null ? null : (rise: sun.rise, at: sun.at, view: placed(route, sun.view)),
+      sights: [for (final s in scenes.sights) placed(route, s)],
+      lands: scenes.lands,
+      country: scenes.country,
+      night: scenes.night,
+      moonlit: scenes.moonlit,
+    );
   }
 
   SightOnWay placed(RouteResult r, SightOnWay s) {
     final foot = pointAlong(r.points, r.cumulative, s.along), off = distanceMeters(foot, s.at);
     bool? right;
     if (off >= 25 && s.kind != SightKind.town) {
-      final way = bearingDegrees(pointAlong(r.points, r.cumulative, math.max(0, s.along - 30)),
-          pointAlong(r.points, r.cumulative, math.min(r.cumulative.last, s.along + 30)));
+      final way = bearingDegrees(
+        pointAlong(r.points, r.cumulative, math.max(0, s.along - 30)),
+        pointAlong(r.points, r.cumulative, math.min(r.cumulative.last, s.along + 30)),
+      );
       right = turnAngle(way, bearingDegrees(foot, s.at)) > 0;
     }
     return SightOnWay(
-        kind: s.kind, name: s.name, at: s.at, along: s.along, across: s.across, right: right, stop: _stop(s, foot, off));
+      kind: s.kind,
+      name: s.name,
+      at: s.at,
+      along: s.along,
+      across: s.across,
+      right: right,
+      stop: _stop(s, foot, off),
+    );
   }
 
   SightStop? _stop(SightOnWay s, LatLng foot, double off) {

@@ -44,9 +44,12 @@ Future<ExitDetour> findExitBeforeJam({
     if (before.isEmpty) return const ExitDetour(ExitStatus.noExit);
     final end = jamEnd + accidentRejoinReach;
     final back = await exits.junctionsAlong(sampleRoute(route, jamEnd + 100, end));
-    rejoin = junctionsOnRoute(route, back, jamEnd + 100, end)
-        .where((e) => e.junction.entryRamp.length >= 2)
-        .firstOrNull;
+    rejoin = junctionsOnRoute(
+      route,
+      back,
+      jamEnd + 100,
+      end,
+    ).where((e) => e.junction.entryRamp.length >= 2).firstOrNull;
   } on OverpassException {
     return const ExitDetour(ExitStatus.failed);
   }
@@ -56,13 +59,18 @@ Future<ExitDetour> findExitBeforeJam({
 
   Future<RouteResult> ask(List<LatLng> via) async {
     try {
-      return (await router.route(me, destination,
-              mode: route.mode, alternatives: false, startBearing: heading, via: via, avoid: avoid))
-          .first;
+      return (await router.route(
+        me,
+        destination,
+        mode: route.mode,
+        alternatives: false,
+        startBearing: heading,
+        via: via,
+        avoid: avoid,
+      )).first;
     } on RoutingException catch (e) {
       if (heading == null || e.unreachable) rethrow;
-      return (await router.route(me, destination, mode: route.mode, alternatives: false, via: via, avoid: avoid))
-          .first;
+      return (await router.route(me, destination, mode: route.mode, alternatives: false, via: via, avoid: avoid)).first;
     }
   }
 
@@ -80,7 +88,8 @@ Future<ExitDetour> findExitBeforeJam({
       if (next.distance <= limit) return found(next);
     } on RoutingException catch (e) {
       if (e.unreachable) return const ExitDetour(ExitStatus.failed);
-    } catch (_) { // no answer counts as no way out
+    } catch (_) {
+      // no answer counts as no way out
       return const ExitDetour(ExitStatus.failed);
     }
   }

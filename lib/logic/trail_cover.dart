@@ -53,7 +53,8 @@ class TrailCover {
       if (covered) {
         // The way the old stretch was driven here against the way driven now.
         final seg = p.segment.clamp(0, fresh.length - 2);
-        covered = distanceMeters(back, ahead) > 1 &&
+        covered =
+            distanceMeters(back, ahead) > 1 &&
             angleBetween(bearingDegrees(back, ahead), bearingDegrees(fresh[seg], fresh[seg + 1])) <= sameWayGap;
       }
       any = any || covered;
@@ -67,13 +68,17 @@ class TrailCover {
       if (run.length >= 2 && distanceMeters(run.first, run.last) >= minRemnant) {
         final first = run.first == samples.first.at ? old.from : null;
         final end = run.last == samples.last.at ? old.to : null;
-        parts.add(old.copyWith(
+        parts.add(
+          old.copyWith(
             from: first ?? run.first,
             to: end ?? run.last,
-            path: [for (var i = 0; i < run.length; i += 2) run[i]]));
+            path: [for (var i = 0; i < run.length; i += 2) run[i]],
+          ),
+        );
       }
       run = [];
     }
+
     for (final s in samples) {
       s.covered ? close() : run.add(s.at);
     }

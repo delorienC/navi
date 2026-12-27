@@ -28,13 +28,10 @@ class GeocodingService {
   final http.Client _client;
   final Future<LatLng?> Function(String name, Area area) _town;
   GeocodingService({http.Client? client, Future<LatLng?> Function(String name, Area area)? town})
-      : _client = BoundedClient(client ?? http.Client()),
-        _town = town ?? townOnPhone;
+    : _client = BoundedClient(client ?? http.Client()),
+      _town = town ?? townOnPhone;
 
-  Map<String, String> get _headers => {
-        'User-Agent': ApiConfig.userAgent,
-        'Accept-Language': 'de',
-      };
+  Map<String, String> get _headers => {'User-Agent': ApiConfig.userAgent, 'Accept-Language': 'de'};
 
   /// Searches for places. Set [submitted] only when the user has sent the search
   /// off: Nominatim forbids suggestions while typing, so it is not asked then.
@@ -90,7 +87,10 @@ class GeocodingService {
           }
         }
         town ??= await _town(name, area);
-        if (town != null) f['geometry'] = {'coordinates': [town.longitude, town.latitude]};
+        if (town != null)
+          f['geometry'] = {
+            'coordinates': [town.longitude, town.latitude],
+          };
       } catch (_) {
         // The middle of the municipality then.
       }
@@ -98,17 +98,10 @@ class GeocodingService {
   }
 
   /// No connection (as opposed to a server that answered badly).
-  static bool isConnectionError(Object e) =>
-      e is SocketException || e is http.ClientException || e is TimeoutException;
+  static bool isConnectionError(Object e) => e is SocketException || e is http.ClientException || e is TimeoutException;
 
   Future<List<Place>> _nominatimSearch(String q, LatLng? near) async {
-    final params = {
-      'q': q,
-      'format': 'jsonv2',
-      'limit': '10',
-      'addressdetails': '1',
-      'accept-language': 'de',
-    };
+    final params = {'q': q, 'format': 'jsonv2', 'limit': '10', 'addressdetails': '1', 'accept-language': 'de'};
     if (near != null) {
       final lon = near.longitude, lat = near.latitude;
       params['viewbox'] = [lon - 1, lat + 1, lon + 1, lat - 1].map((v) => v.toStringAsFixed(2)).join(',');
@@ -117,17 +110,20 @@ class GeocodingService {
     final res = await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 10));
     if (res.statusCode != 200) throw Exception(ErrorTexts.searchFailed(res.statusCode));
     final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
-    return Future.wait(list.map((e) async {
-      final display = (e['display_name'] as String?) ?? '';
-      final parts = display.split(', ');
-      final name = (e['name'] as String?)?.isNotEmpty == true ? e['name'] as String : parts.first;
-      return Place(
-        name: name,
-        subtitle: parts.skip(1).take(3).join(', '),
-        location: await _nominatimTown(e as Map, name) ??
-            LatLng(double.parse(e['lat'] as String), double.parse(e['lon'] as String)),
-      );
-    }));
+    return Future.wait(
+      list.map((e) async {
+        final display = (e['display_name'] as String?) ?? '';
+        final parts = display.split(', ');
+        final name = (e['name'] as String?)?.isNotEmpty == true ? e['name'] as String : parts.first;
+        return Place(
+          name: name,
+          subtitle: parts.skip(1).take(3).join(', '),
+          location:
+              await _nominatimTown(e as Map, name) ??
+              LatLng(double.parse(e['lat'] as String), double.parse(e['lon'] as String)),
+        );
+      }),
+    );
   }
 
   /// As [_toTowns], for a hit of Nominatim.
@@ -136,7 +132,8 @@ class GeocodingService {
       if (hit['addresstype'] != 'municipality') return null;
       final [south, north, west, east] = [for (final v in hit['boundingbox'] as List) double.parse('$v')];
       return await _town(name, (south: south, west: west, north: north, east: east));
-    } catch (_) { // without a better middle the hit stays as it was
+    } catch (_) {
+      // without a better middle the hit stays as it was
       return null;
     }
   }
@@ -144,11 +141,9 @@ class GeocodingService {
   /// The address of a position (such as after a long press on the map).
   Future<Place> reverse(LatLng p) async {
     try {
-      final uri = Uri.parse('${ApiConfig.photonBase}/reverse').replace(queryParameters: {
-        'lat': p.latitude.toStringAsFixed(6),
-        'lon': p.longitude.toStringAsFixed(6),
-        'lang': 'de',
-      });
+      final uri = Uri.parse('${ApiConfig.photonBase}/reverse').replace(
+        queryParameters: {'lat': p.latitude.toStringAsFixed(6), 'lon': p.longitude.toStringAsFixed(6), 'lang': 'de'},
+      );
       final res = await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final places = parsePhoton(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
@@ -174,8 +169,7 @@ class GeocodingService {
       final street = props['street'] as String?;
       final hn = props['housenumber'] as String?;
       final streetLine = street == null ? null : (hn == null ? street : '$street $hn');
-      final city = (props['city'] ?? props['town'] ?? props['village'] ?? props['district'])
-          as String?;
+      final city = (props['city'] ?? props['town'] ?? props['village'] ?? props['district']) as String?;
       final cityLine = [props['postcode'], city].whereType<String>().join(' ');
 
       String name = (props['name'] as String?) ?? streetLine ?? cityLine;
@@ -185,11 +179,13 @@ class GeocodingService {
         if (cityLine.isNotEmpty && cityLine != name) cityLine,
         if (props['country'] is String && props['country'] != name) props['country'] as String,
       ];
-      out.add(Place(
-        name: name,
-        subtitle: sub.join(', '),
-        location: LatLng((coords[1] as num).toDouble(), (coords[0] as num).toDouble()),
-      ));
+      out.add(
+        Place(
+          name: name,
+          subtitle: sub.join(', '),
+          location: LatLng((coords[1] as num).toDouble(), (coords[0] as num).toDouble()),
+        ),
+      );
     }
     // Drop hits that come twice.
     final seen = <String>{};

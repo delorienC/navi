@@ -213,9 +213,9 @@ class ParkingWays extends ChangeNotifier {
 
   /// Where the car most probably goes: soonest there the way it is heading.
   ParkingWay get likeliest => ways.reduce((a, b) {
-        if (mayPark(a) != mayPark(b)) return mayPark(a) ? a : b;
-        return b.route.duration < a.route.duration ? b : a;
-      });
+    if (mayPark(a) != mayPark(b)) return mayPark(a) ? a : b;
+    return b.route.duration < a.route.duration ? b : a;
+  });
 
   void _begin(ParkingWay w) {
     followed = w;
@@ -312,8 +312,11 @@ class ParkingWays extends ChangeNotifier {
       final heading = _c.speed > 1.5 ? _c.heading : null;
       final near = await ParkingChoice.near(goal);
       List<ParkingOffer> choose(Iterable<LatLng> driven) => ParkingChoice.pick(
-          _roaming && heading != null ? ParkingChoice.ahead(near, me, heading) : near,
-          motorbike: bike, driven: driven.toSet(), most: _roaming ? 6 : 4);
+        _roaming && heading != null ? ParkingChoice.ahead(near, me, heading) : near,
+        motorbike: bike,
+        driven: driven.toSet(),
+        most: _roaming ? 6 : 4,
+      );
       var places = choose(_driven);
       // All were taken: perhaps the one passed longest ago is free by now.
       for (var i = 1; places.isEmpty && i <= _driven.length; i++) {
@@ -343,7 +346,7 @@ class ParkingWays extends ChangeNotifier {
       ways = [
         if (kept != null && !leave) kept,
         for (final w in best.values)
-          if (leave || kept == null || w.place != kept.place) w
+          if (leave || kept == null || w.place != kept.place) w,
       ];
       if (kept != null && home != null) _home = home;
       if (_roaming && !_c.navigating) {
@@ -375,7 +378,13 @@ class ParkingWays extends ChangeNotifier {
   /// Both ways along a stretch, unless it is one-way.
   static List<List<LatLng>> _targets(Parking p) {
     final s = p.stretch;
-    if (s == null || distanceMeters(s.$1, s.$2) < 5) return [[p.at]];
-    return [[s.$1, s.$2], if (!p.oneWay) [s.$2, s.$1]];
+    if (s == null || distanceMeters(s.$1, s.$2) < 5)
+      return [
+        [p.at],
+      ];
+    return [
+      [s.$1, s.$2],
+      if (!p.oneWay) [s.$2, s.$1],
+    ];
   }
 }

@@ -37,8 +37,11 @@ Uint8List sceneryBytes({List<(LatLng, Land)> land = const [], List<Sight> sights
 
 /// [kind] beside the straight line from [a] to [b].
 List<(LatLng, Land)> landAlong(LatLng a, LatLng b, Land kind) => [
-      for (var i = 0; i <= 200; i++)
-        (LatLng(a.latitude + (b.latitude - a.latitude) * i / 200, a.longitude + (b.longitude - a.longitude) * i / 200), kind),
-    ];
+  for (var i = 0; i <= 200; i++)
+    (
+      LatLng(a.latitude + (b.latitude - a.latitude) * i / 200, a.longitude + (b.longitude - a.longitude) * i / 200),
+      kind,
+    ),
+];
 
 Sight view(LatLng at, {String name = '', int? from, int? to}) => Sight(SightKind.view, at, name, from, to);

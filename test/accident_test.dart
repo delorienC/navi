@@ -12,24 +12,28 @@ const _m = 1 / 111195.0;
 LatLng _at(double metres) => LatLng(50 + metres * _m, 10);
 
 /// A report of the warning list in the form the Autobahn API gives it.
-Map<String, Object?> _warning(String id, List<String> lines,
-    {String? abnormal, double from = 1000, double to = 2000}) =>
-    {
-      'identifier': id,
-      'isBlocked': 'false',
-      'future': false,
-      'title': 'A8 | Test',
-      'subtitle': ' Karlsruhe -> München',
-      'abnormalTrafficType': ?abnormal,
-      'coordinate': {'lat': _at(from).latitude, 'long': 10.0},
-      'description': ['Beginn: 22.12.26 um 09:00 Uhr', '', 'Zusammengesetzte Verkehrsinformation', '', ...lines],
-      'geometry': {
-        'type': 'LineString',
-        'coordinates': [
-          for (var m = from; m <= to; m += 100) [10.0, _at(m).latitude]
-        ],
-      },
-    };
+Map<String, Object?> _warning(
+  String id,
+  List<String> lines, {
+  String? abnormal,
+  double from = 1000,
+  double to = 2000,
+}) => {
+  'identifier': id,
+  'isBlocked': 'false',
+  'future': false,
+  'title': 'A8 | Test',
+  'subtitle': ' Karlsruhe -> München',
+  'abnormalTrafficType': ?abnormal,
+  'coordinate': {'lat': _at(from).latitude, 'long': 10.0},
+  'description': ['Beginn: 22.12.26 um 09:00 Uhr', '', 'Zusammengesetzte Verkehrsinformation', '', ...lines],
+  'geometry': {
+    'type': 'LineString',
+    'coordinates': [
+      for (var m = from; m <= to; m += 100) [10.0, _at(m).latitude],
+    ],
+  },
+};
 
 List<TrafficEvent> _parse(List<Map<String, Object?>> items) =>
     parseTrafficFeed(jsonEncode({'warning': items}), TrafficFeed.warning, 'A8');
@@ -40,7 +44,7 @@ const _accidentJam = [
   'Ereignismeldung:',
   '- Unfall mit mehreren Fahrzeugen',
   '- Fahrstreifen blockiert',
-  '- Reisezeitverlust: 16 Minuten'
+  '- Reisezeitverlust: 16 Minuten',
 ];
 const _jamAlone = ['Angespannte Verkehrslage, seit 21.12.2026, 07:55', 'Ereignismeldung:', '- Im Stillstand'];
 
@@ -48,12 +52,13 @@ RouteResult _route() {
   final points = [_at(0), _at(6000)];
   final cumulative = cumulativeDistances(points);
   return RouteResult(
-      points: points,
-      steps: const [],
-      distance: cumulative.last,
-      duration: 300,
-      mode: TravelMode.car,
-      cumulative: cumulative);
+    points: points,
+    steps: const [],
+    distance: cumulative.last,
+    duration: 300,
+    mode: TravelMode.car,
+    cumulative: cumulative,
+  );
 }
 
 void main() {
@@ -84,43 +89,49 @@ void main() {
     });
 
     test('only the warning list can name an accident', () {
-      final body = jsonEncode({'roadworks': [_warning('r', _accidentAlone)]});
+      final body = jsonEncode({
+        'roadworks': [_warning('r', _accidentAlone)],
+      });
       expect(parseTrafficFeed(body, TrafficFeed.roadworks, 'A8').single.accident, isFalse);
     });
   });
 
   group('accident with a jam on the route', () {
-    List<RouteTrafficEvent> onRoute(List<Map<String, Object?>> items) =>
-        reportsOnRoute(_parse(items), _route());
+    List<RouteTrafficEvent> onRoute(List<Map<String, Object?>> items) => reportsOnRoute(_parse(items), _route());
 
     test('one report with both is a jam with an accident', () {
-      final found = accidentJams(
-          onRoute([_warning('x', _accidentJam, abnormal: 'UNSPECIFIED_ABNORMAL_TRAFFIC')]));
+      final found = accidentJams(onRoute([_warning('x', _accidentJam, abnormal: 'UNSPECIFIED_ABNORMAL_TRAFFIC')]));
       expect(found.single.hasJam, isTrue);
       expect(found.single.alongStart, closeTo(1000, 120));
       expect(found.single.alongEnd, closeTo(2000, 120));
     });
 
     test('an accident and a jam that overlap belong together', () {
-      final found = accidentJams(onRoute([
-        _warning('acc', _accidentAlone, from: 1800, to: 1900),
-        _warning('jam', _jamAlone, abnormal: 'QUEUING_TRAFFIC', from: 1000, to: 2000),
-      ]));
+      final found = accidentJams(
+        onRoute([
+          _warning('acc', _accidentAlone, from: 1800, to: 1900),
+          _warning('jam', _jamAlone, abnormal: 'QUEUING_TRAFFIC', from: 1000, to: 2000),
+        ]),
+      );
       expect(found.single.key, 'acc');
       expect(found.single.jam!.event.id, 'jam');
       expect(found.single.alongStart, closeTo(1000, 120));
     });
 
     test('an accident right behind the jam belongs to it, one far away does not', () {
-      final near = accidentJams(onRoute([
-        _warning('acc', _accidentAlone, from: 2200, to: 2300),
-        _warning('jam', _jamAlone, abnormal: 'QUEUING_TRAFFIC', from: 1000, to: 2000),
-      ]));
+      final near = accidentJams(
+        onRoute([
+          _warning('acc', _accidentAlone, from: 2200, to: 2300),
+          _warning('jam', _jamAlone, abnormal: 'QUEUING_TRAFFIC', from: 1000, to: 2000),
+        ]),
+      );
       expect(near.single.hasJam, isTrue);
-      final far = accidentJams(onRoute([
-        _warning('acc', _accidentAlone, from: 4000, to: 4100),
-        _warning('jam', _jamAlone, abnormal: 'QUEUING_TRAFFIC', from: 1000, to: 2000),
-      ]));
+      final far = accidentJams(
+        onRoute([
+          _warning('acc', _accidentAlone, from: 4000, to: 4100),
+          _warning('jam', _jamAlone, abnormal: 'QUEUING_TRAFFIC', from: 1000, to: 2000),
+        ]),
+      );
       expect(far.single.hasJam, isFalse);
     });
 
@@ -135,7 +146,7 @@ void main() {
       back['geometry'] = {
         'type': 'LineString',
         'coordinates': [
-          for (var m = 2000.0; m >= 1000; m -= 100) [10.0, _at(m).latitude]
+          for (var m = 2000.0; m >= 1000; m -= 100) [10.0, _at(m).latitude],
         ],
       };
       expect(accidentJams(onRoute([back])), isEmpty);

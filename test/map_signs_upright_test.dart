@@ -34,10 +34,16 @@ void _expectUpright(WidgetTester t, Finder f) {
 
 void main() {
   testWidgets('own limits stay upright on a turned map', (t) async {
-    await t.pumpWidget(MaterialApp(
+    await t.pumpWidget(
+      MaterialApp(
         home: FlutterMap(
-            options: const MapOptions(initialCenter: _spot, initialZoom: 16, initialRotation: 130),
-            children: [SignGroupsLayer(signs: [limitSign(const OwnMark(_spot, 50))])])));
+          options: const MapOptions(initialCenter: _spot, initialZoom: 16, initialRotation: 130),
+          children: [
+            SignGroupsLayer(signs: [limitSign(const OwnMark(_spot, 50))]),
+          ],
+        ),
+      ),
+    );
     _expectUpright(t, find.byType(TempoSign));
   });
 
@@ -45,9 +51,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final storage = StorageService();
     await storage.setRoadReports([
-      RoadReport(
-              id: 'a', kind: ReportKind.roadworks, position: _spot, madeAt: DateTime.now(), kmh: 50)
-          .encode()
+      RoadReport(id: 'a', kind: ReportKind.roadworks, position: _spot, madeAt: DateTime.now(), kmh: 50).encode(),
     ]);
     final c = NaviController(
       location: TestLocation(),
@@ -62,14 +66,18 @@ void main() {
     addTearDown(c.dispose);
     await c.reports.load();
     final map = MapController();
-    await t.pumpWidget(MaterialApp(
+    await t.pumpWidget(
+      MaterialApp(
         home: NaviMap(
-            controller: c,
-            mapController: map,
-            onReady: () {},
-            onMoved: (_, _) {},
-            onTap: () {},
-            onTrafficTap: (_) {})));
+          controller: c,
+          mapController: map,
+          onReady: () {},
+          onMoved: (_, _) {},
+          onTap: () {},
+          onTrafficTap: (_) {},
+        ),
+      ),
+    );
     map.moveAndRotate(_spot, 16, 130);
     await t.pump();
     _expectUpright(t, find.byType(ReportMarker));

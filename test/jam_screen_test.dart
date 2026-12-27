@@ -32,13 +32,35 @@ const _m = 1 / 111195.0;
 LatLng _at(double metres) => LatLng(50 + metres * _m, 10);
 final _line = [_at(0), _at(60000)];
 final _route = RouteResult(
-    points: _line, steps: const [], distance: 60000, duration: 2160, mode: TravelMode.car, cumulative: cumulativeDistances(_line));
+  points: _line,
+  steps: const [],
+  distance: 60000,
+  duration: 2160,
+  mode: TravelMode.car,
+  cumulative: cumulativeDistances(_line),
+);
 
-RouteTrafficEvent _event(double from, double to, {TrafficKind kind = TrafficKind.jam, String? cause}) => RouteTrafficEvent(
-    event: TrafficEvent(
-        id: 'x', road: 'A3', kind: kind, title: '', subtitle: 'Köln -> Frankfurt', description: '', position: _at(from),
-        geometry: [_at(from), _at(to)], blocked: false, future: false, delayMinutes: 15, cause: cause),
-    alongStart: from, alongEnd: to, offset: 0, blocksRoute: false);
+RouteTrafficEvent _event(double from, double to, {TrafficKind kind = TrafficKind.jam, String? cause}) =>
+    RouteTrafficEvent(
+      event: TrafficEvent(
+        id: 'x',
+        road: 'A3',
+        kind: kind,
+        title: '',
+        subtitle: 'Köln -> Frankfurt',
+        description: '',
+        position: _at(from),
+        geometry: [_at(from), _at(to)],
+        blocked: false,
+        future: false,
+        delayMinutes: 15,
+        cause: cause,
+      ),
+      alongStart: from,
+      alongEnd: to,
+      offset: 0,
+      blocksRoute: false,
+    );
 
 class _Traffic extends TrafficService {
   List<RouteTrafficEvent> events = [];
@@ -95,14 +117,18 @@ void main() {
         }
       });
     }
-    await tester.pumpWidget(MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(fontFamily: shots == null ? null : 'Roboto'),
-      home: MediaQuery(
-        data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
-        child: Scaffold(body: Align(alignment: Alignment.topCenter, child: child)),
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(fontFamily: shots == null ? null : 'Roboto'),
+        home: MediaQuery(
+          data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+          child: Scaffold(
+            body: Align(alignment: Alignment.topCenter, child: child),
+          ),
+        ),
       ),
-    ));
+    );
     await tester.pump();
     expect(tester.takeException(), isNull);
   }
@@ -111,7 +137,9 @@ void main() {
     final shots = Platform.environment['NAVI_SHOTS'];
     if (shots == null) return;
     await tester.runAsync(() async {
-      final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(Offset.zero & tester.view.physicalSize);
+      final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(
+        Offset.zero & tester.view.physicalSize,
+      );
       final b = await image.toByteData(format: ui.ImageByteFormat.png);
       File('$shots/$name.png').writeAsBytesSync(b!.buffer.asUint8List());
     });
@@ -126,12 +154,22 @@ void main() {
   for (final (scale, capsule) in [(1.0, false), (1.8, false), (1.0, true), (1.8, true)]) {
     testWidgets('strip x$scale capsule $capsule: length and lost time, then the time of old data', (tester) async {
       await drive(tester, [_event(12000, 16000)]);
-      await show(tester, StatusStrips(controller: c, onOpen: (_) {}, capsule: capsule), size: const Size(360, 600), scale: scale);
+      await show(
+        tester,
+        StatusStrips(controller: c, onOpen: (_) {}, capsule: capsule),
+        size: const Size(360, 600),
+        scale: scale,
+      );
       expect(find.textContaining(capsule ? '12\u00a0km' : 'Stau, 4\u00a0km lang'), findsOneWidget);
       expect(find.textContaining('+15\u00a0min'), capsule && scale > 1 ? findsNothing : findsOneWidget);
       await shot(tester, 'streifen_${scale}_$capsule');
       now = now.add(const Duration(minutes: 20));
-      await show(tester, StatusStrips(controller: c, onOpen: (_) {}, capsule: capsule), size: const Size(360, 600), scale: scale);
+      await show(
+        tester,
+        StatusStrips(controller: c, onOpen: (_) {}, capsule: capsule),
+        size: const Size(360, 600),
+        scale: scale,
+      );
       expect(find.textContaining('+15'), findsNothing);
       expect(capsule && scale > 1 ? find.byIcon(Icons.history) : find.textContaining('Stand 17:00'), findsOneWidget);
       expect(tester.widgetList<Material>(find.byType(Material)).any((m) => m.color == calmAmber), isTrue);
@@ -161,7 +199,12 @@ void main() {
 
   testWidgets('a detour can be taken back in the strip, also in big type', (tester) async {
     var undone = 0;
-    c.reporter.notice = JamNotice(JamNews.detour, JamTexts.detourTitle(10), JamTexts.detourDetail('A3'), undo: () async => undone++);
+    c.reporter.notice = JamNotice(
+      JamNews.detour,
+      JamTexts.detourTitle(10),
+      JamTexts.detourDetail('A3'),
+      undo: () async => undone++,
+    );
     await show(tester, DetourNotice(controller: c), size: const Size(360, 600), scale: 1.8);
     await shot(tester, 'meldung_umleitung');
     await tester.tap(find.byKey(const ValueKey('detour-undo')));
@@ -172,15 +215,34 @@ void main() {
   });
 
   testWidgets('road damage is no jam: own symbol, own title', (tester) async {
-    await show(tester, Wrap(children: [
-      for (final k in TrafficKind.values) ...[TrafficSymbol(kind: k, size: 44), const SizedBox(width: 8), TrafficSymbol(kind: k, size: 28), const SizedBox(width: 12)],
-    ]));
+    await show(
+      tester,
+      Wrap(
+        children: [
+          for (final k in TrafficKind.values) ...[
+            TrafficSymbol(kind: k, size: 44),
+            const SizedBox(width: 8),
+            TrafficSymbol(kind: k, size: 28),
+            const SizedBox(width: 12),
+          ],
+        ],
+      ),
+    );
     await shot(tester, 'zeichen');
-    await show(tester, Builder(
-      builder: (context) => TextButton(
-          onPressed: () => showTrafficSheet(context, _event(1000, 2000, kind: TrafficKind.hazard, cause: 'Fahrbahnschäden'), along: 0),
-          child: const Text('auf')),
-    ), size: const Size(411, 700));
+    await show(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showTrafficSheet(
+            context,
+            _event(1000, 2000, kind: TrafficKind.hazard, cause: 'Fahrbahnschäden'),
+            along: 0,
+          ),
+          child: const Text('auf'),
+        ),
+      ),
+      size: const Size(411, 700),
+    );
     await tester.tap(find.text('auf'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

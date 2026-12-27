@@ -37,7 +37,9 @@ class ParkingPermit extends ChangeNotifier {
   Future<void> set(String value, LatLng? town) async {
     _loaded = true;
     zone = value.trim();
-    _town = zone.isEmpty || town == null ? null : LatLng((town.latitude * 100).round() / 100, (town.longitude * 100).round() / 100);
+    _town = zone.isEmpty || town == null
+        ? null
+        : LatLng((town.latitude * 100).round() / 100, (town.longitude * 100).round() / 100);
     notifyListeners();
     await StorageService().setPermit(zone, _town);
   }

@@ -6,10 +6,10 @@ enum VoiceLevel {
 
   /// The level a tap on the sound button switches to.
   VoiceLevel get next => switch (this) {
-        VoiceLevel.on => VoiceLevel.warningsOnly,
-        VoiceLevel.warningsOnly => VoiceLevel.off,
-        VoiceLevel.off => VoiceLevel.on,
-      };
+    VoiceLevel.on => VoiceLevel.warningsOnly,
+    VoiceLevel.warningsOnly => VoiceLevel.off,
+    VoiceLevel.off => VoiceLevel.on,
+  };
 
   /// Turn instructions and other talk are said only at [on].
   bool get saysAll => this == VoiceLevel.on;

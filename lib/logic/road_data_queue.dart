@@ -154,16 +154,23 @@ mixin _Queue on ChangeNotifier {
     var shown = 0, before = 0;
     try {
       for (final file in files) {
-        await downloadFile(client, Uri.parse('$base/${file.name}'), file, folder, ApiConfig.userAgent,
-            cancelled: () => _stop || _closed, onProgress: (bytes) {
-          progress = (before + bytes) / size;
-          _breaks = 0;
-          final percent = (progress * 100).floor();
-          if (percent != shown) {
-            shown = percent;
-            _changed();
-          }
-        });
+        await downloadFile(
+          client,
+          Uri.parse('$base/${file.name}'),
+          file,
+          folder,
+          ApiConfig.userAgent,
+          cancelled: () => _stop || _closed,
+          onProgress: (bytes) {
+            progress = (before + bytes) / size;
+            _breaks = 0;
+            final percent = (progress * 100).floor();
+            if (percent != shown) {
+              shown = percent;
+              _changed();
+            }
+          },
+        );
         before += file.size;
       }
     } finally {

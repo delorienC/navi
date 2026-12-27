@@ -47,8 +47,7 @@ void main() {
       speech: speech,
       keepAwake: TestKeepAwake(),
       now: () => now,
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -111,7 +110,11 @@ void main() {
   group('the word first, a pause, then the number', () {
     test('"Tempo", then "80": the limit is 80; Navi does not talk in between', () async {
       await drive();
-      for (final (word, number, kmh) in [('Tempo', '80', 80), ('Tempolimit', 'fünfzig', 50), ('Limit', '100 bitte', 100)]) {
+      for (final (word, number, kmh) in [
+        ('Tempo', '80', 80),
+        ('Tempolimit', 'fünfzig', 50),
+        ('Limit', '100 bitte', 100),
+      ]) {
         now = now.add(const Duration(seconds: 10)); // Navi's own words are over
         final before = voice.said.length;
         await say(word);
@@ -209,7 +212,17 @@ void main() {
   group('test announcement', () {
     test('"Testansage" and its forms are answered positive, nothing is set', () async {
       await drive();
-      for (final t in ['Testansage', 'Test Ansage', 'Testdurchsage', 'Testansagen', 'Testfrage', 'Test Frage', 'Test', 'Hörst du mich?', 'Mikrofontest']) {
+      for (final t in [
+        'Testansage',
+        'Test Ansage',
+        'Testdurchsage',
+        'Testansagen',
+        'Testfrage',
+        'Test Frage',
+        'Test',
+        'Hörst du mich?',
+        'Mikrofontest',
+      ]) {
         voice.said.clear();
         now = now.add(const Duration(seconds: 20)); // the echo of the last answer is over
         await say(t);
@@ -221,8 +234,14 @@ void main() {
     });
 
     test('talk with these words in it is no test', () {
-      for (final t in ['das war ein Test', 'hörst du mich schon', 'hörst du mich eigentlich noch', 'Test vorbei',
-          TestCallTexts.positive, TestCallTexts.negative]) {
+      for (final t in [
+        'das war ein Test',
+        'hörst du mich schon',
+        'hörst du mich eigentlich noch',
+        'Test vorbei',
+        TestCallTexts.positive,
+        TestCallTexts.negative,
+      ]) {
         expect(parseVoiceCommand(t), isNull, reason: t);
       }
     });

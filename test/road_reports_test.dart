@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -26,39 +27,39 @@ const _metre = 1 / 111195.0;
 
 /// An OSRM answer with the given routes, each a list of [lon, lat] points.
 Map<String, dynamic> _osrm(List<List<List<double>>> routes) => {
-      'code': 'Ok',
-      'routes': [
-        for (final pts in routes)
+  'code': 'Ok',
+  'routes': [
+    for (final pts in routes)
+      {
+        'distance': 2000.0,
+        'duration': 143.0,
+        'geometry': {'coordinates': pts},
+        'legs': [
           {
-            'distance': 2000.0,
-            'duration': 143.0,
-            'geometry': {'coordinates': pts},
-            'legs': [
+            'steps': [
               {
-                'steps': [
-                  {
-                    'distance': 2000,
-                    'duration': 143,
-                    'name': 'Weg',
-                    'maneuver': {'type': 'depart', 'location': pts.first},
-                  },
-                  {
-                    'distance': 0,
-                    'duration': 0,
-                    'name': 'Weg',
-                    'maneuver': {'type': 'arrive', 'location': pts.last},
-                  },
-                ]
-              }
+                'distance': 2000,
+                'duration': 143,
+                'name': 'Weg',
+                'maneuver': {'type': 'depart', 'location': pts.first},
+              },
+              {
+                'distance': 0,
+                'duration': 0,
+                'name': 'Weg',
+                'maneuver': {'type': 'arrive', 'location': pts.last},
+              },
             ],
-          }
-      ],
-    };
+          },
+        ],
+      },
+  ],
+};
 
 const _straight = [
   [10.0, 50.0],
   [10.0, 50.009],
-  [10.0, 50.018]
+  [10.0, 50.018],
 ];
 
 /// Goes east around the point 500 m north of the start.
@@ -66,14 +67,18 @@ const _around = [
   [10.0, 50.0],
   [10.01, 50.004],
   [10.01, 50.012],
-  [10.0, 50.018]
+  [10.0, 50.018],
 ];
 
-RouteResult _route(List<List<double>> pts) =>
-    RoutingService.parseOsrm(_osrm([pts]), TravelMode.car).first;
+RouteResult _route(List<List<double>> pts) => RoutingService.parseOsrm(_osrm([pts]), TravelMode.car).first;
 
 RoadReport _report(ReportKind kind, {String id = 'a', DateTime? at}) => RoadReport(
-    id: id, kind: kind, position: const LatLng(50.003, 10.0), madeAt: at ?? DateTime(2026, 12, 21, 9), kmh: 80);
+  id: id,
+  kind: kind,
+  position: const LatLng(50.003, 10.0),
+  madeAt: at ?? DateTime(2026, 12, 21, 9),
+  kmh: 80,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -247,10 +252,9 @@ void main() {
 
     Future<DetourResult> ask(List<List<List<double>>> answer, {int status = 200}) {
       final router = RoutingService(
-          client: MockClient((_) async =>
-              status == 200 ? jsonResponse(_osrm(answer)) : http.Response('', status)));
-      return findDetour(router,
-          from: _start, to: _goal.location, mode: TravelMode.car, avoid: [point]);
+        client: MockClient((_) async => status == 200 ? jsonResponse(_osrm(answer)) : http.Response('', status)),
+      );
+      return findDetour(router, from: _start, to: _goal.location, mode: TravelMode.car, avoid: [point]);
     }
 
     test('the server answers with an alternative: it is taken', () async {
@@ -275,10 +279,11 @@ void main() {
     test('with a point to avoid the route that avoids it comes first', () async {
       final asked = <Uri>[];
       final router = RoutingService(
-          client: MockClient((r) async {
-        asked.add(r.url);
-        return jsonResponse(_osrm([_straight, _around]));
-      }));
+        client: MockClient((r) async {
+          asked.add(r.url);
+          return jsonResponse(_osrm([_straight, _around]));
+        }),
+      );
       final r = Rerouter(router, DateTime.now);
       final answer = await r.attempt(
         from: _start,
@@ -296,17 +301,15 @@ void main() {
     test('without points one route is asked for, as before', () async {
       final asked = <Uri>[];
       final router = RoutingService(
-          client: MockClient((r) async {
-        asked.add(r.url);
-        return jsonResponse(_osrm([_straight]));
-      }));
-      await Rerouter(router, DateTime.now).attempt(
-          from: _start,
-          to: _goal.location,
-          mode: TravelMode.car,
-          heading: null,
-          onStart: () {},
-          announce: () {});
+        client: MockClient((r) async {
+          asked.add(r.url);
+          return jsonResponse(_osrm([_straight]));
+        }),
+      );
+      await Rerouter(
+        router,
+        DateTime.now,
+      ).attempt(from: _start, to: _goal.location, mode: TravelMode.car, heading: null, onStart: () {}, announce: () {});
       expect(asked.first.queryParameters['alternatives'], 'false');
     });
   });
@@ -322,15 +325,16 @@ void main() {
       c = NaviController(
         location: TestLocation(),
         geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
-        router: RoutingService(client: MockClient((r) {
-          asked.add(r.url);
-          return answer(r);
-        })),
+        router: RoutingService(
+          client: MockClient((r) {
+            asked.add(r.url);
+            return answer(r);
+          }),
+        ),
         storage: StorageService(),
         voice: TestVoice(),
         keepAwake: TestKeepAwake(),
-        overpass: OverpassService(
-            client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+        overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
         traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
       );
     });
@@ -342,8 +346,7 @@ void main() {
       var time = DateTime(2026);
       for (var m = 100.0; m <= metres; m += 100) {
         time = time.add(const Duration(seconds: 7));
-        c.applyPosition(LatLng(50 + m * _metre, 10.0),
-            speed: 14, accuracy: 5, heading: 0, time: time);
+        c.applyPosition(LatLng(50 + m * _metre, 10.0), speed: 14, accuracy: 5, heading: 0, time: time);
       }
     }
 

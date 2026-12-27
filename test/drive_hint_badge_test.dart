@@ -13,34 +13,51 @@ void main() {
   });
 
   testWidgets('the brake badge pulses and is read out, the curve badge is calm', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Center(child: DriveHintBadge(hint: DriveHint.brake))));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(child: DriveHintBadge(hint: DriveHint.brake)),
+      ),
+    );
     expect(find.bySemanticsLabel(Texts.brakeHintLabel), findsOneWidget);
     expect(find.byType(HazardSymbol), findsOneWidget);
     expect(tester.widget<Breathe>(find.byType(Breathe)).active, isTrue);
     expect(tester.getSize(find.byType(DriveHintBadge)), const Size(64, 64));
 
-    await tester.pumpWidget(const MaterialApp(home: Center(child: DriveHintBadge(hint: DriveHint.curve))));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(child: DriveHintBadge(hint: DriveHint.curve)),
+      ),
+    );
     expect(find.bySemanticsLabel(Texts.curveHintLabel), findsOneWidget);
     expect(find.byType(Breathe), findsNothing);
   });
 
   testWidgets('the badge lets taps through to the map', (tester) async {
     var taps = 0;
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(
+      MaterialApp(
         home: GestureDetector(
-            onTap: () => taps++,
-            child: const ColoredBox(
-                color: Colors.white,
-                child: Center(child: DriveHintBadge(hint: DriveHint.curve))))));
+          onTap: () => taps++,
+          child: const ColoredBox(
+            color: Colors.white,
+            child: Center(child: DriveHintBadge(hint: DriveHint.curve)),
+          ),
+        ),
+      ),
+    );
     await tester.tap(find.byType(DriveHintBadge), warnIfMissed: false);
     expect(taps, 1);
   });
 
   testWidgets('the legend explains both hints', (tester) async {
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(
+      MaterialApp(
         home: Builder(
-            builder: (ctx) => TextButton(
-                onPressed: () => showLegend(ctx, trafficUnavailable: false), child: const Text('open')))));
+          builder: (ctx) =>
+              TextButton(onPressed: () => showLegend(ctx, trafficUnavailable: false), child: const Text('open')),
+        ),
+      ),
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text(Texts.legendCurve), findsOneWidget);

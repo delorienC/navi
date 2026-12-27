@@ -27,8 +27,10 @@ void main() {
       expect(parseVoiceCommand('$word minus 50 Meter'), SetBack(ReportSigns([kind]), 50), reason: word);
       expect(parseVoiceCommand('$word weg'), RemoveSign(kind), reason: word);
     });
-    expect(parseVoiceCommand('Kreisverkehr, Schild Vorfahrt achten'),
-        const ReportSigns([SignKind.roundabout, SignKind.giveWay]));
+    expect(
+      parseVoiceCommand('Kreisverkehr, Schild Vorfahrt achten'),
+      const ReportSigns([SignKind.roundabout, SignKind.giveWay]),
+    );
   });
 
   test('talk about them does nothing, nor do the turn instructions', () {
@@ -75,7 +77,13 @@ void main() {
 
     test('"Schild Ampel" was the lights then and becomes them', () async {
       SharedPreferences.setMockInitialValues({
-        'sign_game': jsonEncode({'on': true, 'signs': [sign('trafficLight'), sign('stop')], 'counted': [], 'day': '', 'points': 2}),
+        'sign_game': jsonEncode({
+          'on': true,
+          'signs': [sign('trafficLight'), sign('stop')],
+          'counted': [],
+          'day': '',
+          'points': 2,
+        }),
       });
       final game = await StorageService().game();
       expect(game.signs.map(kindOf), ['trafficLightHere', 'stop']);

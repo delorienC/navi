@@ -21,12 +21,7 @@ class FreeDrive {
 
   /// One fix. Returns true when the free drive began, false when it ended,
   /// null when nothing changed.
-  bool? update({
-    required double speedMs,
-    required DateTime now,
-    required bool car,
-    required bool navigating,
-  }) {
+  bool? update({required double speedMs, required DateTime now, required bool car, required bool navigating}) {
     final dt = _last == null ? Duration.zero : now.difference(_last!);
     _last = now;
     final kmh = speedMs * 3.6;

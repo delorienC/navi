@@ -1,7 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 
-
 import '../services/geo_math.dart';
 import '../services/osm_notes_service.dart';
 import '../services/storage_service.dart';
@@ -53,10 +52,10 @@ class NoteDispatcher {
     this.delay = const Duration(seconds: 30),
     this.maxAge = const Duration(hours: 24),
     this.retryEvery = const Duration(minutes: 2),
-  })  : _service = service,
-        _storage = storage,
-        _now = now,
-        _onChange = onChange ?? (() {});
+  }) : _service = service,
+       _storage = storage,
+       _now = now,
+       _onChange = onChange ?? (() {});
 
   /// Notes waiting for the network.
   int get queued => _queue.length;

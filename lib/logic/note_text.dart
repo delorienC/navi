@@ -4,7 +4,6 @@ import 'time_window.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
-
 /// The time in the text for OpenStreetMap, e.g. 2026-12-21 14:05.
 String noteStamp(DateTime t) => '${t.year}-${_two(t.month)}-${_two(t.day)} ${_two(t.hour)}:${_two(t.minute)}';
 

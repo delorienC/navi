@@ -66,16 +66,23 @@ class FreeDriveStrip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 44),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.explore, color: routeBlue),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  const Text(FreeDriveTexts.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  Text(FreeDriveTexts.detail, style: TextStyle(fontSize: 14, color: context.softTextColor)),
-                ]),
-              ),
-            ]),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.explore, color: routeBlue),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(FreeDriveTexts.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      Text(FreeDriveTexts.detail, style: TextStyle(fontSize: 14, color: context.softTextColor)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -127,58 +134,70 @@ class FreeDriveOverlay extends StatelessWidget {
     // button and the map notice.
     final menuRoom = landscape
         ? size.height - pad.vertical - 8 - MapMenu.size - 16 - EndButton.size - 8
-        : math.max(2 * MapMenu.size,
-            size.height - topInset - (16 + pad.bottom + barHeight + 12 + portraitTachoHeight(size, pad, barHeight) + 8));
-    final menuButton = MapMenu(state: menu, mirrored: true, maxHeight: menuRoom, entries: [
-      micMenuEntry(context, c),
-      gameMenuEntry(c),
-      ...reviewMenuEntries(c),
-      voiceCommandsMenuEntry(context, c.mic),
-      ...testLogMenuEntries(context),
-      soundMenuEntry(context, c),
-      if (onMapView != null)
-        MapMenuEntry(
+        : math.max(
+            2 * MapMenu.size,
+            size.height - topInset - (16 + pad.bottom + barHeight + 12 + portraitTachoHeight(size, pad, barHeight) + 8),
+          );
+    final menuButton = MapMenu(
+      state: menu,
+      mirrored: true,
+      maxHeight: menuRoom,
+      entries: [
+        micMenuEntry(context, c),
+        gameMenuEntry(c),
+        ...reviewMenuEntries(c),
+        voiceCommandsMenuEntry(context, c.mic),
+        ...testLogMenuEntries(context),
+        soundMenuEntry(context, c),
+        if (onMapView != null)
+          MapMenuEntry(
             icon: Icons.tune,
             tooltip: Texts.menuMapView,
             semantics: Texts.mapViewSemantics,
-            onTap: onMapView!),
-      ...roadDataMenuEntries(context),
-    ]);
+            onTap: onMapView!,
+          ),
+        ...roadDataMenuEntries(context),
+      ],
+    );
     final search = RoundButton(
-        icon: Icons.search, tooltip: FreeDriveTexts.searchTooltip, onTap: onSearch, diameter: 56);
+      icon: Icons.search,
+      tooltip: FreeDriveTexts.searchTooltip,
+      onTap: onSearch,
+      diameter: 56,
+    );
     final looking = c.parkWays.roaming && c.navigating;
     Widget end(double d) => Semantics(
-          label: FreeDriveTexts.endTooltip,
-          button: true,
-          child: Tooltip(
-            message: FreeDriveTexts.endTooltip,
-            child: SizedBox(
-              width: d,
-              height: d,
-              child: Material(
-                elevation: 4,
-                shape: const CircleBorder(),
-                color: hazardRed,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: looking ? c.stopNavigation : c.free.end,
-                  child: const Icon(Icons.close, color: Colors.white, size: 26),
-                ),
-              ),
+      label: FreeDriveTexts.endTooltip,
+      button: true,
+      child: Tooltip(
+        message: FreeDriveTexts.endTooltip,
+        child: SizedBox(
+          width: d,
+          height: d,
+          child: Material(
+            elevation: 4,
+            shape: const CircleBorder(),
+            color: hazardRed,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: looking ? c.stopNavigation : c.free.end,
+              child: const Icon(Icons.close, color: Colors.white, size: 26),
             ),
           ),
-        );
+        ),
+      ),
+    );
     Widget speedometer({bool portrait = false, double width = 330, double gap = 200}) => Speedometer(
-          speed: c.speed,
-          limit: c.limits.shownLimit,
-          over: c.limits.over,
-          hint: driveHint,
-          portrait: portrait,
-          maxHeight: tachoMaxHeight(size.height, barHeight),
-          width: width,
-          gap: gap,
-          showFine: showFine,
-        );
+      speed: c.speed,
+      limit: c.limits.shownLimit,
+      over: c.limits.over,
+      hint: driveHint,
+      portrait: portrait,
+      maxHeight: tachoMaxHeight(size.height, barHeight),
+      width: width,
+      gap: gap,
+      showFine: showFine,
+    );
     // While looking for a place to park the way there takes the place of the strip.
     Widget strip([double? maxHeight]) => looking
         ? ManeuverBanner(
@@ -190,7 +209,8 @@ class FreeDriveOverlay extends StatelessWidget {
             offline: false,
             destinationName: '',
             parking: c.parkWays.followed?.place.kind,
-            away: c.nav?.remainingDistance)
+            away: c.nav?.remainingDistance,
+          )
         : const FreeDriveStrip();
     final park = ParkButton.shown(c) ? ParkButton(controller: c) : null;
     final actions = DriveActionBar(controller: c, landscape: landscape, voiceMode: c.mic.on);
@@ -211,11 +231,17 @@ class FreeDriveOverlay extends StatelessWidget {
     final rowBottom = 16 + pad.bottom;
     // The signs stand under the limit, above [bottom] and under [top].
     SignColumn signColumn(double top, double bottom, int max) => SignColumn(
-        controller: c,
-        limit: limitSign,
-        size: signSize,
-        slots: signSlots(size.height - top - bottom, scaler, signSize, max,
-            twoBoards: c.limits.shownWindow != null && c.limits.limitLeft != null));
+      controller: c,
+      limit: limitSign,
+      size: signSize,
+      slots: signSlots(
+        size.height - top - bottom,
+        scaler,
+        signSize,
+        max,
+        twoBoards: c.limits.shownWindow != null && c.limits.limitLeft != null,
+      ),
+    );
     final columnBottom = freeDriveNoticeBottom(size, pad) + freeDriveNoticeRoom + 4;
     final roomBelow = size.height - topInset - columnBottom;
     final places = rowSlots(roomBelow), tight = roomBelow < roomForMessages;
@@ -225,136 +251,160 @@ class FreeDriveOverlay extends StatelessWidget {
     if (landscape) {
       final column = signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape);
       final left = math.min(math.min(320, size.width * 0.55), math.max(size.width * 0.36, 300)) + pad.left;
-      return Stack(children: [
-        Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: left,
-          child: Material(
-            elevation: 8,
-            color: context.panelColor,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(10 + pad.left, pad.top + 8, 10, math.max(8, pad.bottom)),
-              child: Column(children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (_, box) => Column(children: [
-                      strip(box.maxHeight),
-                      Expanded(
-                        child: LayoutBuilder(
-                          builder: (_, gap) =>
-                              Center(child: speedometer(width: gap.maxWidth, gap: gap.maxHeight)),
+      return Stack(
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: left,
+            child: Material(
+              elevation: 8,
+              color: context.panelColor,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(10 + pad.left, pad.top + 8, 10, math.max(8, pad.bottom)),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (_, box) => Column(
+                          children: [
+                            strip(box.maxHeight),
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (_, gap) => Center(
+                                  child: speedometer(width: gap.maxWidth, gap: gap.maxHeight),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ]),
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    actions,
+                  ],
                 ),
-                const SizedBox(height: 8),
-                actions,
-              ]),
+              ),
             ),
           ),
-        ),
-        // Under what stands at the top right: nothing there may be covered.
-        Positioned(
+          // Under what stands at the top right: nothing there may be covered.
+          Positioned(
             left: left + 12 + 72 + 8,
             right: 0,
             top: 0,
             bottom: 0,
             child: CornerAboveEnd(
-                menu: menu,
-                corner: corner,
-                topInset: topInset,
-                mapWidth: size.width - left,
-                right: rightPad,
-                bottom: rowBottom,
-                park: park)),
-        Positioned(
-          left: left + 12 + 72 + 8,
-          right: 8 + pad.right,
-          top: pad.top + 8,
-          child: TopRight(
-            onHeight: (h) => reportTop(pad.top + 8 + h),
-            messages: c.mic,
-            leading: search,
-            mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
-            menu: menuButton,
-            // Hints ahead as a small pill, as in the navigation.
-            below: [
-              StatusStrips(controller: c, onOpen: (_) {}, capsule: true, listSlots: column.slots),
-              MicPills(mic: c.mic, align: CrossAxisAlignment.end),
-            ],
+              menu: menu,
+              corner: corner,
+              topInset: topInset,
+              mapWidth: size.width - left,
+              right: rightPad,
+              bottom: rowBottom,
+              park: park,
+            ),
           ),
-        ),
-        Positioned(right: rightPad, bottom: rowBottom, child: end(EndButton.size)),
-        Positioned(
-          left: left + 12,
-          top: pad.top + 8,
-          child: column,
-        ),
-        Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: left)),
-      ]);
+          Positioned(
+            left: left + 12 + 72 + 8,
+            right: 8 + pad.right,
+            top: pad.top + 8,
+            child: TopRight(
+              onHeight: (h) => reportTop(pad.top + 8 + h),
+              messages: c.mic,
+              leading: search,
+              mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
+              menu: menuButton,
+              // Hints ahead as a small pill, as in the navigation.
+              below: [
+                StatusStrips(controller: c, onOpen: (_) {}, capsule: true, listSlots: column.slots),
+                MicPills(mic: c.mic, align: CrossAxisAlignment.end),
+              ],
+            ),
+          ),
+          Positioned(right: rightPad, bottom: rowBottom, child: end(EndButton.size)),
+          Positioned(left: left + 12, top: pad.top + 8, child: column),
+          Positioned.fill(
+            child: VoiceCueOverlay(mic: c.mic, leftInset: left),
+          ),
+        ],
+      );
     }
-    return Stack(children: [
-      Positioned(
-        left: 12,
-        bottom: rowBottom + barHeight + 12,
-        child: speedometer(portrait: true, width: size.width - 12 - rightPad),
-      ),
-      Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
-      if (park != null && !squeezed) Positioned(left: 12, bottom: columnBottom, child: park),
-      Positioned(
+    return Stack(
+      children: [
+        Positioned(
+          left: 12,
+          bottom: rowBottom + barHeight + 12,
+          child: speedometer(portrait: true, width: size.width - 12 - rightPad),
+        ),
+        Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
+        if (park != null && !squeezed) Positioned(left: 12, bottom: columnBottom, child: park),
+        Positioned(
           left: 12,
           // Not even room for one below the menu: left of that.
           right: rightPad + (roomBelow < MapCorner.one ? MapMenu.size + 4 : 0),
           bottom: freeDriveNoticeBottom(size, pad),
-          child: Align(alignment: Alignment.bottomRight, child: HiddenUnderMenu(menu: menu, child: corner(narrow: roomBelow < MapCorner.both, noticeBeside: true)))),
-      Positioned(
-        top: pad.top + 8,
-        left: 10,
-        right: 10,
-        child: Column(children: [
-          MeasureHeight(
-            // Strip and the row of buttons under it.
-            onHeight: (h) {
-              reportTop(pad.top + 8 + h + 8 + MapMenu.size);
-              onTopInset?.call(pad.top + 8 + h + 8 + MapMenu.size);
-            },
-            child: Column(children: [
-              // What was understood takes the place of the strip for a moment.
-              Stack(alignment: Alignment.topCenter, children: [
-                FadesUnderMicBanner(mic: c.mic, child: strip()),
-                MicBanner(mic: c.mic),
-              ]),
-              StatusStrips(controller: c, onOpen: (_) {}, listSlots: places),
-            ]),
+          child: Align(
+            alignment: Alignment.bottomRight,
+            child: HiddenUnderMenu(
+              menu: menu,
+              child: corner(narrow: roomBelow < MapCorner.both, noticeBeside: true),
+            ),
           ),
-          TopCorners(
-            // End first, then the search.
-            leading: Row(mainAxisSize: MainAxisSize.min, children: [
-              end(EndButton.compactSize),
-              const SizedBox(width: 12),
-              squeezed ? park : search,
-            ]),
-            leadingWidth: EndButton.compactSize + 12 + 56,
-            mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
-            pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
-            menu: menuButton,
-            tight: tight,
-            signs: HiddenUnderMenu(
-                menu: menu,
-                child: SignColumn(
+        ),
+        Positioned(
+          top: pad.top + 8,
+          left: 10,
+          right: 10,
+          child: Column(
+            children: [
+              MeasureHeight(
+                // Strip and the row of buttons under it.
+                onHeight: (h) {
+                  reportTop(pad.top + 8 + h + 8 + MapMenu.size);
+                  onTopInset?.call(pad.top + 8 + h + 8 + MapMenu.size);
+                },
+                child: Column(
+                  children: [
+                    // What was understood takes the place of the strip for a moment.
+                    Stack(
+                      alignment: Alignment.topCenter,
+                      children: [
+                        FadesUnderMicBanner(mic: c.mic, child: strip()),
+                        MicBanner(mic: c.mic),
+                      ],
+                    ),
+                    StatusStrips(controller: c, onOpen: (_) {}, listSlots: places),
+                  ],
+                ),
+              ),
+              TopCorners(
+                // End first, then the search.
+                leading: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [end(EndButton.compactSize), const SizedBox(width: 12), squeezed ? park : search],
+                ),
+                leadingWidth: EndButton.compactSize + 12 + 56,
+                mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
+                pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
+                menu: menuButton,
+                tight: tight,
+                signs: HiddenUnderMenu(
+                  menu: menu,
+                  child: SignColumn(
                     controller: c,
                     limit: limitSign,
                     size: signSize,
                     slots: places,
-                        tight: tight,
-                    row: true)),
+                    tight: tight,
+                    row: true,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ]),
-      ),
-      Positioned.fill(child: VoiceCueOverlay(mic: c.mic)),
-    ]);
+        ),
+        Positioned.fill(child: VoiceCueOverlay(mic: c.mic)),
+      ],
+    );
   }
 }

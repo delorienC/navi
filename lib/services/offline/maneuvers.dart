@@ -25,7 +25,7 @@ List<Turn> maneuvers(Graph g, List<int> path) {
         type: 'roundabout',
         modifier: angle == null ? null : _side(angle),
         exit: out ? exit : null,
-        exitAngle: angle
+        exitAngle: angle,
       ));
       k = m;
       continue;
@@ -46,8 +46,7 @@ String _side(double angle) {
   return a <= 50 ? 'slight $side' : (a <= 130 ? side : 'sharp $side');
 }
 
-bool _sameRoad(Road a, Road b) =>
-    (a.name.isNotEmpty && a.name == b.name) || (a.ref.isNotEmpty && a.ref == b.ref);
+bool _sameRoad(Road a, Road b) => (a.name.isNotEmpty && a.name == b.name) || (a.ref.isNotEmpty && a.ref == b.ref);
 
 /// To which side one joins: away from the side the ramp comes from. The bend
 /// of the ramp itself does not tell.
@@ -67,7 +66,7 @@ String _mergeSide(Graph g, int ramp) {
   // The other roads one could take here (yards and driveways do not count).
   final others = [
     for (final e in g.out[g.head(from)])
-      if (e != to && e != (from ^ 1) && g.road(e).type.kind != RoadKind.service) e
+      if (e != to && e != (from ^ 1) && g.road(e).type.kind != RoadKind.service) e,
   ];
   if (angle.abs() >= 170) return ('turn', 'uturn');
   // The motorway has no other way out where a ramp joins it.
@@ -83,7 +82,7 @@ String _mergeSide(Graph g, int ramp) {
   final fast = a.isHighway || a.isRamp;
   final forkWith = [
     for (final e in others)
-      if (angles[e]!.abs() < 50 && (g.road(e).type.kind.isHighway || g.road(e).type.kind.isRamp)) e
+      if (angles[e]!.abs() < 50 && (g.road(e).type.kind.isHighway || g.road(e).type.kind.isRamp)) e,
   ];
   if (a.isHighway && b.isRamp && forkWith.any((e) => g.road(e).type.kind.isHighway)) {
     return ('off ramp', keep(forkWith.map((e) => angles[e]!)));
@@ -105,7 +104,7 @@ String _mergeSide(Graph g, int ramp) {
     // Only if another road goes almost the same way and is as big.
     final rival = [
       for (final e in others)
-        if (angles[e]!.abs() <= 35 && g.road(e).type.kind.index <= b.index + 1) angles[e]!
+        if (angles[e]!.abs() <= 35 && g.road(e).type.kind.index <= b.index + 1) angles[e]!,
     ];
     return rival.isEmpty ? null : ('turn', keep(rival));
   }

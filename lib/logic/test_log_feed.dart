@@ -67,7 +67,10 @@ class TestLogFeed {
     final route = _c.engine?.route;
     if (!identical(route, _route)) {
       _route = route;
-      if (route != null) _log.add('route', {'line': [for (final p in route.points) _point(p)]});
+      if (route != null)
+        _log.add('route', {
+          'line': [for (final p in route.points) _point(p)],
+        });
     }
   }
 
@@ -90,6 +93,8 @@ class TestLogFeed {
     _log.add('saved', {for (final k in kept) k: ?p.get(k)});
   }
 
-  static List<double> _point(LatLng p) =>
-      [double.parse(p.latitude.toStringAsFixed(6)), double.parse(p.longitude.toStringAsFixed(6))];
+  static List<double> _point(LatLng p) => [
+    double.parse(p.latitude.toStringAsFixed(6)),
+    double.parse(p.longitude.toStringAsFixed(6)),
+  ];
 }

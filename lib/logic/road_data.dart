@@ -62,12 +62,12 @@ class RoadData extends ChangeNotifier with _Queue {
     PhoneNetwork? network,
     Future<String> Function()? list,
     DateTime Function()? now,
-  })  : base = base ?? ApiConfig.roadDataBase,
-        client = client ?? http.Client(),
-        library = library ?? RoadLibrary.instance,
-        network = network ?? PhoneNetwork(),
-        _list = list ?? (() => rootBundle.loadString('assets/roads/states.json')),
-        now = now ?? DateTime.now;
+  }) : base = base ?? ApiConfig.roadDataBase,
+       client = client ?? http.Client(),
+       library = library ?? RoadLibrary.instance,
+       network = network ?? PhoneNetwork(),
+       _list = list ?? (() => rootBundle.loadString('assets/roads/states.json')),
+       now = now ?? DateTime.now;
 
   bool get enabled => base.isNotEmpty;
 
@@ -121,7 +121,10 @@ class RoadData extends ChangeNotifier with _Queue {
   Future<void> route(List<LatLng> line) async {
     if (!enabled) return;
     await init();
-    final need = statesAlong(states, line, {for (final id in present.keys) if (complete(id)) id});
+    final need = statesAlong(states, line, {
+      for (final id in present.keys)
+        if (complete(id)) id,
+    });
     if (need.isEmpty || consent == false) return;
     if (consent == null) {
       if (listEquals(question, need)) return;
@@ -152,7 +155,8 @@ class RoadData extends ChangeNotifier with _Queue {
     final Map<String, RemoteState> there;
     try {
       there = await index();
-    } catch (_) { // no network: looked for again another time
+    } catch (_) {
+      // no network: looked for again another time
       return;
     }
     final newer = [
@@ -191,15 +195,18 @@ class RoadData extends ChangeNotifier with _Queue {
   /// Both files of a state are on the phone. Those loaded before the app drew
   /// maps itself have only the roads.
   bool complete(String id) => switch (present[id]) {
-        null => false,
-        final have => have.land || (state(id)?.land ?? 0) == 0,
-      };
+    null => false,
+    final have => have.land || (state(id)?.land ?? 0) == 0,
+  };
 
   /// How much of a state is still to be loaded, in bytes.
   int missingOf(StateInfo s) => complete(s.id) ? 0 : (present.containsKey(s.id) ? s.land : s.size);
 
   /// The states not wholly on the phone yet, and what is missing together.
-  List<String> get missing => [for (final s in states) if (!complete(s.id)) s.id];
+  List<String> get missing => [
+    for (final s in states)
+      if (!complete(s.id)) s.id,
+  ];
   int get missingSize => states.fold(0, (a, s) => a + missingOf(s));
 
   /// Every state that is missing is on its way.

@@ -11,8 +11,7 @@ class TimeWindow {
   static const dayMinutes = 1440;
 
   /// A window needs two different times within one day.
-  static bool valid(int from, int to) =>
-      from >= 0 && from < dayMinutes && to >= 0 && to < dayMinutes && from != to;
+  static bool valid(int from, int to) => from >= 0 && from < dayMinutes && to >= 0 && to < dayMinutes && from != to;
 
   bool get overMidnight => from > to;
 
@@ -21,7 +20,6 @@ class TimeWindow {
     final m = t.hour * 60 + t.minute;
     return overMidnight ? (m >= from || m < to) : (m >= from && m < to);
   }
-
 
   /// The next time of day the state changes, from [t] on.
   int nextSwitch(DateTime t) => contains(t) ? to : from;

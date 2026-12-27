@@ -16,11 +16,12 @@ import 'support/pack_writer.dart';
 
 const _here = LatLng(50, 10);
 RouteStep _step(String type, [String? modifier, double along = 0]) => RouteStep(
-    maneuver: Maneuver(type: type, modifier: modifier, location: _here),
-    name: 'X',
-    distance: 100,
-    duration: 10,
-    alongRoute: along);
+  maneuver: Maneuver(type: type, modifier: modifier, location: _here),
+  name: 'X',
+  distance: 100,
+  duration: 10,
+  alongRoute: along,
+);
 
 /// A roundabout as the server answers it: in from the south, out to [out]
 /// (metres north, east). The server names only the side of the first turn.
@@ -29,18 +30,20 @@ RouteResult _online((double, double) out, {bool leaves = true}) {
   final (n, e) = out;
   final a = p(-300, 0), b = p(-20, 0), c = p(n * 20, e * 20), d = p(n * 300, e * 300);
   Map<String, dynamic> step(String type, List<double> at, [String? m]) => {
-        'distance': 100.0,
-        'duration': 10.0,
-        'name': 'X',
-        'maneuver': {'type': type, 'location': at, 'modifier': ?m, if (type == 'roundabout') 'exit': 2},
-      };
+    'distance': 100.0,
+    'duration': 10.0,
+    'name': 'X',
+    'maneuver': {'type': type, 'location': at, 'modifier': ?m, if (type == 'roundabout') 'exit': 2},
+  };
   return RoutingService.parseOsrm({
     'code': 'Ok',
     'routes': [
       {
         'distance': 600.0,
         'duration': 60.0,
-        'geometry': {'coordinates': [a, b, p(0, 20), if (n > 0 || e < 0) p(20, 0), c, d]},
+        'geometry': {
+          'coordinates': [a, b, p(0, 20), if (n > 0 || e < 0) p(20, 0), c, d],
+        },
         'legs': [
           {
             'steps': [
@@ -48,11 +51,11 @@ RouteResult _online((double, double) out, {bool leaves = true}) {
               step('roundabout', b, 'right'),
               if (leaves) step('exit roundabout', c, 'right'),
               step('arrive', d),
-            ]
-          }
+            ],
+          },
         ],
-      }
-    ]
+      },
+    ],
   }, TravelMode.car).first;
 }
 
@@ -61,7 +64,15 @@ void main() {
     const left = {'fork_left', 'ramp_left', 'turn_left', 'turn_slight_left', 'turn_sharp_left'};
     const right = {'fork_right', 'ramp_right', 'turn_right', 'turn_slight_right', 'turn_sharp_right'};
     for (final type in [
-      'turn', 'end of road', 'continue', 'new name', 'merge', 'fork', 'on ramp', 'off ramp', 'notification',
+      'turn',
+      'end of road',
+      'continue',
+      'new name',
+      'merge',
+      'fork',
+      'on ramp',
+      'off ramp',
+      'notification',
     ]) {
       for (final m in [null, 'straight', 'left', 'slight left', 'sharp left', 'right', 'slight right', 'sharp right']) {
         final step = _step(type, m), text = instructionFor(step).toLowerCase(), icon = iconNameFor(step.maneuver);
@@ -98,14 +109,24 @@ void main() {
     });
 
     test('eight directions are drawn, back beside the way in', () {
-      expect([for (final a in [null, 4.0, 60.0, -100.0, 178.0, -179.0]) RoundaboutSymbol.drawn(a)],
-          [null, 0, 45, -90, -150, -150]);
+      expect(
+        [
+          for (final a in [null, 4.0, 60.0, -100.0, 178.0, -179.0]) RoundaboutSymbol.drawn(a),
+        ],
+        [null, 0, 45, -90, -150, -150],
+      );
     });
 
     testWidgets('its number stands in the large sign only', (tester) async {
       const m = Maneuver(type: 'roundabout', exit: 3, exitAngle: -90, location: _here);
       for (final (size, found) in [(48.0, findsOneWidget), (24.0, findsNothing)]) {
-        await tester.pumpWidget(MaterialApp(home: Center(child: ManeuverIcon(m, size: size, color: Colors.white))));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: ManeuverIcon(m, size: size, color: Colors.white),
+            ),
+          ),
+        );
         expect(find.byType(RoundaboutSymbol), findsOneWidget);
         expect(find.text('3'), found);
       }
@@ -136,19 +157,26 @@ void main() {
     // The motorway runs north; the ramp joins from the east or the west, its
     // last bend always goes the same way as in a clover leaf.
     for (final (east, side) in [(100, 'slight left'), (-100, 'slight right')]) {
-      final r = route([
-        const TestWay(1, [(-1000, 0), (0, 0)], tags: {'highway': 'motorway'}, ref: 'A 1'),
-        const TestWay(2, [(0, 0), (3000, 0)], tags: {'highway': 'motorway'}, ref: 'A 1'),
-        TestWay(3, [(-400, east), (0, 0)], tags: const {'highway': 'motorway_link'}),
-      ], at(-400, east), at(3000, 0));
+      final r = route(
+        [
+          const TestWay(1, [(-1000, 0), (0, 0)], tags: {'highway': 'motorway'}, ref: 'A 1'),
+          const TestWay(2, [(0, 0), (3000, 0)], tags: {'highway': 'motorway'}, ref: 'A 1'),
+          TestWay(3, [(-400, east), (0, 0)], tags: const {'highway': 'motorway_link'}),
+        ],
+        at(-400, east),
+        at(3000, 0),
+      );
       final merge = r.steps.firstWhere((s) => s.maneuver.type == 'merge');
       expect(merge.maneuver.modifier, side);
     }
   });
 
   testWidgets('the curve lamp names no side: it does not know it', (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-        home: LedLamps(compact: false, tooFast: false, tooFastBlink: false, curve: true, hazard: false)));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: LedLamps(compact: false, tooFast: false, tooFastBlink: false, curve: true, hazard: false),
+      ),
+    );
     expect(find.byType(CurveSymbol), findsOneWidget);
     expect(find.byIcon(Icons.turn_slight_right), findsNothing);
   });

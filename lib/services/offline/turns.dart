@@ -26,9 +26,7 @@ class Turns {
   var _next = Int32List(1024);
   var _seconds = Uint16List(1024);
   var _used = 0;
-  Turns(this.g)
-      : _begin = Int32List(g.edgeCount)..fillRange(0, g.edgeCount, -1),
-        _many = Uint8List(g.edgeCount);
+  Turns(this.g) : _begin = Int32List(g.edgeCount)..fillRange(0, g.edgeCount, -1), _many = Uint8List(g.edgeCount);
 
   /// The turns after [edge] are number [begin] to [begin] + [many] (without it).
   /// Ask for [begin] first.

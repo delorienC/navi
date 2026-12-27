@@ -42,8 +42,19 @@ class ScenicRoute {
   /// The drive over land, not the outing: few towns, and of the sights only
   /// what is seen from the car or from a halt right at the road.
   final bool onlySeen;
-  ScenicRoute(this.g, this.first, this.goal, this.fast,
-      {required this.onlySeen, required this.from, required this.to, required this.file, required this.now, this.parking, this.keep = const []});
+  ScenicRoute(
+    this.g,
+    this.first,
+    this.goal,
+    this.fast, {
+    required this.onlySeen,
+    required this.from,
+    required this.to,
+    required this.file,
+    required this.now,
+    this.parking,
+    this.keep = const [],
+  });
 
   static const longest = 2.0;
   static const _strong = 24.0;
@@ -89,11 +100,13 @@ class ScenicRoute {
   RouteResult? _find() {
     final least = _time(fast), most = least * longest;
     final room = 0.05 + distanceMeters(from, to) / 111195 * 0.4;
-    final scenery = Scenery(file,
-        south: math.min(from.latitude, to.latitude) - room,
-        north: math.max(from.latitude, to.latitude) + room,
-        west: math.min(from.longitude, to.longitude) - room * 1.5,
-        east: math.max(from.longitude, to.longitude) + room * 1.5);
+    final scenery = Scenery(
+      file,
+      south: math.min(from.latitude, to.latitude) - room,
+      north: math.max(from.latitude, to.latitude) + room,
+      west: math.min(from.longitude, to.longitude) - room * 1.5,
+      east: math.max(from.longitude, to.longitude) + room * 1.5,
+    );
     _stops = SightStops(scenery, parking);
     _sights = RouteSights(g, scenery, _stops, now, onlySeen: onlySeen);
     if (keep.length > 1) {
@@ -102,7 +115,12 @@ class ScenicRoute {
       final route = buildRoute(g, path, to);
       return route.copyWith(scenes: _sights.of(route, path));
     }
-    final score = SceneScore(g, scenery, lightOnTheWay(from, to, now, least * 1.25), open: onlySeen ? _stops.open : null);
+    final score = SceneScore(
+      g,
+      scenery,
+      lightOnTheWay(from, to, now, least * 1.25),
+      open: onlySeen ? _stops.open : null,
+    );
 
     final sun = _bySun(scenery, score, least, most);
     if (sun != null) return sun;
@@ -190,7 +208,9 @@ class ScenicRoute {
     int spots(List<Sight> group) => {for (final s in group) _spot(s.at)}.length;
     final most = groups.values.toList()..sort((a, b) => spots(b).compareTo(spots(a)));
     final edges = _edgesAt([for (final group in most.take(_tours * 2)) ...group]);
-    return [for (final group in most.take(_tours * 2)) ?group.map((s) => edges[s]).nonNulls.firstOrNull].take(_tours).toList();
+    return [for (final group in most.take(_tours * 2)) ?group.map((s) => edges[s]).nonNulls.firstOrNull]
+        .take(_tours)
+        .toList();
   }
 
   /// Whether the way drives a stretch there and back, or twice.
@@ -238,7 +258,10 @@ class ScenicRoute {
     }
     all.sort((a, b) => a.$2.compareTo(b.$2));
     final near = _edgesAt([for (final a in all.take(40)) a.$1]);
-    final views = [for (final (s, _) in all) if (near[s] != null) s].take(_tries);
+    final views = [
+      for (final (s, _) in all)
+        if (near[s] != null) s,
+    ].take(_tries);
     final ways = _Tours(this, score, [for (final s in views) near[s]!]);
     for (final s in views) {
       final edge = near[s]!;
@@ -254,8 +277,13 @@ class ScenicRoute {
         if (arrival.isBefore(sun.at.subtract(_before)) || arrival.isAfter(sun.at.add(_after))) continue;
         final more = _sights.of(route, edges);
         return route.copyWith(
-            scenes: RouteScenes(
-                sun: (rise: sun.rise, at: sun.at, view: view), sights: more.sights, lands: more.lands, country: more.country));
+          scenes: RouteScenes(
+            sun: (rise: sun.rise, at: sun.at, view: view),
+            sights: more.sights,
+            lands: more.lands,
+            country: more.country,
+          ),
+        );
       }
     }
     return null;
@@ -295,7 +323,11 @@ class _Tours {
   final Set<int> _over;
   final _trees = <double, WayTree>{};
   _Tours(this._r, this._score, Iterable<int> links)
-      : _over = {for (final l in links) for (final e in [l, l ^ 1]) if (_r.g.out[_r.g.tail(e)].contains(e)) e};
+    : _over = {
+        for (final l in links)
+          for (final e in [l, l ^ 1])
+            if (_r.g.out[_r.g.tail(e)].contains(e)) e,
+      };
 
   /// The way over [link], in the direction that is quicker, and the place of
   /// it in the way.

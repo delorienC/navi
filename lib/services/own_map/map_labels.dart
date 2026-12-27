@@ -25,13 +25,13 @@ class MapLabel {
 }
 
 MapLabel? placeLabel(PlaceKind kind, String name, double x, double y, int zoom) => switch (kind) {
-      PlaceKind.city => MapLabel(LabelKind.city, name, x, y, zoom < 8 ? 12 : (zoom < 11 ? 15 : 18), 100),
-      PlaceKind.town when zoom >= 9 => MapLabel(LabelKind.town, name, x, y, zoom < 12 ? 11 : 15, 80),
-      PlaceKind.village when zoom >= 12 => MapLabel(LabelKind.village, name, x, y, zoom < 14 ? 11 : 13, 60),
-      PlaceKind.suburb when zoom >= 12 && zoom < 17 => MapLabel(LabelKind.suburb, name, x, y, zoom < 14 ? 10 : 12, 50),
-      PlaceKind.hamlet when zoom >= 14 => MapLabel(LabelKind.suburb, name, x, y, 11, 40),
-      _ => null,
-    };
+  PlaceKind.city => MapLabel(LabelKind.city, name, x, y, zoom < 8 ? 12 : (zoom < 11 ? 15 : 18), 100),
+  PlaceKind.town when zoom >= 9 => MapLabel(LabelKind.town, name, x, y, zoom < 12 ? 11 : 15, 80),
+  PlaceKind.village when zoom >= 12 => MapLabel(LabelKind.village, name, x, y, zoom < 14 ? 11 : 13, 60),
+  PlaceKind.suburb when zoom >= 12 && zoom < 17 => MapLabel(LabelKind.suburb, name, x, y, zoom < 14 ? 10 : 12, 50),
+  PlaceKind.hamlet when zoom >= 14 => MapLabel(LabelKind.suburb, name, x, y, 11, 40),
+  _ => null,
+};
 
 /// The number of a road, in the middle of [line].
 MapLabel? refLabel(MapKind kind, String ref, Float32List line, int zoom) {
@@ -45,8 +45,15 @@ MapLabel? refLabel(MapKind kind, String ref, Float32List line, int zoom) {
   final i = line.length ~/ 4 * 2;
   // "A 3;E 35": the German number is enough.
   final text = ref.split(';').first.trim();
-  return MapLabel(LabelKind.ref, text, (line[i - 2] + line[i]) / 2, (line[i - 1] + line[i + 1]) / 2, 11,
-      70 + kind.index.toDouble(), road: kind);
+  return MapLabel(
+    LabelKind.ref,
+    text,
+    (line[i - 2] + line[i]) / 2,
+    (line[i - 1] + line[i + 1]) / 2,
+    11,
+    70 + kind.index.toDouble(),
+    road: kind,
+  );
 }
 
 /// A name along the longest straight piece of [line]; null if it is too short.
@@ -72,8 +79,15 @@ MapLabel? lineLabel(MapKind kind, String name, Float32List line, int zoom) {
   var angle = math.atan2(line[to + 1] - line[at + 1], line[to] - line[at]);
   if (angle > math.pi / 2) angle -= math.pi;
   if (angle < -math.pi / 2) angle += math.pi;
-  return MapLabel(kind.isRoad ? LabelKind.street : LabelKind.water, name, (line[at] + line[to]) / 2,
-      (line[at + 1] + line[to + 1]) / 2, font, 10 + kind.index + math.min(best, 900) / 1000, angle: angle);
+  return MapLabel(
+    kind.isRoad ? LabelKind.street : LabelKind.water,
+    name,
+    (line[at] + line[to]) / 2,
+    (line[at + 1] + line[to + 1]) / 2,
+    font,
+    10 + kind.index + math.min(best, 900) / 1000,
+    angle: angle,
+  );
 }
 
 double _length(Float32List line) {

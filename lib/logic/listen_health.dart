@@ -21,8 +21,8 @@ class ListenHealth {
   MicTrouble? get trouble => _failures < failuresUntilTold
       ? null
       : lastError.contains('network') || lastError.contains('server') || lastError.contains('language')
-          ? MicTrouble.noNetwork
-          : MicTrouble.noAnswer;
+      ? MicTrouble.noNetwork
+      : MicTrouble.noAnswer;
 
   void failed(String error) {
     _failures++;

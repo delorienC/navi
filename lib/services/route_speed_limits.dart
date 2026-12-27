@@ -30,16 +30,16 @@ class RouteSpeedLimits {
   bool _cancelled = false;
 
   RouteSpeedLimits(List<LatLng> route, {OverpassService? service})
-      : _route = route,
-        _service = service ?? OverpassService(),
-        _prune = false;
+    : _route = route,
+      _service = service ?? OverpassService(),
+      _prune = false;
 
   /// Without a route (free drive): the roads around the car are loaded with
   /// [follow] and only the last two areas are kept.
   RouteSpeedLimits.free({OverpassService? service})
-      : _route = const [],
-        _service = service ?? OverpassService(),
-        _prune = true;
+    : _route = const [],
+      _service = service ?? OverpassService(),
+      _prune = true;
 
   /// The radius of the area loaded around the car, and how far the car may
   /// drive from its centre before the next area is loaded (m).
@@ -75,7 +75,8 @@ class RouteSpeedLimits {
     } on OverpassException catch (e) {
       ways = e.found; // what is known is used all the same
       ok = false;
-    } catch (_) { // limits are a bonus; not ok means they are asked for again
+    } catch (_) {
+      // limits are a bonus; not ok means they are asked for again
       ok = false;
     }
     _following = false;
@@ -95,7 +96,9 @@ class RouteSpeedLimits {
       _failures++;
       _retryAt = now.add(Duration(seconds: math.min(120, 15 * (1 << math.min(_failures - 1, 4)))));
     }
-    status.value = SpeedLimitLoad.loading == status.value ? status.value : (ok ? SpeedLimitLoad.done : SpeedLimitLoad.partial);
+    status.value = SpeedLimitLoad.loading == status.value
+        ? status.value
+        : (ok ? SpeedLimitLoad.done : SpeedLimitLoad.partial);
   }
 
   /// Loads all pieces one after another. Never throws; a failed piece is
@@ -122,8 +125,8 @@ class RouteSpeedLimits {
     status.value = loaded == chunks.length
         ? SpeedLimitLoad.done
         : loaded == 0
-            ? SpeedLimitLoad.failed
-            : SpeedLimitLoad.partial;
+        ? SpeedLimitLoad.failed
+        : SpeedLimitLoad.partial;
   }
 
   /// Confirmed limit for a GPS fix. [heading] must be null when standing
@@ -145,8 +148,7 @@ class RouteSpeedLimits {
 
   /// Limit of the road at [position] driven towards [heading], read straight
   /// from the loaded roads (no confirmation). Unknown where nothing is loaded.
-  SpeedLimit limitAt(LatLng position, double heading) =>
-      _index.match(position, heading)?.limit ?? SpeedLimit.unknown;
+  SpeedLimit limitAt(LatLng position, double heading) => _index.match(position, heading)?.limit ?? SpeedLimit.unknown;
 
   /// The roads loaded now.
   Iterable<SpeedWay> get ways => _index.ways;

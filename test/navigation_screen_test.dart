@@ -22,14 +22,18 @@ void main() {
       gps.positions.add(fix(50, 10));
       await settle();
       tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-          const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+        const TapPosition(Offset.zero, Offset.zero),
+        const LatLng(50.01, 10),
+      );
       await settle();
       expectAttributionAbove(find.text('Testort').last);
       await tester.tap(find.text('Starten'));
       await settle();
       // The action bar stands above the notice and does not cover it.
-      expect(tester.getRect(find.textContaining('© OpenStreetMap')).top,
-          greaterThanOrEqualTo(tester.getRect(find.byType(DriveActionBar)).bottom));
+      expect(
+        tester.getRect(find.textContaining('© OpenStreetMap')).top,
+        greaterThanOrEqualTo(tester.getRect(find.byType(DriveActionBar)).bottom),
+      );
       expect(find.byType(DriveActionBar), findsOneWidget);
       expect(find.text('Der Route folgen'), findsOneWidget);
       expect(find.text('Ziel erreicht'), findsNothing);

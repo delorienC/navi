@@ -44,8 +44,7 @@ void main() {
       speech: speech,
       keepAwake: TestKeepAwake(),
       now: () => now,
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });

@@ -18,8 +18,8 @@ class RoadLibrary {
   Future<RoadPacks?>? _packs;
 
   RoadLibrary({Future<Directory> Function()? folder, Future<String?> Function()? bundled})
-      : _folder = folder ?? _support,
-        _bundled = bundled ?? (() => RoadPackFile.instance.path);
+    : _folder = folder ?? _support,
+      _bundled = bundled ?? (() => RoadPackFile.instance.path);
 
   /// The app's own storage: kept over updates, not in Documents.
   static Future<Directory> _support() async =>

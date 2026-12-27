@@ -46,8 +46,7 @@ class VoiceCueOverlay extends StatefulWidget {
   State<VoiceCueOverlay> createState() => _VoiceCueOverlayState();
 }
 
-class _VoiceCueOverlayState extends State<VoiceCueOverlay>
-    with SingleTickerProviderStateMixin {
+class _VoiceCueOverlayState extends State<VoiceCueOverlay> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
@@ -140,8 +139,7 @@ class _VoiceCueOverlayState extends State<VoiceCueOverlay>
     }
 
     // The list is in the same route; search from the nearest Navigator.
-    (Navigator.maybeOf(context)?.context as Element? ?? context as Element)
-        .visitChildren(visit);
+    (Navigator.maybeOf(context)?.context as Element? ?? context as Element).visitChildren(visit);
     return saved ?? place;
   }
 
@@ -153,16 +151,9 @@ class _VoiceCueOverlayState extends State<VoiceCueOverlay>
       child: ExcludeSemantics(
         child: LayoutBuilder(
           builder: (context, box) {
-            final centre = Offset(
-              widget.leftInset + (box.maxWidth - widget.leftInset) / 2,
-              box.maxHeight / 2,
-            );
-            final size = math.min(
-                cueSize, cueShare * math.min(box.maxWidth - widget.leftInset, box.maxHeight));
-            return AnimatedBuilder(
-              animation: _ctrl,
-              builder: (context, _) => _frame(cue, centre, size),
-            );
+            final centre = Offset(widget.leftInset + (box.maxWidth - widget.leftInset) / 2, box.maxHeight / 2);
+            final size = math.min(cueSize, cueShare * math.min(box.maxWidth - widget.leftInset, box.maxHeight));
+            return AnimatedBuilder(animation: _ctrl, builder: (context, _) => _frame(cue, centre, size));
           },
         ),
       ),
@@ -228,19 +219,15 @@ class _VoiceCueOverlayState extends State<VoiceCueOverlay>
           shadow,
           Center(
             child: cue.kind == CueKind.liftLimit
-                ? TempoSign(
-                    sign: 0,
-                    state: TempoSignState.active,
-                    diameter: size - 6,
-                    semanticsLabel: '',
-                    onTap: () {},
-                  )
+                ? TempoSign(sign: 0, state: TempoSignState.active, diameter: size - 6, semanticsLabel: '', onTap: () {})
                 : SpeedLimitSign(kmh: cue.kmh!, size: size - 6),
           ),
         ],
       ),
       CueKind.town || CueKind.townEnd => Center(
-        child: FittedBox(child: TownSign(width: size, ended: cue.kind == CueKind.townEnd)),
+        child: FittedBox(
+          child: TownSign(width: size, ended: cue.kind == CueKind.townEnd),
+        ),
       ),
       CueKind.roadworks || CueKind.roadworksEnd => Opacity(
         opacity: cue.kind == CueKind.roadworksEnd ? 0.6 : 1,

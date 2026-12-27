@@ -48,16 +48,21 @@ void main() {
   test('a server that answers 400 because there is no route says so', () async {
     final service = RoutingService(client: MockClient((_) async => jsonResponse({'code': 'NoRoute'}, 400)));
     await expectLater(
-        service.route(const LatLng(50, 9), const LatLng(51, 9)),
-        throwsA(isA<RoutingException>()
+      service.route(const LatLng(50, 9), const LatLng(51, 9)),
+      throwsA(
+        isA<RoutingException>()
             .having((e) => e.message, 'message', 'Keine Route gefunden')
-            .having((e) => e.down, 'down', isFalse)));
+            .having((e) => e.down, 'down', isFalse),
+      ),
+    );
   });
 
   test('another 400 is still reported with its number', () async {
     final service = RoutingService(client: MockClient((_) async => http.Response('nonsense', 400)));
-    await expectLater(service.route(const LatLng(50, 9), const LatLng(51, 9)),
-        throwsA(isA<RoutingException>().having((e) => e.message, 'message', contains('400'))));
+    await expectLater(
+      service.route(const LatLng(50, 9), const LatLng(51, 9)),
+      throwsA(isA<RoutingException>().having((e) => e.message, 'message', contains('400'))),
+    );
   });
 
   test('an empty list of towns beside a map is made anew', () {
@@ -66,7 +71,12 @@ void main() {
       (12, 2150, 1390): (const [], const [(PlaceKind.town, 'Altenau', 100, 100)]),
     });
     File('$land${TownList.ending}').writeAsStringSync('');
-    expect([for (final t in TownList.of([land])) t.name], ['Altenau']);
+    expect(
+      [
+        for (final t in TownList.of([land])) t.name,
+      ],
+      ['Altenau'],
+    );
   });
 
   test('a road file whose list of cells is cut off is not opened', () {
@@ -84,8 +94,14 @@ void main() {
   test('a change of the saved stretches that fails does not stop the later ones', () async {
     final storage = StorageService();
     final trail = OwnTrail(
-        sign: 30, kmh: 30, roadClass: RoadClass.values.first, from: const LatLng(50, 9), to: const LatLng(50.01, 9),
-        startedAt: DateTime(2026, 12, 27, 9), endedAt: DateTime(2026, 12, 27, 9, 5));
+      sign: 30,
+      kmh: 30,
+      roadClass: RoadClass.values.first,
+      from: const LatLng(50, 9),
+      to: const LatLng(50.01, 9),
+      startedAt: DateTime(2026, 12, 27, 9),
+      endedAt: DateTime(2026, 12, 27, 9, 5),
+    );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('own_trails', 1); // unreadable: the change fails
     await expectLater(storage.addOwnTrail(trail), throwsA(anything));
@@ -100,10 +116,12 @@ void main() {
       location: TestLocation(),
       voice: TestVoice(),
       keepAwake: TestKeepAwake(),
-      geocoder: GeocodingService(client: MockClient((_) async {
-        asked++;
-        return jsonResponse({'features': []});
-      })),
+      geocoder: GeocodingService(
+        client: MockClient((_) async {
+          asked++;
+          return jsonResponse({'features': []});
+        }),
+      ),
     );
     controller.search.onChanged('Altenau');
     controller.dispose();
@@ -114,12 +132,18 @@ void main() {
   group('an answer too large to be real is broken off', () {
     test('by the client, also when it arrives in pieces', () async {
       var sent = 0;
-      final client = BoundedClient(MockClient.streaming((_, _) async => http.StreamedResponse(
-          Stream.fromIterable(List.generate(10, (_) => Uint8List(10))).map((c) {
-            sent += c.length;
-            return c;
-          }),
-          200)), limit: 25);
+      final client = BoundedClient(
+        MockClient.streaming(
+          (_, _) async => http.StreamedResponse(
+            Stream.fromIterable(List.generate(10, (_) => Uint8List(10))).map((c) {
+              sent += c.length;
+              return c;
+            }),
+            200,
+          ),
+        ),
+        limit: 25,
+      );
       await expectLater(client.get(Uri.parse('https://example.org')), throwsA(isA<ResponseTooLarge>()));
       expect(sent, lessThan(100), reason: 'the rest is not read');
     });
@@ -132,7 +156,10 @@ void main() {
 
     test('routes', () async {
       final service = RoutingService(client: MockClient((_) async => _huge(osrmNorth())));
-      await expectLater(service.route(const LatLng(50, 10), const LatLng(50.018, 10)), throwsA(isA<RoutingException>()));
+      await expectLater(
+        service.route(const LatLng(50, 10), const LatLng(50.018, 10)),
+        throwsA(isA<RoutingException>()),
+      );
     });
 
     test('search', () async {
@@ -146,7 +173,9 @@ void main() {
     });
 
     test('traffic', () async {
-      final service = TrafficService(client: MockClient((_) async => _huge({for (final f in TrafficFeed.values) f.name: []})));
+      final service = TrafficService(
+        client: MockClient((_) async => _huge({for (final f in TrafficFeed.values) f.name: []})),
+      );
       final report = await service.reportFor(RoutingService.parseOsrm(osrmNorth(ref: 'A 5'), TravelMode.car).first);
       expect(report.failedRoads, ['A5']);
     });
@@ -163,14 +192,22 @@ void main() {
 
     test('but never a road file, which is larger than that', () async {
       const size = maxResponseBytes + 1024;
-      final client = MockClient.streaming((_, _) async => http.StreamedResponse(
-          Stream.fromIterable([Uint8List(maxResponseBytes), Uint8List(1024)]), 200));
+      final client = MockClient.streaming(
+        (_, _) async => http.StreamedResponse(Stream.fromIterable([Uint8List(maxResponseBytes), Uint8List(1024)]), 200),
+      );
       var arrived = 0;
       // All of it arrives and reaches the check of the content.
       await expectLater(
-          downloadFile(client, Uri.parse('http://base/a.roads'), (name: 'a.roads', size: size, sha256: '0' * 64), tmp,
-              'test', onProgress: (bytes) => arrived = bytes),
-          throwsA(isA<CorruptDownload>()));
+        downloadFile(
+          client,
+          Uri.parse('http://base/a.roads'),
+          (name: 'a.roads', size: size, sha256: '0' * 64),
+          tmp,
+          'test',
+          onProgress: (bytes) => arrived = bytes,
+        ),
+        throwsA(isA<CorruptDownload>()),
+      );
       expect(arrived, size);
     });
   });

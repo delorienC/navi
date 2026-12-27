@@ -20,21 +20,22 @@ void main() {
   late DateTime clock;
   late List<Duration> waited;
 
-  OverpassService service(Future<http.Response> Function(http.Request) answer,
-          {Duration timeout = const Duration(seconds: 30)}) =>
-      OverpassService(
-        client: MockClient((r) {
-          asked.add(r);
-          return answer(r);
-        }),
-        endpoints: const [_a, _b],
-        timeout: timeout,
-        now: () => clock,
-        wait: (d) async {
-          waited.add(d);
-          clock = clock.add(d);
-        },
-      );
+  OverpassService service(
+    Future<http.Response> Function(http.Request) answer, {
+    Duration timeout = const Duration(seconds: 30),
+  }) => OverpassService(
+    client: MockClient((r) {
+      asked.add(r);
+      return answer(r);
+    }),
+    endpoints: const [_a, _b],
+    timeout: timeout,
+    now: () => clock,
+    wait: (d) async {
+      waited.add(d);
+      clock = clock.add(d);
+    },
+  );
 
   setUp(() {
     asked = [];
@@ -42,13 +43,11 @@ void main() {
     clock = DateTime(2026, 12, 21, 12);
   });
 
-  Future<http.Response> ok(http.Request r) async =>
-      fixtureResponse('overpass_a66.json', 200);
+  Future<http.Response> ok(http.Request r) async => fixtureResponse('overpass_a66.json', 200);
 
   test('the community main instance is never used by the app', () {
     expect(ApiConfig.overpassEndpoints.first, contains('private.coffee'));
-    expect(ApiConfig.overpassEndpoints.any((e) => e.contains('overpass-api.de')),
-        isFalse);
+    expect(ApiConfig.overpassEndpoints.any((e) => e.contains('overpass-api.de')), isFalse);
   });
 
   test('one request returns the ways, with the app user agent', () async {
@@ -78,9 +77,7 @@ void main() {
   });
 
   test('a busy server (real 502 text) makes the next instance try', () async {
-    final s = service((r) async => r.url.host == 'a.example'
-        ? fixtureResponse('overpass_busy_502.txt', 502)
-        : ok(r));
+    final s = service((r) async => r.url.host == 'a.example' ? fixtureResponse('overpass_busy_502.txt', 502) : ok(r));
     expect((await s.waysAlong(_line)).length, 77);
     expect(asked.map((r) => r.url.host), ['a.example', 'b.example']);
   });
@@ -98,13 +95,17 @@ void main() {
   test('429 everywhere is reported as rate limited', () async {
     final s = service((r) async => http.Response('', 429));
     await expectLater(
-        s.waysAlong(_line), throwsA(isA<OverpassException>().having((e) => e.rateLimited, 'rateLimited', isTrue)));
+      s.waysAlong(_line),
+      throwsA(isA<OverpassException>().having((e) => e.rateLimited, 'rateLimited', isTrue)),
+    );
   });
 
   test('a 200 page with a runtime error (real answer) counts as failure', () async {
     final s = service((r) async => fixtureResponse('overpass_runtime_error.html', 200));
-    await expectLater(s.waysAlong(_line),
-        throwsA(isA<OverpassException>().having((e) => e.rateLimited, 'rateLimited', isFalse)));
+    await expectLater(
+      s.waysAlong(_line),
+      throwsA(isA<OverpassException>().having((e) => e.rateLimited, 'rateLimited', isFalse)),
+    );
     expect(asked.length, 4);
   });
 
@@ -118,8 +119,7 @@ void main() {
   });
 
   test('a request that never answers ends with a time limit', () async {
-    final s = service((r) => Completer<http.Response>().future,
-        timeout: const Duration(milliseconds: 10));
+    final s = service((r) => Completer<http.Response>().future, timeout: const Duration(milliseconds: 10));
     await expectLater(s.waysAlong(_line), throwsA(isA<OverpassException>()));
     expect(asked.length, 4);
   });

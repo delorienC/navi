@@ -13,25 +13,26 @@ const _m = 1 / 111195.0;
 LatLng _p(double north) => LatLng(50 + north * _m, 10);
 
 RouteStep _step(String type, String? modifier, double at, {String name = 'Lindenhofstraße'}) => RouteStep(
-    maneuver: Maneuver(type: type, modifier: modifier, location: _p(at)),
-    name: name,
-    distance: 100,
-    duration: 10,
-    alongRoute: at);
+  maneuver: Maneuver(type: type, modifier: modifier, location: _p(at)),
+  name: name,
+  distance: 100,
+  duration: 10,
+  alongRoute: at,
+);
 
 NavState _nav({bool next = false, bool after = false}) => NavState(
-      nextStep: _step('continue', 'uturn', 200),
-      stepAfter: _step('turn', 'left', 260, name: 'Hauptstraße'),
-      distanceToNext: 200,
-      remainingDistance: 5000,
-      remainingDuration: 600,
-      snappedPosition: _p(0),
-      routeBearing: 0,
-      offRoute: false,
-      arrived: false,
-      quietNext: next,
-      quietAfter: after,
-    );
+  nextStep: _step('continue', 'uturn', 200),
+  stepAfter: _step('turn', 'left', 260, name: 'Hauptstraße'),
+  distanceToNext: 200,
+  remainingDistance: 5000,
+  remainingDuration: 600,
+  snappedPosition: _p(0),
+  routeBearing: 0,
+  offRoute: false,
+  arrived: false,
+  quietNext: next,
+  quietAfter: after,
+);
 
 class _Screen implements ScreenService {
   @override
@@ -41,43 +42,68 @@ class _Screen implements ScreenService {
 }
 
 Map<String, dynamic> _leg(List<List<double>> at, List<String> types, double d) => {
-      'steps': [
-        for (var i = 0; i < types.length; i++)
-          {
-            'distance': i == types.length - 1 ? 0.0 : d,
-            'duration': 10.0,
-            'name': 'Weg',
-            'maneuver': {'type': types[i], 'location': at[i]},
-          }
-      ]
-    };
+  'steps': [
+    for (var i = 0; i < types.length; i++)
+      {
+        'distance': i == types.length - 1 ? 0.0 : d,
+        'duration': 10.0,
+        'name': 'Weg',
+        'maneuver': {'type': types[i], 'location': at[i]},
+      },
+  ],
+};
 
 void main() {
   group('the engine marks a held turn round', () {
     RouteResult route() => RoutingService.parseOsrm({
-          'code': 'Ok',
-          'routes': [
+      'code': 'Ok',
+      'routes': [
+        {
+          'distance': 3000.0,
+          'duration': 200.0,
+          'geometry': {
+            'coordinates': [
+              [10.0, 50.0],
+              [10.0, 50.027],
+            ],
+          },
+          'legs': [
             {
-              'distance': 3000.0,
-              'duration': 200.0,
-              'geometry': {
-                'coordinates': [
-                  [10.0, 50.0],
-                  [10.0, 50.027]
-                ]
-              },
-              'legs': [
+              'steps': [
                 {
-                  'steps': [
-                    {'distance': 300.0, 'duration': 20.0, 'name': 'A', 'maneuver': {'type': 'depart', 'location': [10.0, 50.0]}},
-                    {'distance': 2700.0, 'duration': 180.0, 'name': 'Lindenhofstraße', 'maneuver': {'type': 'continue', 'modifier': 'uturn', 'location': [10.0, 50.0027]}},
-                    {'distance': 0.0, 'duration': 0.0, 'name': '', 'maneuver': {'type': 'arrive', 'location': [10.0, 50.027]}},
-                  ]
-                }
+                  'distance': 300.0,
+                  'duration': 20.0,
+                  'name': 'A',
+                  'maneuver': {
+                    'type': 'depart',
+                    'location': [10.0, 50.0],
+                  },
+                },
+                {
+                  'distance': 2700.0,
+                  'duration': 180.0,
+                  'name': 'Lindenhofstraße',
+                  'maneuver': {
+                    'type': 'continue',
+                    'modifier': 'uturn',
+                    'location': [10.0, 50.0027],
+                  },
+                },
+                {
+                  'distance': 0.0,
+                  'duration': 0.0,
+                  'name': '',
+                  'maneuver': {
+                    'type': 'arrive',
+                    'location': [10.0, 50.027],
+                  },
+                },
               ],
-            }
-          ]
-        }, TravelMode.car).first;
+            },
+          ],
+        },
+      ],
+    }, TravelMode.car).first;
 
     test('after a new route the turn round within 2 km is held', () {
       final engine = NavigationEngine(route())..replaceRoute(route());
@@ -104,15 +130,29 @@ void main() {
               'coordinates': [
                 [10.0, 50.0],
                 [10.0, 50.009],
-                [10.0, 50.036]
-              ]
+                [10.0, 50.036],
+              ],
             },
             'legs': [
-              _leg([[10.0, 50.0], [10.0, 50.009]], ['depart', 'arrive'], 1000),
-              _leg([[10.0, 50.009], [10.0, 50.036]], ['depart', 'arrive'], 3000),
+              _leg(
+                [
+                  [10.0, 50.0],
+                  [10.0, 50.009],
+                ],
+                ['depart', 'arrive'],
+                1000,
+              ),
+              _leg(
+                [
+                  [10.0, 50.009],
+                  [10.0, 50.036],
+                ],
+                ['depart', 'arrive'],
+                3000,
+              ),
             ],
-          }
-        ]
+          },
+        ],
       }, TravelMode.car);
       final types = routes.first.steps.map((s) => s.maneuver.type).toList();
       expect(types, ['depart', 'arrive']);
@@ -120,17 +160,19 @@ void main() {
   });
 
   group('what the driver sees while the turn round is held', () {
-    Future<void> banner(WidgetTester tester, NavState nav, {double? maxHeight}) =>
-        tester.pumpWidget(MaterialApp(
-          home: ManeuverBanner(
-              nav: nav,
-              mode: TravelMode.car,
-              rerouting: false,
-              gpsLost: false,
-              offline: false,
-              destinationName: 'Ziel',
-              maxHeight: maxHeight),
-        ));
+    Future<void> banner(WidgetTester tester, NavState nav, {double? maxHeight}) => tester.pumpWidget(
+      MaterialApp(
+        home: ManeuverBanner(
+          nav: nav,
+          mode: TravelMode.car,
+          rerouting: false,
+          gpsLost: false,
+          offline: false,
+          destinationName: 'Ziel',
+          maxHeight: maxHeight,
+        ),
+      ),
+    );
 
     testWidgets('banner: drive on, no turn round', (tester) async {
       await banner(tester, _nav(next: true, after: true));
@@ -158,19 +200,21 @@ void main() {
     });
 
     testWidgets('head-up view: drive on', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: HeadUpView(
-          nav: _nav(next: true),
-          mode: TravelMode.car,
-          speed: 13.9,
-          gpsLost: false,
-          rerouting: false,
-          showHint: false,
-          onHintSeen: () {},
-          onClose: () {},
-          screen: _Screen(),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HeadUpView(
+            nav: _nav(next: true),
+            mode: TravelMode.car,
+            speed: 13.9,
+            gpsLost: false,
+            rerouting: false,
+            showHint: false,
+            onHintSeen: () {},
+            onClose: () {},
+            screen: _Screen(),
+          ),
         ),
-      ));
+      );
       expect(find.text(OfflineTexts.keepGoing), findsOneWidget);
       expect(find.textContaining('Wenden'), findsNothing);
       expect(find.text('200 m'), findsNothing);

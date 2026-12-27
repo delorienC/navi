@@ -28,13 +28,13 @@ const _goal = Place(name: 'Ziel', subtitle: 'Stadt', location: LatLng(50.018, 10
 const _sign = LatLng(50.0040, 10.0);
 
 Map<String, dynamic> _way(int id, double a, double b, String maxspeed) => {
-      'type': 'way',
-      'id': id,
-      'tags': {'highway': 'primary', 'maxspeed': maxspeed},
-      'geometry': [
-        for (var i = 0; i <= 10; i++) {'lat': a + (b - a) * i / 10, 'lon': 10.0}
-      ],
-    };
+  'type': 'way',
+  'id': id,
+  'tags': {'highway': 'primary', 'maxspeed': maxspeed},
+  'geometry': [
+    for (var i = 0; i <= 10; i++) {'lat': a + (b - a) * i / 10, 'lon': 10.0},
+  ],
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -56,10 +56,13 @@ void main() {
       keepAwake: TestKeepAwake(),
       now: () => DateTime(2026, 12, 22, 10),
       overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({
-                'elements': [_way(1, 50.0, 50.018, maxspeed)]
-              })),
-          wait: (_) async {}),
+        client: MockClient(
+          (_) async => jsonResponse({
+            'elements': [_way(1, 50.0, 50.018, maxspeed)],
+          }),
+        ),
+        wait: (_) async {},
+      ),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   }
@@ -155,9 +158,9 @@ void main() {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       w = SpeedWatch(
-          OverpassService(
-              client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})), wait: (_) async {}),
-          storage: StorageService());
+        OverpassService(client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})), wait: (_) async {}),
+        storage: StorageService(),
+      );
       w.startFree();
     });
     tearDown(() => w.dispose());

@@ -10,6 +10,7 @@ import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -49,8 +50,7 @@ void main() {
       speech: speech,
       keepAwake: TestKeepAwake(),
       now: () => now,
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -83,24 +83,20 @@ void main() {
   }
 
   Widget column(Size size, {double scale = 1}) => MediaQuery(
-        data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
-        child: MaterialApp(
-          home: Scaffold(
-            backgroundColor: const Color(0xFFE8EAED),
-            body: RepaintBoundary(
-              key: const ValueKey('shot'),
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: SignColumn(
-                    controller: c,
-                    limit: const MapLimitSign(limit: 50, size: 56),
-                    slots: 2,
-                    size: 56),
-              ),
-            ),
+    data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+    child: MaterialApp(
+      home: Scaffold(
+        backgroundColor: const Color(0xFFE8EAED),
+        body: RepaintBoundary(
+          key: const ValueKey('shot'),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SignColumn(controller: c, limit: const MapLimitSign(limit: 50, size: 56), slots: 2, size: 56),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Finder inText() => find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('in '));
   int shownMeters(WidgetTester tester) =>
@@ -117,8 +113,9 @@ void main() {
   }
 
   for (final (name, size) in [('hoch', const Size(360, 760)), ('quer', const Size(760, 360))]) {
-    testWidgets('$name: a limit said ahead stands first under the limit, counting down, also with the game off',
-        (tester) async {
+    testWidgets('$name: a limit said ahead stands first under the limit, counting down, also with the game off', (
+      tester,
+    ) async {
       await tester.runAsync(() async {
         await drive();
         await say('Tempo 50');
@@ -143,9 +140,7 @@ void main() {
       c.applyPosition(LatLng(c.me!.latitude + 5 / 111195, 10.0), speed: 30, accuracy: 5, heading: 0, time: now);
     });
     await tester.pumpWidget(column(const Size(360, 760)));
-    final box = tester.widget<DecoratedBox>(find
-        .ancestor(of: inText(), matching: find.byType(DecoratedBox))
-        .first);
+    final box = tester.widget<DecoratedBox>(find.ancestor(of: inText(), matching: find.byType(DecoratedBox)).first);
     expect((box.decoration as BoxDecoration).color, warnAmber);
     await shot(tester, 'limit_voraus_amber');
   });
@@ -162,21 +157,28 @@ void main() {
   });
 
   for (final (name, size) in [('hoch', const Size(360, 760)), ('quer', const Size(760, 360))]) {
-    testWidgets('$name: "Nicht verstanden" is a grey amber pill with what was heard, not green or red',
-        (tester) async {
+    testWidgets('$name: "Nicht verstanden" is a grey amber pill with what was heard, not green or red', (tester) async {
       await tester.runAsync(() async {
         await drive();
         await say('Baustelle blubb');
       });
       expect(c.mic.bannerUnclear, isTrue);
-      await tester.pumpWidget(MediaQuery(
-        data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.3)),
-        child: MaterialApp(
-          home: Scaffold(
-            body: RepaintBoundary(key: const ValueKey('shot'), child: Align(alignment: Alignment.topLeft, child: MicBanner(mic: c.mic))),
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.3)),
+          child: MaterialApp(
+            home: Scaffold(
+              body: RepaintBoundary(
+                key: const ValueKey('shot'),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: MicBanner(mic: c.mic),
+                ),
+              ),
+            ),
           ),
         ),
-      ));
+      );
       final pill = tester.widget<Container>(find.byKey(const ValueKey('mic-pill')));
       expect((pill.decoration as BoxDecoration).color, unclearAmber);
       expect(find.textContaining('Baustelle blubb'), findsOneWidget);
@@ -188,8 +190,9 @@ void main() {
 
   for (final b in Brightness.values) {
     for (final (name, size) in [('hoch', const Size(360, 760)), ('quer', const Size(760, 360))]) {
-      testWidgets('whole page $name $b: limit, limit ahead, one more sign, and the pill under the banner',
-          (tester) async {
+      testWidgets('whole page $name $b: limit, limit ahead, one more sign, and the pill under the banner', (
+        tester,
+      ) async {
         await tester.runAsync(() async {
           await drive();
           await c.game.setOn(true);
@@ -202,26 +205,34 @@ void main() {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        await tester.pumpWidget(MediaQuery(
-          data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.3)),
-          child: MaterialApp(
-            theme: ThemeData(brightness: b),
-            home: Scaffold(
-              body: RepaintBoundary(
-                key: const ValueKey('shot'),
-                child: Stack(children: [
-                  Positioned(left: 12, top: 8, width: 336, child: MicBanner(mic: c.mic)),
-                  Positioned(
-                    right: 12,
-                    top: size.height > size.width ? 150 : 8,
-                    child: SignColumn(
-                        controller: c, limit: const MapLimitSign(limit: 50, size: 56), slots: 2, size: 56),
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.3)),
+            child: MaterialApp(
+              theme: ThemeData(brightness: b),
+              home: Scaffold(
+                body: RepaintBoundary(
+                  key: const ValueKey('shot'),
+                  child: Stack(
+                    children: [
+                      Positioned(left: 12, top: 8, width: 336, child: MicBanner(mic: c.mic)),
+                      Positioned(
+                        right: 12,
+                        top: size.height > size.width ? 150 : 8,
+                        child: SignColumn(
+                          controller: c,
+                          limit: const MapLimitSign(limit: 50, size: 56),
+                          slots: 2,
+                          size: 56,
+                        ),
+                      ),
+                    ],
                   ),
-                ]),
+                ),
               ),
             ),
           ),
-        ));
+        );
         expect(find.byType(SpeedLimitSign), findsNWidgets(2));
         expect(find.byType(SignIcon), findsOneWidget);
         // same width and the same 4 dp gap above every sign as the other signs of the list
@@ -231,9 +242,14 @@ void main() {
         final other = tester.getRect(find.byType(SignIcon));
         expect(ahead.width, other.width);
         // the row: the sign whole, 4 dp, then the distance; nothing overlaps
-        final box = tester.getRect(find
-            .ancestor(of: find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('in ')), matching: find.byType(DecoratedBox))
-            .first);
+        final box = tester.getRect(
+          find
+              .ancestor(
+                of: find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('in ')),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
         expect(box.top - ahead.bottom, 4);
         expect(ahead.height, 56);
         final next = tester.getRect(find.byType(SignIcon));

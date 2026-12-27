@@ -25,13 +25,13 @@ LatLng _at(double m) => LatLng(50 + m * _metre, 10);
 
 /// A road straight north, from [a] to [b] metres.
 Map<String, Object> _way(int id, double a, double b, String highway, String limit) => {
-      'type': 'way',
-      'id': id,
-      'tags': {'highway': highway, 'maxspeed': limit},
-      'geometry': [
-        for (final m in [a, b]) {'lat': _at(m).latitude, 'lon': 10.0},
-      ],
-    };
+  'type': 'way',
+  'id': id,
+  'tags': {'highway': highway, 'maxspeed': limit},
+  'geometry': [
+    for (final m in [a, b]) {'lat': _at(m).latitude, 'lon': 10.0},
+  ],
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -41,9 +41,12 @@ void main() {
   late DateTime now;
   var at = 0.0;
 
-  void run(List<Map<String, Object>> ways,
-      void Function(FakeAsync async, void Function(double, {double speed}) driveTo, void Function(String) say) body,
-      {List<OwnTrail> saved = const [], List<TownGate> gates = const []}) {
+  void run(
+    List<Map<String, Object>> ways,
+    void Function(FakeAsync async, void Function(double, {double speed}) driveTo, void Function(String) say) body, {
+    List<OwnTrail> saved = const [],
+    List<TownGate> gates = const [],
+  }) {
     fakeAsync((async) {
       SharedPreferences.setMockInitialValues({});
       for (final t in saved) {
@@ -64,7 +67,10 @@ void main() {
         speech: speech,
         keepAwake: TestKeepAwake(),
         now: () => now,
-        overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': ways})), wait: (_) async {}),
+        overpass: OverpassService(
+          client: MockClient((_) async => jsonResponse({'elements': ways})),
+          wait: (_) async {},
+        ),
         traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
       );
       void driveTo(double m, {double speed = 15}) {
@@ -90,9 +96,15 @@ void main() {
   }
 
   OwnTrail own(int kmh, double a, double b) => OwnTrail(
-      sign: kmh, kmh: kmh, roadClass: RoadClass.urban, from: _at(a), to: _at(b),
-      startedAt: DateTime(2026, 12, 20), endedAt: DateTime(2026, 12, 20),
-      path: [for (var m = a; m <= b; m += 20) _at(m)]);
+    sign: kmh,
+    kmh: kmh,
+    roadClass: RoadClass.urban,
+    from: _at(a),
+    to: _at(b),
+    startedAt: DateTime(2026, 12, 20),
+    endedAt: DateTime(2026, 12, 20),
+    path: [for (var m = a; m <= b; m += 20) _at(m)],
+  );
 
   test('on the motorway the 50 of the town ends by itself, without a ramp and without a new border', () {
     run([_way(1, -500, 1000, 'secondary', '50'), _way(2, 1000, 9000, 'motorway', '120')], (async, driveTo, say) {
@@ -170,19 +182,28 @@ void main() {
 
   test('a 50 of the town once saved on the motorway does not come back, a real one does', () {
     OwnTrail fifty(double a, double b, int seconds) => OwnTrail(
-        sign: 50, kmh: 50, roadClass: RoadClass.motorway, from: _at(a), to: _at(b),
-        startedAt: DateTime(2026, 12, 23, 7), endedAt: DateTime(2026, 12, 23, 7, 0, seconds),
-        path: [for (var m = a; m <= b; m += 20) _at(m)]);
+      sign: 50,
+      kmh: 50,
+      roadClass: RoadClass.motorway,
+      from: _at(a),
+      to: _at(b),
+      startedAt: DateTime(2026, 12, 23, 7),
+      endedAt: DateTime(2026, 12, 23, 7, 0, seconds),
+      path: [for (var m = a; m <= b; m += 20) _at(m)],
+    );
     // Driven at 90 km/h, over at once, and at 48 km/h through road works.
-    run([_way(1, -500, 9000, 'motorway', '120')], saved: [fifty(600, 1600, 40), fifty(1800, 1800, 1), fifty(2400, 3000, 45)],
-        (async, driveTo, say) {
-      final seen = <int?>[];
-      for (var m = 330.0; m < 3300; m += 15) {
-        driveTo(m);
-        if (seen.isEmpty || seen.last != c.limits.shownLimit) seen.add(c.limits.shownLimit);
-      }
-      expect(seen, [120, 50, 120]);
-    });
+    run(
+      [_way(1, -500, 9000, 'motorway', '120')],
+      saved: [fifty(600, 1600, 40), fifty(1800, 1800, 1), fifty(2400, 3000, 45)],
+      (async, driveTo, say) {
+        final seen = <int?>[];
+        for (var m = 330.0; m < 3300; m += 15) {
+          driveTo(m);
+          if (seen.isEmpty || seen.last != c.limits.shownLimit) seen.add(c.limits.shownLimit);
+        }
+        expect(seen, [120, 50, 120]);
+      },
+    );
   });
 
   test('limits remembered inside the town hold there, are kept, and the 50 comes back after them', () {
@@ -232,8 +253,13 @@ void main() {
   test('the counters start again at a new town', () {
     final leave = TownLeave();
     final t = DateTime(2026);
-    bool fix(int s, {RoadClass? road, int? limit, double kmh = 60}) =>
-        leave.update(driven: 100, kmh: kmh, now: t.add(Duration(seconds: s)), road: road, limit: limit);
+    bool fix(int s, {RoadClass? road, int? limit, double kmh = 60}) => leave.update(
+      driven: 100,
+      kmh: kmh,
+      now: t.add(Duration(seconds: s)),
+      road: road,
+      limit: limit,
+    );
     expect([fix(0, limit: 100), fix(1, limit: 100)], [false, false]);
     leave.restart();
     expect([fix(2, limit: 100), fix(3, limit: 100), fix(4, limit: 100)], [false, false, true]);

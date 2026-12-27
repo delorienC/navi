@@ -87,7 +87,9 @@ class _ParkingListState extends State<ParkingList> {
         child: SafeArea(
           top: false,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: math.max(200, screen.height * (screen.width > screen.height ? 0.9 : 0.6))),
+            constraints: BoxConstraints(
+              maxHeight: math.max(200, screen.height * (screen.width > screen.height ? 0.9 : 0.6)),
+            ),
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               child: ListenableBuilder(
@@ -96,15 +98,19 @@ class _ParkingListState extends State<ParkingList> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(children: [
-                      const Expanded(
-                          child: Text(ParkingTexts.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-                      IconButton(
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(ParkingTexts.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                        ),
+                        IconButton(
                           tooltip: Texts.close,
                           constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close)),
-                    ]),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
                     SegmentedButton<bool>(
                       segments: [
                         for (final (bike, icon, name) in const [
@@ -112,21 +118,30 @@ class _ParkingListState extends State<ParkingList> {
                           (true, Icons.two_wheeler, ParkingTexts.motorbike),
                         ])
                           ButtonSegment(
-                              value: bike,
-                              icon: large ? null : Icon(icon),
-                              label: large ? Icon(icon, semanticLabel: name) : Text(name, maxLines: 1)),
+                            value: bike,
+                            icon: large ? null : Icon(icon),
+                            label: large ? Icon(icon, semanticLabel: name) : Text(name, maxLines: 1),
+                          ),
                       ],
                       selected: {f.motorbike},
                       showSelectedIcon: false,
-                      style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48)), visualDensity: VisualDensity.standard),
+                      style: const ButtonStyle(
+                        minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+                        visualDensity: VisualDensity.standard,
+                      ),
                       onSelectionChanged: (s) => f.choose(motorbike: s.first, count: widget.count),
                     ),
                     const SizedBox(height: 4),
                     if (f.searching)
-                      const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+                      const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
                     else if (f.offers.isEmpty)
                       const Padding(
-                          padding: EdgeInsets.all(16), child: Text(ParkingTexts.none, style: TextStyle(fontSize: 16)))
+                        padding: EdgeInsets.all(16),
+                        child: Text(ParkingTexts.none, style: TextStyle(fontSize: 16)),
+                      )
                     else ...[
                       for (final (i, o) in f.offers.indexed)
                         ParkingRow(number: i + 1, offer: o, onTap: () => Navigator.pop(context, o.place)),
@@ -154,6 +169,7 @@ class ParkingRow extends StatelessWidget {
   final int? number;
   final ParkingOffer offer;
   final VoidCallback? onTap;
+
   /// How far to drive, where one is on the way to no place (see [ParkingTexts.under]).
   final double? away;
   const ParkingRow({super.key, this.number, required this.offer, required this.onTap, this.away});
@@ -173,26 +189,42 @@ class ParkingRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 64),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(crossAxisAlignment: _large(context) ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
-              if (number case final n?) ...[ParkingNumber(n), const SizedBox(width: 8)],
-              ParkingSign(kind: p.kind),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(ParkingTexts.name(p),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                  Text(ParkingTexts.under(p, offer.walk, away: away), style: TextStyle(fontSize: 14, color: context.softTextColor)),
-                  Text(ParkingTexts.price(p),
-                      style: TextStyle(
+            child: Row(
+              crossAxisAlignment: _large(context) ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+              children: [
+                if (number case final n?) ...[ParkingNumber(n), const SizedBox(width: 8)],
+                ParkingSign(kind: p.kind),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        ParkingTexts.name(p),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        ParkingTexts.under(p, offer.walk, away: away),
+                        style: TextStyle(fontSize: 14, color: context.softTextColor),
+                      ),
+                      Text(
+                        ParkingTexts.price(p),
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: free ? FontWeight.w600 : FontWeight.w400,
-                          color: free ? context.etaColor : context.textColor)),
-                  for (final line in ParkingTexts.rule(p, permit.use(p))) Text(line, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                ]),
-              ),
-            ]),
+                          color: free ? context.etaColor : context.textColor,
+                        ),
+                      ),
+                      for (final line in ParkingTexts.rule(p, permit.use(p)))
+                        Text(line, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -208,23 +240,27 @@ class ParkingSign extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-            color: kind == ParkingKind.street ? Colors.white : routeBlue,
-            border: kind == ParkingKind.street ? Border.all(color: routeBlue, width: 2) : null,
-            borderRadius: BorderRadius.circular(6)),
-        child: switch (kind) {
-          ParkingKind.street => const Icon(Icons.local_parking, color: routeBlue, size: 28),
-          ParkingKind.open => const Icon(Icons.local_parking, color: Colors.white, size: 28),
-          ParkingKind.multiStorey => const Icon(Icons.garage, color: Colors.white, size: 28),
-          ParkingKind.motorbike => const Icon(Icons.two_wheeler, color: Colors.white, size: 28),
-          ParkingKind.underground => const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.garage, color: Colors.white, size: 23),
-              Icon(Icons.arrow_downward, color: Colors.white, size: 15),
-            ]),
-        },
-      );
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(
+      color: kind == ParkingKind.street ? Colors.white : routeBlue,
+      border: kind == ParkingKind.street ? Border.all(color: routeBlue, width: 2) : null,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: switch (kind) {
+      ParkingKind.street => const Icon(Icons.local_parking, color: routeBlue, size: 28),
+      ParkingKind.open => const Icon(Icons.local_parking, color: Colors.white, size: 28),
+      ParkingKind.multiStorey => const Icon(Icons.garage, color: Colors.white, size: 28),
+      ParkingKind.motorbike => const Icon(Icons.two_wheeler, color: Colors.white, size: 28),
+      ParkingKind.underground => const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.garage, color: Colors.white, size: 23),
+          Icon(Icons.arrow_downward, color: Colors.white, size: 15),
+        ],
+      ),
+    },
+  );
 }
 
 /// The number of a car park, in the list and on the map.
@@ -234,15 +270,20 @@ class ParkingNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration:
-            BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: routeBlue, width: 2.5)),
-        child: Text('$number',
-            textScaler: TextScaler.noScaling,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ink)),
-      );
+    width: 28,
+    height: 28,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      shape: BoxShape.circle,
+      border: Border.all(color: routeBlue, width: 2.5),
+    ),
+    child: Text(
+      '$number',
+      textScaler: TextScaler.noScaling,
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ink),
+    ),
+  );
 }
 
 /// The car parks of the open list on the map.
@@ -252,12 +293,20 @@ class ParkingLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: finder,
-        builder: (_, _) => MarkerLayer(markers: [
-          for (final (i, o) in finder.offers.indexed)
-            Marker(point: o.place.at, rotate: true, width: 28, height: 28, child: IgnorePointer(child: ParkingNumber(i + 1))),
-        ]),
-      );
+    listenable: finder,
+    builder: (_, _) => MarkerLayer(
+      markers: [
+        for (final (i, o) in finder.offers.indexed)
+          Marker(
+            point: o.place.at,
+            rotate: true,
+            width: 28,
+            height: 28,
+            child: IgnorePointer(child: ParkingNumber(i + 1)),
+          ),
+      ],
+    ),
+  );
 }
 
 /// The button "P" close to the destination: shows the grey ways to the places
@@ -289,20 +338,27 @@ class ParkButton extends StatelessWidget {
       toggled: on,
       label: ways.roaming || !controller.navigating
           ? (on ? ParkingTexts.lookNoMore : ParkingTexts.look)
-          : on ? ParkingTexts.hide : ParkingTexts.show,
+          : on
+          ? ParkingTexts.hide
+          : ParkingTexts.show,
       excludeSemantics: true,
       onTap: () => _toggle(context),
       child: Material(
         elevation: 4,
         color: on ? Colors.white : routeBlue,
-        shape: CircleBorder(side: on ? const BorderSide(color: routeBlue, width: 3) : const BorderSide(color: Colors.white, width: 2)),
+        shape: CircleBorder(
+          side: on ? const BorderSide(color: routeBlue, width: 3) : const BorderSide(color: Colors.white, width: 2),
+        ),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => _toggle(context),
           child: SizedBox.square(
             dimension: size,
             child: on && ways.searching && ways.ways.isEmpty
-                ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(color: routeBlue, strokeWidth: 3))
+                ? const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: CircularProgressIndicator(color: routeBlue, strokeWidth: 3),
+                  )
                 : Icon(Icons.local_parking, color: on ? routeBlue : Colors.white, size: 32),
           ),
         ),

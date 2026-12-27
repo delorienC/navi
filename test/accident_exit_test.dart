@@ -18,33 +18,29 @@ LatLng _at(double metres, {double east = 0}) => LatLng(50 + metres * _m, 10 + ea
 RouteResult _route(List<LatLng> points) {
   final cumulative = cumulativeDistances(points);
   return RouteResult(
-      points: points,
-      steps: [
-        RouteStep(
-            maneuver: Maneuver(type: 'depart', location: points.first),
-            name: '',
-            ref: 'A 8',
-            distance: cumulative.last,
-            duration: 100)
-      ],
-      distance: cumulative.last,
-      duration: 3000,
-      mode: TravelMode.car,
-      cumulative: cumulative);
+    points: points,
+    steps: [
+      RouteStep(
+        maneuver: Maneuver(type: 'depart', location: points.first),
+        name: '',
+        ref: 'A 8',
+        distance: cumulative.last,
+        duration: 100,
+      ),
+    ],
+    distance: cumulative.last,
+    duration: 3000,
+    mode: TravelMode.car,
+    cumulative: cumulative,
+  );
 }
 
 final _straight = _route([_at(0), _at(40000)]);
 
 /// Leaves at [exit] metres, drives 2 km east of the road and comes back at
 /// [back] metres.
-RouteResult _round(double exit, double back) => _route([
-      _at(0),
-      _at(exit),
-      _at(exit + 300, east: 2000),
-      _at(back - 300, east: 2000),
-      _at(back),
-      _at(40000),
-    ]);
+RouteResult _round(double exit, double back) =>
+    _route([_at(0), _at(exit), _at(exit + 300, east: 2000), _at(back - 300, east: 2000), _at(back), _at(40000)]);
 
 Junction _exitAt(double m) => Junction(at: _at(m), exitRamp: [_at(m), _at(m + 300, east: 150)]);
 final _entry = Junction(at: _at(22000), entryRamp: [_at(21700, east: 150), _at(22000)]);
@@ -73,12 +69,15 @@ class _Router extends RoutingService {
   _Router(this.alternatives, this.byVia);
 
   @override
-  Future<List<RouteResult>> route(LatLng from, LatLng to,
-      {TravelMode mode = TravelMode.car,
-      bool alternatives = true,
-      double? startBearing,
-      List<LatLng> via = const [],
-      List<LatLng> avoid = const []}) async {
+  Future<List<RouteResult>> route(
+    LatLng from,
+    LatLng to, {
+    TravelMode mode = TravelMode.car,
+    bool alternatives = true,
+    double? startBearing,
+    List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
+  }) async {
     asked++;
     if (offline) throw RoutingException('offline', unreachable: true);
     if (via.isEmpty) return this.alternatives;
@@ -107,27 +106,28 @@ class _Host implements ReporterHost {
 
 final _jam = [
   RouteTrafficEvent(
-      event: TrafficEvent(
-          id: 'acc',
-          road: 'A8',
-          kind: TrafficKind.jam,
-          title: 'A8',
-          subtitle: '',
-          description: '',
-          position: _at(20000),
-          geometry: [_at(20000), _at(21000)],
-          blocked: false,
-          future: false,
-          accident: true),
-      alongStart: 20000,
-      alongEnd: 21000,
-      offset: 0,
-      blocksRoute: false)
+    event: TrafficEvent(
+      id: 'acc',
+      road: 'A8',
+      kind: TrafficKind.jam,
+      title: 'A8',
+      subtitle: '',
+      description: '',
+      position: _at(20000),
+      geometry: [_at(20000), _at(21000)],
+      blocked: false,
+      future: false,
+      accident: true,
+    ),
+    alongStart: 20000,
+    alongEnd: 21000,
+    offset: 0,
+    blocksRoute: false,
+  ),
 ];
 
 /// Which exit a via list starts at, by the ramp point's distance along the road.
-double _exitOf(List<LatLng> via) =>
-    projectOnLine(via.first, _straight.points, _straight.cumulative).along;
+double _exitOf(List<LatLng> via) => projectOnLine(via.first, _straight.points, _straight.cumulative).along;
 
 void main() {
   late List<String> said;
@@ -135,8 +135,7 @@ void main() {
   late _Host host;
   late _Exits exits;
 
-  AccidentAvoider build(_Router router) =>
-      AccidentAvoider(router, host, said.add, notices.add, exits: exits);
+  AccidentAvoider build(_Router router) => AccidentAvoider(router, host, said.add, notices.add, exits: exits);
 
   setUp(() {
     said = [];
@@ -196,8 +195,7 @@ void main() {
     expect(said.last, AccidentTexts.speakNone);
   });
 
-  test('a network failure is not a try: it is repeated, three times at most, "offline" said once',
-      () async {
+  test('a network failure is not a try: it is repeated, three times at most, "offline" said once', () async {
     final router = _Router([_straight], (via) => _round(_exitOf(via), 22000))..offline = true;
     final avoider = build(router);
     for (var i = 0; i < 5; i++) {

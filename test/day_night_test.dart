@@ -71,8 +71,13 @@ void main() {
 
   testWidgets('the sheet says when it changes, only if it does so by itself', (tester) async {
     final n = DayNight()..at = berlin;
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: MapViewPanel(settings: const MapViewSettings(), onChanged: (_) {}, night: n))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapViewPanel(settings: const MapViewSettings(), onChanged: (_) {}, night: n),
+        ),
+      ),
+    );
     expect(find.textContaining('Heute dunkel ab '), findsOneWidget);
     now = DateTime.utc(2026, 12, 25, 20);
     await tester.pump(const Duration(seconds: 21));
@@ -91,8 +96,9 @@ void main() {
       await settle();
       Brightness panels() => Theme.of(tester.element(find.byType(NaviMap))).brightness;
       SystemUiOverlayStyle bars() => tester
-          .widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.descendant(
-              of: find.byType(NaviMap), matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>)))
+          .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+            find.descendant(of: find.byType(NaviMap), matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>)),
+          )
           .value;
       expect((panels(), bars().statusBarIconBrightness), (Brightness.light, Brightness.dark));
       now = DateTime.utc(2026, 12, 25, 20);

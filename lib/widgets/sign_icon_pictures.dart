@@ -45,8 +45,13 @@ void paintRoundabout(Canvas canvas) {
   const sweep = -1.35; // counter-clockwise, as one drives in a German roundabout
   for (var i = 0; i < 3; i++) {
     final start = -math.pi / 2 - i * 2 * math.pi / 3;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r), start, sweep, false,
-        stroke(Colors.white, 9)..strokeCap = StrokeCap.butt);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      start,
+      sweep,
+      false,
+      stroke(Colors.white, 9)..strokeCap = StrokeCap.butt,
+    );
     final end = start + sweep;
     final out = Offset(math.cos(end), math.sin(end));
     final ahead = Offset(math.sin(end), -math.cos(end));
@@ -57,8 +62,8 @@ void paintRoundabout(Canvas canvas) {
 }
 
 /// A line through the points, each given relative to [origin] in units of [s].
-Path _through(Offset origin, double s, List<(double, double)> points) => Path()
-  ..addPolygon([for (final (x, y) in points) origin + Offset(x * s, y * s)], false);
+Path _through(Offset origin, double s, List<(double, double)> points) =>
+    Path()..addPolygon([for (final (x, y) in points) origin + Offset(x * s, y * s)], false);
 
 /// A walking figure, [s] units high from the head to the feet.
 void paintFigure(Canvas canvas, Offset head, double s, Color color) {
@@ -86,8 +91,21 @@ void paintChildren(Canvas canvas) {
 /// A leaping stag, facing left.
 void paintDeer(Canvas canvas) {
   canvas.drawPath(
-      polygon([(30, 52), (36, 47), (42, 50), (45, 60), (62, 58), (72, 62), (70, 68), (55, 70), (42, 68), (37, 56), (31, 57)]),
-      fill(ink));
+    polygon([
+      (30, 52),
+      (36, 47),
+      (42, 50),
+      (45, 60),
+      (62, 58),
+      (72, 62),
+      (70, 68),
+      (55, 70),
+      (42, 68),
+      (37, 56),
+      (31, 57),
+    ]),
+    fill(ink),
+  );
   void line(List<(double, double)> points, double width) =>
       canvas.drawPath(_through(Offset.zero, 1, points), stroke(ink, width));
   line([(45, 66), (34, 70), (28, 79)], 3.6);
@@ -120,12 +138,13 @@ void paintTrain(Canvas canvas) {
 /// A bend to the right.
 void paintCurve(Canvas canvas) {
   canvas.drawPath(
-      Path()
-        ..moveTo(44, 79)
-        ..lineTo(44, 66)
-        ..quadraticBezierTo(44, 58, 52, 52)
-        ..lineTo(56, 49),
-      stroke(ink, 8.5)..strokeCap = StrokeCap.butt);
+    Path()
+      ..moveTo(44, 79)
+      ..lineTo(44, 66)
+      ..quadraticBezierTo(44, 58, 52, 52)
+      ..lineTo(56, 49),
+    stroke(ink, 8.5)..strokeCap = StrokeCap.butt,
+  );
   canvas.drawPath(polygon([(50, 40), (66, 40), (63, 57)]), fill(ink));
 }
 
@@ -223,8 +242,9 @@ void paintFuel(Canvas canvas) {
   canvas.drawRect(const Rect.fromLTWH(34, 33, 19, 13), fill(Colors.white));
   canvas.drawRect(const Rect.fromLTWH(26, 72, 35, 5), fill(ink));
   canvas.drawPath(
-      _through(Offset.zero, 1, [(57, 55), (65, 57), (66, 66), (72, 66), (72, 40), (64, 31)]),
-      stroke(ink, 3.6));
+    _through(Offset.zero, 1, [(57, 55), (65, 57), (66, 66), (72, 66), (72, 40), (64, 31)]),
+    stroke(ink, 3.6),
+  );
 }
 
 /// The changeable display over the motorway: a dark board with its name and

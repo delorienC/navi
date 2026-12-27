@@ -61,8 +61,16 @@ class SignRuns {
   }
 
   /// One fix. [route] and [along] while navigating.
-  void drive(List<RoadSign> signs, LatLng pos, double? heading,
-      {required double speedMs, RouteResult? route, double along = 0, bool offRoute = false, int? wayId}) {
+  void drive(
+    List<RoadSign> signs,
+    LatLng pos,
+    double? heading, {
+    required double speedMs,
+    RouteResult? route,
+    double along = 0,
+    bool offRoute = false,
+    int? wayId,
+  }) {
     final last = _pos;
     if (last != null && speedMs < 1) return; // standing: the GPS wanders
     final onRoute = route != null && !offRoute;

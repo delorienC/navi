@@ -215,8 +215,11 @@ void main() {
       c.tripInputs.tappedIn(() => LimitActions(c).setLimit(70, toggle: false));
       to(900);
       LimitActions(c).setLimit(100, toggle: false);
-      expect(c.tripInputs.entries.map((e) => (e.heard, e.tapped)),
-          [('Stoppschild', false), (null, true), (null, false)]);
+      expect(c.tripInputs.entries.map((e) => (e.heard, e.tapped)), [
+        ('Stoppschild', false),
+        (null, true),
+        (null, false),
+      ]);
       final spoken = TripEntry.decode(c.tripInputs.entries.first.encode())!;
       expect(spoken.heard, 'Stoppschild');
       expect(TripEntry.decode(c.tripInputs.entries[1].encode())!.tapped, isTrue);
@@ -227,14 +230,15 @@ void main() {
 
   test('a moved start cuts the way or lengthens it backwards', () {
     OwnTrail trail() => OwnTrail(
-        sign: 70,
-        kmh: 70,
-        roadClass: RoadClass.rural,
-        from: _at(0),
-        to: _at(100),
-        startedAt: DateTime(2026),
-        endedAt: DateTime(2026),
-        path: [_at(0), _at(40), _at(80)]);
+      sign: 70,
+      kmh: 70,
+      roadClass: RoadClass.rural,
+      from: _at(0),
+      to: _at(100),
+      startedAt: DateTime(2026),
+      endedAt: DateTime(2026),
+      path: [_at(0), _at(40), _at(80)],
+    );
     expect(movedStart(trail(), _at(50)).path, [_at(50), _at(80)]);
     expect(movedStart(trail(), _at(-30)).path, [_at(-30), _at(0), _at(40), _at(80)]);
   });
@@ -244,12 +248,13 @@ void main() {
     fakeAsync((async) {
       var now = DateTime(2026, 5, 4, 12);
       final c = NaviController(
-          location: TestLocation(),
-          storage: StorageService(),
-          voice: TestVoice(),
-          speech: FakeSpeech(),
-          keepAwake: TestKeepAwake(),
-          now: () => now);
+        location: TestLocation(),
+        storage: StorageService(),
+        voice: TestVoice(),
+        speech: FakeSpeech(),
+        keepAwake: TestKeepAwake(),
+        now: () => now,
+      );
       final r = TripReview(c);
       async.flushMicrotasks();
       c.reports.add(ReportKind.roadworks, _at(0), kmh: 50, bearing: 0);

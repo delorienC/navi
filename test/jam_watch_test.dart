@@ -18,19 +18,51 @@ LatLng _at(double metres, {double east = 0}) => LatLng(50 + metres * _m, 10 + ea
 RouteResult _route(List<LatLng> points, double duration) {
   final cumulative = cumulativeDistances(points);
   return RouteResult(
-      points: points, steps: const [], distance: cumulative.last, duration: duration, mode: TravelMode.car, cumulative: cumulative);
+    points: points,
+    steps: const [],
+    distance: cumulative.last,
+    duration: duration,
+    mode: TravelMode.car,
+    cumulative: cumulative,
+  );
 }
 
 final _straight = _route([_at(0), _at(60000)], 2160); // 100 km/h
 /// Leaves the road at 30 km and comes back at 50 km, 5 minutes longer.
-final _around = _route([_at(0), _at(30000), _at(31000, east: 3000), _at(49000, east: 3000), _at(50000), _at(60000)], 2460);
+final _around = _route([
+  _at(0),
+  _at(30000),
+  _at(31000, east: 3000),
+  _at(49000, east: 3000),
+  _at(50000),
+  _at(60000),
+], 2460);
 
-RouteTrafficEvent _jam(String id, {double from = 40000, double to = 44000, int? delay = 15, TrafficKind kind = TrafficKind.jam}) =>
-    RouteTrafficEvent(
-        event: TrafficEvent(
-            id: id, road: 'A3', kind: kind, title: '', subtitle: 'Köln -> Frankfurt', description: '',
-            position: _at(from), geometry: [_at(from), _at(to)], blocked: false, future: false, delayMinutes: delay),
-        alongStart: from, alongEnd: to, offset: 0, blocksRoute: false);
+RouteTrafficEvent _jam(
+  String id, {
+  double from = 40000,
+  double to = 44000,
+  int? delay = 15,
+  TrafficKind kind = TrafficKind.jam,
+}) => RouteTrafficEvent(
+  event: TrafficEvent(
+    id: id,
+    road: 'A3',
+    kind: kind,
+    title: '',
+    subtitle: 'Köln -> Frankfurt',
+    description: '',
+    position: _at(from),
+    geometry: [_at(from), _at(to)],
+    blocked: false,
+    future: false,
+    delayMinutes: delay,
+  ),
+  alongStart: from,
+  alongEnd: to,
+  offset: 0,
+  blocksRoute: false,
+);
 
 class _Service extends TrafficService {
   List<RouteTrafficEvent> events;
@@ -45,9 +77,15 @@ class _Router extends RoutingService {
   List<RouteResult>? answer = [_straight, _around];
   int asked = 0;
   @override
-  Future<List<RouteResult>> route(LatLng from, LatLng to,
-      {TravelMode mode = TravelMode.car, bool alternatives = true, double? startBearing,
-      List<LatLng> via = const [], List<LatLng> avoid = const []}) async {
+  Future<List<RouteResult>> route(
+    LatLng from,
+    LatLng to, {
+    TravelMode mode = TravelMode.car,
+    bool alternatives = true,
+    double? startBearing,
+    List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
+  }) async {
     asked++;
     return answer ?? (throw RoutingException('offline', unreachable: true));
   }
@@ -182,7 +220,6 @@ void main() {
     expect(host.engine!.route, same(_around));
   });
 
-
   test('a detour that saves too little is not taken, and that is said', () async {
     service.events = [_jam('a', delay: 6)];
     await start();
@@ -226,11 +263,18 @@ void main() {
 
   test('spoken texts end on no command and no number', () {
     for (final t in [
-      JamTexts.speak('A3', 40000, 1000, 1), JamTexts.speak('A3', 40000, 4000, null),
-      JamTexts.goneSpoken, JamTexts.freeSpoken, JamTexts.detourSpoken(5), JamTexts.staysSpoken,
+      JamTexts.speak('A3', 40000, 1000, 1),
+      JamTexts.speak('A3', 40000, 4000, null),
+      JamTexts.goneSpoken,
+      JamTexts.freeSpoken,
+      JamTexts.detourSpoken(5),
+      JamTexts.staysSpoken,
     ]) {
       expect(t, isNot(matches(RegExp(r'(Stau|Sperre|Baustelle|\d)\.?$'))));
     }
-    expect(JamTexts.speak('A3', 40000, 1000, 1), contains('ein Stau von einem Kilometer Länge, das kostet etwa eine Minute extra.'));
+    expect(
+      JamTexts.speak('A3', 40000, 1000, 1),
+      contains('ein Stau von einem Kilometer Länge, das kostet etwa eine Minute extra.'),
+    );
   });
 }

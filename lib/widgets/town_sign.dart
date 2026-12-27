@@ -31,8 +31,7 @@ class TownSign extends StatelessWidget {
               child: Icon(Icons.location_city, color: ink, size: height * 0.55),
             ),
           ),
-          if (ended)
-            CustomPaint(size: Size(width, height), painter: _BarPainter(width * 0.1)),
+          if (ended) CustomPaint(size: Size(width, height), painter: _BarPainter(width * 0.1)),
         ],
       ),
     );

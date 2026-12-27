@@ -12,8 +12,7 @@ class RerouteGate {
 
   bool allowed(DateTime now) => _nextAt == null || !now.isBefore(_nextAt!);
 
-  void begin(DateTime now) =>
-      _nextAt = now.add(_waits[_failures < _waits.length ? _failures : _waits.length - 1]);
+  void begin(DateTime now) => _nextAt = now.add(_waits[_failures < _waits.length ? _failures : _waits.length - 1]);
 
   /// The next try need not wait.
   void open() => _nextAt = null;

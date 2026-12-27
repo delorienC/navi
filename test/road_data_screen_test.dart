@@ -124,7 +124,9 @@ void main() {
     expect(data.answers, [true]);
   });
 
-  testWidgets('the whole country: asks without Wi-Fi, shows how far it is, stops, deletes; always as high', (tester) async {
+  testWidgets('the whole country: asks without Wi-Fi, shows how far it is, stops, deletes; always as high', (
+    tester,
+  ) async {
     await data.init();
     data.consent = true;
     await tester.pumpWidget(const MaterialApp(home: RoadDataPage()));
@@ -198,7 +200,9 @@ void main() {
       gps.positions.add(at(50, 0, 0));
       await settle();
       tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-          const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+        const TapPosition(Offset.zero, Offset.zero),
+        const LatLng(50.01, 10),
+      );
       await settle();
       await settle();
       final before = servers.routeRequests;
@@ -210,7 +214,11 @@ void main() {
     });
   });
 
-  for (final (size, scale, dark) in const [(Size(360, 640), 1.0, false), (Size(360, 640), 2.0, false), (Size(412, 915), 1.0, true)]) {
+  for (final (size, scale, dark) in const [
+    (Size(360, 640), 1.0, false),
+    (Size(360, 640), 2.0, false),
+    (Size(412, 915), 1.0, true),
+  ]) {
     testWidgets('page $size x$scale dark $dark fits in all states', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -226,13 +234,19 @@ void main() {
         });
       }
       final key = GlobalKey();
-      await tester.pumpWidget(RepaintBoundary(
+      await tester.pumpWidget(
+        RepaintBoundary(
           key: key,
           child: MaterialApp(
-              theme: dark ? darkTheme() : lightTheme(),
-              builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-              home: const RoadDataPage())));
+            theme: dark ? darkTheme() : lightTheme(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: const RoadDataPage(),
+          ),
+        ),
+      );
       Future<void> shot(String name) async {
         expect(tester.takeException(), isNull, reason: name);
         final folder = Platform.environment['NAVI_SHOTS'];
@@ -240,7 +254,8 @@ void main() {
         await tester.runAsync(() async {
           final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
           final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          File('$folder/daten-${size.width.toInt()}-$scale-$dark-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+          File('$folder/daten-${size.width.toInt()}-$scale-$dark-$name.png')
+              .writeAsBytesSync(png!.buffer.asUint8List());
         });
       }
 

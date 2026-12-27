@@ -5,12 +5,13 @@ import 'package:navi/services/road_class.dart';
 import 'package:navi/services/speed_way.dart';
 
 RouteStep step(String? ref, double along) => RouteStep(
-    maneuver: const Maneuver(type: 'turn', location: LatLng(50, 10)),
-    name: 'Weg',
-    ref: ref,
-    distance: 100,
-    duration: 10,
-    alongRoute: along);
+  maneuver: const Maneuver(type: 'turn', location: LatLng(50, 10)),
+  name: 'Weg',
+  ref: ref,
+  distance: 100,
+  duration: 10,
+  alongRoute: along,
+);
 
 void main() {
   group('from OSM tags', () {
@@ -21,8 +22,7 @@ void main() {
 
     test('DE:urban in either tag is urban', () {
       expect(roadClassFromTags({'highway': 'primary', 'maxspeed': 'DE:urban'}), RoadClass.urban);
-      expect(roadClassFromTags({'highway': 'secondary', 'zone:traffic': 'DE:urban'}),
-          RoadClass.urban);
+      expect(roadClassFromTags({'highway': 'secondary', 'zone:traffic': 'DE:urban'}), RoadClass.urban);
     });
 
     test('a known limit up to 50 is urban, above 50 is rural', () {
@@ -37,8 +37,7 @@ void main() {
     });
 
     test('a way keeps its class', () {
-      final way = SpeedWay.fromTags(
-          1, const [LatLng(50, 10), LatLng(50.001, 10)], {'highway': 'motorway'});
+      final way = SpeedWay.fromTags(1, const [LatLng(50, 10), LatLng(50.001, 10)], {'highway': 'motorway'});
       expect(way.roadClass, RoadClass.motorway);
     });
   });

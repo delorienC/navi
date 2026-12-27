@@ -5,3 +5,7 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+
+# Wider than the default of 80: labels and texts stay on one line.
+formatter:
+  page_width: 120

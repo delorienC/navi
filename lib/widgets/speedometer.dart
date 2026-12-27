@@ -21,8 +21,9 @@ double tachoMaxHeight(double screenHeight, double barHeight) {
 
 /// Height the speedometer takes in portrait, for what stands above it.
 double portraitTachoHeight(Size size, EdgeInsets pad, double barHeight) => math.min(
-    math.min((size.width - 12 - (12 + pad.right) - 88) / 2, 120.0) + 24,
-    tachoMaxHeight(size.height, barHeight));
+  math.min((size.width - 12 - (12 + pad.right) - 88) / 2, 120.0) + 24,
+  tachoMaxHeight(size.height, barHeight),
+);
 
 /// The own speed as a retro seven-segment LED display: a dark housing with the speed and a strip of
 /// three lamps (too fast, curve, hazard). The places stay reserved, so nothing jumps. It is not
@@ -124,22 +125,18 @@ class _SpeedometerState extends State<Speedometer> {
     // Portrait rows: lamps 20 dp, then two fine lines, in what the height leaves.
     final portraitFine = math.max(20.0, math.min(22.0, ((h + 24) - 14 - 20) / 2 / 1.12));
     final lampSize = compact ? 14.0 : (portrait ? 20.0 : 26.0);
-    final boxHeight = portrait
-        ? digit + 24
-        : (compact ? math.min(gap - 4, 76.0) : math.min(gap - 4, 124.0));
+    final boxHeight = portrait ? digit + 24 : (compact ? math.min(gap - 4, 76.0) : math.min(gap - 4, 124.0));
     // Digits of the fine: big enough to read at
     // a glance; compact takes what the height leaves, under 12 dp it drops.
     final fineSize = portrait
         ? portraitFine
         : compact
-            ? math.min(16.0, (boxHeight - 22 - 14) / 2 / 1.12)
-            : 22.0;
+        ? math.min(16.0, (boxHeight - 22 - 14) / 2 / 1.12)
+        : 22.0;
     final fineFont = portrait ? 13.0 : (compact ? 10.0 : 13.0);
     final fineColor = fine == null
         ? LedMath.amber
-        : (fine.banMonths > 0
-            ? LedMath.red
-            : LedMath.color(level == OverLevel.none ? OverLevel.warn : level));
+        : (fine.banMonths > 0 ? LedMath.red : LedMath.color(level == OverLevel.none ? OverLevel.warn : level));
     final housing = Container(
       width: compact ? 2.0 * digit + 16 + zone : width,
       height: boxHeight,
@@ -148,9 +145,7 @@ class _SpeedometerState extends State<Speedometer> {
         color: _housing,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: _rim, width: 3),
-        boxShadow: const [
-          BoxShadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 2)),
-        ],
+        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 2))],
       ),
       child: Row(
         children: [
@@ -158,13 +153,7 @@ class _SpeedometerState extends State<Speedometer> {
             child: Center(
               child: SizedBox(
                 width: compact ? 2.0 * digit : null,
-                child: _speed(
-                  level,
-                  kmh,
-                  digit,
-                  glow: !compact && (portrait || digit >= 80),
-                  unit: !compact,
-                ),
+                child: _speed(level, kmh, digit, glow: !compact && (portrait || digit >= 80), unit: !compact),
               ),
             ),
           ),
@@ -193,14 +182,11 @@ class _SpeedometerState extends State<Speedometer> {
             excludeSemantics: true,
             child: RepaintBoundary(child: housing),
           ),
-          if (_announce != null)
-            Semantics(liveRegion: true, label: _announce, child: const SizedBox.shrink()),
+          if (_announce != null) Semantics(liveRegion: true, label: _announce, child: const SizedBox.shrink()),
           if (hint != null)
             Semantics(
               liveRegion: true,
-              label: hint == DriveHint.brake
-                  ? Texts.brakeHintLabel
-                  : Texts.curveHintLabel,
+              label: hint == DriveHint.brake ? Texts.brakeHintLabel : Texts.curveHintLabel,
               child: const SizedBox.shrink(),
             ),
         ],
@@ -208,29 +194,25 @@ class _SpeedometerState extends State<Speedometer> {
     );
   }
 
-  Widget _speed(OverLevel level, int kmh, double height,
-      {required bool glow, bool unit = false}) {
+  Widget _speed(OverLevel level, int kmh, double height, {required bool glow, bool unit = false}) {
     final color = LedMath.color(level);
     final number = LedBlink(
       active: level == OverLevel.critical,
-      builder: (_, alpha) => LedNumber(
-        chars: LedMath.speedChars(kmh),
-        height: height,
-        color: color,
-        alpha: alpha,
-        glow: glow,
-      ),
+      builder: (_, alpha) =>
+          LedNumber(chars: LedMath.speedChars(kmh), height: height, color: color, alpha: alpha, glow: glow),
     );
     if (!unit) return number;
     // Portrait: "km/h" small and centred in front of the digits; it shrinks with them if the place gets narrow.
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(Texts.ledUnit,
-            style: TextStyle(fontSize: 11, height: 1, color: color.withValues(alpha: 0.6))),
-        const SizedBox(width: 6),
-        number,
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(Texts.ledUnit, style: TextStyle(fontSize: 11, height: 1, color: color.withValues(alpha: 0.6))),
+          const SizedBox(width: 6),
+          number,
+        ],
+      ),
     );
   }
 
@@ -247,13 +229,13 @@ class _SpeedometerState extends State<Speedometer> {
     // Points (and months) above the lamps, the amount under them; the places
     // stay reserved, so nothing jumps.
     Widget line(List<FinePart> slots, List<FinePart> parts) => FineLine(
-          slots: slots,
-          parts: parts,
-          color: fineColor,
-          digit: fineSize,
-          fontSize: fontSize,
-          shaded: widget.showFine,
-        );
+      slots: slots,
+      parts: parts,
+      color: fineColor,
+      digit: fineSize,
+      fontSize: fontSize,
+      shaded: widget.showFine,
+    );
     const pointSlots = [FinePart(0, 1, Texts.fineUnitPoints), FinePart(0, 1, Texts.fineUnitMonths)];
     const euroSlots = [FinePart(0, 4, Texts.fineUnitEuro)];
     final f = fine;
@@ -279,10 +261,7 @@ class _SpeedometerState extends State<Speedometer> {
     return Center(
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: fineRoom ? [top, lamps, bottom] : [lamps],
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: fineRoom ? [top, lamps, bottom] : [lamps]),
       ),
     );
   }

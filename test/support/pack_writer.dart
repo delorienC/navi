@@ -20,8 +20,7 @@ class TestWay {
   final List<(num, num)> points;
   final Map<String, String> tags;
   final String name, ref;
-  const TestWay(this.id, this.points,
-      {this.tags = const {'highway': 'secondary'}, this.name = '', this.ref = ''});
+  const TestWay(this.id, this.points, {this.tags = const {'highway': 'secondary'}, this.name = '', this.ref = ''});
 }
 
 List<int> _var(int v) {
@@ -39,9 +38,14 @@ List<int> _i32(int v) => (ByteData(4)..setInt32(0, v, Endian.little)).buffer.asU
 
 /// Writes a road file (format: tool/build_roads.py) that covers about 12 km by
 /// 12 km around [at] (0, 0).
-void writePack(String path, List<TestWay> ways,
-    {List<(int, int, bool, (num, num))> rules = const [], List<(num, num)> closed = const [],
-    String date = '2026-12-23', (int, int) columns = (595, 606)}) {
+void writePack(
+  String path,
+  List<TestWay> ways, {
+  List<(int, int, bool, (num, num))> rules = const [],
+  List<(num, num)> closed = const [],
+  String date = '2026-12-23',
+  (int, int) columns = (595, 606),
+}) {
   (int, int) cellOf(LatLng p) => ((p.latitude / 0.01).floor(), (p.longitude / 0.015).floor());
   final tags = <String>[], names = <String>[''];
   int number(List<String> list, String v) {
@@ -76,7 +80,7 @@ void writePack(String path, List<TestWay> ways,
           ..._var(number(tags, jsonEncode(w.tags))),
           ..._var(number(names, w.name)),
           ..._var(number(names, w.ref)),
-          ..._var(w.points.length)
+          ..._var(w.points.length),
         ]);
         last = w.id;
         var lat = 0, lon = 0;
@@ -87,13 +91,19 @@ void writePack(String path, List<TestWay> ways,
           lon = o;
         }
       }
-      final ruled = [for (final r in rules) if (cellOf(at(r.$4.$1, r.$4.$2)) == (y, x)) r];
+      final ruled = [
+        for (final r in rules)
+          if (cellOf(at(r.$4.$1, r.$4.$2)) == (y, x)) r,
+      ];
       cell.addAll(_var(ruled.length));
       for (final (from, to, only, via) in ruled) {
         final (a, o) = _unit(at(via.$1, via.$2));
         cell.addAll([..._var(from), ..._var(to), ..._var(only ? 1 : 0), ..._var(a), ..._var(o)]);
       }
-      final shut = [for (final c in closed) if (cellOf(at(c.$1, c.$2)) == (y, x)) c];
+      final shut = [
+        for (final c in closed)
+          if (cellOf(at(c.$1, c.$2)) == (y, x)) c,
+      ];
       cell.addAll(_var(shut.length));
       for (final c in shut) {
         final (a, o) = _unit(at(c.$1, c.$2));
@@ -105,11 +115,16 @@ void writePack(String path, List<TestWay> ways,
       count++;
     }
   }
-  final head = zlib.encode(utf8.encode(jsonEncode({
-    'date': date,
-    'tags': [for (final t in tags) jsonDecode(t)],
-    'names': names,
-  })));
-  File(path).writeAsBytesSync(
-      [...ascii.encode('NAVIRD02'), ..._u32(head.length), ...head, ..._u32(count), ...index, ...body]);
+  final head = zlib.encode(
+    utf8.encode(
+      jsonEncode({
+        'date': date,
+        'tags': [for (final t in tags) jsonDecode(t)],
+        'names': names,
+      }),
+    ),
+  );
+  File(
+    path,
+  ).writeAsBytesSync([...ascii.encode('NAVIRD02'), ..._u32(head.length), ...head, ..._u32(count), ...index, ...body]);
 }

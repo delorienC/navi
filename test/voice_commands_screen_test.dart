@@ -14,9 +14,11 @@ void main() {
         // "in advance" gives one example for every kind of sign
         if (e.result is Advance) {
           expect(got is Advance || got is RoadworksAhead, isTrue, reason: '"$s" in "${e.title}"');
-        } else if (got is RemoveLimit) { // with and without the value
+        } else if (got is RemoveLimit) {
+          // with and without the value
           expect(e.result, const RemoveLimit(), reason: '"$s" in "${e.title}"');
-        } else if (got is ExitLimit) { // to the right and to the left
+        } else if (got is ExitLimit) {
+          // to the right and to the left
           expect(e.result, ExitLimit(got.kmh), reason: '"$s" in "${e.title}"');
         } else {
           expect(got, e.result, reason: '"$s" in "${e.title}"');
@@ -28,7 +30,30 @@ void main() {
 
   test('every kind of command appears on the page', () {
     final kinds = {for (final e in CommandTexts.entries) e.result.runtimeType};
-    expect(kinds, {UndoLast, SetLimit, LiftLimit, StartRoadworks, EndRoadworks, ReportClosure, ReportJam, TestCall, StartTown, EndTown, SetBack, RoadworksAhead, Advance, RoadworksGone, SetGame, ReportSigns, RemoveSign, Lasting, ExitLimit, RemoveAnySign, RemoveLimit, RemoveTown});
+    expect(kinds, {
+      UndoLast,
+      SetLimit,
+      LiftLimit,
+      StartRoadworks,
+      EndRoadworks,
+      ReportClosure,
+      ReportJam,
+      TestCall,
+      StartTown,
+      EndTown,
+      SetBack,
+      RoadworksAhead,
+      Advance,
+      RoadworksGone,
+      SetGame,
+      ReportSigns,
+      RemoveSign,
+      Lasting,
+      ExitLimit,
+      RemoveAnySign,
+      RemoveLimit,
+      RemoveTown,
+    });
     expect(CommandTexts.entries.first.result, const UndoLast());
   });
 
@@ -40,11 +65,13 @@ void main() {
   });
 
   Widget app(Brightness b, {double scale = 1}) => MaterialApp(
-        theme: ThemeData(brightness: b),
-        builder: (c, w) => MediaQuery(
-            data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: w!),
-        home: const VoiceCommandsScreen(),
-      );
+    theme: ThemeData(brightness: b),
+    builder: (c, w) => MediaQuery(
+      data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+      child: w!,
+    ),
+    home: const VoiceCommandsScreen(),
+  );
 
   for (final b in Brightness.values) {
     for (final size in const [Size(360, 760), Size(760, 360)]) {
@@ -55,8 +82,12 @@ void main() {
         await tester.pumpWidget(app(b, scale: 1.3));
         expect(find.text('„Zurück“'), findsOneWidget);
         expect(find.text(CommandTexts.intro), findsOneWidget);
-        await tester.scrollUntilVisible(find.text(CommandTexts.closeButton), 600, maxScrolls: 100,
-            scrollable: find.byType(Scrollable).first);
+        await tester.scrollUntilVisible(
+          find.text(CommandTexts.closeButton),
+          600,
+          maxScrolls: 100,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(tester.takeException(), isNull);
       });
     }
@@ -70,20 +101,30 @@ void main() {
   });
 
   testWidgets('the legend button opens the page and back returns', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: Builder(
-          builder: (c) => TextButton(
-              onPressed: () => showLegend(c, trafficUnavailable: false), child: const Text('open'))),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) =>
+              TextButton(onPressed: () => showLegend(c, trafficUnavailable: false), child: const Text('open')),
+        ),
+      ),
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text(CommandTexts.legendButton), 200,
-        scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(
+      find.text(CommandTexts.legendButton),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text(CommandTexts.legendButton));
     await tester.pumpAndSettle();
     expect(find.byType(VoiceCommandsScreen), findsOneWidget);
-    await tester.scrollUntilVisible(find.text(CommandTexts.closeButton), 600, maxScrolls: 100,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text(CommandTexts.closeButton),
+      600,
+      maxScrolls: 100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(find.text(CommandTexts.closeButton));
     await tester.pumpAndSettle();
     await tester.tap(find.text(CommandTexts.closeButton));
@@ -93,13 +134,17 @@ void main() {
 
   testWidgets('the menu entry has title and note and opens the page', (tester) async {
     late MapMenuEntryProbe probe;
-    await tester.pumpWidget(MaterialApp(
-      home: Builder(builder: (c) {
-        final e = voiceCommandsMenuEntry(c);
-        probe = MapMenuEntryProbe(e.tooltip, e.note);
-        return TextButton(onPressed: e.onTap, child: const Text('go'));
-      }),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) {
+            final e = voiceCommandsMenuEntry(c);
+            probe = MapMenuEntryProbe(e.tooltip, e.note);
+            return TextButton(onPressed: e.onTap, child: const Text('go'));
+          },
+        ),
+      ),
+    );
     expect(probe.title, CommandTexts.menuTitle);
     expect(probe.note, CommandTexts.menuSubtitle);
     await tester.tap(find.text('go'));

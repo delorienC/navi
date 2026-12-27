@@ -28,19 +28,22 @@ const _day = TimeWindow(6 * 60, 22 * 60); // 6 to 22
 const _night = TimeWindow(22 * 60, 6 * 60); // 22 to 6, over midnight
 
 OverpassService _overpass() => OverpassService(
-    client: MockClient((_) async => jsonResponse({
-          'elements': [
-            {
-              'type': 'way',
-              'id': 1,
-              'tags': {'highway': 'primary', 'maxspeed': '100'},
-              'geometry': [
-                for (var i = 0; i <= 10; i++) {'lat': 50.0 + 0.0018 * i, 'lon': 10.0}
-              ],
-            }
-          ]
-        })),
-    wait: (_) async {});
+  client: MockClient(
+    (_) async => jsonResponse({
+      'elements': [
+        {
+          'type': 'way',
+          'id': 1,
+          'tags': {'highway': 'primary', 'maxspeed': '100'},
+          'geometry': [
+            for (var i = 0; i <= 10; i++) {'lat': 50.0 + 0.0018 * i, 'lon': 10.0},
+          ],
+        },
+      ],
+    }),
+  ),
+  wait: (_) async {},
+);
 
 void main() {
   group('TimeWindow', () {
@@ -68,8 +71,15 @@ void main() {
 
     test('a saved stretch keeps its hours; an old one without hours still reads', () {
       final t = OwnTrail(
-          sign: 80, kmh: 80, roadClass: RoadClass.rural, from: _south, to: _south,
-          startedAt: DateTime(2026), endedAt: DateTime(2026), window: _day);
+        sign: 80,
+        kmh: 80,
+        roadClass: RoadClass.rural,
+        from: _south,
+        to: _south,
+        startedAt: DateTime(2026),
+        endedAt: DateTime(2026),
+        window: _day,
+      );
       expect(OwnTrail.decode(t.encode())!.window, _day);
       final old = t.encode().replaceAll(RegExp(r',"win":\[\d+,\d+\]'), '');
       expect(old.contains('win'), isFalse);
@@ -175,10 +185,18 @@ void main() {
     });
 
     Future<SpeedWatch> nextPass(TimeWindow? window) async {
-      await storage.addOwnTrail(OwnTrail(
-          sign: 80, kmh: 80, roadClass: RoadClass.rural, from: const LatLng(50.004, 10.0),
-          to: const LatLng(50.012, 10.0), startedAt: DateTime(2026), endedAt: DateTime(2026),
-          window: window));
+      await storage.addOwnTrail(
+        OwnTrail(
+          sign: 80,
+          kmh: 80,
+          roadClass: RoadClass.rural,
+          from: const LatLng(50.004, 10.0),
+          to: const LatLng(50.012, 10.0),
+          startedAt: DateTime(2026),
+          endedAt: DateTime(2026),
+          window: window,
+        ),
+      );
       final w = SpeedWatch(_overpass(), storage: storage, now: () => now);
       addTearDown(w.dispose);
       w.start(route);
@@ -213,8 +231,15 @@ void main() {
 
     test('a stretch outside its hours gives no hint and holds no stretch', () {
       final t = OwnTrail(
-          sign: 80, kmh: 80, roadClass: RoadClass.rural, from: _south, to: _south,
-          startedAt: DateTime(2026), endedAt: DateTime(2026), window: _night);
+        sign: 80,
+        kmh: 80,
+        roadClass: RoadClass.rural,
+        from: _south,
+        to: _south,
+        startedAt: DateTime(2026),
+        endedAt: DateTime(2026),
+        window: _night,
+      );
       final s = RememberedStretch(0, 100, t);
       expect(s.holdsAt(DateTime(2026, 1, 1, 12)), isFalse);
       expect(s.holdsAt(DateTime(2026, 1, 1, 23)), isTrue);
@@ -223,14 +248,22 @@ void main() {
 
   test('the note for OpenStreetMap names the hours', () {
     final n = DriveNote(
-        id: 's1', kind: NoteKind.speed, position: _south, time: DateTime(2026, 12, 21, 14, 5),
-        ownKmh: 80, mapKmh: 100, window: _day);
+      id: 's1',
+      kind: NoteKind.speed,
+      position: _south,
+      time: DateTime(2026, 12, 21, 14, 5),
+      ownKmh: 80,
+      mapKmh: 100,
+      window: _day,
+    );
     expect(noteBody(n), contains('von 6 bis 22 Uhr'));
     expect(noteBody(n), contains('from 6 to 22 h'));
   });
 
   group('signs', () {
-    Widget host(Widget child) => MaterialApp(home: Scaffold(body: Center(child: child)));
+    Widget host(Widget child) => MaterialApp(
+      home: Scaffold(body: Center(child: child)),
+    );
 
     testWidgets('the big sign carries a board with the hours', (t) async {
       await t.pumpWidget(host(const MapLimitSign(limit: 80, own: true, window: _day)));
@@ -248,10 +281,15 @@ void main() {
     });
 
     testWidgets('on the map the board is small and says only the hours', (t) async {
-      await t.pumpWidget(host(SizedBox(
-          width: 40,
-          height: 76,
-          child: OwnMarkSign(mark: OwnMark(_south, 80, window: _day)))));
+      await t.pumpWidget(
+        host(
+          SizedBox(
+            width: 40,
+            height: 76,
+            child: OwnMarkSign(mark: OwnMark(_south, 80, window: _day)),
+          ),
+        ),
+      );
       expect(find.text('6–22'), findsOneWidget);
       expect(t.getSize(find.byType(TimeBoard)), const Size(40, 16));
     });

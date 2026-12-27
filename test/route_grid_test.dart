@@ -8,7 +8,13 @@ import 'package:navi/services/route_grid.dart';
 
 void main() {
   RouteResult route(List<LatLng> pts) => RouteResult(
-      points: pts, cumulative: cumulativeDistances(pts), steps: const [], distance: 1, duration: 1, mode: TravelMode.car);
+    points: pts,
+    cumulative: cumulativeDistances(pts),
+    steps: const [],
+    distance: 1,
+    duration: 1,
+    mode: TravelMode.car,
+  );
 
   // A winding way with loops, long and short stretches.
   final random = math.Random(7);
@@ -26,7 +32,10 @@ void main() {
     var near = 0;
     for (var i = 0; i < 1500; i++) {
       final on = pts[random.nextInt(pts.length)];
-      final p = LatLng(on.latitude + (random.nextDouble() - 0.5) * 0.004, on.longitude + (random.nextDouble() - 0.5) * 0.006);
+      final p = LatLng(
+        on.latitude + (random.nextDouble() - 0.5) * 0.004,
+        on.longitude + (random.nextDouble() - 0.5) * 0.006,
+      );
       final heading = i.isEven ? null : random.nextDouble() * 360;
       final all = projectOnLine(p, r.points, r.cumulative, heading: heading), hit = grid.project(p, heading: heading);
       if (all.offset > RouteGrid.reach) continue;

@@ -53,11 +53,13 @@ class ManeuverBanner extends StatelessWidget {
     final nav = this.nav;
     if (nav == null) {
       return _bannerShell(
-        child: const Row(children: [
-          SizedBox(width: 28, height: 28, child: CircularProgressIndicator(color: Colors.white)),
-          SizedBox(width: 16),
-          Text(ScreenTexts.waitingForGps, style: TextStyle(color: Colors.white, fontSize: 20)),
-        ]),
+        child: const Row(
+          children: [
+            SizedBox(width: 28, height: 28, child: CircularProgressIndicator(color: Colors.white)),
+            SizedBox(width: 16),
+            Text(ScreenTexts.waitingForGps, style: TextStyle(color: Colors.white, fontSize: 20)),
+          ],
+        ),
       );
     }
     final park = parking;
@@ -65,14 +67,18 @@ class ManeuverBanner extends StatelessWidget {
     if (nav.arrived) {
       return _bannerShell(
         color: color,
-        child: Row(children: [
-          const Icon(Icons.flag, color: Colors.white, size: 44),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text('${park == null ? '${GuidanceTexts.arrived}\n$destinationName' : ParkingTexts.reached(park)}\n${Texts.arrivedAutoEndHint}',
-                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600)),
-          ),
-        ]),
+        child: Row(
+          children: [
+            const Icon(Icons.flag, color: Colors.white, size: 44),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                '${park == null ? '${GuidanceTexts.arrived}\n$destinationName' : ParkingTexts.reached(park)}\n${Texts.arrivedAutoEndHint}',
+                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
       );
     }
     // Off the old route nothing of it is shown: no turn of it may be followed.
@@ -85,13 +91,17 @@ class ManeuverBanner extends StatelessWidget {
         excludeSemantics: true,
         child: _bannerShell(
           color: const Color(0xFF5F6368),
-          child: Row(children: [
-            noNet
-                ? const Icon(Icons.cloud_off, color: Colors.white, size: 28)
-                : const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(color: Colors.white)),
-            const SizedBox(width: 16),
-            Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 18))),
-          ]),
+          child: Row(
+            children: [
+              noNet
+                  ? const Icon(Icons.cloud_off, color: Colors.white, size: 28)
+                  : const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(color: Colors.white)),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 18)),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -106,57 +116,65 @@ class ManeuverBanner extends StatelessWidget {
     return Opacity(
       opacity: gpsLost ? 0.6 : 1,
       child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _bannerShell(
-          color: color,
-          child: Row(
-            children: [
-              Column(
-                children: [
-                  ManeuverIcon(nav.quietNext ? null : step?.maneuver,
-                      color: Colors.white, size: 48),
-                  if (!nav.quietNext) // no distance to a turn that is not shown
-                    Text(formatDistance(nav.distanceToNext),
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-                ],
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (park != null) Text(ParkingTexts.onWayFrom(away), style: const TextStyle(color: Colors.white, fontSize: 14)),
-                  Text(
-                    nav.quietNext
-                        ? OfflineTexts.keepGoing
-                        : park != null && step?.maneuver.type == 'arrive'
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _bannerShell(
+            color: color,
+            child: Row(
+              children: [
+                Column(
+                  children: [
+                    ManeuverIcon(nav.quietNext ? null : step?.maneuver, color: Colors.white, size: 48),
+                    if (!nav.quietNext) // no distance to a turn that is not shown
+                      Text(
+                        formatDistance(nav.distanceToNext),
+                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (park != null)
+                        Text(ParkingTexts.onWayFrom(away), style: const TextStyle(color: Colors.white, fontSize: 14)),
+                      Text(
+                        nav.quietNext
+                            ? OfflineTexts.keepGoing
+                            : park != null && step?.maneuver.type == 'arrive'
                             ? ParkingTexts.ahead(park)
                             : nextInstruction(step, mode: mode),
-                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
-                ]),
-              ),
-            ],
-          ),
-        ),
-        if (showsThen(step, after, quiet: nav.quietAfter, speed: nav.speed))
-          Container(
-            margin: const EdgeInsets.only(top: 2, left: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: park == null ? const Color(0xFF0A6B38) : const Color(0xFF4A4D51),
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                ),
+              ],
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Text(ScreenTexts.then, style: TextStyle(color: Colors.white, fontSize: 15)),
-              const SizedBox(width: 8),
-              ManeuverIcon(after!.maneuver, color: Colors.white, size: 24),
-            ]),
           ),
-      ],
-    ));
+          if (showsThen(step, after, quiet: nav.quietAfter, speed: nav.speed))
+            Container(
+              margin: const EdgeInsets.only(top: 2, left: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: park == null ? const Color(0xFF0A6B38) : const Color(0xFF4A4D51),
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(ScreenTexts.then, style: TextStyle(color: Colors.white, fontSize: 15)),
+                  const SizedBox(width: 8),
+                  ManeuverIcon(after!.maneuver, color: Colors.white, size: 24),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _bannerShell({required Widget child, Color color = navGreen}) {
@@ -175,6 +193,7 @@ class NavigationBottomBar extends StatelessWidget {
   final NavState? nav;
   final RouteResult route;
   final bool simulating;
+
   /// In the narrow column beside the map (landscape): stacked, no rounded top.
   final bool column;
 
@@ -203,32 +222,34 @@ class NavigationBottomBar extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + bottomPad),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [info],
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [info]),
       ),
     );
   }
 
   Widget _info(BuildContext context, double seconds, double remaining, DateTime eta) {
     if (column) return _landscapeInfo(context, seconds, remaining, eta);
-    return Row(children: [
-      Expanded(
-        child: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 10,
-          children: [
-            Text(formatDuration(seconds),
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: context.etaColor)),
-            Text('${formatDistance(remaining)} · ${ScreenTexts.arrivalAt(formatClock(eta))}',
-                style: TextStyle(fontSize: 15, color: context.softTextColor)),
-          ],
+    return Row(
+      children: [
+        Expanded(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            children: [
+              Text(
+                formatDuration(seconds),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: context.etaColor),
+              ),
+              Text(
+                '${formatDistance(remaining)} · ${ScreenTexts.arrivalAt(formatClock(eta))}',
+                style: TextStyle(fontSize: 15, color: context.softTextColor),
+              ),
+            ],
+          ),
         ),
-      ),
-      if (simulating) const Chip(label: Text(ScreenTexts.simulation)),
-    ]);
+        if (simulating) const Chip(label: Text(ScreenTexts.simulation)),
+      ],
+    );
   }
 
   /// One line of 28 dp that never wraps; "SIM" stands for the simulation chip.
@@ -238,23 +259,31 @@ class NavigationBottomBar extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (simulating)
-            Container(
-              height: 20,
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              alignment: Alignment.center,
-              decoration:
-                  BoxDecoration(color: calmAmber, borderRadius: BorderRadius.circular(10)),
-              child: const Text(ScreenTexts.simulationShort,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ink)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (simulating)
+              Container(
+                height: 20,
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: calmAmber, borderRadius: BorderRadius.circular(10)),
+                child: const Text(
+                  ScreenTexts.simulationShort,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ink),
+                ),
+              ),
+            Text(
+              formatDuration(seconds),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.etaColor),
             ),
-          Text(formatDuration(seconds),
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.etaColor)),
-          Text(' · ${formatDistance(remaining)} · ${formatClock(eta)}',
-              style: TextStyle(fontSize: 14, color: context.softTextColor)),
-        ]),
+            Text(
+              ' · ${formatDistance(remaining)} · ${formatClock(eta)}',
+              style: TextStyle(fontSize: 14, color: context.softTextColor),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -47,16 +47,16 @@ class NavigationSession {
     required void Function() changed,
     required bool Function() disposed,
     required ({LatLng? me, double? heading, double accuracy, double speed}) Function() where,
-  })  : _rerouter = rerouter,
-        _plan = plan,
-        _limits = limits,
-        _traffic = traffic,
-        _reports = reports,
-        _say = say,
-        _blocked = blocked,
-        _changed = changed,
-        _disposed = disposed,
-        _where = where;
+  }) : _rerouter = rerouter,
+       _plan = plan,
+       _limits = limits,
+       _traffic = traffic,
+       _reports = reports,
+       _say = say,
+       _blocked = blocked,
+       _changed = changed,
+       _disposed = disposed,
+       _where = where;
 
   NavigationEngine? engine;
   NavState? nav;
@@ -113,7 +113,10 @@ class NavigationSession {
     rerouted = false;
     final w = _where();
     final e = engine!;
-    e.replaceRoute(route, at: NavigationEngine.placeOn(route, me, accuracy: w.accuracy, heading: w.heading));
+    e.replaceRoute(
+      route,
+      at: NavigationEngine.placeOn(route, me, accuracy: w.accuracy, heading: w.heading),
+    );
     nav = e.update(me, accuracy: w.accuracy, speed: w.speed);
     _limits.start(route);
     unawaited(_traffic.load(route, keepRefreshing: true));
@@ -161,7 +164,8 @@ class NavigationSession {
     if (!_disposed() && routes != null && wanted) {
       final now = _where(), me = now.me!;
       final driven = distanceMeters(w.me!, me);
-      if (more > 0 && driven > 50 &&
+      if (more > 0 &&
+          driven > 50 &&
           NavigationEngine.placeOn(routes.first, me, accuracy: now.accuracy, heading: now.heading) == null) {
         // Back on the old route it stays; else from where the car is now.
         if (nav?.offRoute ?? true) {

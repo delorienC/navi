@@ -15,31 +15,63 @@ import 'package:navi/widgets/navi_map.dart';
 
 final _points = [const LatLng(50, 10), const LatLng(50.2, 10)];
 final _route = RouteResult(
-    points: _points, distance: 22000, duration: 800, mode: TravelMode.car, cumulative: cumulativeDistances(_points),
-    steps: [RouteStep(maneuver: Maneuver(type: 'depart', location: _points.first), name: '', ref: 'A 3', distance: 22000, duration: 800)]);
+  points: _points,
+  distance: 22000,
+  duration: 800,
+  mode: TravelMode.car,
+  cumulative: cumulativeDistances(_points),
+  steps: [
+    RouteStep(
+      maneuver: Maneuver(type: 'depart', location: _points.first),
+      name: '',
+      ref: 'A 3',
+      distance: 22000,
+      duration: 800,
+    ),
+  ],
+);
 
 Map<String, Object?> _warning(String id, {String? type, List<String> text = const []}) => {
-      'identifier': id,
-      'subtitle': 'Köln -> Frankfurt',
-      'abnormalTrafficType': ?type,
-      'coordinate': {'lat': 50.1, 'long': 10},
-      'description': text,
-      'geometry': {'type': 'LineString', 'coordinates': [[10, 50.1], [10, 50.12]]},
-    };
+  'identifier': id,
+  'subtitle': 'Köln -> Frankfurt',
+  'abnormalTrafficType': ?type,
+  'coordinate': {'lat': 50.1, 'long': 10},
+  'description': text,
+  'geometry': {
+    'type': 'LineString',
+    'coordinates': [
+      [10, 50.1],
+      [10, 50.12],
+    ],
+  },
+};
 
 void main() {
-  TrafficEvent parse(Map<String, Object?> w) =>
-      parseTrafficFeed(jsonEncode({'warning': [w]}), TrafficFeed.warning, 'A3').single;
+  TrafficEvent parse(Map<String, Object?> w) => parseTrafficFeed(
+    jsonEncode({
+      'warning': [w],
+    }),
+    TrafficFeed.warning,
+    'A3',
+  ).single;
 
   test('road damage and a closed lane are no jam; the cause is kept', () {
     final damage = parse(_warning('x', text: ['Ereignismeldung:', '- Fahrbahnschäden']));
     expect(damage.kind, TrafficKind.hazard);
     expect(damage.cause, 'Fahrbahnschäden');
-    final works = parse(_warning('x',
-        type: 'UNSPECIFIED_ABNORMAL_TRAFFIC', text: ['Ereignismeldung:', '- Fahrstreifen gesperrt', '- langsam fahrende Arbeitsfahrzeuge']));
+    final works = parse(
+      _warning(
+        'x',
+        type: 'UNSPECIFIED_ABNORMAL_TRAFFIC',
+        text: ['Ereignismeldung:', '- Fahrstreifen gesperrt', '- langsam fahrende Arbeitsfahrzeuge'],
+      ),
+    );
     expect(works.kind, TrafficKind.hazard);
     expect(parse(_warning('x', type: 'QUEUING_TRAFFIC')).kind, TrafficKind.jam);
-    expect(parse(_warning('x', type: 'UNSPECIFIED_ABNORMAL_TRAFFIC', text: ['- Reisezeitverlust: 5 Minuten'])).kind, TrafficKind.jam);
+    expect(
+      parse(_warning('x', type: 'UNSPECIFIED_ABNORMAL_TRAFFIC', text: ['- Reisezeitverlust: 5 Minuten'])).kind,
+      TrafficKind.jam,
+    );
   });
 
   void run(void Function(FakeAsync async, TrafficWatch watch, void Function(String? id) answer, List<int> asked) body) {
@@ -52,10 +84,20 @@ void main() {
         if (feed == 'warning') asked.add(async.elapsed.inMinutes);
         if (id == null) return http.Response('', 500);
         return http.Response.bytes(
-            utf8.encode(jsonEncode({feed: [if (feed == 'warning' && id != '') _warning(id!, type: 'QUEUING_TRAFFIC')]})), 200);
+          utf8.encode(
+            jsonEncode({
+              feed: [if (feed == 'warning' && id != '') _warning(id!, type: 'QUEUING_TRAFFIC')],
+            }),
+          ),
+          200,
+        );
       });
       DateTime now() => DateTime(2026, 12, 24, 17).add(async.elapsed);
-      final watch = TrafficWatch(TrafficService(client: client, now: now), () {}, now: now);
+      final watch = TrafficWatch(
+        TrafficService(client: client, now: now),
+        () {},
+        now: now,
+      );
       watch.load(_route, keepRefreshing: true);
       async.elapse(const Duration(seconds: 5));
       body(async, watch, (v) => id = v, asked);
@@ -101,9 +143,26 @@ void main() {
 
   test('a mere warning is drawn below a jam', () {
     RouteTrafficEvent on(TrafficKind kind) => RouteTrafficEvent(
-        event: TrafficEvent(id: kind.name, road: 'A3', kind: kind, title: '', subtitle: '', description: '',
-            position: _points.first, geometry: [_points.first], blocked: false, future: false),
-        alongStart: 0, alongEnd: 1, offset: 0, blocksRoute: false);
-    expect(trafficMarks([on(TrafficKind.jam), on(TrafficKind.hazard)]).map((e) => e.event.kind), [TrafficKind.hazard, TrafficKind.jam]);
+      event: TrafficEvent(
+        id: kind.name,
+        road: 'A3',
+        kind: kind,
+        title: '',
+        subtitle: '',
+        description: '',
+        position: _points.first,
+        geometry: [_points.first],
+        blocked: false,
+        future: false,
+      ),
+      alongStart: 0,
+      alongEnd: 1,
+      offset: 0,
+      blocksRoute: false,
+    );
+    expect(trafficMarks([on(TrafficKind.jam), on(TrafficKind.hazard)]).map((e) => e.event.kind), [
+      TrafficKind.hazard,
+      TrafficKind.jam,
+    ]);
   });
 }

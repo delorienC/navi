@@ -5,8 +5,10 @@ import '../logic/voice_level.dart';
 /// Says the driving instructions in German.
 class VoiceService {
   final FlutterTts _tts = FlutterTts();
+
   /// What may be said: [say] needs [VoiceLevel.on], [warn] also works at warnings only.
   VoiceLevel level = VoiceLevel.on;
+
   /// Told every text that is really spoken (the microphone must not hear it).
   void Function(String text)? onSpoken;
   bool _ready = false;
@@ -24,8 +26,7 @@ class VoiceService {
   }
 
   /// True while a text is being spoken.
-  bool get speaking =>
-      _speaking && _since != null && DateTime.now().difference(_since!) < _longest;
+  bool get speaking => _speaking && _since != null && DateTime.now().difference(_since!) < _longest;
 
   Future<void> init() async {
     if (_ready) return;
@@ -44,7 +45,8 @@ class VoiceService {
       _tts.setCancelHandler(_cancelled);
       _tts.setErrorHandler((_) => _speaking = false);
       _ready = true;
-    } catch (_) { // no speech output: Navi drives on silently
+    } catch (_) {
+      // no speech output: Navi drives on silently
       _ready = false;
     }
   }

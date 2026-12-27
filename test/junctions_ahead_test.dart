@@ -36,13 +36,28 @@ void main() {
   test('the sign goes just before the next junction, on the right or on the left', () {
     expect(_place(SignKind.priority, 300, [right]), 488);
     expect(_place(SignKind.priorityRoad, 430, [left]), 508);
-    expect(_place(SignKind.giveWay, 430, [_road(5, [_p(500, -90), _p(500), _p(500, 90)])]), 488);
+    expect(
+      _place(SignKind.giveWay, 430, [
+        _road(5, [_p(500, -90), _p(500), _p(500, 90)]),
+      ]),
+      488,
+    );
   });
 
   test('where the own road is only cut in two, is no junction; nor is a yard or a road beside it', () {
     expect(_place(SignKind.priority, 200, []), isNull);
-    expect(_place(SignKind.priority, 400, [_road(6, [_p(500), _p(500, 80)], const {'highway': 'service'})]), isNull);
-    expect(_place(SignKind.priority, 400, [_road(7, [_p(500, 12), _p(500, 80)])]), isNull);
+    expect(
+      _place(SignKind.priority, 400, [
+        _road(6, [_p(500), _p(500, 80)], const {'highway': 'service'}),
+      ]),
+      isNull,
+    );
+    expect(
+      _place(SignKind.priority, 400, [
+        _road(7, [_p(500, 12), _p(500, 80)]),
+      ]),
+      isNull,
+    );
   });
 
   test('too far away, or another sign: it stays where it was said', () {
@@ -58,25 +73,34 @@ void main() {
 
   test('give way where the way turns off at the junction: the sign keeps the direction driven before', () {
     final turning = WayAhead([_p(0), _p(500), _p(500, 300)]);
-    final spot = JunctionsAhead.place(SignKind.giveWay, _p(440), turning,
-        [_own.first, _road(5, [_p(500, -300), _p(500), _p(500, 300)])])!;
+    final spot = JunctionsAhead.place(SignKind.giveWay, _p(440), turning, [
+      _own.first,
+      _road(5, [_p(500, -300), _p(500), _p(500, 300)]),
+    ])!;
     expect(turning.along(spot.at, spot.bearing), closeTo(488, 1));
     expect(spot.bearing, closeTo(0, 1));
   });
 
   group('said while driving', () {
     Map<String, Object> osm(int id, List<LatLng> line, String kind) => {
-          'type': 'way', 'id': id, 'tags': {'highway': kind},
-          'geometry': [for (final p in line) {'lat': p.latitude, 'lon': p.longitude}],
-        };
+      'type': 'way',
+      'id': id,
+      'tags': {'highway': kind},
+      'geometry': [
+        for (final p in line) {'lat': p.latitude, 'lon': p.longitude},
+      ],
+    };
     final service = OverpassService(
-        client: MockClient((_) async => jsonResponse({
-              'elements': [
-                osm(1, [_p(-500), _p(700), _p(760), _p(3000)], 'primary'),
-                osm(2, [_p(700), _p(700, 90)], 'residential'),
-                osm(3, [_p(760), _p(760, -90)], 'residential'),
-              ]
-            })));
+      client: MockClient(
+        (_) async => jsonResponse({
+          'elements': [
+            osm(1, [_p(-500), _p(700), _p(760), _p(3000)], 'primary'),
+            osm(2, [_p(700), _p(700, 90)], 'residential'),
+            osm(3, [_p(760), _p(760, -90)], 'residential'),
+          ],
+        }),
+      ),
+    );
 
     List<double> at(NaviController c) => [for (final s in c.game.signs) ((s.at.latitude - 50) / _m).roundToDouble()];
 

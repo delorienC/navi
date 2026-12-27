@@ -44,13 +44,10 @@ class FineLine extends StatelessWidget {
 
   double _unit() => fontSize * 1.1;
 
-  double _width(FinePart p) =>
-      SevenSegmentPainter.cellWidth(digit) * p.places + _gap + _unit();
+  double _width(FinePart p) => SevenSegmentPainter.cellWidth(digit) * p.places + _gap + _unit();
 
   /// Width of the reserved place.
-  double get width =>
-      slots.fold(0.0, (sum, p) => sum + _width(p)) +
-      _between * (slots.length - 1);
+  double get width => slots.fold(0.0, (sum, p) => sum + _width(p)) + _between * (slots.length - 1);
 
   /// Height of the reserved place.
   double get height => digit * 1.12;

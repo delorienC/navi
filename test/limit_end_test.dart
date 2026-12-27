@@ -56,13 +56,10 @@ RouteResult _routeWith(String type, [String? modifier]) {
 }
 
 /// No map data (the server fails), so only the manoeuvres of the route count.
-OverpassService _noData() => OverpassService(
-  client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})),
-  wait: (_) async {},
-);
+OverpassService _noData() =>
+    OverpassService(client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})), wait: (_) async {});
 
-Future<void> _settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 20));
+Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
 void main() {
   signTests();
@@ -81,11 +78,7 @@ void main() {
 
   void drive(double m) => watch.update(_at(m), 0, 20, along: m);
 
-  Future<void> limitOn(
-    RouteResult route, {
-    double at = 500,
-    int sign = 50,
-  }) async {
+  Future<void> limitOn(RouteResult route, {double at = 500, int sign = 50}) async {
     watch.start(route);
     await _settle();
     drive(at);
@@ -127,8 +120,7 @@ void main() {
                 'id': 1,
                 'tags': {'highway': 'primary', 'maxspeed': '70'},
                 'geometry': [
-                  for (var i = 0; i <= 10; i++)
-                    {'lat': 50.0 + 0.0018 * i, 'lon': 10.0},
+                  for (var i = 0; i <= 10; i++) {'lat': 50.0 + 0.0018 * i, 'lon': 10.0},
                 ],
               },
             ],
@@ -148,16 +140,13 @@ void main() {
       expect(watch.over, isFalse);
     });
 
-    test(
-      'the lifting sign stands for 5 s in its place, then the place is empty',
-      () async {
-        await limitOn(_routeWith('depart'));
-        watch.tapSign(liftSign);
-        expect(watch.showsLiftSign, isTrue);
-        now = now.add(const Duration(seconds: 6));
-        expect(watch.showsLiftSign, isFalse);
-      },
-    );
+    test('the lifting sign stands for 5 s in its place, then the place is empty', () async {
+      await limitOn(_routeWith('depart'));
+      watch.tapSign(liftSign);
+      expect(watch.showsLiftSign, isTrue);
+      now = now.add(const Duration(seconds: 6));
+      expect(watch.showsLiftSign, isFalse);
+    });
 
     test('a saved limit "lifting" from before the change is taken up without its number', () async {
       await storage.setOwnLimit(liftSign, 100, now);
@@ -167,24 +156,21 @@ void main() {
       expect(watch.shownLimit, isNull);
     });
 
-    test(
-      'a remembered lifting stretch is set again without a number',
-      () async {
-        watch.start(_routeWith('depart'));
-        await _settle();
-        drive(300);
-        watch.tapSign(liftSign);
-        drive(800);
-        watch.tapSign(liftSign);
-        watch.stop();
-        await _settle();
-        watch.start(_routeWith('depart'));
-        await _settle();
-        drive(400);
-        expect(watch.own.sign, liftSign);
-        expect(watch.shownLimit, isNull);
-      },
-    );
+    test('a remembered lifting stretch is set again without a number', () async {
+      watch.start(_routeWith('depart'));
+      await _settle();
+      drive(300);
+      watch.tapSign(liftSign);
+      drive(800);
+      watch.tapSign(liftSign);
+      watch.stop();
+      await _settle();
+      watch.start(_routeWith('depart'));
+      await _settle();
+      drive(400);
+      expect(watch.own.sign, liftSign);
+      expect(watch.shownLimit, isNull);
+    });
   });
 
   group('the limit ends by itself when the car turns', () {
@@ -201,19 +187,16 @@ void main() {
       ('rotary', 'left'),
       ('exit roundabout', 'right'),
     ]) {
-      test(
-        '${turn.$1} ${turn.$2}: gone at once, nothing said',
-        () async {
-          await limitOn(_routeWith(turn.$1, turn.$2));
-          drive(990);
-          expect(watch.own.active, isTrue);
-          drive(1020);
-          expect(watch.own.active, isFalse);
-          expect(watch.shownLimit, isNull);
-          expect(watch.showsLiftSign, isTrue);
-          expect(cleared, 0); // not a tap of the driver
-        },
-      );
+      test('${turn.$1} ${turn.$2}: gone at once, nothing said', () async {
+        await limitOn(_routeWith(turn.$1, turn.$2));
+        drive(990);
+        expect(watch.own.active, isTrue);
+        drive(1020);
+        expect(watch.own.active, isFalse);
+        expect(watch.shownLimit, isNull);
+        expect(watch.showsLiftSign, isTrue);
+        expect(cleared, 0); // not a tap of the driver
+      });
     }
 
     for (final keep in const [
@@ -282,41 +265,32 @@ void main() {
     test('without a navigation (no route) nothing ends it', () async {
       watch.tapSign(50);
       watch.update(_at(1500), 0, 20);
-      expect(
-        watch.own.sign,
-        isNull,
-      ); // no limits loaded without a route: nothing to set
+      expect(watch.own.sign, isNull); // no limits loaded without a route: nothing to set
     });
 
-    test(
-      'a remembered stretch of an earlier drive ends at a turn as well',
-      () async {
-        watch.start(_routeWith('depart'));
-        await _settle();
-        drive(300);
-        watch.tapSign(30);
-        drive(1800);
-        watch.tapSign(30);
-        watch.stop();
-        await _settle();
-        watch.start(_routeWith('turn', 'right'));
-        await _settle();
-        drive(400);
-        expect(watch.own.sign, 30);
-        drive(1030);
-        expect(watch.own.active, isFalse);
-      },
-    );
+    test('a remembered stretch of an earlier drive ends at a turn as well', () async {
+      watch.start(_routeWith('depart'));
+      await _settle();
+      drive(300);
+      watch.tapSign(30);
+      drive(1800);
+      watch.tapSign(30);
+      watch.stop();
+      await _settle();
+      watch.start(_routeWith('turn', 'right'));
+      await _settle();
+      drive(400);
+      expect(watch.own.sign, 30);
+      drive(1030);
+      expect(watch.own.active, isFalse);
+    });
 
-    test(
-      'a new route because of a jam, without a turn, keeps the limit',
-      () async {
-        await limitOn(_routeWith('depart'));
-        watch.start(_routeWith('depart'));
-        drive(700);
-        expect(watch.own.sign, 50);
-      },
-    );
+    test('a new route because of a jam, without a turn, keeps the limit', () async {
+      await limitOn(_routeWith('depart'));
+      watch.start(_routeWith('depart'));
+      drive(700);
+      expect(watch.own.sign, 50);
+    });
   });
 
   group('turning differently from the route', () {
@@ -353,8 +327,7 @@ void main() {
 
   group('which manoeuvres count', () {
     test('only leaving the road does', () {
-      Maneuver m(String t, [String? mod]) =>
-          Maneuver(type: t, modifier: mod, location: _at(0));
+      Maneuver m(String t, [String? mod]) => Maneuver(type: t, modifier: mod, location: _at(0));
       expect(endsLimit(m('turn', 'right')), isTrue);
       expect(endsLimit(m('off ramp')), isTrue);
       expect(endsLimit(m('depart')), isFalse);
@@ -367,8 +340,7 @@ void main() {
 
 void signTests() {
   testWidgets('the lifting sign stands in the place of the big sign for 5 s, then it is empty', (t) async {
-    await t.pumpWidget(const MaterialApp(
-        home: Center(child: MapLimitSign(limit: null, lifted: true, liftId: 1))));
+    await t.pumpWidget(const MaterialApp(home: Center(child: MapLimitSign(limit: null, lifted: true, liftId: 1))));
     expect(find.byType(TempoSign), findsOneWidget);
     expect(t.widget<TempoSign>(find.byType(TempoSign)).state, TempoSignState.grey);
     await t.pump(const Duration(seconds: 6));
@@ -376,8 +348,7 @@ void signTests() {
   });
 
   testWidgets('a number from the map replaces the lifting sign at once', (t) async {
-    await t.pumpWidget(const MaterialApp(
-        home: Center(child: MapLimitSign(limit: 70, lifted: true, liftId: 1))));
+    await t.pumpWidget(const MaterialApp(home: Center(child: MapLimitSign(limit: 70, lifted: true, liftId: 1))));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byType(TempoSign), findsNothing);
     expect(find.text('70'), findsOneWidget);

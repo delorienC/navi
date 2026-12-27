@@ -48,8 +48,7 @@ void main() {
       speech: speech,
       keepAwake: TestKeepAwake(),
       now: () => now,
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -63,7 +62,13 @@ void main() {
     for (var i = 0; i < metres / 14; i++) {
       now = now.add(const Duration(seconds: 1));
       at += 14;
-      c.applyPosition(_at(at, east: east), speed: 14, accuracy: 5, heading: heading, time: now);
+      c.applyPosition(
+        _at(at, east: east),
+        speed: 14,
+        accuracy: 5,
+        heading: heading,
+        time: now,
+      );
     }
     await idle();
     return at;
@@ -152,13 +157,16 @@ void main() {
     });
 
     for (final (bearing, told) in [(0.0, true), (180.0, false)]) {
-      test('roadworks seen when driving $bearing degrees: ${told ? 'a hint' : 'no hint, the other side of the road'}', () async {
-        c.reports.add(ReportKind.roadworks, _at(1300, east: -10), bearing: bearing);
-        c.reports.endRoadworks(_at(1290, east: -10));
-        final at = await drive(0, 300);
-        await drive(at, 940);
-        expect(c.ahead.ownHints.any((h) => h.spot.kind.name == 'roadworks'), told);
-      });
+      test(
+        'roadworks seen when driving $bearing degrees: ${told ? 'a hint' : 'no hint, the other side of the road'}',
+        () async {
+          c.reports.add(ReportKind.roadworks, _at(1300, east: -10), bearing: bearing);
+          c.reports.endRoadworks(_at(1290, east: -10));
+          final at = await drive(0, 300);
+          await drive(at, 940);
+          expect(c.ahead.ownHints.any((h) => h.spot.kind.name == 'roadworks'), told);
+        },
+      );
     }
 
     test('"zurück" takes it away again', () async {
@@ -321,9 +329,7 @@ void main() {
 
   test('what Navi says never reads as a command', () {
     final said = <String>[
-      for (final m in [100, 500, 800, 1000, 1500, 2000, 10000]) ...[
-        AheadVoiceTexts.roadworksAheadSemantics(m),
-      ],
+      for (final m in [100, 500, 800, 1000, 1500, 2000, 10000]) ...[AheadVoiceTexts.roadworksAheadSemantics(m)],
       AheadVoiceTexts.roadworksAheadNoRouteBanner(2000),
       AheadVoiceTexts.roadworksAheadTooFar,
       AheadVoiceTexts.roadworksNoneBanner,

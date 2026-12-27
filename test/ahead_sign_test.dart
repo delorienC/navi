@@ -6,7 +6,10 @@ import 'package:navi/widgets/tempo_sign.dart';
 
 void main() {
   Widget host(AheadSpot spot) => MaterialApp(
-      home: Scaffold(body: Center(child: AheadSign(hint: AheadHint(spot, 120)))));
+    home: Scaffold(
+      body: Center(child: AheadSign(hint: AheadHint(spot, 120))),
+    ),
+  );
 
   testWidgets('a map limit shows its number without the blue ring', (tester) async {
     await tester.pumpWidget(host(const AheadSpot('a', AheadKind.limit, 200, kmh: 70)));
@@ -23,6 +26,11 @@ void main() {
     await tester.pumpWidget(host(const AheadSpot('a', AheadKind.limitEnds, 200, own: true)));
     expect(find.byType(TempoSign), findsOneWidget);
     expect(find.text('70'), findsNothing);
-    expect(tester.widget<IgnorePointer>(find.ancestor(of: find.byType(TempoSign), matching: find.byType(IgnorePointer)).first).ignoring, isTrue);
+    expect(
+      tester
+          .widget<IgnorePointer>(find.ancestor(of: find.byType(TempoSign), matching: find.byType(IgnorePointer)).first)
+          .ignoring,
+      isTrue,
+    );
   });
 }

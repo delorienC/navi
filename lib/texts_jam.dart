@@ -6,7 +6,9 @@ import 'texts_guidance.dart';
 class JamTexts {
   static String _km(double metres) {
     final km = metres / 1000;
-    return km < 10 ? (km < 0.1 ? 0.1 : km).toStringAsFixed(1).replaceAll('.', ',').replaceAll(RegExp(r',0$'), '') : '${km.round()}';
+    return km < 10
+        ? (km < 0.1 ? 0.1 : km).toStringAsFixed(1).replaceAll('.', ',').replaceAll(RegExp(r',0$'), '')
+        : '${km.round()}';
   }
 
   static String _min(int minutes) => minutes == 1 ? 'eine Minute' : '$minutes Minuten';
@@ -45,8 +47,7 @@ class JamTexts {
 
   static String detourTitle(int minutes) => 'Umleitung: $minutes\u00a0min schneller';
   static String detourDetail(String road) => 'Stau auf der $road umfahren';
-  static String detourSpoken(int minutes) =>
-      'Ich leite dich um den Stau herum, das spart ${_min(minutes)} Fahrzeit.';
+  static String detourSpoken(int minutes) => 'Ich leite dich um den Stau herum, das spart ${_min(minutes)} Fahrzeit.';
 
   static const staysTitle = 'Route bleibt';
   static const staysDetail = 'Keine schnellere Umleitung';

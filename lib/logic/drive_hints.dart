@@ -26,21 +26,16 @@ class DriveHints extends ChangeNotifier {
   Axes _turn = (x: 0, y: 0, z: 0);
   Timer? _tick;
 
-  DriveHints({
-    Stream<Axes> Function()? accelerometer,
-    Stream<Axes> Function()? gyroscope,
-    Stopwatch? clock,
-  })  : _accelerometer = accelerometer ?? _deviceAccelerometer,
-        _gyroscope = gyroscope ?? _deviceGyroscope,
-        _clock = clock ?? Stopwatch();
+  DriveHints({Stream<Axes> Function()? accelerometer, Stream<Axes> Function()? gyroscope, Stopwatch? clock})
+    : _accelerometer = accelerometer ?? _deviceAccelerometer,
+      _gyroscope = gyroscope ?? _deviceGyroscope,
+      _clock = clock ?? Stopwatch();
 
   static Stream<Axes> _deviceAccelerometer() =>
-      accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval)
-          .map((e) => (x: e.x, y: e.y, z: e.z));
+      accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).map((e) => (x: e.x, y: e.y, z: e.z));
 
   static Stream<Axes> _deviceGyroscope() =>
-      gyroscopeEventStream(samplingPeriod: SensorInterval.gameInterval)
-          .map((e) => (x: e.x, y: e.y, z: e.z));
+      gyroscopeEventStream(samplingPeriod: SensorInterval.gameInterval).map((e) => (x: e.x, y: e.y, z: e.z));
 
   bool get running => _acc != null;
   bool get curveHint => running && _motion.curveHint;
@@ -88,8 +83,7 @@ class DriveHints extends ChangeNotifier {
     final acc = a ?? _lastAccel;
     if (acc == null) return;
     _lastAccel = acc;
-    _motion.sample(_clock.elapsed,
-        ax: acc.x, ay: acc.y, az: acc.z, gx: _turn.x, gy: _turn.y, gz: _turn.z);
+    _motion.sample(_clock.elapsed, ax: acc.x, ay: acc.y, az: acc.z, gx: _turn.x, gy: _turn.y, gz: _turn.z);
     _report();
   }
 

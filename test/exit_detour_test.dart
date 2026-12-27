@@ -21,11 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fakes.dart';
 
 const _start = LatLng(50.0, 10.0);
-const _goal = Place(
-  name: 'Ziel',
-  subtitle: 'Stadt',
-  location: LatLng(50.018, 10.0),
-);
+const _goal = Place(name: 'Ziel', subtitle: 'Stadt', location: LatLng(50.018, 10.0));
 const _metre = 1 / 111195.0;
 
 /// The motorway north: 2 km, road number "A 1".
@@ -68,12 +64,7 @@ const _viaRampAndBack = [
 ];
 
 /// An OSRM answer; the stops in [stops] (indexes into [pts]) split the legs.
-Map<String, dynamic> _osrm(
-  List<List<double>> pts, {
-  List<int> stops = const [],
-  double distance = 2000,
-  String? ref,
-}) {
+Map<String, dynamic> _osrm(List<List<double>> pts, {List<int> stops = const [], double distance = 2000, String? ref}) {
   Map<String, Object?> step(String type, List<double> at) => {
     'distance': 100,
     'duration': 7,
@@ -146,30 +137,18 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('junctions along a route', () {
-    final route = RoutingService.parseOsrm(
-      _osrm(_straight),
-      TravelMode.car,
-    ).first;
-    final near = ExitService.parse(_junction(50.0027, ref: '11'))
-        .first; // 300 m
+    final route = RoutingService.parseOsrm(_osrm(_straight), TravelMode.car).first;
+    final near = ExitService.parse(_junction(50.0027, ref: '11')).first; // 300 m
     final far = ExitService.parse(_junction(50.0072, ref: '12')).first; // 800 m
 
     test('the ramp starts at its junction and is read', () {
       expect(far.ref, '12');
       expect(far.hasExit, isTrue);
-      expect(
-        ExitService.parse(_junction(50.0072, exit: false)).first.hasExit,
-        isFalse,
-      );
+      expect(ExitService.parse(_junction(50.0072, exit: false)).first.hasExit, isFalse);
     });
 
     test('only junctions at least 300 m ahead count, nearest first', () {
-      final ahead = junctionsOnRoute(
-        route,
-        [far, near],
-        100 + exitMinAhead,
-        15000,
-      );
+      final ahead = junctionsOnRoute(route, [far, near], 100 + exitMinAhead, 15000);
       expect(ahead.map((e) => e.junction.ref), ['12']);
       final all = junctionsOnRoute(route, [far, near], 0, 15000);
       expect(all.map((e) => e.junction.ref), ['11', '12']);
@@ -219,9 +198,7 @@ void main() {
       router = (r) async => jsonResponse(_osrm(_straight, ref: 'A 1'));
       c = NaviController(
         location: TestLocation(),
-        geocoder: GeocodingService(
-          client: MockClient((_) async => jsonResponse({'features': []})),
-        ),
+        geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
         router: RoutingService(
           client: MockClient((r) {
             asked.add(r.url);
@@ -238,9 +215,7 @@ void main() {
           }),
           wait: (_) async {},
         ),
-        traffic: TrafficService(
-          client: MockClient((_) async => http.Response('[]', 200)),
-        ),
+        traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
       );
     });
 
@@ -253,22 +228,14 @@ void main() {
       var time = DateTime(2026);
       for (var m = 100.0; m <= 100; m += 100) {
         time = time.add(const Duration(seconds: 7));
-        c.applyPosition(
-          LatLng(50 + m * _metre, 10.0),
-          speed: 14,
-          accuracy: 5,
-          heading: 0,
-          time: time,
-        );
+        c.applyPosition(LatLng(50 + m * _metre, 10.0), speed: 14, accuracy: 5, heading: 0, time: time);
       }
     }
 
     /// Answers a plain request with the motorway only, a request with stops
     /// with [withStops] (by number of stops).
     void answers(Map<int, Map<String, dynamic>> withStops) {
-      router = (r) async => jsonResponse(
-        withStops[stopsOf(r.url)] ?? _osrm(_straight, ref: 'A 1'),
-      );
+      router = (r) async => jsonResponse(withStops[stopsOf(r.url)] ?? _osrm(_straight, ref: 'A 1'));
     }
 
     test('the route leaves at the first exit 300 m or more ahead', () async {
@@ -287,10 +254,7 @@ void main() {
       // one answer for the whole way, joined at the ramp point
       final stops = asked.last.path.split('/').last.split(';');
       expect(stops.length, 3);
-      expect(
-        double.parse(stops[1].split(',')[1]),
-        closeTo(50.0072 + 0.0008, 0.0006),
-      );
+      expect(double.parse(stops[1].split(',')[1]), closeTo(50.0072 + 0.0008, 0.0006));
     });
 
     test('the joined route has the exit instruction and one arrival', () async {
@@ -308,7 +272,9 @@ void main() {
     });
 
     test('the new route is announced, a closure as such', () async {
-      answers({3: _osrm(_viaRamp, stops: [2], ref: 'A 1')});
+      answers({
+        3: _osrm(_viaRamp, stops: [2], ref: 'A 1'),
+      });
       await drive();
       await c.reporter.reportBlock(ReportKind.closure);
       expect(voice.said, contains('Sperre gemeldet. Umleitung über die nächste Ausfahrt.'));
@@ -319,7 +285,9 @@ void main() {
     });
 
     test('a jam is announced as a jam', () async {
-      answers({3: _osrm(_viaRamp, stops: [2], ref: 'A 1')});
+      answers({
+        3: _osrm(_viaRamp, stops: [2], ref: 'A 1'),
+      });
       await drive();
       await c.reporter.reportBlock(ReportKind.jam);
       expect(voice.said, contains('Stau gemeldet. Umleitung über die nächste Ausfahrt.'));
@@ -331,10 +299,7 @@ void main() {
       final before = c.route;
       expect(await c.reporter.reportBlock(ReportKind.jam), BlockOutcome.noExit);
       expect(c.route, same(before));
-      expect(
-        detourNoticeText(c.reporter.notice!),
-        'Keine Ausfahrt gefunden. Die Route bleibt.',
-      );
+      expect(detourNoticeText(c.reporter.notice!), 'Keine Ausfahrt gefunden. Die Route bleibt.');
       expect(voice.said, contains('Keine Ausfahrt gefunden. Die alte Route bleibt.'));
     });
 
@@ -347,56 +312,36 @@ void main() {
     test('off the motorway no exit is looked for', () async {
       router = (r) async => jsonResponse(_osrm(_straight));
       await drive();
-      expect(
-        await c.reporter.reportBlock(ReportKind.jam),
-        BlockOutcome.noDetour,
-      );
+      expect(await c.reporter.reportBlock(ReportKind.jam), BlockOutcome.noDetour);
       expect(exitQueries, 0);
     });
 
-    test(
-      'back on the motorway before the jam: it joins after the jam',
-      () async {
-        overpass = () => jsonEncode(
-          _merge([
-            _junction(50.0072, ref: '12'),
-            _junction(50.0126, ref: '13', exit: false, entry: true),
-          ]),
-        );
-        answers({
-          3: _osrm(_backToJam, stops: [2], ref: 'A 1'),
-          4: _osrm(_viaRampAndBack, stops: [2, 4], ref: 'A 1'),
-        });
-        await drive();
-        expect(
-          await c.reporter.reportBlock(ReportKind.jam),
-          BlockOutcome.exitDetour,
-        );
-        expect(stopsOf(asked.last), 4);
-        // the second stop is on the ramp of junction 13, not on the motorway
-        final join = asked.last.path.split('/').last.split(';')[2].split(',');
-        expect(double.parse(join[0]), greaterThan(10.0003));
-        expect(double.parse(join[1]), lessThan(50.0126));
-      },
-    );
+    test('back on the motorway before the jam: it joins after the jam', () async {
+      overpass = () =>
+          jsonEncode(_merge([_junction(50.0072, ref: '12'), _junction(50.0126, ref: '13', exit: false, entry: true)]));
+      answers({
+        3: _osrm(_backToJam, stops: [2], ref: 'A 1'),
+        4: _osrm(_viaRampAndBack, stops: [2, 4], ref: 'A 1'),
+      });
+      await drive();
+      expect(await c.reporter.reportBlock(ReportKind.jam), BlockOutcome.exitDetour);
+      expect(stopsOf(asked.last), 4);
+      // the second stop is on the ramp of junction 13, not on the motorway
+      final join = asked.last.path.split('/').last.split(';')[2].split(',');
+      expect(double.parse(join[0]), greaterThan(10.0003));
+      expect(double.parse(join[1]), lessThan(50.0126));
+    });
 
     test('if that still passes the jam, it says so', () async {
-      overpass = () => jsonEncode(
-        _merge([
-          _junction(50.0072, ref: '12'),
-          _junction(50.0126, ref: '13', exit: false, entry: true),
-        ]),
-      );
+      overpass = () =>
+          jsonEncode(_merge([_junction(50.0072, ref: '12'), _junction(50.0126, ref: '13', exit: false, entry: true)]));
       answers({
         3: _osrm(_backToJam, stops: [2], ref: 'A 1'),
         4: _osrm(_backToJam, stops: [2, 4], ref: 'A 1'),
       });
       await drive();
       final before = c.route;
-      expect(
-        await c.reporter.reportBlock(ReportKind.jam),
-        BlockOutcome.noDetour,
-      );
+      expect(await c.reporter.reportBlock(ReportKind.jam), BlockOutcome.noDetour);
       expect(c.route, same(before));
     });
 
@@ -406,10 +351,7 @@ void main() {
         3: _osrm(_backToJam, stops: [2], ref: 'A 1'),
       });
       await drive();
-      expect(
-        await c.reporter.reportBlock(ReportKind.jam),
-        BlockOutcome.noDetour,
-      );
+      expect(await c.reporter.reportBlock(ReportKind.jam), BlockOutcome.noDetour);
     });
 
     test('a detour three times as long as the rest is no detour', () async {
@@ -417,10 +359,7 @@ void main() {
         3: _osrm(_viaRamp, stops: [2], distance: 7000, ref: 'A 1'),
       });
       await drive();
-      expect(
-        await c.reporter.reportBlock(ReportKind.jam),
-        BlockOutcome.noDetour,
-      );
+      expect(await c.reporter.reportBlock(ReportKind.jam), BlockOutcome.noDetour);
     });
 
     test('"Rückgängig" brings the old route back', () async {
@@ -440,10 +379,7 @@ void main() {
 
   group('routing with a stop in between', () {
     test('the stops are in the request and the stop is no arrival', () {
-      final routes = RoutingService.parseOsrm(
-        _osrm(_viaRamp, stops: [2]),
-        TravelMode.car,
-      );
+      final routes = RoutingService.parseOsrm(_osrm(_viaRamp, stops: [2]), TravelMode.car);
       final types = routes.first.steps.map((s) => s.maneuver.type).toList();
       expect(types.where((t) => t == 'arrive').length, 1);
       expect(types.where((t) => t == 'depart').length, 1);

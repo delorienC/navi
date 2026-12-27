@@ -23,32 +23,34 @@ class ModeChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final icons = iconsOnly || MediaQuery.textScalerOf(context).scale(13) >= 13 * 1.3;
     return SegmentedButton<TravelMode>(
-        style: const ButtonStyle(
-          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
-          minimumSize: WidgetStatePropertyAll(Size(48, 48)),
-          visualDensity: VisualDensity.standard,
-        ),
-        segments: [
-          for (final (mode, icon, label) in _modes)
-            ButtonSegment(
-              value: mode,
-              label: icons
-                  ? Icon(icon, semanticLabel: label)
-                  : SizedBox(
-                      height: 48,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Column(children: [
+      style: const ButtonStyle(
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
+        minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+        visualDensity: VisualDensity.standard,
+      ),
+      segments: [
+        for (final (mode, icon, label) in _modes)
+          ButtonSegment(
+            value: mode,
+            label: icons
+                ? Icon(icon, semanticLabel: label)
+                : SizedBox(
+                    height: 48,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        children: [
                           Icon(icon, size: 22),
                           Text(label, maxLines: 1, style: const TextStyle(fontSize: 13)),
-                        ]),
+                        ],
                       ),
                     ),
-            ),
-        ],
-        selected: {mode},
-        showSelectedIcon: false,
-        onSelectionChanged: (s) => onMode(s.first),
-      );
+                  ),
+          ),
+      ],
+      selected: {mode},
+      showSelectedIcon: false,
+      onSelectionChanged: (s) => onMode(s.first),
+    );
   }
 }

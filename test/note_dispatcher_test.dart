@@ -27,19 +27,19 @@ void main() {
   late NoteDispatcher d;
 
   NoteDispatcher make({Duration retry = const Duration(hours: 1)}) => NoteDispatcher(
-        service: OsmNotesService(
-          client: MockClient((r) async {
-            osm.add(r);
-            if (status == 0) throw http.ClientException('offline');
-            return http.Response('<osm><note><id>1</id></note></osm>', status);
-          }),
-          baseUrl: 'https://osm.test',
-        ),
-        storage: storage,
-        now: () => now,
-        delay: const Duration(milliseconds: 30),
-        retryEvery: retry,
-      );
+    service: OsmNotesService(
+      client: MockClient((r) async {
+        osm.add(r);
+        if (status == 0) throw http.ClientException('offline');
+        return http.Response('<osm><note><id>1</id></note></osm>', status);
+      }),
+      baseUrl: 'https://osm.test',
+    ),
+    storage: storage,
+    now: () => now,
+    delay: const Duration(milliseconds: 30),
+    retryEvery: retry,
+  );
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -131,9 +131,7 @@ void main() {
   });
 
   test('a queue from an earlier start is sent at the next start', () async {
-    await storage.setNoteQueue([
-      QueuedNote(kind: NoteKind.closure, position: _a, text: 'x', queuedAt: _t).encode(),
-    ]);
+    await storage.setNoteQueue([QueuedNote(kind: NoteKind.closure, position: _a, text: 'x', queuedAt: _t).encode()]);
     final next = make();
     addTearDown(next.dispose);
     await next.flush();

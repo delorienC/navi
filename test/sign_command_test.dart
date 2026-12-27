@@ -6,8 +6,16 @@ import 'package:navi/texts_game.dart';
 
 void main() {
   test('talk about a sign is no sign', () {
-    for (final t in ['hier ist rechts vor links', 'da ist eine Ampel', 'warum steht hier kein Stoppschild', 'das Schild ist blöd', 'Schild', 'Korrektur Vorfahrt',
-      'blödes Schild', 'Stopp mit dem Schild Unsinn']) {
+    for (final t in [
+      'hier ist rechts vor links',
+      'da ist eine Ampel',
+      'warum steht hier kein Stoppschild',
+      'das Schild ist blöd',
+      'Schild',
+      'Korrektur Vorfahrt',
+      'blödes Schild',
+      'Stopp mit dem Schild Unsinn',
+    ]) {
       expect(parseVoiceCommand(t), isNull, reason: t);
     }
     expect(parseVoiceCommand('Vorfahrt löschen'), const RemoveSign(SignKind.priority));
@@ -96,16 +104,29 @@ void main() {
   });
 
   test('the display keeps only its place, never a value or a limit', () {
-    for (final t in ['Digitale Anzeige 80', 'Digitale Anzeige Tempo 80', 'Digitale Anzeige Tempolimit hundertzwanzig',
-      'digitale Anzeige 100 km/h', 'Digitale Anzeige Stau', 'Digitale Anzeige Tempolimit Ende']) {
+    for (final t in [
+      'Digitale Anzeige 80',
+      'Digitale Anzeige Tempo 80',
+      'Digitale Anzeige Tempolimit hundertzwanzig',
+      'digitale Anzeige 100 km/h',
+      'Digitale Anzeige Stau',
+      'Digitale Anzeige Tempolimit Ende',
+    ]) {
       expect(parseVoiceCommand(t), const ReportSigns([SignKind.digitalSign]), reason: t);
     }
-    expect(parseVoiceCommand('Digitale Anzeige 80 minus 50 Meter'), const SetBack(ReportSigns([SignKind.digitalSign]), 50));
+    expect(
+      parseVoiceCommand('Digitale Anzeige 80 minus 50 Meter'),
+      const SetBack(ReportSigns([SignKind.digitalSign]), 50),
+    );
   });
 
   test('corrections', () {
-    for (final t in ['Korrektur, Vorfahrt löschen', 'Korrektur Vorfahrtsschild löschen', 'Vorfahrtsschild weg',
-      'Vorfahrtsschild entfernen bitte']) {
+    for (final t in [
+      'Korrektur, Vorfahrt löschen',
+      'Korrektur Vorfahrtsschild löschen',
+      'Vorfahrtsschild weg',
+      'Vorfahrtsschild entfernen bitte',
+    ]) {
       expect(parseVoiceCommand(t), const RemoveSign(SignKind.priority), reason: t);
     }
     expect(const RemoveSign(SignKind.priority).matches, {SignKind.priority, SignKind.priorityRoad});
@@ -128,10 +149,7 @@ void main() {
   });
 
   test('nothing Navi says in the game is a command', () {
-    final spoken = [
-      GameTexts.endSpoken(1),
-      GameTexts.endSpoken(12),
-    ];
+    final spoken = [GameTexts.endSpoken(1), GameTexts.endSpoken(12)];
     for (final text in spoken) {
       expect(parseVoiceCommand(text), isNull, reason: text);
       expect(text.toLowerCase(), isNot(anyOf(contains('schild'), contains('spielemodus'), contains('korrektur'))));

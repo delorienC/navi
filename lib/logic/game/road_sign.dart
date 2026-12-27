@@ -34,13 +34,13 @@ class RoadSign {
       distanceMeters(at, pos) <= within && sameWay(bearing, heading);
 
   String encode() => jsonEncode({
-        'id': id,
-        'kind': kind.name,
-        'lat': at.latitude,
-        'lon': at.longitude,
-        'bearing': ?bearing,
-        'length': ?length,
-      });
+    'id': id,
+    'kind': kind.name,
+    'lat': at.latitude,
+    'lon': at.longitude,
+    'bearing': ?bearing,
+    'length': ?length,
+  });
 
   /// Null for a broken entry or a kind this version does not know.
   static RoadSign? decode(String raw) {
@@ -55,7 +55,8 @@ class RoadSign {
         bearing: (m['bearing'] as num?)?.toDouble(),
         length: m['length'] as int?,
       );
-    } catch (_) { // a broken saved entry is left out
+    } catch (_) {
+      // a broken saved entry is left out
       return null;
     }
   }

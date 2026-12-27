@@ -27,7 +27,12 @@ List<RouteResult> mergeOptions(RouteResult first, List<RouteResult> wished) {
   final fastest = of(RouteWish.fastest);
   if (fastest == null) return nameRoutes([first]);
   final scale = fastest.duration <= 0 ? 1.0 : (first.duration / fastest.duration).clamp(0.6, 1.6);
-  final out = [first.copyWith(wishes: {RouteWish.fastest}, lights: sameWay(first, fastest) ? fastest.lights : lightsAlong(first, OsmPoints.instance))];
+  final out = [
+    first.copyWith(
+      wishes: {RouteWish.fastest},
+      lights: sameWay(first, fastest) ? fastest.lights : lightsAlong(first, OsmPoints.instance),
+    ),
+  ];
   for (final w in RouteWish.plain) {
     final r = of(w);
     if (w == RouteWish.fastest || r == null) continue;
@@ -36,7 +41,10 @@ List<RouteResult> mergeOptions(RouteResult first, List<RouteResult> wished) {
         ? 0
         : out.indexWhere((o) => sameWay(o, r));
     if (same >= 0) {
-      out[same] = out[same].copyWith(wishes: {...out[same].wishes, w}, lights: out[same].lights ?? _lightsIf(out[same], r));
+      out[same] = out[same].copyWith(
+        wishes: {...out[same].wishes, w},
+        lights: out[same].lights ?? _lightsIf(out[same], r),
+      );
     } else {
       out.add(_scaled(r, scale).copyWith(offline: first.offline));
     }
@@ -62,17 +70,21 @@ int? _lightsIf(RouteResult a, RouteResult b) => sameWay(a, b) ? b.lights : null;
 
 RouteResult _scaled(RouteResult r, double by) => by == 1
     ? r
-    : r.copyWith(duration: r.duration * by, steps: [
-        for (final s in r.steps)
-          RouteStep(
+    : r.copyWith(
+        duration: r.duration * by,
+        steps: [
+          for (final s in r.steps)
+            RouteStep(
               maneuver: s.maneuver,
               name: s.name,
               ref: s.ref,
               destinations: s.destinations,
               distance: s.distance,
               duration: s.duration * by,
-              alongRoute: s.alongRoute)
-      ]);
+              alongRoute: s.alongRoute,
+            ),
+        ],
+      );
 
 /// True if both routes are the same way but for a few metres.
 bool sameWay(RouteResult a, RouteResult b) =>

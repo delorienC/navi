@@ -22,7 +22,6 @@ class MemoryDir implements WayDir {
 
   @override
   Future<List<(String, int, DateTime)>> list() async => [
-    for (final e in files.entries)
-      (e.key, e.value.length, DateTime(2026).add(Duration(seconds: _order[e.key]!))),
+    for (final e in files.entries) (e.key, e.value.length, DateTime(2026).add(Duration(seconds: _order[e.key]!))),
   ];
 }

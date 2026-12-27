@@ -69,16 +69,14 @@ class PlatformSpeechListener implements SpeechListener {
 
   /// [voice]: listening never starts while it speaks.
   PlatformSpeechListener({VoiceService? voice, BeepMuter? muter})
-    : _beep = BeepGuard(
-        muter ?? PlatformBeepMuter(),
-        () => voice?.speaking ?? false,
-      );
+    : _beep = BeepGuard(muter ?? PlatformBeepMuter(), () => voice?.speaking ?? false);
 
   @override
   Future<bool> hasPermission() async {
     try {
       return await _stt.hasPermission;
-    } catch (_) { // unknown counts as not allowed
+    } catch (_) {
+      // unknown counts as not allowed
       return false;
     }
   }
@@ -95,7 +93,8 @@ class PlatformSpeechListener implements SpeechListener {
     bool ok;
     try {
       ok = await _stt.initialize(onStatus: _status, onError: _error);
-    } catch (_) { // the caller tells that there is no recogniser
+    } catch (_) {
+      // the caller tells that there is no recogniser
       return ListenStart.unavailable;
     }
     if (!ok) {
@@ -152,7 +151,8 @@ class PlatformSpeechListener implements SpeechListener {
           ),
         ),
       );
-    } catch (_) { // _failed tells the driver
+    } catch (_) {
+      // _failed tells the driver
       _failed();
     }
   }
@@ -214,8 +214,7 @@ class PlatformSpeechListener implements SpeechListener {
   void _error(SpeechRecognitionError e) {
     _trace('mic error', {'error': e.errorMsg, 'permanent': e.permanent});
     // Nobody talking is no failure: go on after a second, not at once.
-    final quiet =
-        e.errorMsg == 'error_no_match' || e.errorMsg == 'error_speech_timeout';
+    final quiet = e.errorMsg == 'error_no_match' || e.errorMsg == 'error_speech_timeout';
     if (quiet) {
       _choice.quiet();
       _worked();

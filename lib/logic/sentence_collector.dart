@@ -22,9 +22,10 @@ class SentenceCollector {
   /// Words after which more is still to come: "Tempolimit" ... "50",
   /// "Tempo 80 minus" ... "20 Meter".
   static final _wantsValue = RegExp(
-      r'((für|tempolimits?|tempo|limits?|geschwindigkeit|baustelle|ausfahrt|abfahrt|minus|uhrzeit|von|bis|zwischen|'
-      r'(?:uhrzeit|von|zwischen) \S+(?: uhr)?|[-–−]|minus \S+)|'
-      r'(^| )(digitale?|schild|schilder|verkehrsschild|verkehrschild|korrektur(,? (?!löschen|weg|entfernen)\S+){0,4}))$');
+    r'((für|tempolimits?|tempo|limits?|geschwindigkeit|baustelle|ausfahrt|abfahrt|minus|uhrzeit|von|bis|zwischen|'
+    r'(?:uhrzeit|von|zwischen) \S+(?: uhr)?|[-–−]|minus \S+)|'
+    r'(^| )(digitale?|schild|schilder|verkehrsschild|verkehrschild|korrektur(,? (?!löschen|weg|entfernen)\S+){0,4}))$',
+  );
 
   /// A result came in. Returns the new words if the recogniser says final.
   String? result(String words, {required bool isFinal}) {
@@ -68,8 +69,14 @@ class SentenceCollector {
     if (_words == _taken || !_words.startsWith(_taken)) return false;
     final next = _words.substring(_taken.length);
     final midWord = !next.startsWith(' ');
-    return midWord || _wantsValue.hasMatch(_taken.toLowerCase()) || _continuesSigns(next) || _completesLength(next) ||
-        _completesAdvance(next) || _completesBack(next) || _completesTownEnd(next) || _completesHours(next);
+    return midWord ||
+        _wantsValue.hasMatch(_taken.toLowerCase()) ||
+        _continuesSigns(next) ||
+        _completesLength(next) ||
+        _completesAdvance(next) ||
+        _completesBack(next) ||
+        _completesTownEnd(next) ||
+        _completesHours(next);
   }
 
   /// "Schild Wild 800" ... "Meter": only together it is a length.
@@ -80,7 +87,12 @@ class SentenceCollector {
   bool _completesAdvance(String next) {
     if (parseVoiceCommand(next) != null) return false;
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
-    return whole is Advance || whole is RoadworksAhead || whole is ExitLimit || whole is RemoveLimit || whole is RemoveSign || whole is RemoveTown; // "Tempo 60" ... "rechts"
+    return whole is Advance ||
+        whole is RoadworksAhead ||
+        whole is ExitLimit ||
+        whole is RemoveLimit ||
+        whole is RemoveSign ||
+        whole is RemoveTown; // "Tempo 60" ... "rechts"
   }
 
   /// "Ortschaft" ... "minus 200" without "Meter": only together it is a command.
@@ -110,7 +122,9 @@ class SentenceCollector {
     if (command == null) return isSignWordAlone(next);
     if (command is! ReportSigns) return false;
     // "Schild Ampel" ... "Schild Stopp", "Zurück": the next one, on its own.
-    if (parseVoiceCommand(next) is! ReportSigns? || (parseVoiceCommand(next) != null && next.toLowerCase().contains('schild'))) return false;
+    if (parseVoiceCommand(next) is! ReportSigns? ||
+        (parseVoiceCommand(next) != null && next.toLowerCase().contains('schild')))
+      return false;
     final whole = parseVoiceCommand(_words.substring(_takenFrom));
     // "Ampel" ... "Schild Vorfahrt": the lights stay what they were, no more.
     if (whole is! ReportSigns || whole == command) return false;

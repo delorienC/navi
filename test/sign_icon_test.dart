@@ -33,12 +33,19 @@ void main() {
 
   testWidgets('a sign is read by its label and silent without one', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const MaterialApp(
+    await tester.pumpWidget(
+      const MaterialApp(
         home: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-      SignIcon(kind: SignKind.stop, label: 'Stoppschild'),
-      SignIcon(kind: SignKind.parking),
-    ]))));
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SignIcon(kind: SignKind.stop, label: 'Stoppschild'),
+              SignIcon(kind: SignKind.parking),
+            ],
+          ),
+        ),
+      ),
+    );
     expect(find.bySemanticsLabel('Stoppschild'), findsOneWidget);
     expect(tester.getSize(find.byType(SignIcon).first), const Size(48, 48));
     handle.dispose();
@@ -46,17 +53,32 @@ void main() {
 
   testWidgets('on the map a plate has no word too small to read', (tester) async {
     for (final (size, words) in const [(48.0, true), (32.0, false)]) {
-      await tester.pumpWidget(MaterialApp(home: Center(child: SignIcon(kind: SignKind.plateChippings, size: size))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SignIcon(kind: SignKind.plateChippings, size: size),
+          ),
+        ),
+      );
       expect(find.byType(SignIcon), words ? (paints..paragraph()) : isNot(paints..paragraph()));
     }
   });
 
-  testWidgets('the digital display names itself only where one can read it, and shows no value',
-      (tester) async {
-    Future<void> paint(double size) async => tester.pumpWidget(MaterialApp(
-        home: Center(child: SignIcon(kind: SignKind.digitalSign, size: size))));
+  testWidgets('the digital display names itself only where one can read it, and shows no value', (tester) async {
+    Future<void> paint(double size) async => tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SignIcon(kind: SignKind.digitalSign, size: size),
+        ),
+      ),
+    );
     await paint(48);
-    expect(find.byType(SignIcon), paints..paragraph()..paragraph());
+    expect(
+      find.byType(SignIcon),
+      paints
+        ..paragraph()
+        ..paragraph(),
+    );
     await paint(32);
     expect(find.byType(SignIcon), isNot(paints..paragraph()));
   });

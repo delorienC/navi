@@ -13,8 +13,7 @@ abstract class BeepMuter {
 /// everywhere else nothing happens.
 class PlatformBeepMuter implements BeepMuter {
   static const _channel = MethodChannel('navi/beep_mute');
-  final bool _android =
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  final bool _android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   Future<void> mute() => _call('mute');
@@ -42,11 +41,8 @@ class BeepGuard {
   bool _muted = false;
   bool _closed = false;
 
-  BeepGuard(
-    this._muter,
-    this._speaking, {
-    Duration poll = const Duration(milliseconds: 200),
-  }) : _poll = poll; // ignore: prefer_initializing_formals
+  BeepGuard(this._muter, this._speaking, {Duration poll = const Duration(milliseconds: 200)})
+    : _poll = poll; // ignore: prefer_initializing_formals
 
   bool get muted => _muted;
 

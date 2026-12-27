@@ -26,7 +26,10 @@ class _Memory implements TestLogStore {
   @override
   Future<void> delete(String file) async {}
 
-  List<String> get errors => [for (final l in text.split('\n')) if (l.contains('"e":"error"')) l];
+  List<String> get errors => [
+    for (final l in text.split('\n'))
+      if (l.contains('"e":"error"')) l,
+  ];
 }
 
 void main() {
@@ -60,7 +63,9 @@ void main() {
   /// A road file whose head is fine but whose roads are garbage.
   String broken() {
     final path = '${tmp.path}/broken.pack';
-    writePack(path, const [TestWay(1, [(0, 0), (1000, 0)])]);
+    writePack(path, const [
+      TestWay(1, [(0, 0), (1000, 0)]),
+    ]);
     final bytes = File(path).readAsBytesSync();
     final head = bytes.buffer.asByteData().getUint32(8, Endian.little);
     final count = bytes.buffer.asByteData().getUint32(12 + head, Endian.little);
@@ -98,7 +103,9 @@ void main() {
     await r.route(from, to);
     await r.wished(from, to, RouteWish.plain);
     expect(await r.options(from, to).toList(), isEmpty);
-    await r.toEach(from, [[to]]);
+    await r.toEach(from, [
+      [to],
+    ]);
     await log.written;
     final places = [for (final l in store.errors) RegExp('"where":"([^"]+)"').firstMatch(l)![1]];
     expect(places, [
@@ -130,7 +137,12 @@ void main() {
   test('the log of the app takes the errors', () async {
     ErrorTrace.reset();
     final c = NaviController(
-        location: TestLocation(), storage: StorageService(), voice: TestVoice(), speech: FakeSpeech(), keepAwake: TestKeepAwake());
+      location: TestLocation(),
+      storage: StorageService(),
+      voice: TestVoice(),
+      speech: FakeSpeech(),
+      keepAwake: TestKeepAwake(),
+    );
     addTearDown(c.dispose);
     TestLogFeed(c, log);
     await log.setOn(true);

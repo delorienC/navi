@@ -15,14 +15,13 @@ class Simulation {
   Timer? _timer;
   double _along = 0;
 
-  Simulation(this.route,
-      {required this.onPosition, this.tick = const Duration(milliseconds: 500)});
+  Simulation(this.route, {required this.onPosition, this.tick = const Duration(milliseconds: 500)});
 
   double get speed => switch (route.mode) {
-        TravelMode.car || TravelMode.motorbike => 14.0, // about 50 km/h
-        TravelMode.bike => 5.0,
-        TravelMode.foot => 1.5,
-      };
+    TravelMode.car || TravelMode.motorbike => 14.0, // about 50 km/h
+    TravelMode.bike => 5.0,
+    TravelMode.foot => 1.5,
+  };
 
   void start() {
     _timer?.cancel();
@@ -39,8 +38,7 @@ class Simulation {
     final seconds = tick.inMilliseconds / 1000;
     _along = math.min(route.lineLength, _along + speed * seconds);
     final here = pointAlong(route.points, route.cumulative, _along);
-    final ahead =
-        pointAlong(route.points, route.cumulative, math.min(route.lineLength, _along + 10));
+    final ahead = pointAlong(route.points, route.cumulative, math.min(route.lineLength, _along + 10));
     onPosition(here, here == ahead ? null : bearingDegrees(here, ahead), speed);
     if (_along >= route.lineLength) stop();
   }

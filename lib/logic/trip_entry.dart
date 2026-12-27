@@ -47,32 +47,33 @@ class TripEntry {
   });
 
   TripEntry copyWith({int? id, String? ref, LatLng? at, bool? checked, int? sign}) => TripEntry(
-      id: id ?? this.id,
-      kind: kind,
-      at: at ?? this.at,
-      when: when,
-      bearing: bearing,
-      ref: ref ?? this.ref,
-      sign: sign ?? this.sign,
-      townStart: townStart,
-      heard: heard,
-      tapped: tapped,
-      checked: checked ?? this.checked);
+    id: id ?? this.id,
+    kind: kind,
+    at: at ?? this.at,
+    when: when,
+    bearing: bearing,
+    ref: ref ?? this.ref,
+    sign: sign ?? this.sign,
+    townStart: townStart,
+    heard: heard,
+    tapped: tapped,
+    checked: checked ?? this.checked,
+  );
 
   String encode() => jsonEncode({
-        'id': id,
-        'kind': kind.name,
-        'lat': at.latitude,
-        'lon': at.longitude,
-        't': when.millisecondsSinceEpoch,
-        'bearing': ?bearing,
-        'ref': ?ref,
-        'sign': ?sign,
-        if (townStart) 'start': true,
-        'heard': ?heard,
-        if (tapped) 'tap': true,
-        if (checked) 'ok': true,
-      });
+    'id': id,
+    'kind': kind.name,
+    'lat': at.latitude,
+    'lon': at.longitude,
+    't': when.millisecondsSinceEpoch,
+    'bearing': ?bearing,
+    'ref': ?ref,
+    'sign': ?sign,
+    if (townStart) 'start': true,
+    'heard': ?heard,
+    if (tapped) 'tap': true,
+    if (checked) 'ok': true,
+  });
 
   /// Null for a broken entry.
   static TripEntry? decode(String raw) {
@@ -93,7 +94,8 @@ class TripEntry {
         tapped: m['tap'] == true,
         checked: m['ok'] == true,
       );
-    } catch (_) { // a broken saved entry is left out
+    } catch (_) {
+      // a broken saved entry is left out
       return null;
     }
   }

@@ -58,7 +58,12 @@ class _WholeCountryState extends State<WholeCountry> {
     }
     if (!await _data.network.unmetered()) {
       if (!mounted) return;
-      if (!await askRoadData(context, RoadDataTexts.mobileTitle, RoadDataTexts.mobileBody(size), RoadDataTexts.mobileYes)) {
+      if (!await askRoadData(
+        context,
+        RoadDataTexts.mobileTitle,
+        RoadDataTexts.mobileBody(size),
+        RoadDataTexts.mobileYes,
+      )) {
         return;
       }
     }
@@ -68,8 +73,12 @@ class _WholeCountryState extends State<WholeCountry> {
   }
 
   Future<void> _delete() async {
-    final yes = await askRoadData(context, RoadDataTexts.deleteAllTitle,
-        RoadDataTexts.deleteAllBody(formatSize(widget.used)), RoadDataTexts.deleteAll);
+    final yes = await askRoadData(
+      context,
+      RoadDataTexts.deleteAllTitle,
+      RoadDataTexts.deleteAllBody(formatSize(widget.used)),
+      RoadDataTexts.deleteAll,
+    );
     if (!yes) return;
     await _data.deleteAll();
     if (mounted) {
@@ -83,47 +92,50 @@ class _WholeCountryState extends State<WholeCountry> {
     unawaited(_hold(running));
     // With large letters the introduction would push the button off the screen.
     final large = MediaQuery.textScalerOf(context).scale(10) >= 13;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (!large) const Padding(padding: EdgeInsets.only(bottom: 12), child: Text(RoadDataTexts.intro)),
-      IndexedStack(
-        index: running ? 1 : (there ? 2 : 0),
-        sizing: StackFit.passthrough,
-        alignment: Alignment.centerLeft,
-        children: [_button(), _progress(), _all(context)],
-      ),
-      const SizedBox(height: 8),
-      Text(RoadDataTexts.allHint, style: TextStyle(fontSize: 13, color: context.softTextColor)),
-      if (large) const Padding(padding: EdgeInsets.only(top: 12), child: Text(RoadDataTexts.intro)),
-      const SizedBox(height: 8),
-      ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(RoadDataTexts.used(formatSize(widget.used)), style: const TextStyle(fontWeight: FontWeight.w600)),
-            Visibility(
-              visible: _data.present.isNotEmpty && _data.queue.isEmpty,
-              maintainSize: true,
-              maintainAnimation: true,
-              maintainState: true,
-              child: Semantics(
-                container: true,
-                label: RoadDataTexts.deleteAllSemantics,
-                button: true,
-                excludeSemantics: true,
-                onTap: _delete,
-                child: TextButton(
-                  style: TextButton.styleFrom(minimumSize: const Size(96, 48)),
-                  onPressed: _delete,
-                  child: const Text(RoadDataTexts.deleteAll),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!large) const Padding(padding: EdgeInsets.only(bottom: 12), child: Text(RoadDataTexts.intro)),
+        IndexedStack(
+          index: running ? 1 : (there ? 2 : 0),
+          sizing: StackFit.passthrough,
+          alignment: Alignment.centerLeft,
+          children: [_button(), _progress(), _all(context)],
+        ),
+        const SizedBox(height: 8),
+        Text(RoadDataTexts.allHint, style: TextStyle(fontSize: 13, color: context.softTextColor)),
+        if (large) const Padding(padding: EdgeInsets.only(top: 12), child: Text(RoadDataTexts.intro)),
+        const SizedBox(height: 8),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(RoadDataTexts.used(formatSize(widget.used)), style: const TextStyle(fontWeight: FontWeight.w600)),
+              Visibility(
+                visible: _data.present.isNotEmpty && _data.queue.isEmpty,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: Semantics(
+                  container: true,
+                  label: RoadDataTexts.deleteAllSemantics,
+                  button: true,
+                  excludeSemantics: true,
+                  onTap: _delete,
+                  child: TextButton(
+                    style: TextButton.styleFrom(minimumSize: const Size(96, 48)),
+                    onPressed: _delete,
+                    child: const Text(RoadDataTexts.deleteAll),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 
   static const _least = BoxConstraints(minHeight: 56);
@@ -145,42 +157,58 @@ class _WholeCountryState extends State<WholeCountry> {
   }
 
   Widget _progress() {
-    final land = _data.nameOf(_data.loading ?? _data.queue.firstOrNull ?? ''), done = _data.states.length - _data.missing.length;
+    final land = _data.nameOf(_data.loading ?? _data.queue.firstOrNull ?? ''),
+        done = _data.states.length - _data.missing.length;
     return ConstrainedBox(
       constraints: _least,
-      child: Row(children: [
-        Expanded(
-          child: Semantics(
-            container: true,
-            label: RoadDataTexts.allLoadingSemantics(land, done),
-            excludeSemantics: true,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text(RoadDataTexts.allLoadingTitle, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-              Text(RoadDataTexts.allLoadingDetail(land, (_data.progress * 100).floor(), done),
-                  style: const TextStyle(fontSize: 14)),
-              const SizedBox(height: 4),
-              LinearProgressIndicator(value: _data.wholeProgress, minHeight: 6),
-            ]),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              container: true,
+              label: RoadDataTexts.allLoadingSemantics(land, done),
+              excludeSemantics: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    RoadDataTexts.allLoadingTitle,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    RoadDataTexts.allLoadingDetail(land, (_data.progress * 100).floor(), done),
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  const SizedBox(height: 4),
+                  LinearProgressIndicator(value: _data.wholeProgress, minHeight: 6),
+                ],
+              ),
+            ),
           ),
-        ),
-        Semantics(
-          container: true,
-          label: RoadDataTexts.cancelAllSemantics,
-          button: true,
-          excludeSemantics: true,
-          onTap: _data.cancel,
-          child: IconButton(icon: const Icon(Icons.close), tooltip: RoadDataTexts.cancel, onPressed: _data.cancel),
-        ),
-      ]),
+          Semantics(
+            container: true,
+            label: RoadDataTexts.cancelAllSemantics,
+            button: true,
+            excludeSemantics: true,
+            onTap: _data.cancel,
+            child: IconButton(icon: const Icon(Icons.close), tooltip: RoadDataTexts.cancel, onPressed: _data.cancel),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _all(BuildContext context) => ConstrainedBox(
-        constraints: _least,
-        child: Row(children: [
-          Icon(Icons.check_circle, size: 24, color: context.etaColor),
-          const SizedBox(width: 8),
-          const Expanded(child: Text(RoadDataTexts.allLoaded, style: TextStyle(fontWeight: FontWeight.w600))),
-        ]),
-      );
+    constraints: _least,
+    child: Row(
+      children: [
+        Icon(Icons.check_circle, size: 24, color: context.etaColor),
+        const SizedBox(width: 8),
+        const Expanded(
+          child: Text(RoadDataTexts.allLoaded, style: TextStyle(fontWeight: FontWeight.w600)),
+        ),
+      ],
+    ),
+  );
 }

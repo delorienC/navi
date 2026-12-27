@@ -17,7 +17,9 @@ void main() {
         // Driving without a route: the menu holds its most entries.
         for (var s = 0; s < 14; s++) {
           final p = fix(50 + s * 0.00012, 10, speed: 14);
-          gps.positions.add(Position.fromMap({...p.toJson(), 'timestamp': p.timestamp.millisecondsSinceEpoch + s * 1000}));
+          gps.positions.add(
+            Position.fromMap({...p.toJson(), 'timestamp': p.timestamp.millisecondsSinceEpoch + s * 1000}),
+          );
           await settle();
         }
         await openMenu(tester, settle);
@@ -33,7 +35,9 @@ void main() {
         await tester.tap(find.text('Testmodus'));
         await settle();
         final switches = find.byType(Switch, skipOffstage: false);
-        final rights = {for (var i = 0; i < switches.evaluate().length; i++) tester.getRect(switches.at(i)).right.round()};
+        final rights = {
+          for (var i = 0; i < switches.evaluate().length; i++) tester.getRect(switches.at(i)).right.round(),
+        };
         expect(switches.evaluate().length, greaterThan(1));
         expect(rights, hasLength(1));
         await tester.tap(find.text('Testmodus'));

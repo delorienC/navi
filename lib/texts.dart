@@ -4,8 +4,7 @@ import 'texts_guidance.dart';
 class Texts {
   static const arrivedAnnouncement = 'Du hast dein Ziel erreicht';
   static const sendNotesSwitchTitle = 'Meldungen senden';
-  static const sendNotesSwitchNote =
-      'Gilt sofort für diese Fahrt. Aus: Meldungen, die noch warten, werden verworfen.';
+  static const sendNotesSwitchNote = 'Gilt sofort für diese Fahrt. Aus: Meldungen, die noch warten, werden verworfen.';
   static String sendNotesSwitchSemantics(bool on) =>
       'Meldungen senden, ${on ? 'an' : 'aus'}. Gilt sofort für diese Fahrt.';
   static const sendNotesOffToast = 'Meldungen aus';
@@ -56,8 +55,7 @@ class Texts {
   // Drive hints from the phone's motion sensors.
   static const legendCurve =
       'Gelbes Symbol mit Kurve: Das Handy spürt starken Druck zur Seite. Etwas weniger Gas kann helfen.';
-  static const legendBrake =
-      'Warnblinker-Symbol: Du hast stark gebremst. Du kannst die Warnblinker einschalten.';
+  static const legendBrake = 'Warnblinker-Symbol: Du hast stark gebremst. Du kannst die Warnblinker einschalten.';
   static const legendSensorNote =
       'Das Handy schätzt diese Werte nur. Es muss fest in der Halterung sitzen, sonst stimmen sie nicht.';
   static const curveHintLabel = 'Kurve schnell gefahren. Etwas weniger Gas kann helfen.';
@@ -70,7 +68,8 @@ class Texts {
   static const menuMapView = 'Karte';
   static const menuHeadUp = 'Fahrtrichtung';
   static const menuHeadUpSemantics = 'Head-up-Anzeige';
-  static const mapViewSemantics = 'Kartenansicht einstellen. Öffnet Zoom, Ausrichtung, Kartenstil, Nachtkarte und Darstellung.';
+  static const mapViewSemantics =
+      'Kartenansicht einstellen. Öffnet Zoom, Ausrichtung, Kartenstil, Nachtkarte und Darstellung.';
   static const mapZoomHeading = 'Zoom';
   static const mapZoomNear = 'Näher';
   static const mapZoomNormal = 'Normal';
@@ -88,8 +87,7 @@ class Texts {
   static const mapStyleHeading = 'Kartenstil';
   static const mapStylePale = 'Blass';
   static const mapStyleNormal = 'Normal';
-  static const mapStyleNote =
-      'Blass: Route und Schilder treten hervor. Normal: bunte Karte.';
+  static const mapStyleNote = 'Blass: Route und Schilder treten hervor. Normal: bunte Karte.';
   static const mapNightHeading = 'Nachtkarte';
   static const mapNightAutomatic = 'Automatisch';
   static const mapNightAutomaticLabel = 'Nachtkarte automatisch';
@@ -115,9 +113,7 @@ class Texts {
     final parts = ['$euro Euro'];
     if (points > 0) parts.add('${_points(points)} in Flensburg');
     if (months > 0) parts.add('${_months(months)} Fahrverbot');
-    final text = parts.length == 1
-        ? parts.first
-        : '${parts.sublist(0, parts.length - 1).join(', ')} und ${parts.last}';
+    final text = parts.length == 1 ? parts.first : '${parts.sublist(0, parts.length - 1).join(', ')} und ${parts.last}';
     return 'Zu schnell. Das würde $text kosten.';
   }
 
@@ -128,8 +124,7 @@ class Texts {
   static const fineSwitchTitle = 'Strafe anzeigen';
   static const fineSwitchNote =
       'Zeigt beim Zu-schnell-Fahren, was es laut Bußgeldkatalog kosten würde. Nur eine Rechnung, kein echtes Bußgeld.';
-  static const fineSwitchSemantics =
-      'Strafe anzeigen. Zeigt, was zu schnell laut Bußgeldkatalog kosten würde.';
+  static const fineSwitchSemantics = 'Strafe anzeigen. Zeigt, was zu schnell laut Bußgeldkatalog kosten würde.';
 
   // Appearance (light / dark).
   static const appearanceHeading = 'Darstellung';
@@ -139,8 +134,7 @@ class Texts {
   static const appearanceLightLabel = 'Darstellung hell';
   static const appearanceDarkLabel = 'Darstellung dunkel';
   static const appearanceSystemLabel = 'Darstellung automatisch';
-  static const appearanceNote =
-      'Automatisch: Die App wird dunkel, wenn dein Handy oder die Karte dunkel ist.';
+  static const appearanceNote = 'Automatisch: Die App wird dunkel, wenn dein Handy oder die Karte dunkel ist.';
   static const legendAppearance =
       'Darstellung: Hell, Dunkel oder Automatisch. Gilt für die App, nicht für die Karte. Verkehrsschilder bleiben weiß mit rotem Rand.';
 
@@ -180,8 +174,7 @@ class Texts {
   static const actionJamSemantics = 'Stau vor dir melden und eine andere Route suchen.';
   static const actionActiveSuffix = 'Eingeschaltet.';
   static const speedGroupUrban = 'Ortschaft';
-  static String speedValueActiveSemantics(int speed) =>
-      'Tempolimit $speed, von dir gesetzt. Tippen zum Ausschalten.';
+  static String speedValueActiveSemantics(int speed) => 'Tempolimit $speed, von dir gesetzt. Tippen zum Ausschalten.';
   static const speedLiftSemantics = 'Tempolimit aufheben. Alle Streckenverbote enden.';
   static const speedLiftActiveSemantics = 'Aufhebung, von dir gesetzt. Tippen zum Ausschalten.';
   static String roadworksOnMapSemantics(String speed) =>
@@ -196,13 +189,15 @@ class Texts {
   // Detour over the next motorway exit
   static const detourExitNoRef = 'Umleitung über die nächste Ausfahrt';
   static String detourExit(String distance) => 'Umleitung: nächste Ausfahrt in $distance';
-  static String detourExitRef(String ref, String distance) =>
-      'Umleitung: Ausfahrt $ref in $distance';
-  static String detourExitName(String name, String distance) =>
-      'Umleitung: Ausfahrt $name in $distance';
+  static String detourExitRef(String ref, String distance) => 'Umleitung: Ausfahrt $ref in $distance';
+  static String detourExitName(String name, String distance) => 'Umleitung: Ausfahrt $name in $distance';
   static String detourExitSemantics(String distance, {String? ref, String? name, bool closure = false}) =>
       '${closure ? 'Sperre' : 'Stau'} gemeldet. Neue Route über die nächste Ausfahrt'
-      '${ref != null ? ', Ausfahrt $ref' : name != null ? ', Ausfahrt $name' : ''}'
+      '${ref != null
+          ? ', Ausfahrt $ref'
+          : name != null
+          ? ', Ausfahrt $name'
+          : ''}'
       ' in $distance. Rückgängig ist möglich.';
   static String detourExitAnnouncement({bool closure = false}) =>
       '${closure ? 'Sperre' : 'Stau'} gemeldet. Umleitung über die nächste Ausfahrt.';

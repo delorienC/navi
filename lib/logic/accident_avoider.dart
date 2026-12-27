@@ -34,13 +34,13 @@ class AccidentAvoider {
   static const maxFailures = 3;
 
   AccidentAvoider(this._router, this._host, this._say, this._notify, {ExitService? exits})
-      : _exits = exits; // ignore: prefer_initializing_formals
+    : _exits = exits; // ignore: prefer_initializing_formals
 
   /// The accidents with a jam ahead of [along] on the current route.
   List<AccidentJam> ahead(List<RouteTrafficEvent> events, double along) => [
-        for (final a in accidentJams(events))
-          if (a.hasJam && a.alongEnd > along && a.alongStart - along <= accidentLookAhead) a,
-      ];
+    for (final a in accidentJams(events))
+      if (a.hasJam && a.alongEnd > along && a.alongStart - along <= accidentLookAhead) a,
+  ];
 
   /// Deals with the first accident not tried yet; returns true if it tried.
   /// One question at a time: new data may come in while the servers think.
@@ -78,24 +78,29 @@ class AccidentAvoider {
     if (_said.add('${a.key}/search')) _say(AccidentTexts.speakSearching);
     final avoid = avoidPoints(a, old);
     final result = await findJamDetour(
-        router: _router,
-        exits: _exits,
-        route: old,
-        along: along,
-        me: me,
-        destination: dest,
-        jamStart: a.alongStart,
-        jamEnd: a.alongEnd,
-        avoid: avoid,
-        heading: _host.heading);
+      router: _router,
+      exits: _exits,
+      route: old,
+      along: along,
+      me: me,
+      destination: dest,
+      jamStart: a.alongStart,
+      jamEnd: a.alongEnd,
+      avoid: avoid,
+      heading: _host.heading,
+    );
     if (!claim.holds) return; // looked at again with the next data
     final route = result.route;
     switch (result.status) {
       case DetourStatus.found:
         _done.add(a.key);
         _host.adopt(route!);
-        _finish(BlockOutcome.rerouted, AccidentTexts.noticeFound, AccidentTexts.speakFound,
-            undo: () => _undo(old, claim));
+        _finish(
+          BlockOutcome.rerouted,
+          AccidentTexts.noticeFound,
+          AccidentTexts.speakFound,
+          undo: () => _undo(old, claim),
+        );
       case DetourStatus.none:
         _done.add(a.key);
         _finish(BlockOutcome.noDetour, AccidentTexts.noticeNone, AccidentTexts.speakNone);
@@ -109,8 +114,10 @@ class AccidentAvoider {
 
   /// The points a detour has to keep clear of: along the jam and at the
   /// accident itself.
-  List<LatLng> avoidPoints(AccidentJam a, RouteResult route) =>
-      [...jamPoints(route, a.alongStart, a.alongEnd), a.accident.event.position];
+  List<LatLng> avoidPoints(AccidentJam a, RouteResult route) => [
+    ...jamPoints(route, a.alongStart, a.alongEnd),
+    a.accident.event.position,
+  ];
 
   void _finish(BlockOutcome outcome, String text, String spoken, {Future<void> Function()? undo}) {
     _say(spoken);
@@ -120,8 +127,7 @@ class AccidentAvoider {
   /// [old] leads to the destination of [claim]: to another one it is no way back.
   Future<void> _undo(RouteResult old, RouteClaim claim) async {
     if (!claim.sameGoal) return _notify(null);
-    _notify(const BlockNotice(BlockOutcome.rerouted, ReportKind.jam,
-        accidentText: AccidentTexts.noticeUndone));
+    _notify(const BlockNotice(BlockOutcome.rerouted, ReportKind.jam, accidentText: AccidentTexts.noticeUndone));
     _host.adopt(old);
     _say(AccidentTexts.speakUndone);
   }

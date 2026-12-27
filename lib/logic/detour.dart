@@ -17,8 +17,7 @@ bool passesNear(RouteResult route, LatLng point, {double clearance = detourClear
 
 /// The first of [routes] that keeps [clearance] metres from every point in
 /// [avoid]; null if there is none.
-RouteResult? firstAvoiding(List<RouteResult> routes, List<LatLng> avoid,
-    {double clearance = detourClearance}) {
+RouteResult? firstAvoiding(List<RouteResult> routes, List<LatLng> avoid, {double clearance = detourClearance}) {
   for (final r in routes) {
     if (avoid.every((p) => !passesNear(r, p, clearance: clearance))) return r;
   }
@@ -68,13 +67,13 @@ Future<DetourResult> findDetour(
   List<RouteResult> routes;
   try {
     try {
-      routes = await router.route(from, to,
-          mode: mode, alternatives: true, startBearing: heading, avoid: avoid);
+      routes = await router.route(from, to, mode: mode, alternatives: true, startBearing: heading, avoid: avoid);
     } on RoutingException catch (e) {
       if (heading == null || e.unreachable) rethrow;
       routes = await router.route(from, to, mode: mode, alternatives: true, avoid: avoid);
     }
-  } catch (_) { // the driver is told that no detour was found
+  } catch (_) {
+    // the driver is told that no detour was found
     return const DetourResult(DetourStatus.failed);
   }
   final route = firstAvoiding(routes, avoid);

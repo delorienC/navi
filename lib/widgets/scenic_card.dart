@@ -17,8 +17,7 @@ class ScenicCard extends StatelessWidget {
   final bool chosen;
   final double height;
   final VoidCallback onTap;
-  const ScenicCard(
-      {super.key, required this.route, required this.chosen, required this.height, required this.onTap});
+  const ScenicCard({super.key, required this.route, required this.chosen, required this.height, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -48,35 +47,53 @@ class ScenicCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (final w in RouteWish.nice)
-                      if (r.wishes.contains(w)) Icon(_icons[w], size: 16, color: context.etaColor),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(RouteChoiceTexts.name(r.wishes),
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final w in RouteWish.nice)
+                          if (r.wishes.contains(w)) Icon(_icons[w], size: 16, color: context.etaColor),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            RouteChoiceTexts.name(r.wishes),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color),
+                          ),
+                        ),
+                      ],
                     ),
-                  ]),
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(
-                      child: Text.rich(TextSpan(
-                          text: formatDuration(r.duration),
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: color),
-                          children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text.rich(
                             TextSpan(
-                                text: ' · ${formatDistance(r.distance)}',
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)),
-                          ])),
+                              text: formatDuration(r.duration),
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: color),
+                              children: [
+                                TextSpan(
+                                  text: ' · ${formatDistance(r.distance)}',
+                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (chosen) ...[const SizedBox(width: 4), Icon(Icons.check_circle, size: 16, color: edge)],
+                      ],
                     ),
-                    if (chosen) ...[const SizedBox(width: 4), Icon(Icons.check_circle, size: 16, color: edge)],
-                  ]),
-                ]),
+                  ],
+                ),
                 const SizedBox(height: 2),
-                Text(ScenicTexts.line(r.scenes!),
-                    maxLines: large ? 3 : 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, color: color)),
+                Text(
+                  ScenicTexts.line(r.scenes!),
+                  maxLines: large ? 3 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14, color: color),
+                ),
               ],
             ),
           ),
@@ -93,8 +110,13 @@ class ScenicPlace extends StatelessWidget {
   final List<RouteWish> wishes;
   final bool searching, dark;
   final double height;
-  const ScenicPlace(
-      {super.key, required this.wishes, required this.searching, required this.dark, required this.height});
+  const ScenicPlace({
+    super.key,
+    required this.wishes,
+    required this.searching,
+    required this.dark,
+    required this.height,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -106,12 +128,16 @@ class ScenicPlace extends StatelessWidget {
         constraints: BoxConstraints(minHeight: height),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(color: context.raisedColor, borderRadius: BorderRadius.circular(12)),
-        child: Row(children: [
-          for (final w in wishes) Icon(_icons[w], size: 16, color: context.softTextColor),
-          const SizedBox(width: 6),
-          Expanded(child: Text(texts.shown, style: TextStyle(fontSize: 14, color: context.softTextColor))),
-          if (searching) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-        ]),
+        child: Row(
+          children: [
+            for (final w in wishes) Icon(_icons[w], size: 16, color: context.softTextColor),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(texts.shown, style: TextStyle(fontSize: 14, color: context.softTextColor)),
+            ),
+            if (searching) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          ],
+        ),
       ),
     );
   }

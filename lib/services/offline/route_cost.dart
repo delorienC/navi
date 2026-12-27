@@ -14,12 +14,12 @@ abstract class RouteCost {
   const RouteCost(this.g);
 
   factory RouteCost.of(RouteWish wish, Graph g) => switch (wish) {
-        RouteWish.fastest => FastestCost(g),
-        RouteWish.shortest => _ShortestCost(g),
-        RouteWish.easy => _EasyCost(g),
-        RouteWish.economical => _EconomicalCost(g),
-        RouteWish.scenic || RouteWish.outing => throw ArgumentError('ScenicRoute finds that one'),
-      };
+    RouteWish.fastest => FastestCost(g),
+    RouteWish.shortest => _ShortestCost(g),
+    RouteWish.easy => _EasyCost(g),
+    RouteWish.economical => _EconomicalCost(g),
+    RouteWish.scenic || RouteWish.outing => throw ArgumentError('ScenicRoute finds that one'),
+  };
 
   /// The least a metre can cost, so the estimate of the rest is never too high.
   double get floor;
@@ -53,8 +53,7 @@ class _ShortestCost extends RouteCost {
   }
 
   @override
-  double turn(int from, int to, double seconds) =>
-      seconds >= turningRound ? seconds * 11 : (seconds >= 30 ? 300 : 0);
+  double turn(int from, int to, double seconds) => seconds >= turningRound ? seconds * 11 : (seconds >= 30 ? 300 : 0);
 }
 
 /// Seconds, weighted: what asks for steering, stopping or care counts more.
@@ -65,13 +64,13 @@ class _EasyCost extends RouteCost {
   double get floor => 3.6 / 130;
 
   static double _weight(RoadKind kind) => switch (kind) {
-        RoadKind.motorway || RoadKind.motorwayLink || RoadKind.trunk || RoadKind.trunkLink => 1,
-        RoadKind.primary || RoadKind.primaryLink => 1.1,
-        RoadKind.secondary || RoadKind.secondaryLink => 1.2,
-        RoadKind.tertiary || RoadKind.tertiaryLink => 1.4,
-        RoadKind.livingStreet || RoadKind.service => 3,
-        _ => 2,
-      };
+    RoadKind.motorway || RoadKind.motorwayLink || RoadKind.trunk || RoadKind.trunkLink => 1,
+    RoadKind.primary || RoadKind.primaryLink => 1.1,
+    RoadKind.secondary || RoadKind.secondaryLink => 1.2,
+    RoadKind.tertiary || RoadKind.tertiaryLink => 1.4,
+    RoadKind.livingStreet || RoadKind.service => 3,
+    _ => 2,
+  };
 
   @override
   double edge(int e) => g.time(e) * _weight(g.road(e).type.kind) + g.bend(e) * _bend + g.lightsOn(e) * _light;
@@ -151,4 +150,3 @@ Uint8List lightsOnLinks(Graph g, List<int> lights) {
   }
   return out;
 }
-

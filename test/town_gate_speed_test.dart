@@ -4,8 +4,7 @@ import 'package:navi/logic/town_gate_detector.dart';
 import 'package:navi/services/town_gate.dart';
 
 const _metre = 1 / 111195.0;
-LatLng _at(double north, [double east = 0]) =>
-    LatLng(50 + north * _metre, 10 + east * _metre / 0.6428);
+LatLng _at(double north, [double east = 0]) => LatLng(50 + north * _metre, 10 + east * _metre / 0.6428);
 
 final _gate = TownGate(_at(0), 0);
 
@@ -14,8 +13,7 @@ List<GateHit> _drive(double kmh, double first, {bool back = false, double east =
   final d = TownGateDetector();
   final step = kmh / 3.6, sign = back ? -1 : 1;
   return [
-    for (var m = -first; m < 300; m += step)
-      ?d.update(_at(sign * m, east), back ? 180 : 0, [_gate]),
+    for (var m = -first; m < 300; m += step) ?d.update(_at(sign * m, east), back ? 180 : 0, [_gate]),
   ];
 }
 

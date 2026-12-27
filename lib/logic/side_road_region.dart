@@ -10,8 +10,13 @@ import 'side_roads.dart';
 /// Gathers the roads around [centre] for [SideRoads]: from the road files
 /// [paths] on the phone and from [saved] roads. All within [near] metres,
 /// farther away, up to [far], only those that lead on for long.
-RoadSet sideRoadRegion(LatLng centre,
-    {required List<String> paths, required List<RawWay> saved, required double near, required double far}) {
+RoadSet sideRoadRegion(
+  LatLng centre, {
+  required List<String> paths,
+  required List<RawWay> saved,
+  required double near,
+  required double far,
+}) {
   final set = RoadSet();
   final packs = RoadPacks.open(paths);
   if (packs != null) {

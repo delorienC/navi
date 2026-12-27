@@ -40,8 +40,7 @@ void main() {
   });
 
   test('two signs in a row are not torn apart by a longer name', () {
-    expect(p('Schild Kurve, rechts vor links'),
-        const ReportSigns([SignKind.curve, SignKind.rightBeforeLeft]));
+    expect(p('Schild Kurve, rechts vor links'), const ReportSigns([SignKind.curve, SignKind.rightBeforeLeft]));
     expect(p('Kurve rechts, Steinschlag'), const ReportSigns([SignKind.curveRight, SignKind.rockfall]));
   });
 
@@ -51,16 +50,30 @@ void main() {
   });
 
   test('the limit for the exit', () {
-    for (final s in ['Tempo 60 rechts', 'Ausfahrt 60', 'Tempo 60 Ausfahrt', 'Ausfahrt Tempo 60',
-      'Abfahrt rechts 60', 'Tempo sechzig nach rechts']) {
+    for (final s in [
+      'Tempo 60 rechts',
+      'Ausfahrt 60',
+      'Tempo 60 Ausfahrt',
+      'Ausfahrt Tempo 60',
+      'Abfahrt rechts 60',
+      'Tempo sechzig nach rechts',
+    ]) {
       expect(p(s), const ExitLimit(60), reason: s);
     }
     expect(p('Tempo 60 links'), const ExitLimit(60, left: true));
   });
 
   test('no exit: other things to the right, no limit, talk', () {
-    for (final s in ['Tempo 60 rechts vor links', 'Tempo 60', 'Ausfahrt', 'Ausfahrt 7', 'Ausfahrt 63',
-      'die Ausfahrt 60 war gestern gesperrt', 'rechts', 'Kurve rechts']) {
+    for (final s in [
+      'Tempo 60 rechts vor links',
+      'Tempo 60',
+      'Ausfahrt',
+      'Ausfahrt 7',
+      'Ausfahrt 63',
+      'die Ausfahrt 60 war gestern gesperrt',
+      'rechts',
+      'Kurve rechts',
+    ]) {
       expect(p(s), isNot(isA<ExitLimit>()), reason: s);
     }
   });

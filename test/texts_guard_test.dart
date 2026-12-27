@@ -65,7 +65,11 @@ const _exceptions = <String, Set<String>>{
   'services/in_isolate.dart': {'calculation in the background'},
   'services/road_data/road_library.dart': {'road file list'},
   'services/offline_router.dart': {
-    'own trails', 'ways to places without network', 'route without network', 'wished routes without network', 'routes to choose without network', //
+    'own trails',
+    'ways to places without network',
+    'route without network',
+    'wished routes without network',
+    'routes to choose without network', //
   },
   // The name of a font.
   'services/own_map/scene_painter.dart': {'Roboto'},
@@ -145,10 +149,10 @@ bool _reads(String literal) {
 final _textFile = RegExp(r'^texts\w*\.dart$');
 
 Map<String, String> _sources() => {
-      for (final f in Directory('lib').listSync(recursive: true))
-        if (f is File && f.path.endsWith('.dart'))
-          f.path.replaceAll(r'\', '/').substring('lib/'.length): f.readAsStringSync(),
-    };
+  for (final f in Directory('lib').listSync(recursive: true))
+    if (f is File && f.path.endsWith('.dart'))
+      f.path.replaceAll(r'\', '/').substring('lib/'.length): f.readAsStringSync(),
+};
 
 void main() {
   test('the scanner finds words, also inside interpolations', () {
@@ -174,7 +178,10 @@ void main() {
       }
     });
     expect(stray, isEmpty, reason: 'Put the text into lib/texts*.dart');
-    final listed = {for (final e in _exceptions.entries) for (final t in e.value) '${e.key}: $t'};
+    final listed = {
+      for (final e in _exceptions.entries)
+        for (final t in e.value) '${e.key}: $t',
+    };
     expect(listed.difference(used), isEmpty, reason: 'Exception no longer needed');
   });
 

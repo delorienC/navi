@@ -8,18 +8,20 @@ void main() {
   late List<String> taps;
 
   Widget app({Brightness brightness = Brightness.light}) => MaterialApp(
-        theme: ThemeData(brightness: brightness),
-        home: Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: MapMenu(state: state, entries: [
-              MapMenuEntry(
-                  icon: Icons.volume_up, tooltip: 'Ton aus', keepOpen: true, onTap: () => taps.add('ton')),
-              MapMenuEntry(icon: Icons.alt_route, tooltip: 'Übersicht', onTap: () => taps.add('route')),
-            ]),
-          ),
+    theme: ThemeData(brightness: brightness),
+    home: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: MapMenu(
+          state: state,
+          entries: [
+            MapMenuEntry(icon: Icons.volume_up, tooltip: 'Ton aus', keepOpen: true, onTap: () => taps.add('ton')),
+            MapMenuEntry(icon: Icons.alt_route, tooltip: 'Übersicht', onTap: () => taps.add('route')),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   setUp(() {
     state = AutoClose();
@@ -88,24 +90,29 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a switch entry shows its state and note, a tap runs it and keeps the menu open',
-      (tester) async {
+  testWidgets('a switch entry shows its state and note, a tap runs it and keeps the menu open', (tester) async {
     var on = false;
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: StatefulBuilder(
-          builder: (context, set) => MapMenu(state: state, entries: [
-            MapMenuEntry(
-                icon: Icons.cloud_off,
-                tooltip: 'Meldungen senden',
-                note: 'Gilt sofort',
-                on: on,
-                keepOpen: true,
-                onTap: () => set(() => on = !on)),
-          ]),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, set) => MapMenu(
+              state: state,
+              entries: [
+                MapMenuEntry(
+                  icon: Icons.cloud_off,
+                  tooltip: 'Meldungen senden',
+                  note: 'Gilt sofort',
+                  on: on,
+                  keepOpen: true,
+                  onTap: () => set(() => on = !on),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.byKey(const ValueKey('map-menu-toggle')));
     await tester.pumpAndSettle();
     expect(find.text('Gilt sofort'), findsOneWidget);

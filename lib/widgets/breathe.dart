@@ -17,8 +17,7 @@ class Breathe extends StatefulWidget {
 }
 
 class _BreatheState extends State<Breathe> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
   bool _still = false;
 
   @override

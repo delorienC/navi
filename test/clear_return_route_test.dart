@@ -43,10 +43,12 @@ class _Dir extends MemoryDir {
   }
 }
 
-RoutingService _router([Completer<void>? hold]) => RoutingService(client: MockClient((_) async {
-      await hold?.future;
-      return jsonResponse(osrmNorth());
-    }));
+RoutingService _router([Completer<void>? hold]) => RoutingService(
+  client: MockClient((_) async {
+    await hold?.future;
+    return jsonResponse(osrmNorth());
+  }),
+);
 
 Future<RouteResult> _aRoute() async => (await _router().route(_goal, _start)).first;
 
@@ -62,15 +64,15 @@ void main() {
   tearDown(() => ReturnRoutes.overrideDir = null);
 
   NaviController build() => NaviController(
-        location: TestLocation(),
-        geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
-        router: _router(),
-        storage: StorageService(),
-        voice: TestVoice(),
-        keepAwake: TestKeepAwake(),
-        overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
-        traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
-      );
+    location: TestLocation(),
+    geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
+    router: _router(),
+    storage: StorageService(),
+    voice: TestVoice(),
+    keepAwake: TestKeepAwake(),
+    overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+    traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
+  );
 
   test('clearing removes the way back, also a half written one, and it is not offered again', () async {
     final returns = ReturnRoutes(dir);
@@ -112,7 +114,11 @@ void main() {
   });
 
   Future<void> show(WidgetTester tester, NaviController c) async {
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SearchList(controller: c))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: SearchList(controller: c)),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 

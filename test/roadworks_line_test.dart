@@ -9,27 +9,27 @@ const _metre = 1 / 111195.0;
 
 /// A 2 km route straight north from (50.0, 10.0).
 RouteResult _north() => RoutingService.parseOsrm({
-      'code': 'Ok',
-      'routes': [
-        {
-          'distance': 2000.0,
-          'duration': 143.0,
-          'geometry': {
-            'coordinates': [
-              [10.0, 50.0],
-              [10.0, 50.009],
-              [10.0, 50.018]
-            ]
-          },
-          'legs': [
-            {'steps': []}
-          ],
-        }
+  'code': 'Ok',
+  'routes': [
+    {
+      'distance': 2000.0,
+      'duration': 143.0,
+      'geometry': {
+        'coordinates': [
+          [10.0, 50.0],
+          [10.0, 50.009],
+          [10.0, 50.018],
+        ],
+      },
+      'legs': [
+        {'steps': []},
       ],
-    }, TravelMode.car).first;
+    },
+  ],
+}, TravelMode.car).first;
 
-RoadReport _works(LatLng at, {LatLng? end}) => RoadReport(
-    id: 'w', kind: ReportKind.roadworks, position: at, madeAt: DateTime(2026, 12, 21, 9), kmh: 60, end: end);
+RoadReport _works(LatLng at, {LatLng? end}) =>
+    RoadReport(id: 'w', kind: ReportKind.roadworks, position: at, madeAt: DateTime(2026, 12, 21, 9), kmh: 60, end: end);
 
 void main() {
   const onRoute = LatLng(50.0 + 500 * _metre, 10.0);

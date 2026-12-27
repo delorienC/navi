@@ -94,9 +94,12 @@ Path _path(SceneShape s) {
 void _label(Canvas canvas, MapLabel l, MapPalette colours) {
   final weight = l.kind == LabelKind.city || l.kind == LabelKind.town ? FontWeight.w600 : FontWeight.w500;
   TextPainter text(Paint paint) => TextPainter(
-        text: TextSpan(text: l.text, style: TextStyle(fontFamily: 'Roboto', fontSize: l.font, fontWeight: weight, foreground: paint, height: 1.1)),
-        textDirection: TextDirection.ltr,
-      )..layout();
+    text: TextSpan(
+      text: l.text,
+      style: TextStyle(fontFamily: 'Roboto', fontSize: l.font, fontWeight: weight, foreground: paint, height: 1.1),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
   final letters = text(Paint()..color = colours.letters(l.kind));
   final at = Offset(-letters.width / 2, -letters.height / 2);
   canvas
@@ -106,20 +109,25 @@ void _label(Canvas canvas, MapLabel l, MapPalette colours) {
   if (l.kind == LabelKind.ref) {
     final (fill, edge) = colours.roads[l.road]!;
     final box = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset.zero, width: letters.width + 6, height: letters.height + 3), const Radius.circular(3));
+      Rect.fromCenter(center: Offset.zero, width: letters.width + 6, height: letters.height + 3),
+      const Radius.circular(3),
+    );
     canvas
       ..drawRRect(box, Paint()..color = colours.sign ?? fill)
       ..drawRRect(
-          box,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..color = colours.sign == null ? edge : fill);
+        box,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = colours.sign == null ? edge : fill,
+      );
   } else {
-    final halo = text(Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeJoin = StrokeJoin.round
-      ..color = colours.halo);
+    final halo = text(
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeJoin = StrokeJoin.round
+        ..color = colours.halo,
+    );
     halo.paint(canvas, at);
     halo.dispose();
   }

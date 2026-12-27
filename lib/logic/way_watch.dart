@@ -36,10 +36,13 @@ class WayWatch {
   final Future<List<LatLng>> Function(LikelyWayJob) _run;
   final Future<List<String>> Function() _files;
 
-  WayWatch(this._service, this._changed,
-      {Future<List<LatLng>> Function(LikelyWayJob)? run, Future<List<String>> Function()? files})
-      : _run = run ?? _inBackground,
-        _files = files ?? RoadLibrary.instance.paths;
+  WayWatch(
+    this._service,
+    this._changed, {
+    Future<List<LatLng>> Function(LikelyWayJob)? run,
+    Future<List<String>> Function()? files,
+  }) : _run = run ?? _inBackground,
+       _files = files ?? RoadLibrary.instance.paths;
 
   static Future<List<LatLng>> _inBackground(LikelyWayJob job) => Isolate.run(job);
 
@@ -127,7 +130,10 @@ class WayWatch {
     }
     final rest = _restOfLikely(me, heading);
     final tail = rest ?? [pointAhead(me, heading, straight)];
-    final before = [for (final p in _driven) if (distanceMeters(p, me) > 5) p];
+    final before = [
+      for (final p in _driven)
+        if (distanceMeters(p, me) > 5) p,
+    ];
     _way = WayAhead([...before, me, ...tail]);
     _along = cumulativeDistances([...before, me]).last;
     final looked = _lookedAt;
@@ -146,7 +152,10 @@ class WayWatch {
     if (p.offset > WayAhead.beside || lengths.last - p.along < 5) return null;
     final here = pointAlong(_likely, lengths, p.along), next = pointAlong(_likely, lengths, p.along + 15);
     if (distanceMeters(here, next) > 1 && angleBetween(bearingDegrees(here, next), heading) > 60) return null;
-    return [for (var i = 0; i < _likely.length; i++) if (lengths[i] > p.along + 1) _likely[i]];
+    return [
+      for (var i = 0; i < _likely.length; i++)
+        if (lengths[i] > p.along + 1) _likely[i],
+    ];
   }
 
   Future<void> _look(LatLng me, double heading) async {

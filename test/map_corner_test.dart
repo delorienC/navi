@@ -28,8 +28,9 @@ Future<void> _shot(WidgetTester tester, String name) async {
   expect(tester.takeException(), isNull);
   if (_shots == null) return;
   await tester.runAsync(() async {
-    final image =
-        await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(Offset.zero & tester.view.physicalSize);
+    final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(
+      Offset.zero & tester.view.physicalSize,
+    );
     final b = await image.toByteData(format: ui.ImageByteFormat.png);
     File('$_shots/$name.png').writeAsBytesSync(b!.buffer.asUint8List());
   });
@@ -42,17 +43,17 @@ Finder _end(bool free) => free ? find.byTooltip(FreeDriveTexts.endTooltip) : fin
 
 /// Northwards at 50 km/h.
 Position _north(int second) => Position(
-      latitude: 50 + second * 0.000126,
-      longitude: 10,
-      timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
-      accuracy: 5,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 0,
-      headingAccuracy: 0,
-      speed: 14,
-      speedAccuracy: 0,
-    );
+  latitude: 50 + second * 0.000126,
+  longitude: 10,
+  timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
+  accuracy: 5,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: 14,
+  speedAccuracy: 0,
+);
 
 /// The buttons for direction and centring while driving.
 void main() {
@@ -60,11 +61,15 @@ void main() {
     // The real time a picture takes lets the plugins answer that there are none.
     const base = 'dev.fluttercommunity.plus/sensors/';
     for (final name in ['method', 'accelerometer', 'user_accel', 'gyroscope', 'magnetometer', 'barometer']) {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(MethodChannel('$base$name'), (_) async => null);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        MethodChannel('$base$name'),
+        (_) async => null,
+      );
     }
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('plugins.flutter.io/path_provider'), (_) async => Directory.systemTemp.path);
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => Directory.systemTemp.path,
+    );
   });
 
   // The real letters: with those of the tests everything is wider.
@@ -77,7 +82,10 @@ void main() {
   });
 
   for (final (size, scale) in [
-    (const Size(360, 640), 1.0), (const Size(412, 915), 1.0), (const Size(915, 412), 1.0), (const Size(360, 640), 2.0),
+    (const Size(360, 640), 1.0),
+    (const Size(412, 915), 1.0),
+    (const Size(915, 412), 1.0),
+    (const Size(360, 640), 2.0),
   ]) {
     for (final free in [false, true]) {
       final name = '${free ? 'frei' : 'ziel'}_${size.width.toInt()}x${size.height.toInt()}_$scale';
@@ -97,7 +105,9 @@ void main() {
             await drive(1, 14);
           } else {
             tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-                const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+              const TapPosition(Offset.zero, Offset.zero),
+              const LatLng(50.01, 10),
+            );
             await settle();
             await tester.tap(find.text('Starten'));
             await settle();
@@ -132,8 +142,11 @@ void main() {
             expect(tester.getRect(find.byType(OsmAttribution)).overlaps(said), isFalse);
             final stop = _end(free);
             expect(tester.getRect(stop).overlaps(said), isFalse);
-            expect(tester.getSize(find.textContaining('© OpenStreetMap')).height,
-                lessThanOrEqualTo(tester.getSize(_capsule).height), reason: 'not cut off');
+            expect(
+              tester.getSize(find.textContaining('© OpenStreetMap')).height,
+              lessThanOrEqualTo(tester.getSize(_capsule).height),
+              reason: 'not cut off',
+            );
             await tester.pump(MapCorner.showsFor);
           } else {
             // Landscape: above the end button, on its axis.
@@ -166,7 +179,9 @@ void main() {
         gps.positions.add(_north(0));
         await settle();
         tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-            const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+          const TapPosition(Offset.zero, Offset.zero),
+          const LatLng(50.01, 10),
+        );
         await settle();
         await tester.tap(find.text('Starten'));
         await settle();
@@ -187,8 +202,12 @@ void main() {
 
   // A closure ahead (strip at the top right), the car parks, letters and a notch.
   for (final (size, scale) in [
-    (const Size(915, 412), 1.0), (const Size(915, 412), 2.0), (const Size(568, 320), 1.0), (const Size(568, 320), 2.0),
-    (const Size(760, 360), 1.0), (const Size(760, 360), 2.0),
+    (const Size(915, 412), 1.0),
+    (const Size(915, 412), 2.0),
+    (const Size(568, 320), 1.0),
+    (const Size(568, 320), 2.0),
+    (const Size(760, 360), 1.0),
+    (const Size(760, 360), 2.0),
   ]) {
     testWidgets('landscape: nothing covers another at the right edge, $size x$scale', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -200,7 +219,9 @@ void main() {
         gps.positions.add(_north(0));
         await settle();
         tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-            const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+          const TapPosition(Offset.zero, Offset.zero),
+          const LatLng(50.01, 10),
+        );
         await settle();
         await tester.tap(find.text('Starten').hitTestable());
         await settle();
@@ -228,7 +249,10 @@ void main() {
           gps.positions.add(_north(s));
           await settle();
           if (s != 4 && s != 29) continue;
-          await tester.dragFrom(tester.getCenter(find.byType(FlutterMap)) + const Offset(60, -20), const Offset(20, 20));
+          await tester.dragFrom(
+            tester.getCenter(find.byType(FlutterMap)) + const Offset(60, -20),
+            const Offset(20, 20),
+          );
           await settle();
           await _shot(tester, '${name}_$s');
           apart('second $s');
@@ -244,23 +268,28 @@ void main() {
       final menu = AutoClose();
       addTearDown(menu.dispose);
       bool? told;
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(
+        MaterialApp(
           home: Center(
-              child: SizedBox(
-                  width: 400,
-                  height: 340,
-                  child: CornerAboveEnd(
-                    menu: menu,
-                    corner: ({bool narrow = false, bool noticeBeside = false}) {
-                      told = narrow;
-                      return const SizedBox(key: ValueKey('buttons'), width: 48, height: 48);
-                    },
-                    topInset: inset,
-                    mapWidth: 400,
-                    right: 12,
-                    bottom: 16,
-                    park: const SizedBox(key: ValueKey('park'), width: 56, height: 56),
-                  )))));
+            child: SizedBox(
+              width: 400,
+              height: 340,
+              child: CornerAboveEnd(
+                menu: menu,
+                corner: ({bool narrow = false, bool noticeBeside = false}) {
+                  told = narrow;
+                  return const SizedBox(key: ValueKey('buttons'), width: 48, height: 48);
+                },
+                topInset: inset,
+                mapWidth: 400,
+                right: 12,
+                bottom: 16,
+                park: const SizedBox(key: ValueKey('park'), width: 56, height: 56),
+              ),
+            ),
+          ),
+        ),
+      );
       expect(told, narrow);
       final box = tester.getRect(find.byType(CornerAboveEnd));
       final buttons = tester.getRect(find.byKey(const ValueKey('buttons'))).shift(-box.topLeft);
@@ -279,10 +308,15 @@ void main() {
       driving = true;
       following = busy = false;
       came = 0;
-      back = BackToMe(driving: () => driving, following: () => following, busy: () => busy, onBack: () {
-        came++;
-        following = true;
-      });
+      back = BackToMe(
+        driving: () => driving,
+        following: () => following,
+        busy: () => busy,
+        onBack: () {
+          came++;
+          following = true;
+        },
+      );
     });
 
     testWidgets('eight seconds after the last touch', (tester) async {
@@ -346,7 +380,8 @@ void main() {
       final map = tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!;
       final zoom = map.camera.zoom;
       final middle = tester.getCenter(find.byType(FlutterMap));
-      final a = await tester.startGesture(middle - const Offset(20, 0)), b = await tester.startGesture(middle + const Offset(20, 0));
+      final a = await tester.startGesture(middle - const Offset(20, 0)),
+          b = await tester.startGesture(middle + const Offset(20, 0));
       for (var i = 0; i < 5; i++) {
         await a.moveBy(const Offset(-12, 0));
         await b.moveBy(const Offset(12, 0));

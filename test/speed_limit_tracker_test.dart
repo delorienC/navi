@@ -5,9 +5,10 @@ import 'package:navi/services/speed_limit_tracker.dart';
 import 'package:navi/services/speed_way.dart';
 
 SpeedWay road(int id, double lat, String maxspeed) => SpeedWay.fromTags(
-    id,
-    [for (var i = 0; i <= 10; i++) LatLng(lat, 8 + i * 0.0005)],
-    {'highway': 'primary', 'maxspeed': maxspeed});
+  id,
+  [for (var i = 0; i <= 10; i++) LatLng(lat, 8 + i * 0.0005)],
+  {'highway': 'primary', 'maxspeed': maxspeed},
+);
 
 void main() {
   const onA = LatLng(50.0, 8.0025);

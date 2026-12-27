@@ -6,7 +6,8 @@ class KeepAwake {
   Future<bool> get held async {
     try {
       return await WakelockPlus.enabled;
-    } catch (_) { // unknown counts as not held
+    } catch (_) {
+      // unknown counts as not held
       return false;
     }
   }

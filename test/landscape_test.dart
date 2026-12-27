@@ -16,28 +16,29 @@ import 'support/harness.dart';
 const _long = 'An der Gabelung rechts halten und danach der Beschilderung Richtung Frankfurt folgen';
 
 NavState _state(String name, {double distance = 300}) => NavState(
-      nextStep: RouteStep(
-          maneuver: const Maneuver(type: 'turn', modifier: 'right', location: LatLng(50, 10)),
-          name: name,
-          distance: 100,
-          duration: 10,
-          alongRoute: 100),
-      stepAfter: null,
-      distanceToNext: distance,
-      remainingDistance: 5000,
-      remainingDuration: 600,
-      snappedPosition: const LatLng(50, 10),
-      routeBearing: 0,
-      offRoute: false,
-      arrived: false,
-    );
+  nextStep: RouteStep(
+    maneuver: const Maneuver(type: 'turn', modifier: 'right', location: LatLng(50, 10)),
+    name: name,
+    distance: 100,
+    duration: 10,
+    alongRoute: 100,
+  ),
+  stepAfter: null,
+  distanceToNext: distance,
+  remainingDistance: 5000,
+  remainingDuration: 600,
+  snappedPosition: const LatLng(50, 10),
+  routeBearing: 0,
+  offRoute: false,
+  arrived: false,
+);
 
 final _ruralRoad = {
   'type': 'way',
   'id': 7,
   'tags': {'highway': 'primary', 'maxspeed': '100'},
   'geometry': [
-    for (var i = 0; i <= 20; i++) {'lat': 50 + i * 0.001, 'lon': 10.0}
+    for (var i = 0; i <= 20; i++) {'lat': 50 + i * 0.001, 'lon': 10.0},
   ],
 };
 
@@ -47,7 +48,9 @@ Future<void> _start(WidgetTester tester, Future<void> Function() settle, FakeGeo
   gps.positions.add(fix(50, 10));
   await settle();
   tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-      const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+    const TapPosition(Offset.zero, Offset.zero),
+    const LatLng(50.01, 10),
+  );
   await settle();
   await tester.ensureVisible(find.text('Starten'));
   await tester.tap(find.text('Starten'));
@@ -75,18 +78,17 @@ void main() {
       final handle = tester.ensureSemantics();
       final column = bannerColumnWidth(width);
       final rest = height - 8 - 4 - 142 - 8;
-      await tester.pumpWidget(MaterialApp(
-        home: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: column - 20,
-            child: LandscapeBanner(
-                nav: _state('Frankfurt'),
-                mode: TravelMode.car,
-                maxHeight: rest),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: column - 20,
+              child: LandscapeBanner(nav: _state('Frankfurt'), mode: TravelMode.car, maxHeight: rest),
+            ),
           ),
         ),
-      ));
+      );
       final text = find.byKey(const ValueKey('landscape-instruction'));
       final banner = tester.getRect(find.byType(LandscapeBanner));
       expect(banner.height, lessThanOrEqualTo(rest));
@@ -100,19 +102,24 @@ void main() {
 
   testWidgets('an instruction too long even for 16 sp is cut but read out whole', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(MaterialApp(
-      home: Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 280,
-          child: LandscapeBanner(
-              nav: _state('der Beschilderung Richtung Frankfurt am Main und weiter nach '
-                  'Darmstadt, Mannheim, Karlsruhe, Basel und Zürich folgen'),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 280,
+            child: LandscapeBanner(
+              nav: _state(
+                'der Beschilderung Richtung Frankfurt am Main und weiter nach '
+                'Darmstadt, Mannheim, Karlsruhe, Basel und Zürich folgen',
+              ),
               mode: TravelMode.car,
-              maxHeight: 158),
+              maxHeight: 158,
+            ),
+          ),
         ),
       ),
-    ));
+    );
     final text = find.byKey(const ValueKey('landscape-instruction'));
     expect(tester.widget<Text>(text).style!.fontSize, 16);
     expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isTrue);
@@ -127,8 +134,7 @@ void main() {
     (844.0, 390.0, FakeViewPadding(left: 47, right: 47, bottom: 21)),
     (915.0, 412.0, FakeViewPadding.zero),
   ]) {
-    testWidgets('landscape ${width}x$height: all fixed, fingers fit, warning beside the column',
-        (tester) async {
+    testWidgets('landscape ${width}x$height: all fixed, fingers fit, warning beside the column', (tester) async {
       final servers = FakeServers()
         ..overpassWays = [_ruralRoad]
         ..autobahn['A8/closure'] = closureAnswer();

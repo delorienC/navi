@@ -26,8 +26,8 @@ class DiskTestLogStore implements TestLogStore {
   final Future<Directory?> Function() _shared;
 
   DiskTestLogStore({Future<Directory> Function()? support, Future<Directory?> Function()? shared})
-      : _support = support ?? getApplicationSupportDirectory,
-        _shared = shared ?? getExternalStorageDirectory;
+    : _support = support ?? getApplicationSupportDirectory,
+      _shared = shared ?? getExternalStorageDirectory;
 
   Future<List<Directory>>? _opening;
 
@@ -42,9 +42,9 @@ class DiskTestLogStore implements TestLogStore {
   /// The folder to write into first, then on Android the other one, which may
   /// still hold logs.
   Future<List<Directory>> _open() => _opening ??= _find().onError<Object>((e, s) {
-        _opening = null; // try again next time
-        Error.throwWithStackTrace(e, s);
-      });
+    _opening = null; // try again next time
+    Error.throwWithStackTrace(e, s);
+  });
 
   Future<List<Directory>> _find() async {
     final support = await _support();

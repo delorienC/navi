@@ -21,8 +21,10 @@ Future<LatLng?> townOnPhone(String name, Area area) async {
 
 /// Towns searched for earlier, before Navi knew this: those that lie far from
 /// the town of their name are moved there. Streets and houses stay.
-Future<List<Place>> mendTowns(List<Place> places,
-    {Future<LatLng?> Function(String name, Area area) town = townOnPhone}) async {
+Future<List<Place>> mendTowns(
+  List<Place> places, {
+  Future<LatLng?> Function(String name, Area area) town = townOnPhone,
+}) async {
   final only = RegExp(r'^(\d{5}|(\d{5}, )?Deutschland)$');
   return [
     for (final p in places)
@@ -37,7 +39,7 @@ Future<Place> _mended(Place p, Future<LatLng?> Function(String name, Area area) 
     south: at.latitude - room,
     west: at.longitude - room * 1.5,
     north: at.latitude + room,
-    east: at.longitude + room * 1.5
+    east: at.longitude + room * 1.5,
   ));
   if (found == null || distanceMeters(found, at) < 1000) return p;
   return Place(name: p.name, subtitle: p.subtitle, location: found);
@@ -62,8 +64,10 @@ LatLng? townIn(List<String> packs, String name, Area area) {
           for (final p in pack.tile(zoom, x, y)?.places ?? const <LandPlace>[]) {
             if (p.kind == PlaceKind.hamlet || !sameTown(name, p.name)) continue;
             final n = math.pi * (1 - 2 * (y + p.y / LandPack.extent) / tiles);
-            final at = LatLng(math.atan((math.exp(n) - math.exp(-n)) / 2) * 180 / math.pi,
-                (x + p.x / LandPack.extent) / tiles * 360 - 180);
+            final at = LatLng(
+              math.atan((math.exp(n) - math.exp(-n)) / 2) * 180 / math.pi,
+              (x + p.x / LandPack.extent) / tiles * 360 - 180,
+            );
             if (inArea(at, area)) found.add((kind: p.kind.index, name: p.name, at: at));
           }
         }

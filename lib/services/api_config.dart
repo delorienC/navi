@@ -1,4 +1,3 @@
-
 /// The free services the app uses, in one place.
 ///
 /// All are built on OpenStreetMap and free for private use with few requests.
@@ -35,5 +34,4 @@ class ApiConfig {
   /// Where the road files of the states lie (index.json and *.roads). Empty:
   /// loading them is off. For tries: --dart-define=ROAD_DATA_BASE=http://…
   static const roadDataBase = String.fromEnvironment('ROAD_DATA_BASE');
-
 }

@@ -23,8 +23,15 @@ import 'support/wish_phone.dart';
 RouteResult _line(List<LatLng> points, {double speed = 10, Set<RouteWish> wishes = const {}, int? lights}) {
   final cum = cumulativeDistances(points);
   return RouteResult(
-      points: points, steps: const [], distance: cum.last, duration: cum.last / speed,
-      mode: TravelMode.car, cumulative: cum, wishes: wishes, lights: lights);
+    points: points,
+    steps: const [],
+    distance: cum.last,
+    duration: cum.last / speed,
+    mode: TravelMode.car,
+    cumulative: cum,
+    wishes: wishes,
+    lights: lights,
+  );
 }
 
 void main() {
@@ -37,11 +44,24 @@ void main() {
   tearDown(() => tmp.deleteSync(recursive: true));
 
   bool passes(RouteResult r, num n, num e) => projectOnLine(at(n, e), r.points, r.cumulative).offset < 5;
-  RouteResult ask(RouteWish w, List<TestWay> ways, {List<(num, num)> lights = const [], List<List<LatLng>> refused = const []}) {
+  RouteResult ask(
+    RouteWish w,
+    List<TestWay> ways, {
+    List<(num, num)> lights = const [],
+    List<List<LatLng>> refused = const [],
+  }) {
     writePack(file, ways);
-    return OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(3000, 0)], [w], refused: refused, lights: [
-      for (final (n, e) in lights) ...[(at(n, e).latitude * 1e5).round(), (at(n, e).longitude * 1e5).round()]
-    ])).single;
+    return OfflineRouter.calculateWishes(
+      [file],
+      WishJob(
+        [at(0, 0), at(3000, 0)],
+        [w],
+        refused: refused,
+        lights: [
+          for (final (n, e) in lights) ...[(at(n, e).latitude * 1e5).round(), (at(n, e).longitude * 1e5).round()],
+        ],
+      ),
+    ).single;
   }
 
   // Straight through the town, or 400 m aside on the big road.
@@ -80,7 +100,11 @@ void main() {
   });
 
   test('the easy keeps off a winding road', () {
-    final winding = TestWay(5, [for (var i = 0; i <= 60; i++) (i * 50, i.isEven ? 0 : 20)], tags: {'highway': 'primary'});
+    final winding = TestWay(
+      5,
+      [for (var i = 0; i <= 60; i++) (i * 50, i.isEven ? 0 : 20)],
+      tags: {'highway': 'primary'},
+    );
     expect(passes(ask(RouteWish.fastest, [winding, big]), 1500, 0), isTrue);
     expect(passes(ask(RouteWish.easy, [winding, big]), 1500, 400), isTrue);
   });
@@ -97,9 +121,12 @@ void main() {
     // Side roads cut the road into pieces; at every one lights before and behind.
     final ways = [
       const TestWay(1, [(0, 0), (300, 0), (600, 0), (900, 0), (1200, 0), (3000, 0)], tags: {'highway': 'primary'}),
-      for (final (i, n) in const [300, 600, 900, 1200].indexed) TestWay(10 + i, [(n, 0), (n, 400)], tags: const {'highway': 'residential'}),
+      for (final (i, n) in const [300, 600, 900, 1200].indexed)
+        TestWay(10 + i, [(n, 0), (n, 400)], tags: const {'highway': 'residential'}),
     ];
-    final lights = [for (final n in const [300, 600, 900, 1200]) ...[(n - 15, 0), (n + 15, 0), (n, 8)]];
+    final lights = [
+      for (final n in const [300, 600, 900, 1200]) ...[(n - 15, 0), (n + 15, 0), (n, 8)],
+    ];
     expect(ask(RouteWish.fastest, ways, lights: lights).lights, 4);
   });
 
@@ -147,10 +174,13 @@ void main() {
         _line(b, wishes: {RouteWish.easy}, lights: 0),
         _line(b, wishes: {RouteWish.economical}, lights: 0),
       ]);
-      expect([for (final r in out) r.wishes], [
-        {RouteWish.fastest, RouteWish.shortest},
-        {RouteWish.easy, RouteWish.economical},
-      ]);
+      expect(
+        [for (final r in out) r.wishes],
+        [
+          {RouteWish.fastest, RouteWish.shortest},
+          {RouteWish.easy, RouteWish.economical},
+        ],
+      );
       expect(out.first.points, first.points);
       expect([for (final r in out) r.lights], [2, 0]);
       // The phone counts slower than the server: its times are brought to scale.
@@ -159,7 +189,13 @@ void main() {
 
     test('the server has no names: the fastest and the shortest get theirs', () {
       final out = nameRoutes([_line(b), _line(a, speed: 5)]);
-      expect([for (final r in out) r.wishes], [{RouteWish.fastest}, {RouteWish.shortest}]);
+      expect(
+        [for (final r in out) r.wishes],
+        [
+          {RouteWish.fastest},
+          {RouteWish.shortest},
+        ],
+      );
     });
   });
 
@@ -188,27 +224,46 @@ void main() {
       }
     });
 
-    Future<List<RouteResult>> reroute({RouteWish wish = RouteWish.fastest, required WishPhone phone, bool serverOn = false}) async {
+    Future<List<RouteResult>> reroute({
+      RouteWish wish = RouteWish.fastest,
+      required WishPhone phone,
+      bool serverOn = false,
+    }) async {
       // The server only knows the way back.
       final answer = serverOn
           ? [at(1000, 1700), at(1000, 3400), at(4000, 3400), at(4000, 0)]
           : [at(1000, 1700), at(1000, 0), at(4000, 0)];
       final service = RoutingService(
-          localRouter: phone,
-          client: MockClient((_) async => jsonResponse({
-                'code': 'Ok',
-                'routes': [
-                  {
-                    'distance': 4700,
-                    'duration': 300,
-                    'geometry': {'coordinates': [for (final p in answer) [p.longitude, p.latitude]]},
-                    'legs': [{'steps': <Object>[]}],
-                  }
+        localRouter: phone,
+        client: MockClient(
+          (_) async => jsonResponse({
+            'code': 'Ok',
+            'routes': [
+              {
+                'distance': 4700,
+                'duration': 300,
+                'geometry': {
+                  'coordinates': [
+                    for (final p in answer) [p.longitude, p.latitude],
+                  ],
+                },
+                'legs': [
+                  {'steps': <Object>[]},
                 ],
-              })));
+              },
+            ],
+          }),
+        ),
+      );
       final got = await Rerouter(service, () => DateTime(2026)).attempt(
-          from: at(1000, 1700), to: at(4000, 0), mode: TravelMode.car, heading: 90, onStart: () {}, announce: () {},
-          rules: RerouteRules(old: old, leaveAlong: 1000, heading: 90, driven: driven, wish: wish));
+        from: at(1000, 1700),
+        to: at(4000, 0),
+        mode: TravelMode.car,
+        heading: 90,
+        onStart: () {},
+        announce: () {},
+        rules: RerouteRules(old: old, leaveAlong: 1000, heading: 90, driven: driven, wish: wish),
+      );
       return got.routes!;
     }
 
@@ -219,7 +274,9 @@ void main() {
     });
 
     test('a stop beside the route refuses nothing yet', () {
-      final d = DrivenWay()..add(at(1000, 0))..left(old, 1000);
+      final d = DrivenWay()
+        ..add(at(1000, 0))
+        ..left(old, 1000);
       for (var e = 25; e <= 200; e += 25) {
         d.add(at(1000, e));
       }
@@ -237,7 +294,9 @@ void main() {
     test('the chosen wish is asked for again', () async {
       final phone = WishPhone(file);
       final r = (await reroute(wish: RouteWish.shortest, phone: phone, serverOn: true)).first;
-      expect(phone.asked, [[RouteWish.shortest]]);
+      expect(phone.asked, [
+        [RouteWish.shortest],
+      ]);
       expect(r.wishes, {RouteWish.shortest});
     });
 

@@ -8,30 +8,29 @@ class SoundTexts {
 
   static const menuTitle = 'Ton';
   static String menuLine(VoiceLevel l) => switch (l) {
-        VoiceLevel.on => 'Ton: an',
-        VoiceLevel.warningsOnly => 'Ton: nur Warnungen',
-        VoiceLevel.off => 'Ton: aus',
-      };
+    VoiceLevel.on => 'Ton: an',
+    VoiceLevel.warningsOnly => 'Ton: nur Warnungen',
+    VoiceLevel.off => 'Ton: aus',
+  };
 
   /// Tooltip and semantics: now, and what a tap does.
   static String tooltip(VoiceLevel l) => switch (l) {
-        VoiceLevel.on => 'Ton: an. Tippen schaltet auf nur Warnungen.',
-        VoiceLevel.warningsOnly => 'Ton: nur Warnungen. Tippen schaltet den Ton aus.',
-        VoiceLevel.off => 'Ton: aus. Tippen schaltet den Ton an.',
-      };
+    VoiceLevel.on => 'Ton: an. Tippen schaltet auf nur Warnungen.',
+    VoiceLevel.warningsOnly => 'Ton: nur Warnungen. Tippen schaltet den Ton aus.',
+    VoiceLevel.off => 'Ton: aus. Tippen schaltet den Ton an.',
+  };
 
   /// Snackbar after switching.
   static String snack(VoiceLevel l) => switch (l) {
-        VoiceLevel.on => 'Ton an',
-        VoiceLevel.warningsOnly => 'Nur Warnungen',
-        VoiceLevel.off => 'Ton aus',
-      };
+    VoiceLevel.on => 'Ton an',
+    VoiceLevel.warningsOnly => 'Nur Warnungen',
+    VoiceLevel.off => 'Ton aus',
+  };
 
   /// Spoken after switching; null for off (nothing is said).
   static String? spoken(VoiceLevel l) => switch (l) {
-        VoiceLevel.on => 'Ton an',
-        VoiceLevel.warningsOnly => 'Nur Warnungen',
-        VoiceLevel.off => null,
-      };
-
+    VoiceLevel.on => 'Ton an',
+    VoiceLevel.warningsOnly => 'Nur Warnungen',
+    VoiceLevel.off => null,
+  };
 }

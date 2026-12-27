@@ -36,17 +36,23 @@ class SideRoadWatch {
 
   final Future<List<String>> Function() _files;
 
-  SideRoadWatch(this._service, this._changed,
-      {Future<List<SideRoad>> Function(SideRoadJob)? run, Future<List<String>> Function()? files})
-      : _run = run ?? _inBackground,
-        _files = files ?? RoadLibrary.instance.paths;
+  SideRoadWatch(
+    this._service,
+    this._changed, {
+    Future<List<SideRoad>> Function(SideRoadJob)? run,
+    Future<List<String>> Function()? files,
+  }) : _run = run ?? _inBackground,
+       _files = files ?? RoadLibrary.instance.paths;
 
   static Future<List<SideRoad>> _inBackground(SideRoadJob job) => Isolate.run(job);
 
   bool get busy => _busy;
 
   /// The side roads still ahead of [along].
-  List<List<LatLng>> ahead(double along) => [for (final s in _found) if (s.along > along) s.line];
+  List<List<LatLng>> ahead(double along) => [
+    for (final s in _found)
+      if (s.along > along) s.line,
+  ];
 
   void clear() {
     _route = null;
@@ -79,8 +85,19 @@ class SideRoadWatch {
     try {
       final near = town ? nearTown : nearOutside;
       final saved = await _service.savedAround(at, radius: near);
-      final found = await _run(_job(await _files(), saved, at, route.points, route.cumulative, along,
-          along + (town ? aheadTown : aheadOutside) + every, near, town ? farTown : farOutside));
+      final found = await _run(
+        _job(
+          await _files(),
+          saved,
+          at,
+          route.points,
+          route.cumulative,
+          along,
+          along + (town ? aheadTown : aheadOutside) + every,
+          near,
+          town ? farTown : farOutside,
+        ),
+      );
       if (!identical(route, _route)) return;
       _found = found;
       _changed();
@@ -92,12 +109,22 @@ class SideRoadWatch {
   }
 
   /// Made here so that the background job holds nothing else.
-  static SideRoadJob _job(List<String> files, List<RawWay> saved, LatLng at, List<LatLng> route,
-          List<double> cumulative, double from, double to, double near, double far) =>
+  static SideRoadJob _job(
+    List<String> files,
+    List<RawWay> saved,
+    LatLng at,
+    List<LatLng> route,
+    List<double> cumulative,
+    double from,
+    double to,
+    double near,
+    double far,
+  ) =>
       () => SideRoads.find(
-          set: sideRoadRegion(at, paths: files, saved: saved, near: near, far: far),
-          route: route,
-          cumulative: cumulative,
-          from: from,
-          to: to);
+        set: sideRoadRegion(at, paths: files, saved: saved, near: near, far: far),
+        route: route,
+        cumulative: cumulative,
+        from: from,
+        to: to,
+      );
 }

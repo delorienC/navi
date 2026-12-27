@@ -26,23 +26,32 @@ class BrowseButtons extends StatelessWidget {
     final c = controller;
     // Built up from the bottom right, so that "my location" always stays there,
     // under the thumb, however many columns there are.
-    return Align(alignment: Alignment.bottomRight, child: Wrap(direction: Axis.vertical,
-        verticalDirection: VerticalDirection.up, textDirection: TextDirection.rtl, spacing: 10, runSpacing: 10, children: [
-      RoundButton(
-        icon: c.follow ? Icons.my_location : Icons.location_searching,
-        tooltip: ScreenTexts.myPosition,
-        onTap: c.recenter,
-        color: c.follow ? routeBlue : null,
+    return Align(
+      alignment: Alignment.bottomRight,
+      child: Wrap(
+        direction: Axis.vertical,
+        verticalDirection: VerticalDirection.up,
+        textDirection: TextDirection.rtl,
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          RoundButton(
+            icon: c.follow ? Icons.my_location : Icons.location_searching,
+            tooltip: ScreenTexts.myPosition,
+            onTap: c.recenter,
+            color: c.follow ? routeBlue : null,
+          ),
+          if (c.dest == null && ParkButton.shown(c)) ParkButton(controller: c),
+          RoundButton(
+            icon: Icons.help_outline,
+            tooltip: Texts.legendOpen,
+            onTap: () => showLegend(context, trafficUnavailable: c.traffic.report.hasError, mic: c.mic),
+          ),
+          RoundButton(icon: Icons.tune, tooltip: Texts.mapViewTooltip, onTap: onMapView),
+          if (onNorth != null) RoundButton(icon: Icons.explore, tooltip: ScreenTexts.alignNorth, onTap: onNorth!),
+          if (TripReview(c).open > 0) ReviewButton(c),
+        ],
       ),
-      if (c.dest == null && ParkButton.shown(c)) ParkButton(controller: c),
-      RoundButton(
-        icon: Icons.help_outline,
-        tooltip: Texts.legendOpen,
-        onTap: () => showLegend(context, trafficUnavailable: c.traffic.report.hasError, mic: c.mic),
-      ),
-      RoundButton(icon: Icons.tune, tooltip: Texts.mapViewTooltip, onTap: onMapView),
-      if (onNorth != null) RoundButton(icon: Icons.explore, tooltip: ScreenTexts.alignNorth, onTap: onNorth!),
-      if (TripReview(c).open > 0) ReviewButton(c),
-    ]));
+    );
   }
 }

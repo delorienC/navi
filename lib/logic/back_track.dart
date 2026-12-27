@@ -26,7 +26,9 @@ class BackTrack {
   /// car has driven since; the oldest known place if the way is shorter.
   ({LatLng at, double driven})? back(double meters, {DateTime? time}) {
     if (_fixes.isEmpty) return null;
-    final base = time == null ? _fixes.last : _fixes.lastWhere((f) => !f.time.isAfter(time), orElse: () => _fixes.first);
+    final base = time == null
+        ? _fixes.last
+        : _fixes.lastWhere((f) => !f.time.isAfter(time), orElse: () => _fixes.first);
     return _place(base.driven - meters);
   }
 
@@ -48,8 +50,10 @@ class BackTrack {
       // Where [from] lies between two fixes, by its distances to both.
       final da = distanceMeters(a.at, from), db = distanceMeters(b.at, from);
       final f = ((da * da - db * db) / (2 * length * length) + 0.5).clamp(0.0, 1.0);
-      final at = LatLng(a.at.latitude + (b.at.latitude - a.at.latitude) * f,
-          a.at.longitude + (b.at.longitude - a.at.longitude) * f);
+      final at = LatLng(
+        a.at.latitude + (b.at.latitude - a.at.latitude) * f,
+        a.at.longitude + (b.at.longitude - a.at.longitude) * f,
+      );
       final d = distanceMeters(at, from);
       if (d < nearest) (best, nearest) = (a.driven + length * f, d);
     }
@@ -60,7 +64,10 @@ class BackTrack {
   List<LatLng> since(LatLng from) {
     if (_fixes.isEmpty) return const [];
     final start = _fixes.last.driven - drivenSince(from);
-    return [for (final f in _fixes) if (f.driven > start + 1) f.at];
+    return [
+      for (final f in _fixes)
+        if (f.driven > start + 1) f.at,
+    ];
   }
 
   /// The direction driven at [at], null if the way there is not known.
@@ -78,8 +85,10 @@ class BackTrack {
       final a = _fixes[i - 1], b = _fixes[i];
       if (a.driven > wanted) continue;
       final f = b.driven == a.driven ? 0.0 : ((wanted - a.driven) / (b.driven - a.driven)).clamp(0.0, 1.0);
-      final at = LatLng(a.at.latitude + (b.at.latitude - a.at.latitude) * f,
-          a.at.longitude + (b.at.longitude - a.at.longitude) * f);
+      final at = LatLng(
+        a.at.latitude + (b.at.latitude - a.at.latitude) * f,
+        a.at.longitude + (b.at.longitude - a.at.longitude) * f,
+      );
       return (at: at, driven: end - wanted);
     }
     return (at: _fixes.last.at, driven: 0);

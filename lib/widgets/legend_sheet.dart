@@ -29,11 +29,7 @@ import 'voice_commands_entry.dart';
 import 'traffic_symbols.dart';
 
 /// What the colours and symbols on the map mean.
-Future<void> showLegend(
-  BuildContext context, {
-  required bool trafficUnavailable,
-  VoiceControl? mic,
-}) {
+Future<void> showLegend(BuildContext context, {required bool trafficUnavailable, VoiceControl? mic}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -45,10 +41,7 @@ Future<void> showLegend(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              Texts.legendTitle,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-            ),
+            const Text(Texts.legendTitle, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             _row(_line(routeBlue, 8), Texts.legendRoute),
             _row(_line(const Color(0xFF9AA0A6), 6), Texts.legendAlternative),
             _row(const Icon(Icons.airline_seat_recline_normal), RouteChoiceTexts.legend),
@@ -56,10 +49,7 @@ Future<void> showLegend(
             _row(const TrafficSymbol(kind: TrafficKind.jam), Texts.legendJam),
             _row(const TrafficSymbol(kind: TrafficKind.hazard), JamTexts.legendWarning),
             _row(const TrafficSymbol(kind: TrafficKind.accident, size: 32), AccidentTexts.legendAccident),
-            _row(
-              const TrafficSymbol(kind: TrafficKind.roadworks),
-              Texts.roadworks,
-            ),
+            _row(const TrafficSymbol(kind: TrafficKind.roadworks), Texts.roadworks),
             _row(const TrafficSymbol(kind: TrafficKind.closure), Texts.closure),
             _row(_limitSign(), Texts.legendSpeedLimit),
             _row(_manualSign(), Texts.legendManualSigns),
@@ -74,22 +64,8 @@ Future<void> showLegend(
             _row(const TownSign(width: 32), TownTexts.legendTown),
             _row(const TownSign(width: 32, ended: true), TownTexts.legendTownEnded),
             _row(const TownSign(width: 32), TownTexts.legendBorder),
-            _row(
-              const DriveHintBadge(
-                hint: DriveHint.curve,
-                size: 40,
-                pulse: false,
-              ),
-              Texts.legendCurve,
-            ),
-            _row(
-              const DriveHintBadge(
-                hint: DriveHint.brake,
-                size: 40,
-                pulse: false,
-              ),
-              Texts.legendBrake,
-            ),
+            _row(const DriveHintBadge(hint: DriveHint.curve, size: 40, pulse: false), Texts.legendCurve),
+            _row(const DriveHintBadge(hint: DriveHint.brake, size: 40, pulse: false), Texts.legendBrake),
             _note(ctx, Texts.legendSensorNote),
             _row(const Icon(Icons.smartphone, size: 20), LocalRouteTexts.legend),
             _row(const Icon(Icons.speed), Texts.legendSpeedometer),
@@ -114,18 +90,14 @@ Future<void> showLegend(
             _note(ctx, Texts.legendAppearance),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(56),
-              ),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               icon: const Icon(Icons.record_voice_over),
               label: const Text(CommandTexts.legendButton),
               onPressed: () => openVoiceCommands(ctx, mic: mic),
             ),
             const SizedBox(height: 8),
             OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(56),
-              ),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               onPressed: () => Navigator.pop(ctx),
               child: const Text(Texts.close),
             ),
@@ -136,8 +108,7 @@ Future<void> showLegend(
   );
 }
 
-Widget _note(BuildContext context, String text) =>
-    Text(text, style: TextStyle(color: context.softTextColor));
+Widget _note(BuildContext context, String text) => Text(text, style: TextStyle(color: context.softTextColor));
 
 Widget _row(Widget symbol, String text) {
   return ConstrainedBox(
@@ -157,10 +128,7 @@ Widget _row(Widget symbol, String text) {
 Widget _line(Color color, double width) => Container(
   width: 36,
   height: width,
-  decoration: BoxDecoration(
-    color: color,
-    borderRadius: BorderRadius.circular(width),
-  ),
+  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(width)),
 );
 
 Widget _limitSign() => Container(
@@ -185,28 +153,27 @@ Widget _manualSign() => Container(
 );
 
 /// The sign of an own limit on the map, as an example.
-Widget _ownSign() =>
-    const ExcludeSemantics(child: OwnMarkSign(mark: OwnMark(LatLng(0, 0), 50)));
+Widget _ownSign() => const ExcludeSemantics(child: OwnMarkSign(mark: OwnMark(LatLng(0, 0), 50)));
 
 /// An own limit with hours as an example; [off]: its hours are not now.
 Widget _timedSign({required bool off}) => ExcludeSemantics(
-    child: SizedBox(
-        height: 56,
-        child: OverflowBox(
-            maxHeight: 76,
-            child: OwnMarkSign(
-                // 0:00 to 23:59 holds all day, 0:00 to 0:01 almost never.
-                mark: OwnMark(const LatLng(0, 0), 50,
-                    window: off ? const TimeWindow(0, 1) : const TimeWindow(0, 1439))))));
+  child: SizedBox(
+    height: 56,
+    child: OverflowBox(
+      maxHeight: 76,
+      child: OwnMarkSign(
+        // 0:00 to 23:59 holds all day, 0:00 to 0:01 almost never.
+        mark: OwnMark(const LatLng(0, 0), 50, window: off ? const TimeWindow(0, 1) : const TimeWindow(0, 1439)),
+      ),
+    ),
+  ),
+);
 
 /// The grey lifting sign that stands briefly after the own limit ended.
 Widget _endedSign() => const ExcludeSemantics(
-    child: IgnorePointer(
-        child: TempoSign(
-            sign: liftSign,
-            state: TempoSignState.grey,
-            diameter: 32,
-            semanticsLabel: '',
-            onTap: _noTap)));
+  child: IgnorePointer(
+    child: TempoSign(sign: liftSign, state: TempoSignState.grey, diameter: 32, semanticsLabel: '', onTap: _noTap),
+  ),
+);
 
 void _noTap() {}

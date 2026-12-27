@@ -15,8 +15,7 @@ const jamAvoidStep = 300.0;
 List<LatLng> jamPoints(RouteResult route, double start, double jamEnd) {
   final end = jamEnd.clamp(0.0, route.cumulative.last);
   return [
-    for (var m = start.clamp(0.0, end); m < end; m += jamAvoidStep)
-      pointAlong(route.points, route.cumulative, m),
+    for (var m = start.clamp(0.0, end); m < end; m += jamAvoidStep) pointAlong(route.points, route.cumulative, m),
     pointAlong(route.points, route.cumulative, end),
   ];
 }
@@ -36,20 +35,20 @@ Future<DetourResult> findJamDetour({
   required List<LatLng> avoid,
   double? heading,
 }) async {
-  final result = await findDetour(router,
-      from: me, to: destination, mode: route.mode, avoid: avoid, heading: heading);
+  final result = await findDetour(router, from: me, to: destination, mode: route.mode, avoid: avoid, heading: heading);
   if (result.status != DetourStatus.none || exits == null || !onMotorway(route, jamStart)) return result;
   final via = await findExitBeforeJam(
-      router: router,
-      exits: exits,
-      route: route,
-      along: along,
-      me: me,
-      destination: destination,
-      jamStart: jamStart,
-      jamEnd: jamEnd,
-      avoid: avoid,
-      heading: heading);
+    router: router,
+    exits: exits,
+    route: route,
+    along: along,
+    me: me,
+    destination: destination,
+    jamStart: jamStart,
+    jamEnd: jamEnd,
+    avoid: avoid,
+    heading: heading,
+  );
   return switch (via.status) {
     ExitStatus.found => DetourResult(DetourStatus.found, route: via.route),
     ExitStatus.failed => const DetourResult(DetourStatus.failed),

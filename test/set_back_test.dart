@@ -30,8 +30,14 @@ void main() {
   group('the words', () {
     test('"minus 20 Meter" in the forms the recogniser writes', () {
       const want = SetBack(SetLimit(80), 20);
-      for (final t in ['Tempo 80 minus 20 Meter', 'Tempo 80 - 20 m', 'Tempo 80-20 Meter', 'Tempolimit achtzig minus zwanzig Meter',
-        'Tempo 80 minus 20', 'da war Tempo 80 minus 20 Metern']) {
+      for (final t in [
+        'Tempo 80 minus 20 Meter',
+        'Tempo 80 - 20 m',
+        'Tempo 80-20 Meter',
+        'Tempolimit achtzig minus zwanzig Meter',
+        'Tempo 80 minus 20',
+        'da war Tempo 80 minus 20 Metern',
+      ]) {
         expect(parseVoiceCommand(t), want, reason: t);
       }
       expect(parseVoiceCommand('Ortschaft minus 50 Meter'), const SetBack(StartTown(), 50));
@@ -43,9 +49,17 @@ void main() {
     test('what is no such command stays what it was', () {
       expect(parseVoiceCommand('Tempolimit - 50'), const SetLimit(50));
       expect(parseVoiceCommand('Tempolimit-50'), const SetLimit(50));
-      for (final t in ['minus 20', 'heute minus 5 Grad', 'Stau minus 20 Meter', 'Tempo 80 minus',
-        '80 gespeichert, 20 Meter weiter hinten', '50 gilt, 20 Meter hinter dir', 'Ende gespeichert, 20 Meter hinter dir',
-        'Eingetragen: Tempo 80, 20 Meter weiter hinten', 'Eingetragen: Ortschaft Ende, 20 Meter hinter dir']) {
+      for (final t in [
+        'minus 20',
+        'heute minus 5 Grad',
+        'Stau minus 20 Meter',
+        'Tempo 80 minus',
+        '80 gespeichert, 20 Meter weiter hinten',
+        '50 gilt, 20 Meter hinter dir',
+        'Ende gespeichert, 20 Meter hinter dir',
+        'Eingetragen: Tempo 80, 20 Meter weiter hinten',
+        'Eingetragen: Ortschaft Ende, 20 Meter hinter dir',
+      ]) {
         expect(parseVoiceCommand(t), isNull, reason: t);
       }
     });
@@ -63,7 +77,10 @@ void main() {
     final t = BackTrack();
     final t0 = DateTime(2026);
     for (var i = 0; i <= 10; i++) {
-      t.add(i <= 5 ? _at(i * 20.0) : LatLng(_at(100).latitude, 10 + (i - 5) * 20 * _metre / 0.6428), t0.add(Duration(seconds: i)));
+      t.add(
+        i <= 5 ? _at(i * 20.0) : LatLng(_at(100).latitude, 10 + (i - 5) * 20 * _metre / 0.6428),
+        t0.add(Duration(seconds: i)),
+      );
     }
     expect(distanceMeters(t.back(150)!.at, _at(50)), lessThan(2));
     expect(distanceMeters(t.back(20, time: t0.add(const Duration(seconds: 4)))!.at, _at(60)), lessThan(2));
@@ -96,7 +113,9 @@ void main() {
           keepAwake: TestKeepAwake(),
           now: () => now,
           overpass: OverpassService(
-              client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+            client: MockClient((_) async => jsonResponse({'elements': []})),
+            wait: (_) async {},
+          ),
           traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
         );
         void driveTo(double m) {
@@ -194,8 +213,18 @@ void main() {
     for (final before in [70, 50]) {
       test('Tempo 70 over a remembered $before: one banner at most, and "zurück" brings all of it back', () {
         run((async, driveTo, say) {
-          StorageService().addOwnTrail(OwnTrail(sign: before, kmh: before, roadClass: RoadClass.urban, from: _at(600), to: _at(2000),
-              startedAt: DateTime(2026, 12, 20), endedAt: DateTime(2026, 12, 20), path: [for (var m = 600.0; m <= 2000; m += 20) _at(m)]));
+          StorageService().addOwnTrail(
+            OwnTrail(
+              sign: before,
+              kmh: before,
+              roadClass: RoadClass.urban,
+              from: _at(600),
+              to: _at(2000),
+              startedAt: DateTime(2026, 12, 20),
+              endedAt: DateTime(2026, 12, 20),
+              path: [for (var m = 600.0; m <= 2000; m += 20) _at(m)],
+            ),
+          );
           async.flushMicrotasks();
           c.limits.loadMarks();
           async.flushMicrotasks();

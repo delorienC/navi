@@ -42,6 +42,12 @@ void writeLand(String path, Map<(int, int, int), (List<TestShape>, List<TestPlac
     body.addAll(packed);
   }
   final head = zlib.encode(utf8.encode('{"date":"2026-12-23"}'));
-  File(path).writeAsBytesSync(
-      [...ascii.encode('NAVILND1'), ...u32(head.length), ...head, ...u32(keys.length), ...index, ...body]);
+  File(path).writeAsBytesSync([
+    ...ascii.encode('NAVILND1'),
+    ...u32(head.length),
+    ...head,
+    ...u32(keys.length),
+    ...index,
+    ...body,
+  ]);
 }

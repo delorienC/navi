@@ -27,7 +27,8 @@ class StateInfo {
               [for (final p in ring as List) LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble())],
           ], land: (s['land'] as num? ?? 0).toInt()),
       ];
-    } catch (_) { // an unreadable list counts as empty
+    } catch (_) {
+      // an unreadable list counts as empty
       return const [];
     }
   }
@@ -57,7 +58,10 @@ const _step = 1000.0;
 List<String> statesAlong(List<StateInfo> states, List<LatLng> line, Set<String> have) {
   final need = <String>[];
   void look(LatLng p) {
-    final here = [for (final s in states) if (s.contains(p)) s]..sort((a, b) => a.size.compareTo(b.size));
+    final here = [
+      for (final s in states)
+        if (s.contains(p)) s,
+    ]..sort((a, b) => a.size.compareTo(b.size));
     if (here.isEmpty || here.any((s) => have.contains(s.id) || need.contains(s.id))) return;
     need.add(here.first.id);
   }

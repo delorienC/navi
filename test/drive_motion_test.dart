@@ -3,8 +3,15 @@ import 'package:navi/logic/drive_motion.dart';
 
 /// The phone lies flat: gravity along z. [ax] is a horizontal acceleration,
 /// [yaw] the turn rate around the vertical axis.
-void feed(DriveMotion m, Duration from, Duration to,
-    {double ax = 0, double ay = 0, double yaw = 0, Duration step = const Duration(milliseconds: 20)}) {
+void feed(
+  DriveMotion m,
+  Duration from,
+  Duration to, {
+  double ax = 0,
+  double ay = 0,
+  double yaw = 0,
+  Duration step = const Duration(milliseconds: 20),
+}) {
   for (var t = from; t < to; t += step) {
     m.sample(t, ax: ax, ay: ay, az: 9.81, gx: 0, gy: 0, gz: yaw);
   }

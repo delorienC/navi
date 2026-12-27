@@ -16,7 +16,10 @@ class WayTree {
   factory WayTree(Graph g, Iterable<int> first, int goal, Set<int> over, RouteCost cost) {
     final met = Uint8List(g.edgeCount);
     final there = _spread(g, first, over, cost, met, 1);
-    final last = [for (final e in g.into(goal)) if (g.out[g.tail(e)].contains(e)) e];
+    final last = [
+      for (final e in g.into(goal))
+        if (g.out[g.tail(e)].contains(e)) e,
+    ];
     final on = _spread(g, last, over, cost, met, 2, back: true);
     return WayTree._(there, on, met);
   }
@@ -37,8 +40,15 @@ class WayTree {
   }
 
   /// For every edge the one before it (with [back] the one after it).
-  static Int32List _spread(Graph g, Iterable<int> first, Set<int> over, RouteCost by, Uint8List met, int bit,
-      {bool back = false}) {
+  static Int32List _spread(
+    Graph g,
+    Iterable<int> first,
+    Set<int> over,
+    RouteCost by,
+    Uint8List met,
+    int bit, {
+    bool back = false,
+  }) {
     final turns = g.turns, into = back ? turns.into : null;
     final best = Float64List(g.edgeCount)..fillRange(0, g.edgeCount, double.infinity);
     final parent = Int32List(g.edgeCount)..fillRange(0, g.edgeCount, -1);

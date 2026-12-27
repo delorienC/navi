@@ -11,10 +11,20 @@ import 'package:navi/widgets/user_marker.dart';
 import 'support/harness.dart';
 
 const _metre = 1 / 111195.0;
+
 /// Northwards at 14 m/s.
-Position _north(int s) => Position(latitude: 50 + s * 14 * _metre, longitude: 10,
-    timestamp: DateTime(2026, 12, 24, 10).add(Duration(seconds: s)), accuracy: 5, altitude: 0, altitudeAccuracy: 0,
-    heading: 0, headingAccuracy: 0, speed: 14, speedAccuracy: 0);
+Position _north(int s) => Position(
+  latitude: 50 + s * 14 * _metre,
+  longitude: 10,
+  timestamp: DateTime(2026, 12, 24, 10).add(Duration(seconds: s)),
+  accuracy: 5,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: 14,
+  speedAccuracy: 0,
+);
 Duration _ms(int v) => Duration(milliseconds: v);
 
 void main() {
@@ -36,8 +46,14 @@ void main() {
 
   test('on a route it follows the bend, and it turns the short way round', () {
     final points = [const LatLng(50, 10), const LatLng(50 + 100 * _metre, 10), const LatLng(50 + 100 * _metre, 10.01)];
-    final route = RouteResult(points: points, steps: const [], distance: 0, duration: 0, mode: TravelMode.car,
-        cumulative: cumulativeDistances(points));
+    final route = RouteResult(
+      points: points,
+      steps: const [],
+      distance: 0,
+      duration: 0,
+      mode: TravelMode.car,
+      cumulative: cumulativeDistances(points),
+    );
     final g = CarGlide()
       ..fix(Duration.zero, LatLng(50 + 95 * _metre, 10), bearing: 350, speed: 20, zoom: 16, route: route, along: 95);
     final p = g.pose(_ms(1000))!;

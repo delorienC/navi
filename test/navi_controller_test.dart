@@ -41,12 +41,12 @@ void main() {
   late List<CameraRequest> camera;
 
   http.Client client() => MockClient((request) async {
-        if (request.url.host.contains('photon') || request.url.host.contains('nominatim')) {
-          return searchAnswer(request);
-        }
-        routeRequests.add(request.url);
-        return routeAnswer(request);
-      });
+    if (request.url.host.contains('photon') || request.url.host.contains('nominatim')) {
+      return searchAnswer(request);
+    }
+    routeRequests.add(request.url);
+    return routeAnswer(request);
+  });
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -65,8 +65,7 @@ void main() {
       storage: StorageService(),
       voice: voice,
       keepAwake: awake,
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
       now: () => now,
       arrivalTimeout: const Duration(milliseconds: 60),
@@ -89,8 +88,7 @@ void main() {
     var time = DateTime(2026);
     for (var m = 100.0; m <= metres; m += 100) {
       time = time.add(const Duration(seconds: 7));
-      c.applyPosition(LatLng(50 + m * _metre, 10.0),
-          speed: 14, accuracy: 5, heading: 0, time: time);
+      c.applyPosition(LatLng(50 + m * _metre, 10.0), speed: 14, accuracy: 5, heading: 0, time: time);
     }
   }
 
@@ -131,9 +129,8 @@ void main() {
 
     test('a late answer for the old way of travelling does not replace the new one', () async {
       final car = Completer<http.Response>();
-      routeAnswer = (r) => r.url.path.contains('routed-car')
-          ? car.future
-          : Future.value(jsonResponse(osrmNorth(end: 50.01)));
+      routeAnswer = (r) =>
+          r.url.path.contains('routed-car') ? car.future : Future.value(jsonResponse(osrmNorth(end: 50.01)));
       c.applyPosition(_start);
       final first = c.selectPlace(_goal);
       await idle();
@@ -215,9 +212,8 @@ void main() {
 
     test('a server that refuses the driving direction is asked again without it', () async {
       await startDriving();
-      routeAnswer = (r) async => r.url.queryParameters.containsKey('bearings')
-          ? http.Response('', 400)
-          : jsonResponse(osrmNorth(end: 50.012));
+      routeAnswer = (r) async =>
+          r.url.queryParameters.containsKey('bearings') ? http.Response('', 400) : jsonResponse(osrmNorth(end: 50.012));
       routeRequests.clear();
       driveOffRoute(heading: 0);
       await idle();
@@ -282,7 +278,7 @@ void main() {
       searchAnswer = (r) async => r.url.host.contains('photon')
           ? http.Response('', 503)
           : jsonResponse([
-              {'name': 'Rathaus', 'display_name': 'Rathaus, Stadt', 'lat': '50.0', 'lon': '10.0'}
+              {'name': 'Rathaus', 'display_name': 'Rathaus, Stadt', 'lat': '50.0', 'lon': '10.0'},
             ]);
       await c.search.run('Rathaus');
       expect(c.search.error, contains('Suchen'));
@@ -310,14 +306,18 @@ void main() {
       searchAnswer = (_) => late.future;
       final pending = c.search.run('Rathaus');
       c.search.clear();
-      late.complete(jsonResponse({
-        'features': [
-          {
-            'geometry': {'coordinates': [10.0, 50.0]},
-            'properties': {'name': 'Rathaus'},
-          }
-        ]
-      }));
+      late.complete(
+        jsonResponse({
+          'features': [
+            {
+              'geometry': {
+                'coordinates': [10.0, 50.0],
+              },
+              'properties': {'name': 'Rathaus'},
+            },
+          ],
+        }),
+      );
       await pending;
       expect(c.search.results, isEmpty);
     });
@@ -364,8 +364,7 @@ void main() {
   });
 
   group('own speed limit', () {
-    test('a tapped sign is kept while driving and after a new route, and ends with the navigation',
-        () async {
+    test('a tapped sign is kept while driving and after a new route, and ends with the navigation', () async {
       await startDriving();
       c.limits.tapSign(80);
       await idle();

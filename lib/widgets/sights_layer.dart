@@ -25,8 +25,13 @@ class SightsLayer extends StatelessWidget {
 
   /// What lies in the part of the map that is seen, the middle first.
   static List<SightOnWay> around(RouteScenes scenes, MapCamera camera) {
-    final seen = [for (final s in scenes.toList) if (camera.visibleBounds.contains(s.at)) s];
-    final far = {for (final s in seen) s: (camera.latLngToScreenOffset(s.at) - camera.nonRotatedSize.center(Offset.zero)).distance};
+    final seen = [
+      for (final s in scenes.toList)
+        if (camera.visibleBounds.contains(s.at)) s,
+    ];
+    final far = {
+      for (final s in seen) s: (camera.latLngToScreenOffset(s.at) - camera.nonRotatedSize.center(Offset.zero)).distance,
+    };
     return (seen..sort((a, b) => far[a]!.compareTo(far[b]!))).take(_many).toList();
   }
 
@@ -47,11 +52,12 @@ class SightsLayer extends StatelessWidget {
     final camera = MapCamera.of(context);
     final from = c.navigating ? (c.along ~/ _anew * _anew).toDouble() : 0.0;
     final all = !c.navigating && camera.zoom >= _closer;
-    return MarkerLayer(markers: [
-      for (final s in apart([
-        for (final s in all ? around(scenes, camera) : scenes.forMap(from: from, max: _few))
-          if (!c.navigating || s.along > c.along) s
-      ], camera.latLngToScreenOffset))
+    return MarkerLayer(
+      markers: [
+        for (final s in apart([
+          for (final s in all ? around(scenes, camera) : scenes.forMap(from: from, max: _few))
+            if (!c.navigating || s.along > c.along) s,
+        ], camera.latLngToScreenOffset))
           Marker(
             point: s.at,
             rotate: true,
@@ -71,12 +77,16 @@ class SightsLayer extends StatelessWidget {
                     ),
                   ),
           ),
-    ]);
+      ],
+    );
   }
 
   static Widget _sign(SightOnWay s) => Container(
-        decoration:
-            BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: navGreen, width: 2)),
-        child: Icon(sightIcons[s.kind], size: 16, color: navGreen),
-      );
+    decoration: BoxDecoration(
+      color: Colors.white,
+      shape: BoxShape.circle,
+      border: Border.all(color: navGreen, width: 2),
+    ),
+    child: Icon(sightIcons[s.kind], size: 16, color: navGreen),
+  );
 }

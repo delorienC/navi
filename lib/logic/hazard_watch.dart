@@ -19,8 +19,11 @@ class HazardWatch {
   static const bendSpeed = 70 / 3.6;
 
   static const _bends = {
-    SignKind.curve, SignKind.curveRight, SignKind.curveLeft,
-    SignKind.doubleCurveRight, SignKind.doubleCurveLeft,
+    SignKind.curve,
+    SignKind.curveRight,
+    SignKind.curveLeft,
+    SignKind.doubleCurveRight,
+    SignKind.doubleCurveLeft,
   };
 
   final _said = <int>{};
@@ -50,7 +53,10 @@ class HazardWatch {
     ];
     if (open.isEmpty || open.first.meters > reach) return null;
     final first = open.first;
-    final place = [for (final n in open) if (n.meters - first.meters <= samePlace) n.sign];
+    final place = [
+      for (final n in open)
+        if (n.meters - first.meters <= samePlace) n.sign,
+    ];
     _said.addAll([for (final s in place) s.id]);
     return HazardTexts.spoken({for (final s in place) s.kind}.toList(), _round(first.meters));
   }

@@ -43,25 +43,29 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final maxWidth = (760 - bannerColumnWidth(760)) * 0.6 - 56 - 8;
-    await tester.pumpWidget(MaterialApp(
-      builder: (c, w) => MediaQuery(
-          data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: w!),
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
-            child: StripCapsule(
-              icon: AheadSign(hint: h, size: 24),
-              text: h.capsuleText(large: scale > 1.15),
-              semantics: h.shown,
-              fill: calmAmber,
-              color: ink,
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (c, w) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+          child: w!,
+        ),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: StripCapsule(
+                icon: AheadSign(hint: h, size: 24),
+                text: h.capsuleText(large: scale > 1.15),
+                semantics: h.shown,
+                fill: calmAmber,
+                color: ink,
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
     return tester.renderObject<RenderParagraph>(find.byType(RichText).last);
   }
 
@@ -82,24 +86,29 @@ void main() {
     tester.view.physicalSize = const Size(760, 360);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      builder: (c, w) => MediaQuery(
-          data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)), child: w!),
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
-            child: StripCapsule(
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (c, w) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: w!,
+        ),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: StripCapsule(
                 icon: AheadSign(hint: h, size: 24),
                 text: h.capsuleText(),
                 semantics: h.shown,
                 fill: calmAmber,
-                color: ink),
+                color: ink,
+              ),
+            ),
           ),
         ),
       ),
-    ));
+    );
     final p = tester.renderObject<RenderParagraph>(find.byType(RichText).last);
     expect(p.didExceedMaxLines, isTrue);
   });

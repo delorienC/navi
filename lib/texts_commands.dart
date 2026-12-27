@@ -41,8 +41,7 @@ class CommandTexts {
   static const menuSubtitle = 'Zum Lernen: Das kannst du sagen';
   static const legendButton = 'Alle Sprachbefehle ansehen';
   static const pageTitle = 'Sprachbefehle';
-  static const intro =
-      'Das kannst du sagen, wenn das Mikrofon an ist. Lerne die Befehle in Ruhe, nicht beim Fahren.';
+  static const intro = 'Das kannst du sagen, wenn das Mikrofon an ist. Lerne die Befehle in Ruhe, nicht beim Fahren.';
   static const tipsTitle = 'So klappt es';
   static const tips = [
     'Das Tempo geht nur in Zehnerschritten, von 10 bis 130.',
@@ -112,7 +111,8 @@ class CommandTexts {
       title: 'Tempolimit beenden',
       say: 'Tempolimit Ende',
       alsoSay: ['Tempolimit aufgehoben', 'Tempolimit vorbei', 'Tempolimit frei'],
-      effect: 'Dein Limit verschwindet. Navi zeigt erst wieder eins, wenn du eins sagst oder die Karte ein neues kennt.',
+      effect:
+          'Dein Limit verschwindet. Navi zeigt erst wieder eins, wenn du eins sagst oder die Karte ein neues kennt.',
       result: LiftLimit(),
     ),
     CommandEntry(
@@ -182,7 +182,8 @@ class CommandTexts {
       title: 'Baustelle löschen',
       say: 'Baustelle löschen',
       alsoSay: ['Baustelle weg', 'Baustelle entfernen', 'Baustelle ist nicht mehr da'],
-      effect: 'Navi löscht die alte gemerkte Baustelle, an der du gerade bist oder eben vorbeigefahren bist. '
+      effect:
+          'Navi löscht die alte gemerkte Baustelle, an der du gerade bist oder eben vorbeigefahren bist. '
           'Eben Gesagtes nimmst du mit „Zurück“ weg.',
       result: RoadworksGone(),
     ),

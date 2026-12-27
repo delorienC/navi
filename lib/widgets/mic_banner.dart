@@ -14,27 +14,27 @@ class MicBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: mic,
-        builder: (context, _) {
-          final text = mic.banner;
-          if (text == null) return const SizedBox.shrink();
-          final unclear = mic.bannerUnclear;
-          return TweenAnimationBuilder<double>(
-            key: ValueKey(text),
-            tween: Tween(begin: 0.3, end: 1),
-            duration: const Duration(milliseconds: 200),
-            builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
-            child: MicPill(
-              icon: unclear ? Icons.help_outline : Icons.check,
-              text: text,
-              color: unclear ? unclearAmber : navGreen,
-              maxLines: unclear ? 4 : null,
-              fontSize: fontSize,
-              minHeight: 44,
-            ),
-          );
-        },
+    listenable: mic,
+    builder: (context, _) {
+      final text = mic.banner;
+      if (text == null) return const SizedBox.shrink();
+      final unclear = mic.bannerUnclear;
+      return TweenAnimationBuilder<double>(
+        key: ValueKey(text),
+        tween: Tween(begin: 0.3, end: 1),
+        duration: const Duration(milliseconds: 200),
+        builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
+        child: MicPill(
+          icon: unclear ? Icons.help_outline : Icons.check,
+          text: text,
+          color: unclear ? unclearAmber : navGreen,
+          maxLines: unclear ? 4 : null,
+          fontSize: fontSize,
+          minHeight: 44,
+        ),
       );
+    },
+  );
 }
 
 /// Makes room for the message: [child] fades out while one is shown.
@@ -46,17 +46,17 @@ class FadesUnderMicBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: mic,
+    listenable: mic,
+    child: child,
+    builder: (_, child) => IgnorePointer(
+      ignoring: mic.banner != null,
+      child: AnimatedOpacity(
+        opacity: mic.banner != null ? 0 : 1,
+        duration: const Duration(milliseconds: 200),
         child: child,
-        builder: (_, child) => IgnorePointer(
-          ignoring: mic.banner != null,
-          child: AnimatedOpacity(
-            opacity: mic.banner != null ? 0 : 1,
-            duration: const Duration(milliseconds: 200),
-            child: child,
-          ),
-        ),
-      );
+      ),
+    ),
+  );
 }
 
 /// One message of the microphone. It takes the room it is given and wraps.
@@ -88,32 +88,34 @@ class MicPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth, minHeight: minHeight),
-        child: Semantics(
-          liveRegion: true,
-          label: text,
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              key: const ValueKey('mic-pill'),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                // A long message gets the room of the icon: fewer lines.
-                if (text.length <= longText) ...[
-                  Icon(icon, color: Colors.white, size: 20),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(text,
-                      maxLines: maxLines,
-                      overflow: maxLines == null ? null : TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white, fontSize: fontSize, fontWeight: FontWeight.bold)),
+    constraints: BoxConstraints(maxWidth: maxWidth, minHeight: minHeight),
+    child: Semantics(
+      liveRegion: true,
+      label: text,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          key: const ValueKey('mic-pill'),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // A long message gets the room of the icon: fewer lines.
+              if (text.length <= longText) ...[Icon(icon, color: Colors.white, size: 20), const SizedBox(width: 6)],
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: maxLines,
+                  overflow: maxLines == null ? null : TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white, fontSize: fontSize, fontWeight: FontWeight.bold),
                 ),
-              ]),
-            ),
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

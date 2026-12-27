@@ -15,8 +15,7 @@ class WayCells {
   static const double _reachLat = 0.00023;
   static const double _reachLon = 0.00036;
 
-  static String keyOf(double lat, double lon) =>
-      '${(lat / _lat).floor()}_${(lon / _lon).floor()}';
+  static String keyOf(double lat, double lon) => '${(lat / _lat).floor()}_${(lon / _lon).floor()}';
 
   /// South, west, north, east of a cell.
   static (double, double, double, double) bounds(String key) {
@@ -77,8 +76,7 @@ class WayCells {
         }
       }
     }
-    bool hit(LatLng p) =>
-        grid.contains('${(p.latitude / 0.0005).floor()}_${(p.longitude / 0.0008).floor()}');
+    bool hit(LatLng p) => grid.contains('${(p.latitude / 0.0005).floor()}_${(p.longitude / 0.0008).floor()}');
     return [
       for (final way in ways)
         if (_samples(way.points, 25).any(hit)) way,
@@ -96,8 +94,7 @@ class WayCells {
       final parts = (math.sqrt(dy * dy + dx * dx) / metres).ceil();
       for (var k = 1; k <= parts; k++) {
         final t = k / parts;
-        yield LatLng(a.latitude + t * (b.latitude - a.latitude),
-            a.longitude + t * (b.longitude - a.longitude));
+        yield LatLng(a.latitude + t * (b.latitude - a.latitude), a.longitude + t * (b.longitude - a.longitude));
       }
     }
   }

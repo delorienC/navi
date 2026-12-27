@@ -20,17 +20,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/harness.dart';
 
 Position _at(int second) => Position(
-      latitude: 50.0 + second * 0.00012,
-      longitude: 10.0,
-      timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
-      accuracy: 5,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 0,
-      headingAccuracy: 0,
-      speed: 14,
-      speedAccuracy: 0,
-    );
+  latitude: 50.0 + second * 0.00012,
+  longitude: 10.0,
+  timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
+  accuracy: 5,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: 14,
+  speedAccuracy: 0,
+);
 
 /// Drives north until the car is about 200 m before latitude 50.0035.
 Future<void> _freeDrive(FakeGeolocator gps, Future<void> Function() settle) async {
@@ -40,23 +40,22 @@ Future<void> _freeDrive(FakeGeolocator gps, Future<void> Function() settle) asyn
   }
 }
 
-RoadSign _sign(int id, SignKind kind, double lat) =>
-    RoadSign(id: id, kind: kind, at: LatLng(lat, 10), bearing: 0);
+RoadSign _sign(int id, SignKind kind, double lat) => RoadSign(id: id, kind: kind, at: LatLng(lat, 10), bearing: 0);
 
 /// A light over a priority road, a stop sign after it and a third place.
 Map<String, Object> _stored({bool on = true}) => {
-      'note_settings': '{"ask":false,"send":false}',
-      'sign_game': jsonEncode({
-        'version': 2,
-        'on': on,
-        'signs': [
-          _sign(1, SignKind.priorityRoad, 50.0035).encode(),
-          _sign(2, SignKind.trafficLight, 50.0035).encode(),
-          _sign(3, SignKind.stop, 50.0045).encode(),
-          _sign(4, SignKind.parking, 50.0055).encode(),
-        ],
-      }),
-    };
+  'note_settings': '{"ask":false,"send":false}',
+  'sign_game': jsonEncode({
+    'version': 2,
+    'on': on,
+    'signs': [
+      _sign(1, SignKind.priorityRoad, 50.0035).encode(),
+      _sign(2, SignKind.trafficLight, 50.0035).encode(),
+      _sign(3, SignKind.stop, 50.0045).encode(),
+      _sign(4, SignKind.parking, 50.0055).encode(),
+    ],
+  }),
+};
 
 Finder get _inColumn => find.descendant(of: find.byType(SignColumn), matching: find.byType(SignIcon));
 
@@ -83,7 +82,6 @@ void main() {
     expect(listSignSizeFor(const Size(360, 640), none, plain), 48);
   });
 
-
   testWidgets('portrait: the signs stand in a row at the top, beside the limit', (tester) async {
     final handle = tester.ensureSemantics();
     await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(), (gps, settle) async {
@@ -103,8 +101,12 @@ void main() {
       expect(tester.getRect(_inColumn.first).left, greaterThan(limit.right));
       expect(tester.getRect(_inColumn.first).top, closeTo(limit.top, 1));
       expect(find.descendant(of: find.byType(SignColumn), matching: find.text('200 m')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Schild auf der Karte: Warnschild: gleich kommt eine Ampel und Vorfahrtsstraße, 200 m')),
-          findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          RegExp('Schild auf der Karte: Warnschild: gleich kommt eine Ampel und Vorfahrtsstraße, 200 m'),
+        ),
+        findsOneWidget,
+      );
     });
     handle.dispose();
   });
@@ -124,8 +126,7 @@ void main() {
   });
 
   testWidgets('game off: no signs, neither in the column nor on the map', (tester) async {
-    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(on: false),
-        (gps, settle) async {
+    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(on: false), (gps, settle) async {
       await _freeDrive(gps, settle);
       expect(find.byType(MapLimitSign), findsOneWidget);
       expect(find.byType(SignIcon), findsNothing);
@@ -160,21 +161,24 @@ void main() {
       await _freeDrive(gps, settle);
       double shown() => tester
           .widget<AnimatedOpacity>(
-              find.ancestor(of: find.byType(SignColumn), matching: find.byType(AnimatedOpacity)).first)
+            find.ancestor(of: find.byType(SignColumn), matching: find.byType(AnimatedOpacity)).first,
+          )
           .opacity;
       expect(shown(), 1);
       await openMenu(tester, settle);
       expect(shown(), 0);
-      expect(tester.widget<RawScrollbar>(find.byType(RawScrollbar)).thumbVisibility, isTrue,
-          reason: 'one sees that the menu scrolls');
+      expect(
+        tester.widget<RawScrollbar>(find.byType(RawScrollbar)).thumbVisibility,
+        isTrue,
+        reason: 'one sees that the menu scrolls',
+      );
       await openMenu(tester, settle);
       expect(shown(), 1);
     });
   });
 
   testWidgets('menu: the switch stands under the microphone and needs it', (tester) async {
-    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(on: false),
-        (gps, settle) async {
+    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(on: false), (gps, settle) async {
       await _freeDrive(gps, settle);
       await openMenu(tester, settle);
       final title = find.text(GameTexts.switchTitle);
@@ -191,8 +195,7 @@ void main() {
     await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(), (gps, settle) async {
       await _freeDrive(gps, settle);
       final onMap = tester
-          .widgetList<SignIcon>(
-              find.descendant(of: find.byType(SignGroupsLayer), matching: find.byType(SignIcon)))
+          .widgetList<SignIcon>(find.descendant(of: find.byType(SignGroupsLayer), matching: find.byType(SignIcon)))
           .map((s) => (s.kind, s.size))
           .toList();
       expect(onMap, containsAllInOrder([(SignKind.trafficLight, 32.0), (SignKind.priorityRoad, 32.0)]));
@@ -207,10 +210,13 @@ void main() {
       final game = SignGame(storage: StorageService());
       addTearDown(game.dispose);
       await game.setOn(true);
-      await tester.pumpWidget(MaterialApp(
-          home: Stack(children: [
-        TripScoreWindow(game: game, drive: car, state: () => car.value),
-      ])));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Stack(
+            children: [TripScoreWindow(game: game, drive: car, state: () => car.value)],
+          ),
+        ),
+      );
       return game;
     }
 

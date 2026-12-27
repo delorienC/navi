@@ -26,7 +26,8 @@ class LocationService {
     if (!_android || _plain) return false;
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return false;
-    } catch (_) { // unknown: no change to plain GPS
+    } catch (_) {
+      // unknown: no change to plain GPS
       return false;
     }
     _plain = true;
@@ -53,7 +54,8 @@ class LocationService {
   Future<Position?> lastKnown() async {
     try {
       return await Geolocator.getLastKnownPosition(forceAndroidLocationManager: _plain);
-    } catch (_) { // none: the first fix is waited for
+    } catch (_) {
+      // none: the first fix is waited for
       return null;
     }
   }

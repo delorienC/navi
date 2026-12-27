@@ -45,7 +45,15 @@ class DriveNote {
   });
 
   DriveNote asReplaced() => DriveNote(
-      id: id, kind: kind, position: position, time: time, ownKmh: ownKmh, mapKmh: mapKmh, window: window, replaced: true);
+    id: id,
+    kind: kind,
+    position: position,
+    time: time,
+    ownKmh: ownKmh,
+    mapKmh: mapKmh,
+    window: window,
+    replaced: true,
+  );
 }
 
 /// Two entries of one kind closer than this are one place.
@@ -76,13 +84,21 @@ class DriveNotes {
       mapKmh = map.kmh;
       if (mapKmh == kmh && window == null) {
         // The driver now agrees with the map: an earlier entry here is void.
-        _notes.removeWhere((n) =>
-            n.kind == NoteKind.speed && distanceMeters(n.position, at) < noteSamePlace);
+        _notes.removeWhere((n) => n.kind == NoteKind.speed && distanceMeters(n.position, at) < noteSamePlace);
         return;
       }
     }
-    _put(DriveNote(
-        id: 's${_counter++}', kind: NoteKind.speed, position: at, time: time, ownKmh: kmh, mapKmh: mapKmh, window: window));
+    _put(
+      DriveNote(
+        id: 's${_counter++}',
+        kind: NoteKind.speed,
+        position: at,
+        time: time,
+        ownKmh: kmh,
+        mapKmh: mapKmh,
+        window: window,
+      ),
+    );
   }
 
   /// Takes up the reports made since [since]: roadworks and closures, with
@@ -91,14 +107,16 @@ class DriveNotes {
   void syncReports(Iterable<RoadReport> reports, {required DateTime since}) {
     for (final r in reports) {
       if (r.kind == ReportKind.jam || r.announced || r.madeAt.isBefore(since)) continue;
-      _put(DriveNote(
-        id: 'r${r.id}',
-        kind: r.kind == ReportKind.closure ? NoteKind.closure : NoteKind.roadworks,
-        position: r.position,
-        time: r.madeAt,
-        kmh: r.kmh,
-        ended: r.end != null,
-      ));
+      _put(
+        DriveNote(
+          id: 'r${r.id}',
+          kind: r.kind == ReportKind.closure ? NoteKind.closure : NoteKind.roadworks,
+          position: r.position,
+          time: r.madeAt,
+          kmh: r.kmh,
+          ended: r.end != null,
+        ),
+      );
     }
   }
 
@@ -126,8 +144,7 @@ class DriveNotes {
 
   /// The driver switched the own limit off: the latest limit entered is taken back.
   void forgetLastSpeed() {
-    final speeds = _notes.where((n) => n.kind == NoteKind.speed).toList()
-      ..sort((a, b) => a.time.compareTo(b.time));
+    final speeds = _notes.where((n) => n.kind == NoteKind.speed).toList()..sort((a, b) => a.time.compareTo(b.time));
     if (speeds.isNotEmpty) _notes.remove(speeds.last);
   }
 
@@ -136,9 +153,9 @@ class DriveNotes {
   /// Replaces the same entry or, within [noteSamePlace], the one of the same
   /// kind; the newest entry wins.
   void _put(DriveNote note) {
-    _notes.removeWhere((n) =>
-        n.id == note.id ||
-        (n.kind == note.kind && distanceMeters(n.position, note.position) < noteSamePlace));
+    _notes.removeWhere(
+      (n) => n.id == note.id || (n.kind == note.kind && distanceMeters(n.position, note.position) < noteSamePlace),
+    );
     _notes.add(note);
   }
 }

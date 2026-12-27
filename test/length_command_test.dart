@@ -88,10 +88,7 @@ void main() {
 
   test('what Navi shows is no command for a sign or a limit', () {
     for (final m in const [50, 800, 1200, 2000, 20000]) {
-      for (final said in [
-        LengthTexts.banner('Wildwechsel', m),
-        LengthTexts.badBanner,
-      ]) {
+      for (final said in [LengthTexts.banner('Wildwechsel', m), LengthTexts.badBanner]) {
         final c = parseVoiceCommand(said);
         expect(c == null || (c is Lasting && c.sign == null), isTrue, reason: '$said: $c');
       }
@@ -121,7 +118,15 @@ void main() {
     expect(RoadSign.decode('{"id":1,"kind":"wildlife","lat":50,"lon":10}')!.length, isNull);
     final t = DateTime(2026);
     final trail = OwnTrail(
-        sign: 80, kmh: 80, roadClass: RoadClass.rural, from: at, to: at, startedAt: t, endedAt: t, length: 2000);
+      sign: 80,
+      kmh: 80,
+      roadClass: RoadClass.rural,
+      from: at,
+      to: at,
+      startedAt: t,
+      endedAt: t,
+      length: 2000,
+    );
     expect(OwnTrail.decode(trail.encode())!.length, 2000);
     expect(OwnTrail.decode(trail.encode().replaceAll(',"len":2000', ''))!.length, isNull);
     expect(trail.copyWith(to: const LatLng(50.1, 10)).length, isNull); // another stretch

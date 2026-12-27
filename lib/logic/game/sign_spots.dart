@@ -22,8 +22,16 @@ typedef SignOnWay = double? Function(LatLng at, double? bearing);
 /// The places of [signs] to show at [me], driving towards [heading]: first
 /// those that hold now ([left] metres by sign id), then the nearest; at most
 /// [max], and only those [onWay]. A passed sign with a length is only shown while it holds.
-List<SignSpot> signSpotsNear(List<RoadSign> signs, LatLng me, double? heading,
-    {bool inTown = false, int max = 2, Map<int, double> left = const {}, double? showFrom, SignOnWay? onWay}) {
+List<SignSpot> signSpotsNear(
+  List<RoadSign> signs,
+  LatLng me,
+  double? heading, {
+  bool inTown = false,
+  int max = 2,
+  Map<int, double> left = const {},
+  double? showFrom,
+  SignOnWay? onWay,
+}) {
   final before = showFrom ?? (inTown ? showBeforeInTown : showBefore);
   final near = <({RoadSign sign, double meters, bool behind})>[];
   for (final s in signs) {
@@ -31,8 +39,7 @@ List<SignSpot> signSpotsNear(List<RoadSign> signs, LatLng me, double? heading,
     final meters = distanceMeters(me, s.at);
     if (meters > before || !RoadSign.sameWay(s.bearing, heading)) continue;
     if (onWay != null && onWay(s.at, s.bearing) == null) continue;
-    final behind =
-        heading != null && meters > 5 && !RoadSign.sameWay(bearingDegrees(me, s.at), heading, within: 90);
+    final behind = heading != null && meters > 5 && !RoadSign.sameWay(bearingDegrees(me, s.at), heading, within: 90);
     if (meters > showAfter && (behind || heading == null)) continue;
     if (behind && s.length != null) continue;
     near.add((sign: s, meters: meters, behind: behind));

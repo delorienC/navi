@@ -41,12 +41,13 @@ class _HiddenUnderMenuState extends State<HiddenUnderMenu> {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-        ignoring: widget.menu.open,
-        child: AnimatedOpacity(
-            opacity: widget.menu.open ? 0 : 1,
-            duration: const Duration(milliseconds: 200),
-            child: widget.child),
-      );
+    ignoring: widget.menu.open,
+    child: AnimatedOpacity(
+      opacity: widget.menu.open ? 0 : 1,
+      duration: const Duration(milliseconds: 200),
+      child: widget.child,
+    ),
+  );
 }
 
 /// Keeps the height the things at the top take, for what has to stay below.

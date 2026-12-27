@@ -51,11 +51,11 @@ void main() {
     now = DateTime(2026, 12, 22, 10);
     route = RoutingService.parseOsrm(osrmNorth(end: 50.045), TravelMode.car).first;
     watch = SpeedWatch(
-        OverpassService(
-            client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
-        storage: storage,
-        now: () => now,
-        onReplaced: replaced.add);
+      OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      storage: storage,
+      now: () => now,
+      onReplaced: replaced.add,
+    );
     await watch.loadMarks();
     watch.start(route);
     await _settle();

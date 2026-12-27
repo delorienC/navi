@@ -29,19 +29,23 @@ class AheadPlan {
   final double? saidBearing;
   final DateTime? when;
 
-  AheadPlan(this.id, this.kind, this.meters, this.driven,
-      {this.kmh,
-      this.window,
-      this.signs = const [],
-      this.onRoute = false,
-      this.heard = '',
-      this.said,
-      this.saidBearing,
-      this.when});
+  AheadPlan(
+    this.id,
+    this.kind,
+    this.meters,
+    this.driven, {
+    this.kmh,
+    this.window,
+    this.signs = const [],
+    this.onRoute = false,
+    this.heard = '',
+    this.said,
+    this.saidBearing,
+    this.when,
+  });
 
   /// Metres still to drive to the sign.
   double get left => meters - driven;
-
 }
 
 /// The announcements that wait for the car, in the order of their distance.
@@ -50,6 +54,7 @@ class AheadPlans extends ChangeNotifier {
   /// The list shows a limit at least this far before it (m), like other signs.
   static const showFrom = 500.0;
   static const showFromInTown = 300.0;
+
   /// Slower than this the car stands (m/s).
   static const minSpeedMs = 1.0;
   static const _brake = 1.5; // m/s2 coasting and braking
@@ -72,9 +77,9 @@ class AheadPlans extends ChangeNotifier {
 
   /// Limits (and town signs) ahead, nearest first.
   List<AheadPlan> get limits => [
-        for (final p in _plans)
-          if (p.kind != PlanKind.signs) p,
-      ]..sort((a, b) => a.left.compareTo(b.left));
+    for (final p in _plans)
+      if (p.kind != PlanKind.signs) p,
+  ]..sort((a, b) => a.left.compareTo(b.left));
 
   /// How far before a sign at [targetKmh] it shows in the list when the car
   /// drives [speedMs]: far enough to coast and brake to it, at least 500 m.
@@ -91,30 +96,38 @@ class AheadPlans extends ChangeNotifier {
 
   /// The limits that show in the list now.
   List<AheadPlan> visibleLimits(double speedMs) => [
-        for (final p in limits)
-          if (p.left > 0 && p.left <= leadMeters(speedMs, p.kmh ?? 130)) p,
-      ];
+    for (final p in limits)
+      if (p.left > 0 && p.left <= leadMeters(speedMs, p.kmh ?? 130)) p,
+  ];
 
-  AheadPlan add(PlanKind kind, int meters,
-      {double driven = 0,
-      int? kmh,
-      TimeWindow? window,
-      List<SignKind> signs = const [],
-      bool onRoute = false,
-      LatLng? at,
-      String heard = '',
-      LatLng? said,
-      double? saidBearing,
-      DateTime? when}) {
-    final plan = AheadPlan(_next++, kind, meters, driven,
-        kmh: kmh,
-        window: window,
-        signs: signs,
-        onRoute: onRoute,
-        heard: heard,
-        said: said,
-        saidBearing: saidBearing,
-        when: when);
+  AheadPlan add(
+    PlanKind kind,
+    int meters, {
+    double driven = 0,
+    int? kmh,
+    TimeWindow? window,
+    List<SignKind> signs = const [],
+    bool onRoute = false,
+    LatLng? at,
+    String heard = '',
+    LatLng? said,
+    double? saidBearing,
+    DateTime? when,
+  }) {
+    final plan = AheadPlan(
+      _next++,
+      kind,
+      meters,
+      driven,
+      kmh: kmh,
+      window: window,
+      signs: signs,
+      onRoute: onRoute,
+      heard: heard,
+      said: said,
+      saidBearing: saidBearing,
+      when: when,
+    );
     if (!onRoute && !_plans.any((p) => !p.onRoute)) {
       _turns.reset();
       _turns.markStart();
@@ -162,11 +175,17 @@ class AheadPlans extends ChangeNotifier {
       }
     }
     if (_plans.any((p) => !p.onRoute) && _turns.update(pos, speedMs, wayId: wayId)) {
-      final gone = [for (final p in _plans) if (!p.onRoute) p];
+      final gone = [
+        for (final p in _plans)
+          if (!p.onRoute) p,
+      ];
       _plans.removeWhere(gone.contains);
       gone.forEach(_lose);
     }
-    final arrived = [for (final p in _plans) if (p.left <= 0) p];
+    final arrived = [
+      for (final p in _plans)
+        if (p.left <= 0) p,
+    ];
     _plans.removeWhere(arrived.contains);
     for (final p in arrived) {
       onArrive?.call(p, pos, heading);

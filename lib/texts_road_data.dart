@@ -7,6 +7,7 @@ class RoadDataTexts {
   static String stateLoaded(String land, String groesse, String stand) => '$land: geladen, Stand $stand, $groesse';
   static String stateWaiting(String land, String groesse) => '$land: wartet, $groesse';
   static String stateNotLoaded(String land, String groesse) => '$land: nicht geladen, $groesse';
+
   /// Loaded before Navi drew maps itself: only the roads are there.
   static String stateMapMissing(String land, String groesse) => '$land: Karte fehlt noch, $groesse';
   static const load = 'Laden';
@@ -25,7 +26,8 @@ class RoadDataTexts {
   static String loadRestSemantics(String groesse) => 'Die fehlenden Daten laden, noch $groesse.';
   static const allHint = 'Am besten im WLAN laden und Navi offen lassen. Nach einer Unterbrechung geht es weiter.';
   static const allLoadingTitle = 'Ganz Deutschland wird geladen';
-  static String allLoadingDetail(String land, int prozent, int fertig) => '$land: $prozent Prozent · $fertig von 16 fertig';
+  static String allLoadingDetail(String land, int prozent, int fertig) =>
+      '$land: $prozent Prozent · $fertig von 16 fertig';
   static String allLoadingSemantics(String land, int fertig) =>
       'Ganz Deutschland wird geladen. $fertig von 16 Bundesländern fertig, gerade $land.';
   static const cancelAllSemantics = 'Laden von ganz Deutschland abbrechen';
@@ -71,7 +73,8 @@ class RoadDataTexts {
   static const odblLine =
       'Karten- und Straßendaten: © OpenStreetMap-Mitwirkende, Lizenz ODbL 1.0. Bereitgestellt von Geofabrik, hier verkleinert und je Bundesland geteilt. Stand: {stand}.';
   static const odblLinkLabel = 'Lizenz ODbL 1.0';
-  static const odblSemantics = 'Quelle der Karten- und Straßendaten: OpenStreetMap-Mitwirkende, Lizenz ODbL 1.0, bereitgestellt von Geofabrik.';
+  static const odblSemantics =
+      'Quelle der Karten- und Straßendaten: OpenStreetMap-Mitwirkende, Lizenz ODbL 1.0, bereitgestellt von Geofabrik.';
 
   static const notOnPhone = 'Ohne Netz fehlen die Daten für Start oder Ziel.';
   static const notOnPhoneHint = 'Lade das Bundesland unter „Offline-Karten“, solange du Netz hast.';

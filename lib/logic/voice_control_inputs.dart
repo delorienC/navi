@@ -45,8 +45,14 @@ extension VoiceControlInputs on VoiceControl {
     final length = lasting != null && lasting.fits ? lasting.meters : null;
     if (lasting != null && !lasting.fits) _badLength();
     if (sign is ReportSigns) return _signsInput(sign, meters: meters, spokenAt: spokenAt, length: length);
-    void place(String key, void Function() set) => unawaited(_game.score(
-        key, () => _actions.placedBack(meters, set, spokenAt: spokenAt), meters: meters, spokenAt: spokenAt));
+    void place(String key, void Function() set) => unawaited(
+      _game.score(
+        key,
+        () => _actions.placedBack(meters, set, spokenAt: spokenAt),
+        meters: meters,
+        spokenAt: spokenAt,
+      ),
+    );
     // Signs of the game move and confirm themselves.
     if (sign == null && _actions.movesSigns) {
       _actions.moveBack(meters);

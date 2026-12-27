@@ -51,16 +51,17 @@ class OwnTrail {
   /// The same stretch with another start, end or way; a length belongs to the
   /// whole stretch and is dropped.
   OwnTrail copyWith({LatLng? from, LatLng? to, List<LatLng>? path}) => OwnTrail(
-      sign: sign,
-      kmh: kmh,
-      roadClass: roadClass,
-      from: from ?? this.from,
-      to: to ?? this.to,
-      startedAt: startedAt,
-      endedAt: endedAt,
-      path: path ?? this.path,
-      window: window,
-      exit: exit);
+    sign: sign,
+    kmh: kmh,
+    roadClass: roadClass,
+    from: from ?? this.from,
+    to: to ?? this.to,
+    startedAt: startedAt,
+    endedAt: endedAt,
+    path: path ?? this.path,
+    window: window,
+    exit: exit,
+  );
 
   /// A 50 on a motorway that nobody drove as one, or that was over at once:
   /// the 50 of a town that once went on there, not a limit the driver gave.
@@ -76,18 +77,18 @@ class OwnTrail {
   }
 
   String encode() => jsonEncode({
-        'sign': sign,
-        'kmh': kmh,
-        'road': roadClass.name,
-        'from': _point(from),
-        'to': _point(to),
-        'start': startedAt.millisecondsSinceEpoch,
-        'end': endedAt.millisecondsSinceEpoch,
-        if (path.isNotEmpty) 'path': [for (final p in path) _point(p)],
-        if (window != null) 'win': window!.toJson(),
-        'len': ?length,
-        if (exit) 'exit': true,
-      });
+    'sign': sign,
+    'kmh': kmh,
+    'road': roadClass.name,
+    'from': _point(from),
+    'to': _point(to),
+    'start': startedAt.millisecondsSinceEpoch,
+    'end': endedAt.millisecondsSinceEpoch,
+    if (path.isNotEmpty) 'path': [for (final p in path) _point(p)],
+    if (window != null) 'win': window!.toJson(),
+    'len': ?length,
+    if (exit) 'exit': true,
+  });
 
   /// Reads a saved stretch; null if it is broken.
   static OwnTrail? decode(String raw) {
@@ -106,15 +107,15 @@ class OwnTrail {
         length: j['len'] as int?,
         exit: j['exit'] == true,
       );
-    } catch (_) { // a broken saved entry is left out
+    } catch (_) {
+      // a broken saved entry is left out
       return null;
     }
   }
 
   static List<double>? _point(LatLng? p) => p == null ? null : [p.latitude, p.longitude];
 
-  static LatLng? _read(Object? v) =>
-      v is List ? LatLng((v[0] as num).toDouble(), (v[1] as num).toDouble()) : null;
+  static LatLng? _read(Object? v) => v is List ? LatLng((v[0] as num).toDouble(), (v[1] as num).toDouble()) : null;
 }
 
 /// A new path point is kept only this far (m) from the last one.

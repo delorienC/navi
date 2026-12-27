@@ -13,9 +13,9 @@ List<SpeedWay> fixtureWays(String name) => OverpassService.parse(fixtureText(nam
 
 /// The route (A 66 near Frankfurt) the A 66 answer was fetched for.
 List<LatLng> a66Route() => [
-      for (final p in jsonDecode(fixtureText('route_a66.json')) as List)
-        LatLng((p['lat'] as num).toDouble(), (p['lon'] as num).toDouble())
-    ];
+  for (final p in jsonDecode(fixtureText('route_a66.json')) as List)
+    LatLng((p['lat'] as num).toDouble(), (p['lon'] as num).toDouble()),
+];
 
 /// A fixture as an HTTP answer (UTF-8, like the real server sends it).
 http.Response fixtureResponse(String name, [int status = 200]) =>

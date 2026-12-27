@@ -69,7 +69,8 @@ class OwnMap {
         final (z, x, y, night) = key;
         final scene = await _scene((z, x, y));
         if (scene != null) image = await paintScene(scene, pixels, colours: night ? MapPalette.night : MapPalette.day);
-      } catch (_) { // a picture that cannot be painted is left out
+      } catch (_) {
+        // a picture that cannot be painted is left out
         image = null;
       }
       if (round != _round) {

@@ -13,10 +13,7 @@ class RouteClaim {
   final RouteResult? route;
   final LatLng? destination;
 
-  RouteClaim(this._host)
-      : engine = _host.engine,
-        route = _host.engine?.route,
-        destination = _host.destination;
+  RouteClaim(this._host) : engine = _host.engine, route = _host.engine?.route, destination = _host.destination;
 
   /// The same drive to the same destination, maybe on another route.
   bool get sameGoal => !_host.disposed && engine != null && _host.engine == engine && _host.destination == destination;

@@ -41,13 +41,16 @@ class DriveGlide extends ChangeNotifier {
     final nav = c.nav;
     final on = c.navigating && nav != null && !nav.offRoute && !nav.beside;
     _fix = me;
-    _glide.fix(_now, on ? nav.snappedPosition : me,
-        bearing: driveBearing(heading: c.heading ?? bearing, routeBearing: nav?.routeBearing, onRoute: on) ?? 0,
-        speed: nav?.arrived ?? false ? 0 : c.speed,
-        zoom: zoom,
-        route: on ? c.engine?.route : null,
-        along: c.along,
-        jump: jump);
+    _glide.fix(
+      _now,
+      on ? nav.snappedPosition : me,
+      bearing: driveBearing(heading: c.heading ?? bearing, routeBearing: nav?.routeBearing, onRoute: on) ?? 0,
+      speed: nav?.arrived ?? false ? 0 : c.speed,
+      zoom: zoom,
+      route: on ? c.engine?.route : null,
+      along: c.along,
+      jump: jump,
+    );
     if (!jump && !_ticker.isActive && !_glide.still(_now + const Duration(microseconds: 1))) {
       _start = _now;
       _ticker.start();
@@ -96,9 +99,10 @@ class DriveGlide extends ChangeNotifier {
     double way(double a, double b) => a + (b - a) * t;
     final turn = (to.rotation - old.rotation + 540) % 360 - 180; // the shorter way round
     map.moveAndRotate(
-        LatLng(way(old.center.latitude, to.center.latitude), way(old.center.longitude, to.center.longitude)),
-        way(old.zoom, to.zoom),
-        old.rotation + turn * t);
+      LatLng(way(old.center.latitude, to.center.latitude), way(old.center.longitude, to.center.longitude)),
+      way(old.zoom, to.zoom),
+      old.rotation + turn * t,
+    );
   }
 
   @override
@@ -118,20 +122,22 @@ class CarLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([glide]),
-        builder: (_, _) {
-          final pose = glide?.pose;
-          final at = pose?.at ?? me;
-          final size = heading != null ? 34.0 : 22.0;
-          return MarkerLayer(markers: [
-            if (at != null)
-              Marker(
-                point: at,
-                width: size,
-                height: size,
-                child: UserMarker(heading: heading == null ? null : pose?.bearing ?? heading, navigating: navigating),
-              ),
-          ]);
-        },
+    listenable: Listenable.merge([glide]),
+    builder: (_, _) {
+      final pose = glide?.pose;
+      final at = pose?.at ?? me;
+      final size = heading != null ? 34.0 : 22.0;
+      return MarkerLayer(
+        markers: [
+          if (at != null)
+            Marker(
+              point: at,
+              width: size,
+              height: size,
+              child: UserMarker(heading: heading == null ? null : pose?.bearing ?? heading, navigating: navigating),
+            ),
+        ],
       );
+    },
+  );
 }

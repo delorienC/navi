@@ -106,7 +106,10 @@ class JamWatch {
 
   /// A jam is gone if newer data of its motorway no longer name it.
   void _dropGone(TrafficWatch traffic, Map<String, RouteTrafficEvent> now, double along) {
-    final missing = [for (final id in _jams.keys) if (!now.containsKey(id)) id];
+    final missing = [
+      for (final id in _jams.keys)
+        if (!now.containsKey(id)) id,
+    ];
     for (final id in missing) {
       final jam = _jams.remove(id)!;
       final at = traffic.report.warningsAt[jam.report.event.road];
@@ -142,8 +145,13 @@ class JamWatch {
       _told.add(e.event);
       _say(JamTexts.speak(e.event.road, ahead, e.length, e.event.delayMinutes));
       if (ahead > jamStripWithin) {
-        _notify(JamNotice(JamNews.ahead, JamTexts.title(e.length),
-            JamTexts.detail(e.event.road, ahead, e.event.delayMinutes)));
+        _notify(
+          JamNotice(
+            JamNews.ahead,
+            JamTexts.title(e.length),
+            JamTexts.detail(e.event.road, ahead, e.event.delayMinutes),
+          ),
+        );
       }
       return;
     }
@@ -161,13 +169,15 @@ class JamWatch {
     final claim = RouteClaim(_host);
     final along = _host.along, drive = _drive;
     final jam = _jams.values
-        .where((j) =>
-            !j.searched &&
-            !_in(_dealt, j.report.event) &&
-            !accidents.contains(j.report.event.id) &&
-            traffic.oldSince(j.report) == null &&
-            j.report.alongStart - along > detourClearance &&
-            _cost(j.report) >= jamMinSaving.inSeconds)
+        .where(
+          (j) =>
+              !j.searched &&
+              !_in(_dealt, j.report.event) &&
+              !accidents.contains(j.report.event.id) &&
+              traffic.oldSince(j.report) == null &&
+              j.report.alongStart - along > detourClearance &&
+              _cost(j.report) >= jamMinSaving.inSeconds,
+        )
         .firstOrNull;
     if (jam == null) return;
     _searching = true;
@@ -249,10 +259,16 @@ class JamWatch {
     final claim = RouteClaim(_host);
     _host.adopt(detour);
     _say(JamTexts.detourSpoken(minutes));
-    _notify(JamNotice(JamNews.detour, JamTexts.detourTitle(minutes), JamTexts.detourDetail(e.event.road),
+    _notify(
+      JamNotice(
+        JamNews.detour,
+        JamTexts.detourTitle(minutes),
+        JamTexts.detourDetail(e.event.road),
         undo: () async {
           if (claim.sameGoal) _host.adopt(old); // to another destination it is no way back
-        }));
+        },
+      ),
+    );
     return true;
   }
 

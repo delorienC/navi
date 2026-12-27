@@ -59,18 +59,17 @@ class ProvidedSigns {
   Future<void>? _reading;
 
   Future<void> _read() => _reading ??= () async {
-        try {
-          _absent = [...await StorageService().absentPoints()];
-        } catch (_) {
-          _absent = []; // unreadable: then the map shows all of them
-        }
-      }();
+    try {
+      _absent = [...await StorageService().absentPoints()];
+    } catch (_) {
+      _absent = []; // unreadable: then the map shows all of them
+    }
+  }();
 
   bool _isAbsent(ProvidedSign s) => (_absent ?? const []).any((a) {
-        final p = a.split('|');
-        return p[0] == s.kind?.name &&
-            distanceMeters(LatLng(double.parse(p[1]), double.parse(p[2])), s.at) <= absentNear;
-      });
+    final p = a.split('|');
+    return p[0] == s.kind?.name && distanceMeters(LatLng(double.parse(p[1]), double.parse(p[2])), s.at) <= absentNear;
+  });
 
   /// Hides the nearest sign of [kind] for good; returns how to show it again,
   /// null if there is none near.
@@ -176,8 +175,11 @@ class ProvidedSigns {
     final lats = [for (final p in line) p.latitude], lons = [for (final p in line) p.longitude];
     final found = <(double, ProvidedSign)>[];
     for (final p in _points.around(
-        south: lats.reduce(math.min), west: lons.reduce(math.min),
-        north: lats.reduce(math.max), east: lons.reduce(math.max))) {
+      south: lats.reduce(math.min),
+      west: lons.reduce(math.min),
+      north: lats.reduce(math.max),
+      east: lons.reduce(math.max),
+    )) {
       final m = way.along(p.at, null, within: onWay);
       if (m == null || m < along || m > along + ahead + every) continue;
       final kind = switch (p.kind) {
@@ -194,8 +196,12 @@ class ProvidedSigns {
   /// What the map shows, the nearest first: at most [maxPlaces] places ahead
   /// and nothing the driver said here: [ownLimits] (with the town borders)
   /// and [ownSigns] on the way.
-  List<ProvidedSign> shown(WayAhead way, double along,
-      {required List<LatLng> ownLimits, required List<RoadSign> ownSigns}) {
+  List<ProvidedSign> shown(
+    WayAhead way,
+    double along, {
+    required List<LatLng> ownLimits,
+    required List<RoadSign> ownSigns,
+  }) {
     final near = <(double, ProvidedSign)>[];
     for (final s in _found) {
       final m = _metres(way, along, s);

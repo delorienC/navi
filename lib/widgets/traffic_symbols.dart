@@ -23,81 +23,92 @@ class TrafficSymbol extends StatelessWidget {
   }
 
   Widget _frame(Widget child) => DecoratedBox(
-        decoration: const BoxDecoration(boxShadow: [BoxShadow(blurRadius: 3, color: Colors.black38)]),
-        child: child,
-      );
+    decoration: const BoxDecoration(boxShadow: [BoxShadow(blurRadius: 3, color: Colors.black38)]),
+    child: child,
+  );
 
-  Widget _jam() => _frame(Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: hazardRed,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white, width: 2),
-        ),
-        child: Icon(Icons.directions_car, color: Colors.white, size: size * 0.6),
-      ));
+  Widget _jam() => _frame(
+    Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: hazardRed,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white, width: 2),
+      ),
+      child: Icon(Icons.directions_car, color: Colors.white, size: size * 0.6),
+    ),
+  );
 
   /// Any other warning: a grey diamond with an "i", calmer than a jam.
   Widget _hazard() => SizedBox(
-        width: size,
-        height: size,
-        child: Stack(alignment: Alignment.center, children: [
-          Transform.rotate(
-            angle: 0.785398, // 45 degrees
-            child: Container(
-              width: size * 0.72,
-              height: size * 0.72,
-              decoration: BoxDecoration(
-                color: neutralGrey,
-                borderRadius: BorderRadius.circular(3),
-                border: Border.all(color: Colors.white, width: 2),
-                boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black38)],
-              ),
+    width: size,
+    height: size,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Transform.rotate(
+          angle: 0.785398, // 45 degrees
+          child: Container(
+            width: size * 0.72,
+            height: size * 0.72,
+            decoration: BoxDecoration(
+              color: neutralGrey,
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(color: Colors.white, width: 2),
+              boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black38)],
             ),
           ),
-          Text('i',
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(color: Colors.white, fontSize: size * 0.55, fontWeight: FontWeight.w900, height: 1)),
-        ]),
-      );
-
-  Widget _closure() => _frame(Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: hazardRedDark,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
         ),
-        alignment: Alignment.center,
-        child: Container(width: size * 0.55, height: size * 0.14, color: Colors.white),
-      ));
+        Text(
+          'i',
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(color: Colors.white, fontSize: size * 0.55, fontWeight: FontWeight.w900, height: 1),
+        ),
+      ],
+    ),
+  );
+
+  Widget _closure() => _frame(
+    Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: hazardRedDark,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2),
+      ),
+      alignment: Alignment.center,
+      child: Container(width: size * 0.55, height: size * 0.14, color: Colors.white),
+    ),
+  );
 
   Widget _accident() => SizedBox(
-        width: size + 2,
-        height: size,
-        child: CustomPaint(
-          painter: _TrianglePainter(fill: Colors.white, border: hazardRed, width: size * 0.1),
-          child: Align(
-            alignment: const Alignment(0, 0.4),
-            child: Text('!',
-                style: TextStyle(color: ink, fontSize: size * 0.5, fontWeight: FontWeight.w900, height: 1)),
-          ),
+    width: size + 2,
+    height: size,
+    child: CustomPaint(
+      painter: _TrianglePainter(fill: Colors.white, border: hazardRed, width: size * 0.1),
+      child: Align(
+        alignment: const Alignment(0, 0.4),
+        child: Text(
+          '!',
+          style: TextStyle(color: ink, fontSize: size * 0.5, fontWeight: FontWeight.w900, height: 1),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _triangle() => SizedBox(
-        width: size + 2,
-        height: size,
-        child: CustomPaint(
-          painter: _TrianglePainter(),
-          child: Align(
-            alignment: const Alignment(0, 0.45),
-            child: Icon(Icons.construction, color: ink, size: size * 0.5),
-          ),
-        ),
-      );
+    width: size + 2,
+    height: size,
+    child: CustomPaint(
+      painter: _TrianglePainter(),
+      child: Align(
+        alignment: const Alignment(0, 0.45),
+        child: Icon(Icons.construction, color: ink, size: size * 0.5),
+      ),
+    ),
+  );
 }
 
 class _TrianglePainter extends CustomPainter {

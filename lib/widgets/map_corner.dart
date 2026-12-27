@@ -175,27 +175,46 @@ class CornerAboveEnd extends StatelessWidget {
   Widget build(BuildContext context) {
     const beside = EndButton.size + 12;
     final park = this.park;
-    return LayoutBuilder(builder: (context, box) {
-      final room = box.maxHeight - topInset - bottom - beside;
-      // Not even room for one: left of the end button.
-      final above = room >= MapCorner.one;
-      final buttons = HiddenUnderMenu(menu: menu, child: corner(narrow: room < MapCorner.both));
-      return Stack(children: [
-        if (above)
-          Positioned(left: 0, right: right + (EndButton.size - 48) / 2, bottom: bottom + beside,
-              child: Align(alignment: Alignment.bottomRight, child: buttons)),
-        Positioned(
-          left: 0,
-          right: right + beside,
-          bottom: bottom,
-          child: Row(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.end, children: [
-            if (!above) Flexible(child: buttons),
-            if (!above && park != null) const SizedBox(width: 12),
-            // Else it stands above the notice.
-            if (park != null) Padding(padding: EdgeInsets.only(bottom: noticeFits(mapWidth, right) ? 0 : 16), child: park),
-          ]),
-        ),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room = box.maxHeight - topInset - bottom - beside;
+        // Not even room for one: left of the end button.
+        final above = room >= MapCorner.one;
+        final buttons = HiddenUnderMenu(
+          menu: menu,
+          child: corner(narrow: room < MapCorner.both),
+        );
+        return Stack(
+          children: [
+            if (above)
+              Positioned(
+                left: 0,
+                right: right + (EndButton.size - 48) / 2,
+                bottom: bottom + beside,
+                child: Align(alignment: Alignment.bottomRight, child: buttons),
+              ),
+            Positioned(
+              left: 0,
+              right: right + beside,
+              bottom: bottom,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (!above) Flexible(child: buttons),
+                  if (!above && park != null) const SizedBox(width: 12),
+                  // Else it stands above the notice.
+                  if (park != null)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: noticeFits(mapWidth, right) ? 0 : 16),
+                      child: park,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

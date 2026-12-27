@@ -17,23 +17,26 @@ const _south = LatLng(50.004, 10.0);
 const _north = LatLng(50.014, 10.0);
 
 Map<String, Object> _way(int id, double from, double to, Map<String, String> tags) => {
-      'type': 'way',
-      'id': id,
-      'tags': tags,
-      'geometry': [
-        for (var i = 0; i <= 10; i++) {'lat': from + (to - from) * i / 10, 'lon': 10.0}
-      ],
-    };
+  'type': 'way',
+  'id': id,
+  'tags': tags,
+  'geometry': [
+    for (var i = 0; i <= 10; i++) {'lat': from + (to - from) * i / 10, 'lon': 10.0},
+  ],
+};
 
 /// Two roads along the route: 100 km/h in the south, 70 in the north.
 OverpassService _overpass({String south = '100', String north = '70'}) => OverpassService(
-    client: MockClient((_) async => jsonResponse({
-          'elements': [
-            _way(1, 50.0, 50.009, {'highway': 'primary', 'maxspeed': south}),
-            _way(2, 50.009, 50.018, {'highway': 'primary', 'maxspeed': north}),
-          ]
-        })),
-    wait: (_) async {});
+  client: MockClient(
+    (_) async => jsonResponse({
+      'elements': [
+        _way(1, 50.0, 50.009, {'highway': 'primary', 'maxspeed': south}),
+        _way(2, 50.009, 50.018, {'highway': 'primary', 'maxspeed': north}),
+      ],
+    }),
+  ),
+  wait: (_) async {},
+);
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
@@ -50,10 +53,12 @@ void main() {
   late SpeedWatch watch;
   final route = RoutingService.parseOsrm(osrmNorth(ref: 'A 8'), TravelMode.car).first;
 
-  SpeedWatch build({OverpassService? service}) => SpeedWatch(service ?? _overpass(),
-      storage: storage,
-      now: () => now.add(clock.elapsed),
-      onChange: () => changes++);
+  SpeedWatch build({OverpassService? service}) => SpeedWatch(
+    service ?? _overpass(),
+    storage: storage,
+    now: () => now.add(clock.elapsed),
+    onChange: () => changes++,
+  );
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -117,18 +122,42 @@ void main() {
     final json = osrmNorth();
     final legs = ((json['routes'] as List).first as Map)['legs'] as List;
     (legs.first as Map)['steps'] = [
-      {'distance': 1000.0, 'duration': 120.0, 'name': 'Lindenhofstraße',
-        'maneuver': {'type': 'depart', 'location': [10.0, 50.0]}},
-      {'distance': 1000.0, 'duration': 40.0, 'name': '', 'ref': 'A 5',
-        'maneuver': {'type': 'new name', 'location': [10.0, 50.009]}},
-      {'distance': 0.0, 'duration': 0.0, 'name': '',
-        'maneuver': {'type': 'arrive', 'location': [10.0, 50.018]}},
+      {
+        'distance': 1000.0,
+        'duration': 120.0,
+        'name': 'Lindenhofstraße',
+        'maneuver': {
+          'type': 'depart',
+          'location': [10.0, 50.0],
+        },
+      },
+      {
+        'distance': 1000.0,
+        'duration': 40.0,
+        'name': '',
+        'ref': 'A 5',
+        'maneuver': {
+          'type': 'new name',
+          'location': [10.0, 50.009],
+        },
+      },
+      {
+        'distance': 0.0,
+        'duration': 0.0,
+        'name': '',
+        'maneuver': {
+          'type': 'arrive',
+          'location': [10.0, 50.018],
+        },
+      },
     ];
     final twoRoads = RoutingService.parseOsrm(json, TravelMode.car).first;
     watch = build(
-        service: OverpassService(
-            client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})),
-            wait: (_) async {}));
+      service: OverpassService(
+        client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})),
+        wait: (_) async {},
+      ),
+    );
     watch.start(twoRoads);
     await _settle();
     watch.update(_south, 0, 40 / 3.6, along: 400);
@@ -264,22 +293,26 @@ void main() {
 
     test('only the last 500 stretches are kept', () async {
       final trail = OwnTrail(
-          sign: 70,
-          kmh: 70,
-          roadClass: RoadClass.rural,
-          from: null,
-          to: null,
-          startedAt: now,
-          endedAt: now);
+        sign: 70,
+        kmh: 70,
+        roadClass: RoadClass.rural,
+        from: null,
+        to: null,
+        startedAt: now,
+        endedAt: now,
+      );
       for (var i = 0; i < StorageService.maxOwnTrails + 3; i++) {
-        await storage.addOwnTrail(OwnTrail(
+        await storage.addOwnTrail(
+          OwnTrail(
             sign: i,
             kmh: trail.kmh,
             roadClass: trail.roadClass,
             from: null,
             to: null,
             startedAt: now,
-            endedAt: now));
+            endedAt: now,
+          ),
+        );
       }
       final trails = await storage.ownTrails();
       expect(trails, hasLength(StorageService.maxOwnTrails));
@@ -326,8 +359,7 @@ void main() {
       await _settle();
     }
 
-    test('on a later drive the own limit is set again on the same stretch and goes at its end',
-        () async {
+    test('on a later drive the own limit is set again on the same stretch and goes at its end', () async {
       await setOn(300, 800, 30);
       watch.start(route);
       await _settle();

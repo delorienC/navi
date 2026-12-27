@@ -58,8 +58,13 @@ class ModeRoutes {
 
   bool fits(LatLng? from, LatLng to, DateTime now) {
     final a = _from, at = _at;
-    return routes.isNotEmpty && a != null && at != null && from != null && _to == to &&
-        now.difference(at) < _keep && distanceMeters(a, from) <= _moved;
+    return routes.isNotEmpty &&
+        a != null &&
+        at != null &&
+        from != null &&
+        _to == to &&
+        now.difference(at) < _keep &&
+        distanceMeters(a, from) <= _moved;
   }
 
   /// Ends the calculation that still runs for these routes.

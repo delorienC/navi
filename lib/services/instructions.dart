@@ -5,16 +5,16 @@ import '../texts_guidance.dart';
 
 /// Makes German driving instructions from OSRM manoeuvres.
 String _direction(String? modifier) => switch (modifier) {
-      'uturn' => GuidanceTexts.uTurn,
-      'sharp right' => GuidanceTexts.sharpRight,
-      'right' => GuidanceTexts.turnRight,
-      'slight right' => GuidanceTexts.slightRight,
-      'straight' => GuidanceTexts.straightOn,
-      'slight left' => GuidanceTexts.slightLeft,
-      'left' => GuidanceTexts.turnLeft,
-      'sharp left' => GuidanceTexts.sharpLeft,
-      _ => GuidanceTexts.carryOn,
-    };
+  'uturn' => GuidanceTexts.uTurn,
+  'sharp right' => GuidanceTexts.sharpRight,
+  'right' => GuidanceTexts.turnRight,
+  'slight right' => GuidanceTexts.slightRight,
+  'straight' => GuidanceTexts.straightOn,
+  'slight left' => GuidanceTexts.slightLeft,
+  'left' => GuidanceTexts.turnLeft,
+  'sharp left' => GuidanceTexts.sharpLeft,
+  _ => GuidanceTexts.carryOn,
+};
 
 String _side(String? modifier) {
   if (modifier == null) return '';
@@ -93,9 +93,7 @@ String instructionFor(RouteStep step, {TravelMode mode = TravelMode.car}) {
 /// Text for the next manoeuvre on screen. Before the destination is reached it
 /// must not say "Ziel erreicht" yet, so the last stretch only says to carry on.
 String nextInstruction(RouteStep? step, {TravelMode mode = TravelMode.car}) =>
-    step == null || step.maneuver.type == 'arrive'
-        ? GuidanceTexts.followRoute
-        : instructionFor(step, mode: mode);
+    step == null || step.maneuver.type == 'arrive' ? GuidanceTexts.followRoute : instructionFor(step, mode: mode);
 
 /// The sign for a manoeuvre. It points where [instructionFor] says; without a
 /// side in the text it is an arrow straight ahead, never a guess.
@@ -113,14 +111,26 @@ String iconNameFor(Maneuver m) {
     case 'exit rotary':
       return 'roundabout';
     case 'merge':
-      return switch (side) { GuidanceTexts.left => 'turn_slight_left', GuidanceTexts.right => 'turn_slight_right', _ => 'straight' };
+      return switch (side) {
+        GuidanceTexts.left => 'turn_slight_left',
+        GuidanceTexts.right => 'turn_slight_right',
+        _ => 'straight',
+      };
     case 'new name': // the text says "Weiter auf"
       return 'straight';
     case 'fork':
-      return switch (side) { GuidanceTexts.left => 'fork_left', GuidanceTexts.right => 'fork_right', _ => 'straight' };
+      return switch (side) {
+        GuidanceTexts.left => 'fork_left',
+        GuidanceTexts.right => 'fork_right',
+        _ => 'straight',
+      };
     case 'on ramp':
     case 'off ramp':
-      return switch (side) { GuidanceTexts.left => 'ramp_left', GuidanceTexts.right => 'ramp_right', _ => 'straight' };
+      return switch (side) {
+        GuidanceTexts.left => 'ramp_left',
+        GuidanceTexts.right => 'ramp_right',
+        _ => 'straight',
+      };
   }
   return switch (m.modifier) {
     'uturn' => 'u_turn',

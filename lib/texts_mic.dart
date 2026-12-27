@@ -6,8 +6,7 @@ class MicTexts {
   static const switchTitle = 'Mikrofon';
   static const switchNote =
       'Navi hört zu. Sag zum Beispiel „Tempolimit 50“. Die Knöpfe zeigen nur, was du sagen kannst.';
-  static String switchSemantics(bool on) =>
-      'Mikrofon, ${on ? 'an' : 'aus'}. Navi hört auf Sprachbefehle.';
+  static String switchSemantics(bool on) => 'Mikrofon, ${on ? 'an' : 'aus'}. Navi hört auf Sprachbefehle.';
   static const onAnnouncement = 'Mikrofon an, ich höre zu';
   static const offAnnouncement = 'Mikrofon aus';
 
@@ -19,11 +18,13 @@ class MicTexts {
   static String buttonSemantics(String name, String hint) => '$name. Nur zum Sagen: $hint';
 
   static const rejectedLimit = 'Tempo nicht möglich';
+
   /// A command word was heard but not the number.
   static String heardBack(String what, int meters) => 'Eingetragen: $what, $meters Meter weiter hinten';
   static const numberNotHeardBanner = 'Zahl nicht verstanden';
   static const nothingToUndo = 'Nichts zum Zurücknehmen';
   static String heardBanner(String what) => 'Verstanden: $what';
+
   /// Two banners of one sentence as one: "Verstanden: Tempolimit 70, Überholverbot".
   static String joined(String first, String next) => '$first, ${next.replaceFirst(heardBanner(''), '')}';
   static const heardUndo = 'Verstanden: zurück';

@@ -8,7 +8,6 @@ import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/navigation_engine.dart';
 import 'package:navi/services/routing_service.dart';
 
-
 const _m = 1 / 111195.0; // degrees of latitude per metre
 final _lonM = _m / 0.6428; // degrees of longitude per metre at 50 degrees
 
@@ -20,23 +19,26 @@ RouteResult _route(List<LatLng> pts, {List<(double, String, String?)> steps = co
     points: pts,
     steps: [
       RouteStep(
-          maneuver: Maneuver(type: 'depart', location: pts.first),
-          name: 'A',
-          distance: 0,
-          duration: 0),
+        maneuver: Maneuver(type: 'depart', location: pts.first),
+        name: 'A',
+        distance: 0,
+        duration: 0,
+      ),
       for (final s in steps)
         RouteStep(
-            maneuver: Maneuver(type: 'turn', modifier: s.$3, location: pointAlong(pts, cum, s.$1)),
-            name: s.$2,
-            distance: 0,
-            duration: 0,
-            alongRoute: s.$1),
-      RouteStep(
-          maneuver: Maneuver(type: 'arrive', location: pts.last),
-          name: '',
+          maneuver: Maneuver(type: 'turn', modifier: s.$3, location: pointAlong(pts, cum, s.$1)),
+          name: s.$2,
           distance: 0,
           duration: 0,
-          alongRoute: cum.last),
+          alongRoute: s.$1,
+        ),
+      RouteStep(
+        maneuver: Maneuver(type: 'arrive', location: pts.last),
+        name: '',
+        distance: 0,
+        duration: 0,
+        alongRoute: cum.last,
+      ),
     ],
     distance: cum.last,
     duration: cum.last / 14,
@@ -47,8 +49,7 @@ RouteResult _route(List<LatLng> pts, {List<(double, String, String?)> steps = co
 
 /// The old route: 4 km north. It was left at 1000 m.
 final _old = _route([_p(0, 0), _p(4000, 0)]);
-RerouteRules _rules({double? heading = 90}) =>
-    RerouteRules(old: _old, leaveAlong: 1000, heading: heading);
+RerouteRules _rules({double? heading = 90}) => RerouteRules(old: _old, leaveAlong: 1000, heading: heading);
 
 void main() {
   group('what a new route may not do in its first 2 km', () {
@@ -157,10 +158,20 @@ void main() {
       final far = ViaAhead.candidates(from, goal, 90)[3];
       final on = _route([from, far, goal]);
       final back = _route([from, _p(1000, -1500), goal]);
-      final r = Rerouter(_Router((u) => u.toString().contains('${far.latitude}') ? [on] : [back], asked),
-          () => DateTime(2026), stagger: const Duration(milliseconds: 1));
+      final r = Rerouter(
+        _Router((u) => u.toString().contains('${far.latitude}') ? [on] : [back], asked),
+        () => DateTime(2026),
+        stagger: const Duration(milliseconds: 1),
+      );
       final res = await r.attempt(
-          from: from, to: goal, mode: TravelMode.car, heading: 90, onStart: () {}, announce: () {}, rules: _rules());
+        from: from,
+        to: goal,
+        mode: TravelMode.car,
+        heading: 90,
+        onStart: () {},
+        announce: () {},
+        rules: _rules(),
+      );
       expect(res.routes!.first, on);
       expect(asked.length, lessThanOrEqualTo(6));
     });
@@ -204,13 +215,18 @@ void main() {
         firstStop = '${stop.first.latitude}';
       });
 
-      Rerouter slow(Duration Function(Uri) latency) => Rerouter(_Router((u) => answer(u), asked, latency: latency, starts: starts),
-          () => DateTime(2026), stagger: const Duration(milliseconds: 150));
+      Rerouter slow(Duration Function(Uri) latency) => Rerouter(
+        _Router((u) => answer(u), asked, latency: latency, starts: starts),
+        () => DateTime(2026),
+        stagger: const Duration(milliseconds: 150),
+      );
 
       test('the second stop starts a stagger after the first, not after its answer', () async {
         answer = (u) => [turnRound];
         final watch = Stopwatch()..start();
-        await run(slow((u) => u.queryParameters.containsKey('via') ? const Duration(milliseconds: 400) : Duration.zero));
+        await run(
+          slow((u) => u.queryParameters.containsKey('via') ? const Duration(milliseconds: 400) : Duration.zero),
+        );
         expect(starts, hasLength(2));
         expect(starts[1] - starts[0], inInclusiveRange(140, 300), reason: 'one second apart in real life');
         expect(watch.elapsedMilliseconds, lessThan(150 + 400 + 200), reason: 'both ran side by side');
@@ -228,9 +244,9 @@ void main() {
         final late = _route([_p(1000, 0), second, _p(4000, 1500)]);
         answer = (u) => u.queryParameters['at'] == firstStop ? [good] : [late];
         // the first stop answers slowly, the second quickly: the second is there first
-        final routes = await run(slow((u) => u.queryParameters['at'] == firstStop
-            ? const Duration(milliseconds: 500)
-            : Duration.zero));
+        final routes = await run(
+          slow((u) => u.queryParameters['at'] == firstStop ? const Duration(milliseconds: 500) : Duration.zero),
+        );
         expect(routes!.first, late);
         await Future<void>.delayed(const Duration(milliseconds: 600));
         expect(routes.first, late);
@@ -291,8 +307,15 @@ void main() {
       final router = _Router((_) => [turnRound], asked);
       final block = [_p(2500, 0)];
       await Rerouter(router, () => DateTime(2026), stagger: const Duration(milliseconds: 20)).attempt(
-          from: _p(1000, 0), to: _p(4000, 1500), mode: TravelMode.car, heading: 90,
-          onStart: () {}, announce: () {}, rules: _rules(), avoid: block);
+        from: _p(1000, 0),
+        to: _p(4000, 1500),
+        mode: TravelMode.car,
+        heading: 90,
+        onStart: () {},
+        announce: () {},
+        rules: _rules(),
+        avoid: block,
+      );
       expect(router.avoided, [block, block, block]);
     });
 
@@ -307,8 +330,7 @@ void main() {
     test('a turn round is not announced in the first 2 km of a new route', () {
       final said = <String>[];
       final r = _route([_p(0, 0), _p(3000, 0)], steps: [(300, 'B', 'uturn')]);
-      final engine = NavigationEngine(_route([_p(0, 0), _p(100, 0)]), onAnnounce: said.add)
-        ..replaceRoute(r);
+      final engine = NavigationEngine(_route([_p(0, 0), _p(100, 0)]), onAnnounce: said.add)..replaceRoute(r);
       for (var m = 0.0; m <= 320; m += 20) {
         engine.update(_p(m, 0), speed: 10, heading: 0);
       }
@@ -369,40 +391,51 @@ class _Router extends RoutingService {
   final Duration Function(Uri) latency;
   final List<int>? starts;
   final _clock = Stopwatch()..start();
+
   /// The places to avoid of every question, in order.
   final avoided = <List<LatLng>>[];
   _Router(this._answer, this._asked, {this.latency = _none, this.starts});
   static Duration _none(Uri _) => Duration.zero;
 
   @override
-  Future<List<RouteResult>> routeWithin(LatLng from, LatLng to,
-      {TravelMode mode = TravelMode.car,
-      bool alternatives = true,
-      double? startBearing,
-      int bearingRange = 60,
-      List<LatLng> via = const [],
-      List<LatLng> avoid = const []}) async {
-    final url = Uri.parse('https://x/route').replace(queryParameters: {
-      'alternatives': '$alternatives',
-      if (startBearing != null) 'bearings': '${startBearing.round()},$bearingRange',
-    });
+  Future<List<RouteResult>> routeWithin(
+    LatLng from,
+    LatLng to, {
+    TravelMode mode = TravelMode.car,
+    bool alternatives = true,
+    double? startBearing,
+    int bearingRange = 60,
+    List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
+  }) async {
+    final url = Uri.parse('https://x/route').replace(
+      queryParameters: {
+        'alternatives': '$alternatives',
+        if (startBearing != null) 'bearings': '${startBearing.round()},$bearingRange',
+      },
+    );
     _asked.add(url);
     return _answer(url);
   }
 
   @override
-  Future<List<RouteResult>> route(LatLng from, LatLng to,
-      {TravelMode mode = TravelMode.car,
-      bool alternatives = true,
-      double? startBearing,
-      List<LatLng> via = const [],
-      List<LatLng> avoid = const []}) async {
-    final url = Uri.parse('https://x/route').replace(queryParameters: {
-      'alternatives': '$alternatives',
-      if (startBearing != null) 'bearings': '${startBearing.round()},60',
-      if (via.isNotEmpty) 'via': '${via.length}',
-      if (via.isNotEmpty) 'at': '${via.first.latitude}',
-    });
+  Future<List<RouteResult>> route(
+    LatLng from,
+    LatLng to, {
+    TravelMode mode = TravelMode.car,
+    bool alternatives = true,
+    double? startBearing,
+    List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
+  }) async {
+    final url = Uri.parse('https://x/route').replace(
+      queryParameters: {
+        'alternatives': '$alternatives',
+        if (startBearing != null) 'bearings': '${startBearing.round()},60',
+        if (via.isNotEmpty) 'via': '${via.length}',
+        if (via.isNotEmpty) 'at': '${via.first.latitude}',
+      },
+    );
     avoided.add(avoid);
     _asked.add(url);
     if (via.isNotEmpty) starts?.add(_clock.elapsedMilliseconds);

@@ -28,14 +28,12 @@ String aheadBoardText(double meters) {
 String reportSemantics(RoadReport r, {double? distance}) => r.ahead && distance != null
     ? AheadVoiceTexts.roadworksAheadSemantics((distance / 100).round() * 100)
     : switch (r.kind) {
-      ReportKind.roadworks when r.end != null => r.kmh == null
-          ? Texts.roadworksOnMapEndedNoLimit
-          : Texts.roadworksOnMapEndedSemantics('${r.kmh}'),
-      ReportKind.roadworks =>
-        r.kmh == null ? Texts.roadworksOnMapNoLimit : Texts.roadworksOnMapSemantics('${r.kmh}'),
-      ReportKind.closure => Texts.closureOnMapSemantics,
-      ReportKind.jam => Texts.jamOnMapSemantics,
-    };
+        ReportKind.roadworks when r.end != null =>
+          r.kmh == null ? Texts.roadworksOnMapEndedNoLimit : Texts.roadworksOnMapEndedSemantics('${r.kmh}'),
+        ReportKind.roadworks => r.kmh == null ? Texts.roadworksOnMapNoLimit : Texts.roadworksOnMapSemantics('${r.kmh}'),
+        ReportKind.closure => Texts.closureOnMapSemantics,
+        ReportKind.jam => Texts.jamOnMapSemantics,
+      };
 
 /// A report of the driver on the map: roadworks as a warning triangle (with
 /// the limit as a small sign), closure and jam as discs.
@@ -49,21 +47,25 @@ class ReportMarker extends StatelessWidget {
   const ReportMarker({super.key, required this.report, required this.onTap, this.distance});
 
   Widget _disc(Color color, Widget child) => DecoratedBox(
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
-          boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black38)],
-        ),
-        child: Center(child: child),
-      );
+    decoration: BoxDecoration(
+      color: color,
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: 3),
+      boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black38)],
+    ),
+    child: Center(child: child),
+  );
 
   @override
   Widget build(BuildContext context) {
     final r = report;
     final symbol = switch (r.kind) {
-      ReportKind.roadworks => Stack(clipBehavior: Clip.none, children: [
-          const Center(child: TrafficSymbol(kind: TrafficKind.roadworks, size: reportMarkerSize - 6)),
+      ReportKind.roadworks => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Center(
+            child: TrafficSymbol(kind: TrafficKind.roadworks, size: reportMarkerSize - 6),
+          ),
           if (r.ahead && distance != null)
             Positioned(
               // Wider than the mark: "in 1,1 km" stays on one line.
@@ -73,18 +75,20 @@ class ReportMarker extends StatelessWidget {
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(3),
-                    border: Border.all(color: Colors.black, width: 1.5),
-                  ),
-                  child: Text(aheadBoardText(distance!),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(color: Colors.black, width: 1.5),
+                    ),
+                    child: Text(
+                      aheadBoardText(distance!),
                       maxLines: 1,
                       softWrap: false,
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.black)),
-                ),
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.black),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -104,9 +108,9 @@ class ReportMarker extends StatelessWidget {
                 child: LimitNumber(kmh: r.kmh!, size: 24),
               ),
             ),
-        ]),
-      ReportKind.closure => _disc(
-          hazardRed, Container(width: reportMarkerSize * 0.5, height: 6, color: Colors.white)),
+        ],
+      ),
+      ReportKind.closure => _disc(hazardRed, Container(width: reportMarkerSize * 0.5, height: 6, color: Colors.white)),
       ReportKind.jam => _disc(hazardRedDark, const Icon(Icons.traffic, color: Colors.white, size: 24)),
     };
     return Semantics(
@@ -114,11 +118,7 @@ class ReportMarker extends StatelessWidget {
       label: reportSemantics(r, distance: distance),
       excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: symbol,
-      ),
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: symbol),
     );
   }
 }

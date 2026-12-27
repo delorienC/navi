@@ -4,8 +4,21 @@ import 'dart:typed_data';
 
 /// What is on the map, in the order it is drawn.
 enum MapKind {
-  built, industry, green, forest, water, stream, river, rail, //
-  service, street, tertiary, secondary, primary, trunk, motorway;
+  built,
+  industry,
+  green,
+  forest,
+  water,
+  stream,
+  river,
+  rail, //
+  service,
+  street,
+  tertiary,
+  secondary,
+  primary,
+  trunk,
+  motorway;
 
   bool get isArea => index <= water.index;
   bool get isRoad => index >= service.index;
@@ -63,8 +76,10 @@ class LandPack {
   int _at(int i, int field) => _index.getUint32(i * 20 + field * 4, Endian.little);
 
   /// All tiles of a zoom level.
-  Iterable<(int, int)> tilesAt(int zoom) =>
-      [for (var i = 0; i < _count; i++) if (_at(i, 0) == zoom) (_at(i, 1), _at(i, 2))];
+  Iterable<(int, int)> tilesAt(int zoom) => [
+    for (var i = 0; i < _count; i++)
+      if (_at(i, 0) == zoom) (_at(i, 1), _at(i, 2)),
+  ];
 
   LandTile? tile(int zoom, int x, int y) {
     var lo = 0, hi = _count - 1;
@@ -122,7 +137,9 @@ class LandPack {
       );
     });
     final places = List.generate(
-        number(), (_) => (kind: PlaceKind.values[number()], name: text(), x: number(), y: number()));
+      number(),
+      (_) => (kind: PlaceKind.values[number()], name: text(), x: number(), y: number()),
+    );
     return (shapes: shapes, places: places);
   }
 }

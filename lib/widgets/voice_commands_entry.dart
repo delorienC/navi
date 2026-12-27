@@ -11,8 +11,8 @@ Future<void> openVoiceCommands(BuildContext context, {VoiceControl? mic}) =>
 
 /// The menu entry under "Mikrofon".
 MapMenuEntry voiceCommandsMenuEntry(BuildContext context, [VoiceControl? mic]) => MapMenuEntry(
-      icon: Icons.record_voice_over,
-      tooltip: CommandTexts.menuTitle,
-      note: CommandTexts.menuSubtitle,
-      onTap: () => openVoiceCommands(context, mic: mic),
-    );
+  icon: Icons.record_voice_over,
+  tooltip: CommandTexts.menuTitle,
+  note: CommandTexts.menuSubtitle,
+  onTap: () => openVoiceCommands(context, mic: mic),
+);

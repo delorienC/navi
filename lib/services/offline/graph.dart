@@ -30,6 +30,7 @@ class Graph {
   Road road(int edge) => set.roads[_linkRoad[edge >> 1]];
   int tail(int edge) => edge.isEven ? _linkA[edge >> 1] : _linkB[edge >> 1];
   int head(int edge) => edge.isEven ? _linkB[edge >> 1] : _linkA[edge >> 1];
+
   /// Edges that lead to [node]. Looked for one by one, only for a few places.
   Iterable<int> into(int node) sync* {
     for (var i = 0; i < _linkRoad.length; i++) {
@@ -133,8 +134,14 @@ class Graph {
   /// Makes a point on the road segment nearest to the place and returns its
   /// key; null if no road is within [reach] metres. [heading] is the driving
   /// direction of the car, [penalty] metres added for a kind of road.
-  int? snap(int lat, int lon, {double? heading, double Function(RoadKind)? penalty, double reach = 1000,
-      Set<Road> without = const {}}) {
+  int? snap(
+    int lat,
+    int lon, {
+    double? heading,
+    double Function(RoadKind)? penalty,
+    double reach = 1000,
+    Set<Road> without = const {},
+  }) {
     Road? best;
     var at = 0, bestScore = double.infinity, bestY = 0, bestX = 0;
     final dLat = (reach / unitMetres).ceil(), dLon = (reach / lonMetres).ceil();
@@ -225,17 +232,34 @@ class Graph {
   List<int> after(int edge) {
     final at = head(edge);
     if (isClosed(at)) return const [];
-    var next = [for (final e in out[at]) if (e != (edge ^ 1)) e];
+    var next = [
+      for (final e in out[at])
+        if (e != (edge ^ 1)) e,
+    ];
     if (next.isEmpty) return out[at];
     final rules = set.rules[_nodeKeys[at]];
     if (rules == null) return next;
     final from = road(edge).id;
-    final only = {for (final r in rules) if (r.only && r.from == from) r.to};
+    final only = {
+      for (final r in rules)
+        if (r.only && r.from == from) r.to,
+    };
     if (only.isNotEmpty && next.any((e) => only.contains(road(e).id))) {
-      next = [for (final e in next) if (only.contains(road(e).id)) e];
+      next = [
+        for (final e in next)
+          if (only.contains(road(e).id)) e,
+      ];
     }
-    final no = {for (final r in rules) if (!r.only && r.from == from && r.to != from) r.to};
-    return no.isEmpty ? next : [for (final e in next) if (!no.contains(road(e).id)) e];
+    final no = {
+      for (final r in rules)
+        if (!r.only && r.from == from && r.to != from) r.to,
+    };
+    return no.isEmpty
+        ? next
+        : [
+            for (final e in next)
+              if (!no.contains(road(e).id)) e,
+          ];
   }
 
   /// Takes out of the roads every link that passes within [metres] of one of

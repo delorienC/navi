@@ -24,12 +24,10 @@ void main() {
 
   // No network at all: the borders work from the phone.
   SpeedWatch build() => SpeedWatch(
-        OverpassService(
-            client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})),
-            wait: (_) async {}),
-        storage: storage,
-        now: () => now,
-      );
+    OverpassService(client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})), wait: (_) async {}),
+    storage: storage,
+    now: () => now,
+  );
 
   void fix(double m, {double? heading = 0}) => watch.update(_at(m), heading, 14, along: m);
 
@@ -193,8 +191,7 @@ void main() {
 
     test('an old saved stretch of 50 does not disturb the state', () async {
       pass(300);
-      expect(watch.marks.where((m) => m.kmh == 50 || m.kmh < 0), isEmpty,
-          reason: 'the border sign shows it');
+      expect(watch.marks.where((m) => m.kmh == 50 || m.kmh < 0), isEmpty, reason: 'the border sign shows it');
       pass(900);
       expect(watch.own.active, isFalse);
     });

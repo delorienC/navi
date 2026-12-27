@@ -24,13 +24,13 @@ const _start = LatLng(50.0, 10.0);
 const _goal = Place(name: 'Ziel', subtitle: 'Stadt', location: LatLng(50.018, 10.0));
 
 Map<String, dynamic> _way(int id, double a, double b, String maxspeed) => {
-      'type': 'way',
-      'id': id,
-      'tags': {'highway': 'primary', 'maxspeed': maxspeed},
-      'geometry': [
-        for (var i = 0; i <= 10; i++) {'lat': a + (b - a) * i / 10, 'lon': 10.0}
-      ],
-    };
+  'type': 'way',
+  'id': id,
+  'tags': {'highway': 'primary', 'maxspeed': maxspeed},
+  'geometry': [
+    for (var i = 0; i <= 10; i++) {'lat': a + (b - a) * i / 10, 'lon': 10.0},
+  ],
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,10 +55,13 @@ void main() {
       keepAwake: TestKeepAwake(),
       now: () => now,
       overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({
-                'elements': [_way(1, 50.0, 50.0045, '100'), _way(2, 50.0045, 50.018, '50')]
-              })),
-          wait: (_) async {}),
+        client: MockClient(
+          (_) async => jsonResponse({
+            'elements': [_way(1, 50.0, 50.0045, '100'), _way(2, 50.0045, 50.018, '50')],
+          }),
+        ),
+        wait: (_) async {},
+      ),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -112,14 +115,17 @@ void main() {
   });
 
   test('the map says 50 inside a stretch the driver set to 100: no hint', () async {
-    await storage.addOwnTrail(OwnTrail(
+    await storage.addOwnTrail(
+      OwnTrail(
         sign: 100,
         kmh: 100,
         roadClass: RoadClass.rural,
         from: const LatLng(50.0030, 10.0),
         to: const LatLng(50.0070, 10.0),
         startedAt: DateTime(2026, 12, 20),
-        endedAt: DateTime(2026, 12, 20)));
+        endedAt: DateTime(2026, 12, 20),
+      ),
+    );
     await start();
     await driveTo(50.0030);
     await driveTo(50.0040);
@@ -128,7 +134,8 @@ void main() {
     expect(voice.said.where((t) => t.startsWith('Höchstens')), isEmpty);
   });
 
-  Future<void> saveSixty(TimeWindow? window) => storage.addOwnTrail(OwnTrail(
+  Future<void> saveSixty(TimeWindow? window) => storage.addOwnTrail(
+    OwnTrail(
       sign: 60,
       kmh: 60,
       roadClass: RoadClass.rural,
@@ -136,7 +143,9 @@ void main() {
       to: const LatLng(50.0040, 10.0),
       startedAt: DateTime(2026, 12, 20),
       endedAt: DateTime(2026, 12, 20),
-      window: window));
+      window: window,
+    ),
+  );
 
   test('a saved limit of the evening is no hint at ten in the morning', () async {
     await saveSixty(const TimeWindow(22 * 60, 6 * 60));

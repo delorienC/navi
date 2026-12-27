@@ -27,26 +27,26 @@ class _OtherRoutesLayerState extends State<OtherRoutesLayer> {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.deferToChild,
-        onTap: () {
-          final at = _hit.value?.hitValues.firstOrNull;
-          if (at != null) widget.onChoose(at);
-        },
-        child: PolylineLayer<int>(
-          hitNotifier: _hit,
-          minimumHitbox: 24,
-          polylines: [
-            for (final (i, r) in widget.routes.indexed)
-              if (i != widget.selected)
-                Polyline(
-                  points: r.points,
-                  strokeWidth: 6,
-                  color: _altGrey,
-                  borderStrokeWidth: 2,
-                  borderColor: Colors.white,
-                  hitValue: i,
-                ),
-          ],
-        ),
-      );
+    behavior: HitTestBehavior.deferToChild,
+    onTap: () {
+      final at = _hit.value?.hitValues.firstOrNull;
+      if (at != null) widget.onChoose(at);
+    },
+    child: PolylineLayer<int>(
+      hitNotifier: _hit,
+      minimumHitbox: 24,
+      polylines: [
+        for (final (i, r) in widget.routes.indexed)
+          if (i != widget.selected)
+            Polyline(
+              points: r.points,
+              strokeWidth: 6,
+              color: _altGrey,
+              borderStrokeWidth: 2,
+              borderColor: Colors.white,
+              hitValue: i,
+            ),
+      ],
+    ),
+  );
 }

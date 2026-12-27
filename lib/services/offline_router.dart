@@ -60,9 +60,20 @@ class WishJob {
 
   /// The scenic route the car has left, from there on: it leads back to it.
   final List<LatLng> keep;
-  const WishJob(this.stops, this.wishes,
-      {this.heading, this.avoid = const [], this.refused = const [], this.back = const [], this.closed = const [], this.lights = const [], this.scenery, this.start, this.parking,
-      this.keep = const []});
+  const WishJob(
+    this.stops,
+    this.wishes, {
+    this.heading,
+    this.avoid = const [],
+    this.refused = const [],
+    this.back = const [],
+    this.closed = const [],
+    this.lights = const [],
+    this.scenery,
+    this.start,
+    this.parking,
+    this.keep = const [],
+  });
 }
 
 typedef _Asked = ({List<String> paths, WishJob job, List<OwnTrail> trails});
@@ -76,17 +87,17 @@ const _clearance = 50.0;
 class OfflineRouter {
   final Future<List<String>> Function() _paths;
   final Future<List<OwnTrail>> Function() _trails;
-  OfflineRouter(this._paths, {Future<List<OwnTrail>> Function()? trails})
-      : _trails = trails ?? (() async => const []);
-  OfflineRouter.onDevice()
-      : _paths = RoadLibrary.instance.paths,
-        _trails = (() => StorageService().ownTrails());
+  OfflineRouter(this._paths, {Future<List<OwnTrail>> Function()? trails}) : _trails = trails ?? (() async => const []);
+  OfflineRouter.onDevice() : _paths = RoadLibrary.instance.paths, _trails = (() => StorageService().ownTrails());
 
-  Future<LocalAnswer> route(LatLng from, LatLng to,
-      {List<LatLng> via = const [],
-      List<LatLng> avoid = const [],
-      double? startBearing,
-      int bearingRange = 60}) async {
+  Future<LocalAnswer> route(
+    LatLng from,
+    LatLng to, {
+    List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
+    double? startBearing,
+    int bearingRange = 60,
+  }) async {
     try {
       final paths = await _paths();
       if (paths.isEmpty) return (route: null, outside: false);
@@ -107,17 +118,40 @@ class OfflineRouter {
   }
 
   // Its own function, so that nothing but these values goes to the isolate.
-  static Future<LocalAnswer> _inIsolate(List<String> paths, List<LatLng> stops, double? heading, int range,
-          List<LatLng> avoid, List<OwnTrail> trails) =>
-      ErrorTrace.isolate(() => calculate(paths, stops, heading, range, avoid: avoid, trails: trails));
+  static Future<LocalAnswer> _inIsolate(
+    List<String> paths,
+    List<LatLng> stops,
+    double? heading,
+    int range,
+    List<LatLng> avoid,
+    List<OwnTrail> trails,
+  ) => ErrorTrace.isolate(() => calculate(paths, stops, heading, range, avoid: avoid, trails: trails));
 
   /// The best route for each of [wishes], in their order; empty if the phone
   /// cannot do it, or finds no scenic one.
-  Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
-      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> back = const [], List<List<LatLng>> closed = const [],
-      List<LatLng> keep = const []}) async {
+  Future<List<RouteResult>> wished(
+    LatLng from,
+    LatLng to,
+    List<RouteWish> wishes, {
+    double? heading,
+    List<LatLng> avoid = const [],
+    List<List<LatLng>> refused = const [],
+    List<LatLng> back = const [],
+    List<List<LatLng>> closed = const [],
+    List<LatLng> keep = const [],
+  }) async {
     try {
-      final asked = await _job(from, to, wishes, heading: heading, avoid: avoid, refused: refused, back: back, closed: closed, keep: keep);
+      final asked = await _job(
+        from,
+        to,
+        wishes,
+        heading: heading,
+        avoid: avoid,
+        refused: refused,
+        back: back,
+        closed: closed,
+        keep: keep,
+      );
       return asked == null ? const [] : await _wishesInIsolate(asked);
     } catch (e) {
       ErrorTrace.note('wished routes without network', e);
@@ -128,7 +162,8 @@ class OfflineRouter {
   /// All routes to choose from: first those of [RouteWish.plain], then
   /// those of [RouteWish.nice], each empty if there is none. All on the same roads, read
   /// once. Who stops listening stops the calculation.
-  Stream<List<RouteResult>> options(LatLng from, LatLng to, {List<List<LatLng>> closed = const []}) => inIsolate(() async {
+  Stream<List<RouteResult>> options(LatLng from, LatLng to, {List<List<LatLng>> closed = const []}) =>
+      inIsolate(() async {
         final asked = await _job(from, to, const [...RouteWish.plain, ...RouteWish.nice], closed: closed);
         return asked == null ? null : _optionsOf(asked);
       }, name: 'routes to choose without network');
@@ -140,8 +175,12 @@ class OfflineRouter {
   /// The best way from [from] along the places of each of [targets], in their
   /// order, null where there is none; all on the same roads, read once. Null if
   /// the phone cannot do it.
-  Future<List<RouteResult?>?> toEach(LatLng from, List<List<LatLng>> targets,
-      {double? heading, List<List<LatLng>> closed = const []}) async {
+  Future<List<RouteResult?>?> toEach(
+    LatLng from,
+    List<List<LatLng>> targets, {
+    double? heading,
+    List<List<LatLng>> closed = const [],
+  }) async {
     try {
       final paths = await _paths();
       return paths.isEmpty || targets.isEmpty ? null : await _eachInIsolate(paths, from, targets, heading, closed);
@@ -151,13 +190,22 @@ class OfflineRouter {
     }
   }
 
-  static Future<List<RouteResult?>?> _eachInIsolate(List<String> paths, LatLng from, List<List<LatLng>> targets,
-          double? heading, List<List<LatLng>> closed) =>
-      ErrorTrace.isolate(() => calculateEach(paths, from, targets, heading: heading, closed: closed));
+  static Future<List<RouteResult?>?> _eachInIsolate(
+    List<String> paths,
+    LatLng from,
+    List<List<LatLng>> targets,
+    double? heading,
+    List<List<LatLng>> closed,
+  ) => ErrorTrace.isolate(() => calculateEach(paths, from, targets, heading: heading, closed: closed));
 
   /// The calculation behind [toEach].
-  static List<RouteResult?>? calculateEach(List<String> paths, LatLng from, List<List<LatLng>> targets,
-      {double? heading, List<List<LatLng>> closed = const []}) {
+  static List<RouteResult?>? calculateEach(
+    List<String> paths,
+    LatLng from,
+    List<List<LatLng>> targets, {
+    double? heading,
+    List<List<LatLng>> closed = const [],
+  }) {
     final pack = RoadPacks.open(paths);
     if (pack == null) return null;
     try {
@@ -174,16 +222,24 @@ class OfflineRouter {
           () {
             final path = _path(g, [nodes.first, ...nodes.sublist(at, at += t.length)], heading, 60, null);
             return path == null ? null : buildRoute(g, path, t.last);
-          }()
+          }(),
       ];
     } finally {
       pack.close();
     }
   }
 
-  Future<_Asked?> _job(LatLng from, LatLng to, List<RouteWish> wishes,
-      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> back = const [],
-      required List<List<LatLng>> closed, List<LatLng> keep = const []}) async {
+  Future<_Asked?> _job(
+    LatLng from,
+    LatLng to,
+    List<RouteWish> wishes, {
+    double? heading,
+    List<LatLng> avoid = const [],
+    List<List<LatLng>> refused = const [],
+    List<LatLng> back = const [],
+    required List<List<LatLng>> closed,
+    List<LatLng> keep = const [],
+  }) async {
     final paths = await _paths();
     if (paths.isEmpty) return null;
     List<OwnTrail> trails;
@@ -193,10 +249,20 @@ class OfflineRouter {
       ErrorTrace.note('own trails', e);
       trails = const [];
     }
-    final job = WishJob([from, to], wishes,
-        heading: heading, avoid: avoid, refused: refused, back: back, closed: closed, lights: await _lightsAround(from, to),
-        scenery: wishes.any((w) => w.isNice) ? await Scenery.bytes() : null,
-        parking: wishes.any((w) => w.isNice) ? await ParkingFile.bytes() : null, start: lightClock(), keep: keep);
+    final job = WishJob(
+      [from, to],
+      wishes,
+      heading: heading,
+      avoid: avoid,
+      refused: refused,
+      back: back,
+      closed: closed,
+      lights: await _lightsAround(from, to),
+      scenery: wishes.any((w) => w.isNice) ? await Scenery.bytes() : null,
+      parking: wishes.any((w) => w.isNice) ? await ParkingFile.bytes() : null,
+      start: lightClock(),
+      keep: keep,
+    );
     return (paths: paths, job: job, trails: trails);
   }
 
@@ -208,18 +274,26 @@ class OfflineRouter {
     final room = 0.1 + distanceMeters(a, b) / 111195 * 0.3;
     final lat = [a.latitude, b.latitude]..sort(), lon = [a.longitude, b.longitude]..sort();
     final found = OsmPoints.instance.around(
-        south: lat.first - room, north: lat.last + room, west: lon.first - room * 1.5, east: lon.last + room * 1.5);
+      south: lat.first - room,
+      north: lat.last + room,
+      west: lon.first - room * 1.5,
+      east: lon.last + room * 1.5,
+    );
     return Int32List.fromList([
       for (final p in found)
-        if (p.kind == OsmPointKind.light) ...[(p.at.latitude * 1e5).round(), (p.at.longitude * 1e5).round()]
+        if (p.kind == OsmPointKind.light) ...[(p.at.latitude * 1e5).round(), (p.at.longitude * 1e5).round()],
     ]);
   }
 
   /// The calculation behind [wished] and [options] (public for tests and
   /// measurements). With [give] the plain routes are given as soon as they are
   /// there, then each of the nice ones.
-  static List<RouteResult> calculateWishes(List<String> paths, WishJob job,
-      {List<OwnTrail> trails = const [], void Function(List<RouteResult>)? give}) {
+  static List<RouteResult> calculateWishes(
+    List<String> paths,
+    WishJob job, {
+    List<OwnTrail> trails = const [],
+    void Function(List<RouteResult>)? give,
+  }) {
     final pack = RoadPacks.open(paths);
     if (pack == null) return const [];
     try {
@@ -254,7 +328,9 @@ class OfflineRouter {
             if (path == null) break;
             if (wish == RouteWish.fastest) fast = path;
             final route = buildRoute(g, path, job.stops.last);
-            routes.add(route.copyWith(wishes: {wish}, lights: job.lights.isEmpty ? null : lightsOnRoute(route, job.lights)));
+            routes.add(
+              route.copyWith(wishes: {wish}, lights: job.lights.isEmpty ? null : lightsOnRoute(route, job.lights)),
+            );
           }
           if (routes.length + none == job.wishes.length) return routes;
         }
@@ -268,16 +344,29 @@ class OfflineRouter {
   static RouteResult? _scenic(Graph g, List<int> nodes, WishJob job, List<int> fast, {required bool onlySeen}) {
     final file = job.scenery;
     if (file == null || nodes.first == nodes.last) return null;
-    return ScenicRoute(g, _starts(g, nodes.first, job.heading, 60), nodes.last, fast,
-            from: job.stops.first, to: job.stops.last, file: file, parking: job.parking, now: job.start ?? DateTime.now(), keep: job.keep, onlySeen: onlySeen)
-        .find();
+    return ScenicRoute(
+      g,
+      _starts(g, nodes.first, job.heading, 60),
+      nodes.last,
+      fast,
+      from: job.stops.first,
+      to: job.stops.last,
+      file: file,
+      parking: job.parking,
+      now: job.start ?? DateTime.now(),
+      keep: job.keep,
+      onlySeen: onlySeen,
+    ).find();
   }
 
   /// The edges out of [node] in the driving direction; all if there are none.
   static List<int> _starts(Graph g, int node, double? heading, int range) {
     final all = g.out[node];
     if (heading == null) return all;
-    final on = [for (final e in all) if (angleBetween(heading, g.bearing(e)) <= range) e];
+    final on = [
+      for (final e in all)
+        if (angleBetween(heading, g.bearing(e)) <= range) e,
+    ];
     return on.isEmpty ? all : on;
   }
 
@@ -293,8 +382,14 @@ class OfflineRouter {
   /// The calculation itself (public for tests and measurements). If no way
   /// keeps clear of [avoid], the route leads past them, as a server's would:
   /// the caller sees that and tells the driver.
-  static LocalAnswer calculate(List<String> paths, List<LatLng> stops, double? heading, int range,
-      {List<LatLng> avoid = const [], List<OwnTrail> trails = const []}) {
+  static LocalAnswer calculate(
+    List<String> paths,
+    List<LatLng> stops,
+    double? heading,
+    int range, {
+    List<LatLng> avoid = const [],
+    List<OwnTrail> trails = const [],
+  }) {
     final pack = RoadPacks.open(paths);
     if (pack == null) return (route: null, outside: false);
     try {
@@ -314,8 +409,16 @@ class OfflineRouter {
     }
   }
 
-  static RouteResult? _try(RoadPacks pack, List<LatLng> stops, double? heading, int range, int attempt,
-      List<LatLng> avoid, List<OwnTrail> trails, DateTime now) {
+  static RouteResult? _try(
+    RoadPacks pack,
+    List<LatLng> stops,
+    double? heading,
+    int range,
+    int attempt,
+    List<LatLng> avoid,
+    List<OwnTrail> trails,
+    DateTime now,
+  ) {
     final made = _graph(pack, stops, heading, attempt, avoid, trails, now);
     if (made == null) return null;
     final path = _path(made.$1, made.$2, heading, range, null);
@@ -323,8 +426,15 @@ class OfflineRouter {
   }
 
   /// The roads for one attempt and the node of every stop.
-  static (Graph, List<int>)? _graph(RoadPacks pack, List<LatLng> stops, double? heading, int attempt,
-      List<LatLng> avoid, List<OwnTrail> trails, DateTime now) {
+  static (Graph, List<int>)? _graph(
+    RoadPacks pack,
+    List<LatLng> stops,
+    double? heading,
+    int attempt,
+    List<LatLng> avoid,
+    List<OwnTrail> trails,
+    DateTime now,
+  ) {
     final set = roadsAround(pack, stops, _tries[attempt]);
     var made = _snapped(set, stops, heading, attempt, const {});
     // A yard behind a gate has roads, too, but no way out of it. If the first
@@ -350,18 +460,32 @@ class OfflineRouter {
   static const _yards = 6;
 
   static (Graph, List<int>)? _snapped(
-      RoadSet set, List<LatLng> stops, double? heading, int attempt, Set<Road> without) {
+    RoadSet set,
+    List<LatLng> stops,
+    double? heading,
+    int attempt,
+    Set<Road> without,
+  ) {
     final g = Graph(set, stops.first.latitude);
     final keys = <int>[];
     for (var i = 0; i < stops.length; i++) {
-      final key = g.snap((stops[i].latitude * 1e5).round(), (stops[i].longitude * 1e5).round(),
-          heading: i == 0 ? heading : null,
-          without: without,
-          // A place beside the motorway is reached from the road, not from the
-          // motorway. The later tries also leave driveways that lead nowhere.
-          penalty: i == 0
-              ? null
-              : (kind) => kind.isHighway || kind.isRamp ? 150 : (kind == RoadKind.service ? attempt == 0 ? 30 : 530 : 0));
+      final key = g.snap(
+        (stops[i].latitude * 1e5).round(),
+        (stops[i].longitude * 1e5).round(),
+        heading: i == 0 ? heading : null,
+        without: without,
+        // A place beside the motorway is reached from the road, not from the
+        // motorway. The later tries also leave driveways that lead nowhere.
+        penalty: i == 0
+            ? null
+            : (kind) => kind.isHighway || kind.isRamp
+                  ? 150
+                  : (kind == RoadKind.service
+                        ? attempt == 0
+                              ? 30
+                              : 530
+                        : 0),
+      );
       if (key == null) return null;
       keys.add(key);
     }
@@ -376,8 +500,11 @@ class OfflineRouter {
       final wanted = path.isNotEmpty
           ? g.after(path.last)
           : heading == null
-              ? all
-              : [for (final e in all) if (angleBetween(heading, g.bearing(e)) <= range) e];
+          ? all
+          : [
+              for (final e in all)
+                if (angleBetween(heading, g.bearing(e)) <= range) e,
+            ];
       // If there is no way on in this direction, turning round is allowed.
       final part = search(g, wanted, nodes[leg + 1], cost: cost) ?? search(g, all, nodes[leg + 1], cost: cost);
       if (part == null) return null;

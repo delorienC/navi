@@ -8,9 +8,19 @@ void main() {
         expect(parseVoiceCommand('Tempolimit $kmh'), SetLimit(kmh));
       }
       const words = {
-        'zehn': 10, 'zwanzig': 20, 'dreißig': 30, 'vierzig': 40, 'fünfzig': 50,
-        'sechzig': 60, 'siebzig': 70, 'achtzig': 80, 'neunzig': 90, 'hundert': 100,
-        'hundert zehn': 110, 'hundertzwanzig': 120, 'einhundertdreißig': 130,
+        'zehn': 10,
+        'zwanzig': 20,
+        'dreißig': 30,
+        'vierzig': 40,
+        'fünfzig': 50,
+        'sechzig': 60,
+        'siebzig': 70,
+        'achtzig': 80,
+        'neunzig': 90,
+        'hundert': 100,
+        'hundert zehn': 110,
+        'hundertzwanzig': 120,
+        'einhundertdreißig': 130,
         'hundert dreißig': 130,
       };
       words.forEach((w, kmh) => expect(parseVoiceCommand('tempolimit $w'), SetLimit(kmh), reason: w));
@@ -39,7 +49,13 @@ void main() {
     });
 
     test('a value that is no sign is rejected, not saved', () {
-      for (final t in ['tempolimit 55', 'tempolimit 140', 'tempolimit 0', 'tempolimit fünf', 'tempolimit hundertvierzig']) {
+      for (final t in [
+        'tempolimit 55',
+        'tempolimit 140',
+        'tempolimit 0',
+        'tempolimit fünf',
+        'tempolimit hundertvierzig',
+      ]) {
         expect(parseVoiceCommand(t), const RejectedLimit(), reason: t);
       }
       expect(parseVoiceCommand('baustelle 75'), const RejectedLimit());
@@ -90,7 +106,15 @@ void main() {
       expect(parseVoiceCommand('Sperrung'), const ReportClosure());
       expect(parseVoiceCommand('Stau'), const ReportJam());
       expect(parseVoiceCommand('zurück'), const UndoLast());
-      for (final t in ['zurueck', 'rückgängig', 'rueckgaengig', 'abbrechen', 'löschen', 'Straßensperre', 'strassensperre']) {
+      for (final t in [
+        'zurueck',
+        'rückgängig',
+        'rueckgaengig',
+        'abbrechen',
+        'löschen',
+        'Straßensperre',
+        'strassensperre',
+      ]) {
         expect(parseVoiceCommand(t), isNotNull, reason: t);
       }
     });
@@ -99,10 +123,22 @@ void main() {
   group('everything else is ignored', () {
     test('talk and sentences that do not begin with a keyword', () {
       for (final t in [
-        '', '   ', 'hallo', 'wie geht es dir', 'ich glaube da vorne ist ein Stau',
-        'der Stau ist weg', 'ich fuhr Tempo 40 heute', '50', 'fünfzig bitte', 'Tempolimit bitte',
-        'Geschwindigkeit', 'Stau auf der A5', 'Sperre hier lang',
-        'zurück zum Hotel bitte', 'fünfzig', 'Ende',
+        '',
+        '   ',
+        'hallo',
+        'wie geht es dir',
+        'ich glaube da vorne ist ein Stau',
+        'der Stau ist weg',
+        'ich fuhr Tempo 40 heute',
+        '50',
+        'fünfzig bitte',
+        'Tempolimit bitte',
+        'Geschwindigkeit',
+        'Stau auf der A5',
+        'Sperre hier lang',
+        'zurück zum Hotel bitte',
+        'fünfzig',
+        'Ende',
       ]) {
         expect(parseVoiceCommand(t), isNull, reason: t);
       }
@@ -118,8 +154,13 @@ void main() {
   group('usual forms and mishearings (Teil E)', () {
     test('filler words around the value change nothing', () {
       for (final t in [
-        'Tempolimit auf 50', 'Tempolimit ist 50', 'das Tempolimit ist 50', 'Tempolimit 50 bitte',
-        'Tempolimit auf fünfzig bitte', 'Tempolimit jetzt 50', 'bitte Tempolimit 50',
+        'Tempolimit auf 50',
+        'Tempolimit ist 50',
+        'das Tempolimit ist 50',
+        'Tempolimit 50 bitte',
+        'Tempolimit auf fünfzig bitte',
+        'Tempolimit jetzt 50',
+        'bitte Tempolimit 50',
       ]) {
         expect(parseVoiceCommand(t), const SetLimit(50), reason: t);
       }
@@ -127,15 +168,26 @@ void main() {
 
     test('plural, glued, "er", "Geschwindigkeit" and "Tempo-Limit"', () {
       for (final t in [
-        'Tempolimits 50', 'Tempolimit50', 'Limit 50', 'Geschwindigkeit 50', 'Tempolimit 50er',
-        'Tempo-Limit 50', 'Tempo Limit 50', 'Limits 50',
+        'Tempolimits 50',
+        'Tempolimit50',
+        'Limit 50',
+        'Geschwindigkeit 50',
+        'Tempolimit 50er',
+        'Tempo-Limit 50',
+        'Tempo Limit 50',
+        'Limits 50',
       ]) {
         expect(parseVoiceCommand(t), const SetLimit(50), reason: t);
       }
     });
 
     test('the end in other words', () {
-      for (final t in ['Tempolimit zu Ende', 'Tempolimit Ende bitte', 'Tempolimit ist zu Ende', 'Limit aufgehoben bitte']) {
+      for (final t in [
+        'Tempolimit zu Ende',
+        'Tempolimit Ende bitte',
+        'Tempolimit ist zu Ende',
+        'Limit aufgehoben bitte',
+      ]) {
         expect(parseVoiceCommand(t), const LiftLimit(), reason: t);
       }
     });

@@ -12,10 +12,7 @@ const darkTextSoft = Color(0xFFBDC1C6);
 const darkOutline = Color(0xFF80868B);
 const darkLine = Color(0xFF3C4043);
 
-ThemeData lightTheme() => ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: routeBlue),
-      useMaterial3: true,
-    );
+ThemeData lightTheme() => ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: routeBlue), useMaterial3: true);
 
 ThemeData darkTheme() {
   final scheme = ColorScheme.fromSeed(seedColor: routeBlue, brightness: Brightness.dark).copyWith(

@@ -13,8 +13,13 @@ import 'support/harness.dart';
 void main() {
   testWidgets('every choice works at once and the fields are big enough', (tester) async {
     final seen = <MapViewSettings>[];
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: MapViewPanel(settings: const MapViewSettings(), onChanged: seen.add))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapViewPanel(settings: const MapViewSettings(), onChanged: seen.add),
+        ),
+      ),
+    );
     await tester.tap(find.text(Texts.mapNightAlways));
     await tester.pump();
     expect(seen.last.night, NightMap.always);
@@ -30,13 +35,14 @@ void main() {
     }
   });
 
-  testWidgets('while driving the fourth button opens the map view and the style is kept',
-      (tester) async {
+  testWidgets('while driving the fourth button opens the map view and the style is kept', (tester) async {
     await runNavi(tester, const Size(2424 / 2.625, 1080 / 2.625), FakeServers(), (gps, settle) async {
       gps.positions.add(fix(50, 10));
       await settle();
       tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-          const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+        const TapPosition(Offset.zero, Offset.zero),
+        const LatLng(50.01, 10),
+      );
       await settle();
       await tester.ensureVisible(find.text('Starten'));
       await tester.tap(find.text('Starten'));

@@ -13,8 +13,8 @@ import 'road_data_whole.dart';
 class RoadDataPage extends StatelessWidget {
   const RoadDataPage({super.key});
 
-  static Future<void> open(BuildContext context) => Navigator.of(context, rootNavigator: true)
-      .push(MaterialPageRoute<void>(builder: (_) => const RoadDataPage()));
+  static Future<void> open(BuildContext context) =>
+      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => const RoadDataPage()));
 
   @override
   Widget build(BuildContext context) {
@@ -48,20 +48,20 @@ class RoadDataPage extends StatelessWidget {
     final text = loading
         ? RoadDataTexts.loadingPercent(s.name, (data.progress * 100).floor())
         : waiting
-            ? RoadDataTexts.stateWaiting(s.name, sizeText)
+        ? RoadDataTexts.stateWaiting(s.name, sizeText)
         : have == null
-            ? RoadDataTexts.stateNotLoaded(s.name, sizeText)
-            : !whole
-                ? RoadDataTexts.stateMapMissing(s.name, sizeText)
-                : RoadDataTexts.stateLoaded(s.name, sizeText, formatMonth(have.date));
+        ? RoadDataTexts.stateNotLoaded(s.name, sizeText)
+        : !whole
+        ? RoadDataTexts.stateMapMissing(s.name, sizeText)
+        : RoadDataTexts.stateLoaded(s.name, sizeText, formatMonth(have.date));
     // While the whole country is loaded there is one place to stop it, above.
     final Widget? action = (loading || waiting) && data.wholeWanted
         ? null
         : loading || waiting
         ? IconButton(icon: const Icon(Icons.close), tooltip: RoadDataTexts.cancel, onPressed: data.cancel)
         : !whole
-            ? _button(RoadDataTexts.load, () => _load(context, data, s.id))
-            : _button(RoadDataTexts.delete, () => _delete(context, data, s));
+        ? _button(RoadDataTexts.load, () => _load(context, data, s.id))
+        : _button(RoadDataTexts.delete, () => _delete(context, data, s));
     final large = MediaQuery.textScalerOf(context).scale(10) >= 13;
     // Two lines: the name, and under it what the sentence says about it.
     final state = text.startsWith('${s.name}: ') ? text.substring(s.name.length + 2) : text;
@@ -69,20 +69,27 @@ class RoadDataPage extends StatelessWidget {
       container: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 64),
-        child: Row(children: [
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                Text(state, style: TextStyle(color: context.softTextColor)),
-                if (large && action != null) Padding(padding: const EdgeInsets.only(top: 4, bottom: 8), child: action),
-              ],
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  Text(state, style: TextStyle(color: context.softTextColor)),
+                  if (large && action != null)
+                    Padding(padding: const EdgeInsets.only(top: 4, bottom: 8), child: action),
+                ],
+              ),
             ),
-          ),
-          if (!large) SizedBox(width: _actionWidth, child: action == null ? null : Center(child: action)),
-        ]),
+            if (!large)
+              SizedBox(
+                width: _actionWidth,
+                child: action == null ? null : Center(child: action),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -90,9 +97,13 @@ class RoadDataPage extends StatelessWidget {
   static const _actionWidth = 104.0;
 
   Widget _button(String text, VoidCallback onTap) => OutlinedButton(
-      style: OutlinedButton.styleFrom(minimumSize: const Size(96, 56), padding: const EdgeInsets.symmetric(horizontal: 4)),
-      onPressed: onTap,
-      child: Text(text, maxLines: 1, softWrap: false));
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size(96, 56),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+    ),
+    onPressed: onTap,
+    child: Text(text, maxLines: 1, softWrap: false),
+  );
 
   Future<void> _load(BuildContext context, RoadData data, String id) async {
     if (data.consent != true) {
@@ -105,18 +116,22 @@ class RoadDataPage extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context, RoadData data, StateInfo s) async {
-    final yes = await askRoadData(context, RoadDataTexts.deleteConfirmTitle(s.name), RoadDataTexts.deleteConfirmBody,
-        RoadDataTexts.deleteConfirmYes);
+    final yes = await askRoadData(
+      context,
+      RoadDataTexts.deleteConfirmTitle(s.name),
+      RoadDataTexts.deleteConfirmBody,
+      RoadDataTexts.deleteConfirmYes,
+    );
     if (yes) await data.delete(s.id);
   }
 }
 
 /// The last entry of the map menu, only while loading is on.
 List<MapMenuEntry> roadDataMenuEntries(BuildContext context) => [
-      if (RoadData.instance.enabled)
-        MapMenuEntry(
-          icon: Icons.download_for_offline_outlined,
-          tooltip: RoadDataTexts.title,
-          onTap: () => RoadDataPage.open(context),
-        ),
-    ];
+  if (RoadData.instance.enabled)
+    MapMenuEntry(
+      icon: Icons.download_for_offline_outlined,
+      tooltip: RoadDataTexts.title,
+      onTap: () => RoadDataPage.open(context),
+    ),
+];

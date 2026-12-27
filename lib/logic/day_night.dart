@@ -46,10 +46,10 @@ class DayNight extends ValueNotifier<bool> {
   }
 
   void _check() => value = switch (_choice) {
-        NightMap.always => true,
-        NightMap.never => false,
-        NightMap.automatic => sunAt(clock(), _at ?? _middle).height <= sunEdge,
-      };
+    NightMap.always => true,
+    NightMap.never => false,
+    NightMap.automatic => sunAt(clock(), _at ?? _middle).height <= sunEdge,
+  };
 
   @override
   void dispose() {

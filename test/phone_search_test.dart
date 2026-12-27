@@ -35,8 +35,10 @@ void main() {
     for (final (kind, name, n, e) in list) {
       final p = at(n, e), s = math.sin(p.latitude * math.pi / 180);
       final x = (p.longitude + 180) / 360 * 4096, y = (0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * 4096;
-      (tiles[(12, x.floor(), y.floor())] ??= (const [], [])).$2
-          .add((kind, name, ((x % 1) * 4096).floor(), ((y % 1) * 4096).floor()));
+      (tiles[(12, x.floor(), y.floor())] ??= (
+        const [],
+        [],
+      )).$2.add((kind, name, ((x % 1) * 4096).floor(), ((y % 1) * 4096).floor()));
     }
     writeLand(land, tiles);
   }
@@ -44,9 +46,11 @@ void main() {
   TestWay street(int id, String name, num n, num e, {num long = 200, String kind = 'residential'}) =>
       TestWay(id, [(n, e), (n + long / 2, e), (n + long, e)], tags: {'highway': kind}, name: name);
 
-  PhoneHits find(String query, {LatLng? near}) => PhoneSearch(TownList.of([land]), [roads]).find(query, near ?? at(0, 0));
-  List<(String, String?, String?)> names(String query, {LatLng? near}) =>
-      [for (final h in find(query, near: near).hits) (h.name, h.town, h.part)];
+  PhoneHits find(String query, {LatLng? near}) =>
+      PhoneSearch(TownList.of([land]), [roads]).find(query, near ?? at(0, 0));
+  List<(String, String?, String?)> names(String query, {LatLng? near}) => [
+    for (final h in find(query, near: near).hits) (h.name, h.town, h.part),
+  ];
 
   void country() {
     towns([
@@ -69,16 +73,27 @@ void main() {
 
   test('a street in a town, in any order, with house number and postcode', () {
     country();
-    for (final q in ['Hauptstraße 5 Altenau', 'altenau hauptstr.', '99999 Altenau am Fluss, Hauptstr. 12 a', 'Altenau Haupt']) {
+    for (final q in [
+      'Hauptstraße 5 Altenau',
+      'altenau hauptstr.',
+      '99999 Altenau am Fluss, Hauptstr. 12 a',
+      'Altenau Haupt',
+    ]) {
       final r = find(q);
       expect((r.hits.first.name, r.hits.first.town), ('Hauptstraße', 'Altenau am Fluss'), reason: q);
       expect(r.house, q.contains(RegExp(r' \d{1,2}\b')), reason: q);
       expect(distanceMeters(r.hits.first.at, at(300, 100)), lessThan(120), reason: 'the middle of both pieces');
     }
     expect(names('Kleindorf Hauptstraße').first, ('Hauptstraße', 'Kleindorf', null));
-    expect(names('Altenau Hauptstraße').where((h) => h.$2 == 'Altenau am Fluss'), hasLength(1), reason: 'pieces of one street');
-    expect(find('Hauptstraße Altenau').hits.map((h) => (h.town, h.beside)),
-        [('Altenau am Fluss', null), ('Kleindorf', 'Altenau am Fluss')], reason: 'the one beside it says so');
+    expect(
+      names('Altenau Hauptstraße').where((h) => h.$2 == 'Altenau am Fluss'),
+      hasLength(1),
+      reason: 'pieces of one street',
+    );
+    expect(find('Hauptstraße Altenau').hits.map((h) => (h.town, h.beside)), [
+      ('Altenau am Fluss', null),
+      ('Kleindorf', 'Altenau am Fluss'),
+    ], reason: 'the one beside it says so');
     expect(names('Lindenweg Altenau').first, ('Lindenweg', 'Altenau am Fluss', 'Nordend'));
   });
 
@@ -104,7 +119,11 @@ void main() {
     expect(names('Kleindorf Rosengasse'), [('Kleindorf', null, null)]);
     expect(names('Rosengasse'), isEmpty);
     expect(names('  '), isEmpty);
-    expect(PhoneSearch(TownList.of([land]), const []).find('Kleindorf', null).hits, hasLength(1), reason: 'no road file');
+    expect(
+      PhoneSearch(TownList.of([land]), const []).find('Kleindorf', null).hits,
+      hasLength(1),
+      reason: 'no road file',
+    );
   });
 
   test('the list of towns is kept beside the map and made anew for a new map', () {
@@ -114,7 +133,9 @@ void main() {
     kept.writeAsStringSync(kept.readAsStringSync().replaceFirst('Altenau', 'Vom Zettel'));
     expect(TownList.of([land]).single.name, 'Vom Zettel');
     towns([(PlaceKind.town, 'Neuer Ort', 0, 0), (PlaceKind.town, 'Zweiter', 900, 0)]);
-    expect([for (final t in TownList.of([land])) t.name], unorderedEquals(['Neuer Ort', 'Zweiter']));
+    expect([
+      for (final t in TownList.of([land])) t.name,
+    ], unorderedEquals(['Neuer Ort', 'Zweiter']));
     kept.writeAsStringSync(kept.readAsStringSync().split('\n').take(2).join('\n'));
     expect(TownList.of([land]), hasLength(2), reason: 'cut off');
     expect(TownList.of(['${tmp.path}/none']), isEmpty);
@@ -126,26 +147,37 @@ void main() {
         (name: name, at: LatLng(lat, 9), kind: kind, town: town, part: part, beside: beside);
     PlaceSearch field(PhoneHits hits, {http.Client? client}) {
       SharedPreferences.setMockInitialValues({});
-      return PlaceSearch(GeocodingService(client: client ?? MockClient((_) async => throw const SocketException('none'))),
-          StorageService(), () => null, onPhone: (_, _) async => hits, prepare: () async {});
+      return PlaceSearch(
+        GeocodingService(client: client ?? MockClient((_) async => throw const SocketException('none'))),
+        StorageService(),
+        () => null,
+        onPhone: (_, _) async => hits,
+        prepare: () async {},
+      );
     }
 
     test('saved places first, then those of the phone, with sign and subtitle', () async {
-      final s = field((hits: [
-        hit('Marktdorf', kind: PlaceKind.village),
-        hit('Marktdorf', kind: PlaceKind.suburb, town: 'Altenau', lat: 51),
-        hit('Marktstraße', town: 'Altenau', part: 'Nordend'),
-        hit('Marktstraße', town: 'Kleindorf', beside: 'Altenau'),
-      ], house: true, noData: false))
-        ..home = home;
+      final s = field((
+        hits: [
+          hit('Marktdorf', kind: PlaceKind.village),
+          hit('Marktdorf', kind: PlaceKind.suburb, town: 'Altenau', lat: 51),
+          hit('Marktstraße', town: 'Altenau', part: 'Nordend'),
+          hit('Marktstraße', town: 'Kleindorf', beside: 'Altenau'),
+        ],
+        house: true,
+        noData: false,
+      ))..home = home;
       await s.run('Markt');
-      expect([for (final p in s.results) (p.name, p.subtitle, p.sign)], [
-        ('Marktweg 1', 'Altenau', PlaceSign.home),
-        ('Marktdorf', 'Dorf', PlaceSign.town),
-        ('Marktdorf', 'Ortsteil bei Altenau', PlaceSign.town),
-        ('Marktstraße', 'Straße in Nordend, Altenau', PlaceSign.street),
-        ('Marktstraße', 'Straße in Kleindorf bei Altenau', PlaceSign.street),
-      ]);
+      expect(
+        [for (final p in s.results) (p.name, p.subtitle, p.sign)],
+        [
+          ('Marktweg 1', 'Altenau', PlaceSign.home),
+          ('Marktdorf', 'Dorf', PlaceSign.town),
+          ('Marktdorf', 'Ortsteil bei Altenau', PlaceSign.town),
+          ('Marktstraße', 'Straße in Nordend, Altenau', PlaceSign.street),
+          ('Marktstraße', 'Straße in Kleindorf bei Altenau', PlaceSign.street),
+        ],
+      );
       expect(s.noHouses, isTrue);
       expect(s.submit('Markt')?.name, 'Marktweg 1');
     });

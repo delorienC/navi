@@ -56,9 +56,9 @@ class SignGame extends ChangeNotifier {
   bool _disposed = false;
 
   SignGame({required StorageService storage, DateTime Function()? now, void Function(String text)? say})
-      : _storage = storage,
-        _now = now ?? DateTime.now,
-        _say = say;
+    : _storage = storage,
+      _now = now ?? DateTime.now,
+      _say = say;
 
   bool get on => _on;
 
@@ -88,20 +88,32 @@ class SignGame extends ChangeNotifier {
   }
 
   /// What the column next to the speed shows at [me]; empty while off.
-  List<SignSpot> spotsNear(LatLng me, double? heading, {bool inTown = false, int max = 2, double? before, SignOnWay? onWay}) =>
-      _on ? signSpotsNear(_signs, me, heading, inTown: inTown, max: max, left: _runs.left, showFrom: before, onWay: onWay) : const [];
+  List<SignSpot> spotsNear(
+    LatLng me,
+    double? heading, {
+    bool inTown = false,
+    int max = 2,
+    double? before,
+    SignOnWay? onWay,
+  }) => _on
+      ? signSpotsNear(_signs, me, heading, inTown: inTown, max: max, left: _runs.left, showFrom: before, onWay: onWay)
+      : const [];
 
   /// One fix of [c]: counts down the signs with a length.
   void drive(NaviController c) {
     final pos = c.me;
     _speed = c.speed;
     if (!_on || pos == null) return;
-    _runs.drive(_signs, pos, c.heading,
-        speedMs: c.speed,
-        route: c.engine?.route,
-        along: c.along,
-        offRoute: c.nav?.offRoute ?? false,
-        wayId: c.limits.wayId(pos, c.heading));
+    _runs.drive(
+      _signs,
+      pos,
+      c.heading,
+      speedMs: c.speed,
+      route: c.engine?.route,
+      along: c.along,
+      offRoute: c.nav?.offRoute ?? false,
+      wayId: c.limits.wayId(pos, c.heading),
+    );
   }
 
   /// The sign of [kind] saved at [at] holds [meters] from its place on, from
@@ -188,8 +200,12 @@ class SignGame extends ChangeNotifier {
   /// Deletes the nearest old sign of one of [kinds] in this direction; one
   /// point. [passed] tells how long ago the car drove by a place: such a sign
   /// may lie further behind. One said just now is not meant. Null: none close by.
-  Future<RoadSign?> delete(Set<SignKind> kinds, LatLng at, double? bearing,
-      {({double metres, double? bearing})? Function(LatLng at)? passed}) async {
+  Future<RoadSign?> delete(
+    Set<SignKind> kinds,
+    LatLng at,
+    double? bearing, {
+    ({double metres, double? bearing})? Function(LatLng at)? passed,
+  }) async {
     await load();
     RoadSign? best;
     var nearest = double.infinity;
@@ -247,7 +263,13 @@ class SignGame extends ChangeNotifier {
   void relabel(RoadSign sign, SignKind kind) {
     final i = _signs.indexWhere((s) => s.id == sign.id);
     if (i < 0) return;
-    _signs[i] = RoadSign(id: sign.id, kind: kind, at: _signs[i].at, bearing: _signs[i].bearing, length: _signs[i].length);
+    _signs[i] = RoadSign(
+      id: sign.id,
+      kind: kind,
+      at: _signs[i].at,
+      bearing: _signs[i].bearing,
+      length: _signs[i].length,
+    );
     _runs.remove(sign.id);
     _changed();
     _save();
@@ -354,8 +376,7 @@ class SignGame extends ChangeNotifier {
   void _save() {
     final on = _on, day = _day, points = _points;
     final signs = [for (final s in _signs) s.encode()], counted = [..._counted];
-    _saving = _saving.then(
-        (_) => _storage.setGame(on: on, signs: signs, counted: counted, day: day, points: points));
+    _saving = _saving.then((_) => _storage.setGame(on: on, signs: signs, counted: counted, day: day, points: points));
   }
 
   void _changed() {

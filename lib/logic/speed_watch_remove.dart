@@ -27,7 +27,10 @@ extension SpeedWatchRemove on SpeedWatch {
     if (place == null || metres > _lookBack || distanceMeters(place.at, p) > besideWay) return null;
     final heading = _heading, here = _pos;
     // At the front of the way: it may still lie ahead.
-    if (metres < 1 && here != null && heading != null && distanceMeters(here, p) >= 5 &&
+    if (metres < 1 &&
+        here != null &&
+        heading != null &&
+        distanceMeters(here, p) >= 5 &&
         angleBetween(heading, bearingDegrees(here, p)) <= 90) {
       return null;
     }
@@ -43,15 +46,26 @@ extension SpeedWatchRemove on SpeedWatch {
     if (at == null) return null;
     bool meant(int value) => kmh == null ? value > 0 : (value < 0 ? -1 : value) == kmh;
     final sign = own.sign, window = own.window, length = lengthState, open = _trail;
-    final set = own.active && !_townHolds && sign != null && meant(sign == liftSign ? -1 : sign) &&
+    final set =
+        own.active &&
+        !_townHolds &&
+        sign != null &&
+        meant(sign == liftSign ? -1 : sign) &&
         (open == null || !_isFresh(open.startedAt));
     final old = [
       for (final t in _saved)
         if (meant(t.kmh) && !_isFresh(t.startedAt) && !_isTownStretch(t, _gates)) t,
     ];
-    var gone = [for (final t in old) if (_isHere(t, at)) t];
+    var gone = [
+      for (final t in old)
+        if (_isHere(t, at)) t,
+    ];
     if (!set && gone.isEmpty) gone = [?_passedLast(old)];
-    if (!set && gone.isEmpty) gone = [for (final t in old) if (_isAhead(t, at)) t];
+    if (!set && gone.isEmpty)
+      gone = [
+        for (final t in old)
+          if (_isAhead(t, at)) t,
+      ];
     if (!set && gone.isEmpty) return null;
     if (gone.isNotEmpty) _swapSaved(gone, const []);
     if (set) {
@@ -132,8 +146,14 @@ extension SpeedWatchRemove on SpeedWatch {
     if (hit == null) return null;
     final before = townState;
     // The 50 or the lifting noted together with the border goes with it.
-    final trails = [for (final t in _saved) if (_isTownStretch(t, [hit.gate])) t];
-    _setGates([for (final g in _gates) if (g != hit.gate) g]);
+    final trails = [
+      for (final t in _saved)
+        if (_isTownStretch(t, [hit.gate])) t,
+    ];
+    _setGates([
+      for (final g in _gates)
+        if (g != hit.gate) g,
+    ]);
     if (trails.isNotEmpty) _swapSaved(trails, const []);
     final decides = fresh == null && hit.passed != null && hit == near.first;
     if (decides && hit.start && _town) {

@@ -50,21 +50,26 @@ OsmPoints _points(List<(int, LatLng)> places) {
 }
 
 Future<RouteSpeedLimits> _limits(List<(double, double, String)> roads) async {
-  final limits = RouteSpeedLimits([_at(0), _at(3000)],
-      service: OverpassService(
-          client: MockClient((_) async => jsonResponse({
-                'elements': [
-                  for (final (i, (from, to, max)) in roads.indexed)
-                    {
-                      'type': 'way',
-                      'id': i + 1,
-                      'tags': {'highway': 'primary', 'maxspeed': max},
-                      'geometry': [
-                        for (var m = from; m <= to; m += 50) {'lat': _at(m).latitude, 'lon': 10.0}
-                      ],
-                    }
-                ]
-              }))));
+  final limits = RouteSpeedLimits(
+    [_at(0), _at(3000)],
+    service: OverpassService(
+      client: MockClient(
+        (_) async => jsonResponse({
+          'elements': [
+            for (final (i, (from, to, max)) in roads.indexed)
+              {
+                'type': 'way',
+                'id': i + 1,
+                'tags': {'highway': 'primary', 'maxspeed': max},
+                'geometry': [
+                  for (var m = from; m <= to; m += 50) {'lat': _at(m).latitude, 'lon': 10.0},
+                ],
+              },
+          ],
+        }),
+      ),
+    ),
+  );
   await limits.load();
   return limits;
 }
@@ -79,12 +84,15 @@ void main() {
     return ProvidedSigns(points)..feed(way, along, _at(along), key, limits);
   }
 
-  List<(Object?, int)> shown(ProvidedSigns p, double along,
-          {List<LatLng> limits = const [], List<RoadSign> signs = const []}) =>
-      [
-        for (final s in p.shown(way, along, ownLimits: limits, ownSigns: signs))
-          (s.kind ?? s.kmh, (way.along(s.at, null)! / 10).round() * 10),
-      ];
+  List<(Object?, int)> shown(
+    ProvidedSigns p,
+    double along, {
+    List<LatLng> limits = const [],
+    List<RoadSign> signs = const [],
+  }) => [
+    for (final s in p.shown(way, along, ownLimits: limits, ownSigns: signs))
+      (s.kind ?? s.kmh, (way.along(s.at, null)! / 10).round() * 10),
+  ];
 
   test('lights and crossings on the way show, those of a road beside it do not', () async {
     final p = await look([(0, _at(200)), (1, _at(300)), (2, _at(400)), (0, _at(250, 15)), (0, _at(900))]);

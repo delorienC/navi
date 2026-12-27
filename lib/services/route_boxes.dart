@@ -36,8 +36,8 @@ class RouteBoxes {
       return math.sqrt(y * y + x * x) * 111194.9;
     }
 
-    LineProjection on(int part) => projectOnLine(p, route.points, route.cumulative,
-        fromSegment: part * _size, toSegment: (part + 1) * _size - 1);
+    LineProjection on(int part) =>
+        projectOnLine(p, route.points, route.cumulative, fromSegment: part * _size, toSegment: (part + 1) * _size - 1);
     final many = _box.length ~/ 4;
     var nearest = 0, least = double.infinity;
     for (var part = 0; part < many; part++) {

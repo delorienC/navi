@@ -52,7 +52,7 @@ final _countryRoad = {
   'id': 1,
   'tags': {'highway': 'primary', 'maxspeed': '100'},
   'geometry': [
-    for (var i = 0; i <= 20; i++) {'lat': 50.0 + 0.001 * i, 'lon': 10.0}
+    for (var i = 0; i <= 20; i++) {'lat': 50.0 + 0.001 * i, 'lon': 10.0},
   ],
 };
 
@@ -80,8 +80,7 @@ void main() {
         'on': true,
         'signs': [
           const RoadSign(id: 1, kind: SignKind.stop, at: LatLng(50.0032, 10), bearing: 0).encode(),
-          const RoadSign(id: 2, kind: SignKind.priority, at: LatLng(50.0027, 10), bearing: 0)
-              .encode(),
+          const RoadSign(id: 2, kind: SignKind.priority, at: LatLng(50.0027, 10), bearing: 0).encode(),
         ],
       }),
     });
@@ -96,8 +95,13 @@ void main() {
       speech: speech,
       keepAwake: TestKeepAwake(),
       overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': [_countryRoad]})),
-          wait: (_) async {}),
+        client: MockClient(
+          (_) async => jsonResponse({
+            'elements': [_countryRoad],
+          }),
+        ),
+        wait: (_) async {},
+      ),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -113,17 +117,21 @@ void main() {
     addTearDown(tester.view.reset);
     c.applyPosition(const LatLng(50, 10));
     await c.game.load();
-    await tester.pumpWidget(MaterialApp(
-      builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-      home: Scaffold(
-        body: ListenableBuilder(
-          listenable: c,
-          builder: (_, _) => FreeDriveOverlay(
-              controller: c, landscape: size.width > size.height, menu: menu, onSearch: () {}),
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: c,
+            builder: (_, _) =>
+                FreeDriveOverlay(controller: c, landscape: size.width > size.height, menu: menu, onSearch: () {}),
+          ),
         ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }
@@ -196,13 +204,8 @@ void main() {
     });
   }
 
-  for (final (size, scale) in [
-    (const Size(360, 640), 1.3),
-    (const Size(412, 915), 1.0),
-    (const Size(760, 360), 1.3),
-  ]) {
-    testWidgets('navigation $size x$scale: with the junction strip, messages cover nothing',
-        (tester) async {
+  for (final (size, scale) in [(const Size(360, 640), 1.3), (const Size(412, 915), 1.0), (const Size(760, 360), 1.3)]) {
+    testWidgets('navigation $size x$scale: with the junction strip, messages cover nothing', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -218,24 +221,28 @@ void main() {
         }
       });
       expect(c.ahead.junctionHint, isNotNull);
-      await tester.pumpWidget(MaterialApp(
-        builder: (context, child) => MediaQuery(
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-            child: child!),
-        home: Scaffold(
-          body: ListenableBuilder(
-            listenable: c,
-            builder: (_, _) => NavigationOverlay(
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: c,
+              builder: (_, _) => NavigationOverlay(
                 controller: c,
                 landscape: size.width > size.height,
                 panelHeight: 60,
                 onPanelHeight: (_) {},
                 onOverview: () {},
                 onTraffic: (_) {},
-                menu: menu),
+                menu: menu,
+              ),
+            ),
           ),
         ),
-      ));
+      );
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(JunctionSymbol).evaluate().length + find.byType(SignGlow).evaluate().length, 1);
       for (final sentence in _sentences) {

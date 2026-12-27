@@ -50,20 +50,13 @@ class ExitDetour {
 
 /// Is the point [metres] ahead on a motorway? Judged from the road number of
 /// the route step, so it needs no request.
-bool onMotorway(RouteResult route, double at) =>
-    roadClassFromSteps(route.steps, at) == RoadClass.motorway;
+bool onMotorway(RouteResult route, double at) => roadClassFromSteps(route.steps, at) == RoadClass.motorway;
 
 /// Points along [route] from [from] to [to], at most [gap] metres apart.
-List<LatLng> sampleRoute(
-  RouteResult route,
-  double from,
-  double to, {
-  double gap = 250,
-}) {
+List<LatLng> sampleRoute(RouteResult route, double from, double to, {double gap = 250}) {
   final end = to.clamp(0.0, route.cumulative.last);
   return [
-    for (var m = from; m < end; m += gap)
-      pointAlong(route.points, route.cumulative, m),
+    for (var m = from; m < end; m += gap) pointAlong(route.points, route.cumulative, m),
     pointAlong(route.points, route.cumulative, end),
   ];
 }
@@ -73,12 +66,7 @@ typedef OnRoute = ({Junction junction, double along});
 
 /// The junctions that lie on [route] between [from] and [to] metres along it,
 /// nearest first.
-List<OnRoute> junctionsOnRoute(
-  RouteResult route,
-  List<Junction> all,
-  double from,
-  double to,
-) {
+List<OnRoute> junctionsOnRoute(RouteResult route, List<Junction> all, double from, double to) {
   final out = <OnRoute>[];
   for (final j in all) {
     final p = projectOnLine(j.at, route.points, route.cumulative);
@@ -92,41 +80,22 @@ List<OnRoute> junctionsOnRoute(
 
 /// An exit ramp of the other carriageway leaves against the driving direction.
 bool _leavesForward(RouteResult route, LineProjection p, Junction j) {
-  final ahead = route
-      .points[p.segment + 1 < route.points.length ? p.segment + 1 : p.segment];
+  final ahead = route.points[p.segment + 1 < route.points.length ? p.segment + 1 : p.segment];
   final ramp = rampPoint(j.exitRamp, 60);
-  return angleBetween(
-        bearingDegrees(route.points[p.segment], ahead),
-        bearingDegrees(j.at, ramp),
-      ) <=
-      80;
+  return angleBetween(bearingDegrees(route.points[p.segment], ahead), bearingDegrees(j.at, ramp)) <= 80;
 }
 
 /// The point [metres] along a ramp (its end if it is shorter).
-LatLng rampPoint(List<LatLng> ramp, double metres) =>
-    pointAlong(ramp, cumulativeDistances(ramp), metres);
+LatLng rampPoint(List<LatLng> ramp, double metres) => pointAlong(ramp, cumulativeDistances(ramp), metres);
 
 /// Does [route] pass within [detourClearance] of any of [points] after
 /// [afterPoint] (and before [beforePoint])?
-bool passesAnyBetween(
-  RouteResult route,
-  List<LatLng> points,
-  LatLng afterPoint, {
-  LatLng? beforePoint,
-}) {
+bool passesAnyBetween(RouteResult route, List<LatLng> points, LatLng afterPoint, {LatLng? beforePoint}) {
   final a = projectOnLine(afterPoint, route.points, route.cumulative);
-  final b = beforePoint == null
-      ? null
-      : projectOnLine(beforePoint, route.points, route.cumulative);
+  final b = beforePoint == null ? null : projectOnLine(beforePoint, route.points, route.cumulative);
   return points.any(
     (p) =>
-        projectOnLine(
-          p,
-          route.points,
-          route.cumulative,
-          fromSegment: a.segment,
-          toSegment: b?.segment,
-        ).offset <
+        projectOnLine(p, route.points, route.cumulative, fromSegment: a.segment, toSegment: b?.segment).offset <
         detourClearance,
   );
 }
@@ -138,9 +107,7 @@ List<LatLng> stretchPoints(RouteResult route, double from, double to, {double ga
     final mid = (from + to) / 2;
     return [pointAlong(route.points, route.cumulative, mid)];
   }
-  return [
-    for (var m = from; m <= to; m += gap) pointAlong(route.points, route.cumulative, m),
-  ];
+  return [for (var m = from; m <= to; m += gap) pointAlong(route.points, route.cumulative, m)];
 }
 
 /// The point [metres] before the end of a ramp that ends at the motorway.
@@ -179,12 +146,7 @@ Future<ExitDetour> findExitDetour({
   ExitDetour result(ExitStatus s, [RouteResult? r]) =>
       ExitDetour(s, route: r, exit: exit.junction, exitDistance: exit.along - along);
 
-  final next2 = junctionsOnRoute(
-    route,
-    found,
-    exit.along + 100,
-    along + exitMaxAhead,
-  ).firstOrNull;
+  final next2 = junctionsOnRoute(route, found, exit.along + 100, along + exitMaxAhead).firstOrNull;
   final end = next2 == null ? exit.along + 1500 : next2.along;
   final avoid = stretchPoints(route, exit.along + 150, end - 150);
 
@@ -201,14 +163,7 @@ Future<ExitDetour> findExitDetour({
       )).first;
     } on RoutingException catch (e) {
       if (heading == null || e.unreachable) rethrow;
-      return (await router.route(
-        me,
-        destination,
-        mode: route.mode,
-        alternatives: false,
-        via: via,
-        avoid: avoid,
-      )).first;
+      return (await router.route(me, destination, mode: route.mode, alternatives: false, via: via, avoid: avoid)).first;
     }
   }
 
@@ -225,7 +180,8 @@ Future<ExitDetour> findExitDetour({
     }
     if (next.distance > limit) return result(ExitStatus.noRoute);
     return result(ExitStatus.found, next);
-  } catch (_) { // the driver is told that it failed
+  } catch (_) {
+    // the driver is told that it failed
     return result(ExitStatus.failed);
   }
 }

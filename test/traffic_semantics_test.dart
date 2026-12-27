@@ -22,13 +22,34 @@ const _m = 1 / 111195.0;
 LatLng _at(double metres) => LatLng(50 + metres * _m, 10);
 final _line = [_at(0), _at(2000)];
 final _route = RouteResult(
-    points: _line, steps: const [], distance: 2000, duration: 72, mode: TravelMode.car, cumulative: cumulativeDistances(_line));
+  points: _line,
+  steps: const [],
+  distance: 2000,
+  duration: 72,
+  mode: TravelMode.car,
+  cumulative: cumulativeDistances(_line),
+);
 
 RouteTrafficEvent _event(double at, TrafficKind kind, {bool accident = false, String? cause}) => RouteTrafficEvent(
-    event: TrafficEvent(
-        id: '$at', road: 'A3', kind: kind, title: '', subtitle: '', description: '', position: _at(at),
-        geometry: [_at(at), _at(at + 10)], blocked: false, future: false, accident: accident, cause: cause),
-    alongStart: at, alongEnd: at + 10, offset: 0, blocksRoute: false);
+  event: TrafficEvent(
+    id: '$at',
+    road: 'A3',
+    kind: kind,
+    title: '',
+    subtitle: '',
+    description: '',
+    position: _at(at),
+    geometry: [_at(at), _at(at + 10)],
+    blocked: false,
+    future: false,
+    accident: accident,
+    cause: cause,
+  ),
+  alongStart: at,
+  alongEnd: at + 10,
+  offset: 0,
+  blocksRoute: false,
+);
 
 /// One report for every label there is.
 final _reports = {
@@ -69,14 +90,18 @@ void main() {
     await c.traffic.load(_route);
     final map = MapController();
     final opened = <RouteTrafficEvent>[];
-    await t.pumpWidget(MaterialApp(
+    await t.pumpWidget(
+      MaterialApp(
         home: NaviMap(
-            controller: c,
-            mapController: map,
-            onReady: () {},
-            onMoved: (_, _) {},
-            onTap: () {},
-            onTrafficTap: opened.add)));
+          controller: c,
+          mapController: map,
+          onReady: () {},
+          onMoved: (_, _) {},
+          onTap: () {},
+          onTrafficTap: opened.add,
+        ),
+      ),
+    );
     map.move(_at(700), 15);
     await t.pump();
 

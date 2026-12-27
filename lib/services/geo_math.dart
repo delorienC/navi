@@ -10,7 +10,8 @@ double _rad(double d) => d * math.pi / 180.0;
 double distanceMeters(LatLng a, LatLng b) {
   final dLat = _rad(b.latitude - a.latitude);
   final dLon = _rad(b.longitude - a.longitude);
-  final h = math.pow(math.sin(dLat / 2), 2) +
+  final h =
+      math.pow(math.sin(dLat / 2), 2) +
       math.cos(_rad(a.latitude)) * math.cos(_rad(b.latitude)) * math.pow(math.sin(dLon / 2), 2);
   return 2 * _earthRadius * math.asin(math.min(1.0, math.sqrt(h)));
 }

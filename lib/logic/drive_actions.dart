@@ -59,8 +59,7 @@ class DriveActions {
   Future<void Function()?> hideProvided(SignKind kind) => _c.way.hideProvided(kind);
 
   /// The place [meters] before the one at [spokenAt], null if unknown.
-  LatLng? wayBack(int meters, {DateTime? spokenAt}) =>
-      _c.limits.placeBack(meters.toDouble(), spokenAt: spokenAt);
+  LatLng? wayBack(int meters, {DateTime? spokenAt}) => _c.limits.placeBack(meters.toDouble(), spokenAt: spokenAt);
 
   /// The direction driven at [at], a place behind the car.
   double? bearingAt(LatLng at) => _c.limits.bearingBack(at);
@@ -121,15 +120,19 @@ class DriveActions {
   void exitLimit(int kmh, {bool left = false}) {
     final heard = _c.tripInputs.heardNow;
     var taken = false;
-    _c.limits.exitPlan.set(kmh, left: left, onTake: (slipRoad) {
-      taken = true;
-      void set() {
-        _limit.setLimit(kmh, toggle: false);
-        if (slipRoad) _c.limits.markExit();
-      }
+    _c.limits.exitPlan.set(
+      kmh,
+      left: left,
+      onTake: (slipRoad) {
+        taken = true;
+        void set() {
+          _limit.setLimit(kmh, toggle: false);
+          if (slipRoad) _c.limits.markExit();
+        }
 
-      heard == null ? set() : unawaited(_c.tripInputs.heardFrom(heard, set));
-    });
+        heard == null ? set() : unawaited(_c.tripInputs.heardFrom(heard, set));
+      },
+    );
     remember(() async {
       if (!taken) return _c.limits.exitPlan.cancel();
       if (!inForce(kmh, null)) return;
@@ -141,8 +144,8 @@ class DriveActions {
   /// "Tempo 80 für 2 Kilometer": the limit just set holds [meters] from the
   /// place of the sign; one that was in force before counts from [meters]
   /// behind the car ([back], "minus"). "Tempo 80" again keeps its beginning.
-  void limitLength(int meters, {required bool inForce, int back = 0}) => _c.limits
-      .setLength(meters, since: inForce ? math.max(0, _c.limits.limitDriven - back) : 0);
+  void limitLength(int meters, {required bool inForce, int back = 0}) =>
+      _c.limits.setLength(meters, since: inForce ? math.max(0, _c.limits.limitDriven - back) : 0);
 
   /// True if [sign] with [window] is the limit set.
   bool inForce(int sign, TimeWindow? window) {
@@ -224,12 +227,16 @@ class DriveActions {
     final works = _c.reporter.works;
     final route = _c.engine?.route;
     final before = _c.reports.all;
-    final made = works.announce(meters, _c.limits.drivenSince(spokenAt),
-        route: route, along: _c.along, here: me, kmh: kmh);
+    final made = works.announce(
+      meters,
+      _c.limits.drivenSince(spokenAt),
+      route: route,
+      along: _c.along,
+      here: me,
+      kmh: kmh,
+    );
     // The limit of the roadworks holds from their place on, like a limit said ahead.
-    final limit = kmh == null
-        ? null
-        : _plan(PlanKind.limit, meters, spokenAt, me, kmh: kmh, heard: heard, when: when);
+    final limit = kmh == null ? null : _plan(PlanKind.limit, meters, spokenAt, me, kmh: kmh, heard: heard, when: when);
     final known = before.where((r) => r.id == made?.id).firstOrNull;
     if (known == null) _c.tripInputs.add(TripKind.works, made?.position ?? me, _c.heading, ref: made?.id);
     if (made == null) {
@@ -251,8 +258,12 @@ class DriveActions {
   bool roadworksGone() {
     final me = _c.me;
     if (me == null) return false;
-    final r = _c.reports.nearestWorks(me, _c.speed > 1 ? _c.heading : null,
-        freshFor: SpeedWatchRemove.freshFor, lookBehind: (_c.speed * SpeedWatchRemove.lookBackSeconds).clamp(150, SpeedWatchRemove.lookBackMost));
+    final r = _c.reports.nearestWorks(
+      me,
+      _c.speed > 1 ? _c.heading : null,
+      freshFor: SpeedWatchRemove.freshFor,
+      lookBehind: (_c.speed * SpeedWatchRemove.lookBackSeconds).clamp(150, SpeedWatchRemove.lookBackMost),
+    );
     if (r == null) return false;
     final own = _c.limits.own;
     final releaseSign = r.open && r.kmh != null && own.active && own.sign == r.kmh ? own.sign : null;
@@ -314,26 +325,52 @@ class DriveActions {
 
   /// A limit, the town or signs [meters] ahead: made when the car gets there,
   /// not before ("Tempo 70 in 300 Meter"). Null without a position.
-  AheadPlan? planAhead(PlanKind kind, int meters,
-      {int? kmh, TimeWindow? window, List<SignKind> signs = const [], DateTime? spokenAt, String heard = '', DateTime? when}) {
+  AheadPlan? planAhead(
+    PlanKind kind,
+    int meters, {
+    int? kmh,
+    TimeWindow? window,
+    List<SignKind> signs = const [],
+    DateTime? spokenAt,
+    String heard = '',
+    DateTime? when,
+  }) {
     final me = _c.me;
     if (me == null) return null;
-    final plan = _plan(kind, meters, spokenAt, me,
-        kmh: kmh, window: window, signs: signs, heard: heard, when: when);
+    final plan = _plan(kind, meters, spokenAt, me, kmh: kmh, window: window, signs: signs, heard: heard, when: when);
     remember(() async => _c.limits.plans.remove(plan.id));
     return plan;
   }
 
-  AheadPlan _plan(PlanKind kind, int meters, DateTime? spokenAt, LatLng me,
-      {int? kmh, TimeWindow? window, List<SignKind> signs = const [], String heard = '', DateTime? when}) {
+  AheadPlan _plan(
+    PlanKind kind,
+    int meters,
+    DateTime? spokenAt,
+    LatLng me, {
+    int? kmh,
+    TimeWindow? window,
+    List<SignKind> signs = const [],
+    String heard = '',
+    DateTime? when,
+  }) {
     final plans = _c.limits.plans;
     plans.onArrive ??= _arrived;
     plans.onLost ??= _lost;
     final said = here(0, spokenAt: spokenAt);
-    return plans.add(kind, meters,
-        driven: _c.limits.drivenSince(spokenAt),
-        kmh: kmh, window: window, signs: signs, onRoute: _c.engine != null, at: me,
-        heard: heard, said: said?.at, saidBearing: said?.bearing, when: when);
+    return plans.add(
+      kind,
+      meters,
+      driven: _c.limits.drivenSince(spokenAt),
+      kmh: kmh,
+      window: window,
+      signs: signs,
+      onRoute: _c.engine != null,
+      at: me,
+      heard: heard,
+      said: said?.at,
+      saidBearing: said?.bearing,
+      when: when,
+    );
   }
 
   /// An announcement that never came to its place goes to the trip log with

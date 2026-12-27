@@ -7,6 +7,7 @@ class RoundButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
+
   /// Null: the normal icon colour of the theme.
   final Color? color;
 

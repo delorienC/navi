@@ -106,20 +106,21 @@ class DestinationPlanner {
     void Function(String)? say,
     void Function(String)? warn,
     void Function(List<RouteResult>)? onFresh,
-  })  : returns = returns ?? ReturnRoutes(ReturnRoutes.overrideDir ?? DiskWayDir(folder: 'return_route')),
-        _say = say ?? ((_) {}),
-        _warn = warn ?? ((_) {}),
-        _onFresh = onFresh ?? ((_) {}), _geocoder = geocoder,
-        _router = router,
-        _storage = storage,
-        _search = search,
-        _traffic = traffic,
-        _position = position,
-        _access = access,
-        _disposed = disposed,
-        _changed = changed,
-        _camera = camera,
-        _onUnfollow = onUnfollow;
+  }) : returns = returns ?? ReturnRoutes(ReturnRoutes.overrideDir ?? DiskWayDir(folder: 'return_route')),
+       _say = say ?? ((_) {}),
+       _warn = warn ?? ((_) {}),
+       _onFresh = onFresh ?? ((_) {}),
+       _geocoder = geocoder,
+       _router = router,
+       _storage = storage,
+       _search = search,
+       _traffic = traffic,
+       _position = position,
+       _access = access,
+       _disposed = disposed,
+       _changed = changed,
+       _camera = camera,
+       _onUnfollow = onUnfollow;
 
   RouteResult? get route => routes.isEmpty ? null : routes[selected];
 
@@ -153,7 +154,8 @@ class DestinationPlanner {
   }
 
   /// The way from [from] to each of [targets] (see [RoutingService.toEach]).
-  Future<List<RouteResult?>> waysTo(LatLng from, List<List<LatLng>> to, {double? heading}) => _router.toEach(from, to, mode: mode, heading: heading);
+  Future<List<RouteResult?>> waysTo(LatLng from, List<List<LatLng>> to, {double? heading}) =>
+      _router.toEach(from, to, mode: mode, heading: heading);
 
   void submitSearch(String text) {
     if (_search.submit(text) case final first?) selectPlace(first);
@@ -223,9 +225,7 @@ class DestinationPlanner {
     if (target == null) return;
     final from = _position();
     if (from == null) {
-      routeError = _access() == LocationAccess.granted
-          ? ScreenTexts.waitingForPosition
-          : ScreenTexts.noPosition;
+      routeError = _access() == LocationAccess.granted ? ScreenTexts.waitingForPosition : ScreenTexts.noPosition;
       _changed();
       return;
     }

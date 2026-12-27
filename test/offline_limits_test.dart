@@ -54,10 +54,8 @@ RouteResult _routeWith(String type, [String? modifier]) {
 }
 
 /// No network at all: every request fails like in a dead spot.
-OverpassService _offline() => OverpassService(
-  client: MockClient((_) async => throw const SocketException('no network')),
-  wait: (_) async {},
-);
+OverpassService _offline() =>
+    OverpassService(client: MockClient((_) async => throw const SocketException('no network')), wait: (_) async {});
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 

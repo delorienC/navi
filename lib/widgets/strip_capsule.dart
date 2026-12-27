@@ -39,27 +39,34 @@ class StripCapsule extends StatelessWidget {
             height: 40,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                icon,
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(text,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  icon,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      text,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color)),
-                ),
-                if (more > 0) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 20,
-                    height: 20,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-                    child: Text('+$more',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fill)),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color),
+                    ),
                   ),
+                  if (more > 0) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 20,
+                      height: 20,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+                      child: Text(
+                        '+$more',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fill),
+                      ),
+                    ),
+                  ],
                 ],
-              ]),
+              ),
             ),
           ),
         ),

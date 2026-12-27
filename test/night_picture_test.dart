@@ -16,8 +16,12 @@ Future<List<Color>> _atNight(List<Color> colours) async {
   final data = (await image.toByteData())!;
   return [
     for (var i = 0; i < colours.length; i++)
-      Color.fromARGB(255, data.getUint8((5 * image.width + i * 10 + 5) * 4),
-          data.getUint8((5 * image.width + i * 10 + 5) * 4 + 1), data.getUint8((5 * image.width + i * 10 + 5) * 4 + 2)),
+      Color.fromARGB(
+        255,
+        data.getUint8((5 * image.width + i * 10 + 5) * 4),
+        data.getUint8((5 * image.width + i * 10 + 5) * 4 + 1),
+        data.getUint8((5 * image.width + i * 10 + 5) * 4 + 2),
+      ),
   ];
 }
 

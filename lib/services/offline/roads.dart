@@ -35,13 +35,21 @@ enum RoadKind {
   bool get isMajor => index <= tertiaryLink.index;
 
   static const _byTag = {
-    'motorway': motorway, 'motorway_link': motorwayLink,
-    'trunk': trunk, 'trunk_link': trunkLink,
-    'primary': primary, 'primary_link': primaryLink,
-    'secondary': secondary, 'secondary_link': secondaryLink,
-    'tertiary': tertiary, 'tertiary_link': tertiaryLink,
-    'unclassified': unclassified, 'road': road, 'residential': residential,
-    'living_street': livingStreet, 'service': service,
+    'motorway': motorway,
+    'motorway_link': motorwayLink,
+    'trunk': trunk,
+    'trunk_link': trunkLink,
+    'primary': primary,
+    'primary_link': primaryLink,
+    'secondary': secondary,
+    'secondary_link': secondaryLink,
+    'tertiary': tertiary,
+    'tertiary_link': tertiaryLink,
+    'unclassified': unclassified,
+    'road': road,
+    'residential': residential,
+    'living_street': livingStreet,
+    'service': service,
   };
 }
 
@@ -60,8 +68,7 @@ class RoadType {
   static const _closed = {'no', 'private', 'agricultural', 'forestry', 'delivery', 'customers'};
 
   /// The pace on a road of [kind] with the limit [kmh].
-  static double paceFor(RoadKind kind, int kmh) =>
-      _pace(math.min(kmh * 0.9, kind.speed * 1.2));
+  static double paceFor(RoadKind kind, int kmh) => _pace(math.min(kmh * 0.9, kind.speed * 1.2));
 
   // Lights, bends and braking: cars are slower on average than the signs.
   static double _pace(double speed) => speed * 0.91 / 3.6;
@@ -121,6 +128,7 @@ class RoadSet {
   final rules = <int, List<Rule>>{};
   final closed = <int>{};
   final _seen = <int>{};
+
   /// The road types of each file's tag sets (each file numbers its own).
   final _types = <RoadPack, List<RoadType?>>{};
 
@@ -129,9 +137,16 @@ class RoadSet {
     for (final w in ways) {
       final type = RoadType.of(w.tags);
       if (type == null || !wanted(type.kind) || w.points.length < 2 || !_seen.add(w.id)) continue;
-      roads.add(Road(w.id, type, w.name, w.ref,
+      roads.add(
+        Road(
+          w.id,
+          type,
+          w.name,
+          w.ref,
           Int32List.fromList([for (final p in w.points) (p.latitude * 1e5).round()]),
-          Int32List.fromList([for (final p in w.points) (p.longitude * 1e5).round()])));
+          Int32List.fromList([for (final p in w.points) (p.longitude * 1e5).round()]),
+        ),
+      );
     }
   }
 

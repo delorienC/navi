@@ -42,7 +42,18 @@ void main() {
 
   test('reads the tile asked for, with names and steps in all directions', () {
     writeLand(land, {
-      (9, 5, 7): ([(river, 'Mühlbach', [[(-48, 300), (20, -9), (4100, 4000)]])], [(PlaceKind.town, 'Weil', 200, 4095)]),
+      (9, 5, 7): (
+        [
+          (
+            river,
+            'Mühlbach',
+            [
+              [(-48, 300), (20, -9), (4100, 4000)],
+            ],
+          ),
+        ],
+        [(PlaceKind.town, 'Weil', 200, 4095)],
+      ),
       (12, 5, 7): ([], [(PlaceKind.hamlet, 'Hof', 0, 0)]),
     });
     final pack = LandPack.open(land)!;
@@ -72,13 +83,19 @@ void main() {
   });
 
   test('a line that leaves the tile and comes back is two lines, not a short cut', () {
-    final parts = clipLine(
-        Float32List.fromList([10, 10, 100, -100, 200, -900, 300, -900, 200, -100, 200, 10]), 256);
+    final parts = clipLine(Float32List.fromList([10, 10, 100, -100, 200, -900, 300, -900, 200, -100, 200, 10]), 256);
     expect(parts, hasLength(2));
   });
 
   test('from a tile of the file any nearer one can be drawn; without a file there is none', () {
-    writeLand(land, {(12, 100, 200): ([(water, 'See', [wholeTile])], [])});
+    writeLand(land, {
+      (12, 100, 200): (
+        [
+          (water, 'See', [wholeTile]),
+        ],
+        [],
+      ),
+    });
     final m = maker([land]);
     final near = m.make(15, 807, 1607)!; // the bottom right eighth
     expect(near.shapes.single.kind, MapKind.water);
@@ -120,7 +137,14 @@ void main() {
       final other = '${tmp.path}/b.land';
       const hole = [(1000, 1000), (1000, 3000), (3000, 3000), (3000, 1000)]; // the other way round
       for (final path in [land, other]) {
-        writeLand(path, {(12, 100, 200): ([(water, '', [wholeTile, hole])], [])});
+        writeLand(path, {
+          (12, 100, 200): (
+            [
+              (water, '', [wholeTile, hole]),
+            ],
+            [],
+          ),
+        });
       }
       final map = OwnMap(files: () async => ([land, other], const <String>[]));
       final data = (await (await map.tile(12, 100, 200))!.toByteData(format: ui.ImageByteFormat.rawRgba))!;
@@ -139,7 +163,14 @@ void main() {
       var files = <String>[];
       final map = OwnMap(files: () async => (files, const <String>[]));
       expect(await map.tile(12, 100, 200), isNull);
-      writeLand(land, {(12, 100, 200): ([(water, '', [wholeTile])], [])});
+      writeLand(land, {
+        (12, 100, 200): (
+          [
+            (water, '', [wholeTile]),
+          ],
+          [],
+        ),
+      });
       files = [land];
       expect(await map.tile(12, 100, 200), isNull, reason: 'nobody has told it yet');
       await map.refresh();

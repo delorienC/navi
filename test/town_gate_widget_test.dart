@@ -9,11 +9,13 @@ import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/town_sign.dart';
 
 Widget _map(List<TownGate> gates, double? heading) => MaterialApp(
-      home: FlutterMap(
-        options: const MapOptions(initialCenter: LatLng(50, 10), initialZoom: 16),
-        children: [SignGroupsLayer(signs: [for (final g in gates.reversed) gateSign(g, heading)])],
-      ),
-    );
+  home: FlutterMap(
+    options: const MapOptions(initialCenter: LatLng(50, 10), initialZoom: 16),
+    children: [
+      SignGroupsLayer(signs: [for (final g in gates.reversed) gateSign(g, heading)]),
+    ],
+  ),
+);
 
 void main() {
   group('the border signs on the map', () {
@@ -43,18 +45,20 @@ void main() {
 
   group('the big sign when the town begins by itself', () {
     Widget sign({int pulseId = 0, bool reduced = false, String? liftLabel, bool lifted = false}) => MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(disableAnimations: reduced),
-            child: Center(
-                child: MapLimitSign(
-                    limit: lifted ? null : 50,
-                    town: true,
-                    pulseId: pulseId,
-                    lifted: lifted,
-                    liftId: 1,
-                    liftLabel: liftLabel)),
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: Center(
+          child: MapLimitSign(
+            limit: lifted ? null : 50,
+            town: true,
+            pulseId: pulseId,
+            lifted: lifted,
+            liftId: 1,
+            liftLabel: liftLabel,
           ),
-        );
+        ),
+      ),
+    );
 
     testWidgets('the badge pulses once to 1.4 times and back in 600 ms', (tester) async {
       await tester.pumpWidget(sign(pulseId: 1));

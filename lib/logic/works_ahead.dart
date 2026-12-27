@@ -36,8 +36,7 @@ class WorksAhead {
   /// Puts the roadworks [meters] ahead of the place where the driver spoke, a
   /// distance [driven] ago. Returns the mark, or null when there is no route
   /// or it ends before the place: then the roadworks are only noted.
-  RoadReport? announce(int meters, double driven,
-      {RouteResult? route, double along = 0, LatLng? here, int? kmh}) {
+  RoadReport? announce(int meters, double driven, {RouteResult? route, double along = 0, LatLng? here, int? kmh}) {
     if (route != null) {
       final target = (along - driven + meters).clamp(along + minAhead, double.infinity);
       if (target <= route.lineLength - minAhead) {
@@ -47,8 +46,7 @@ class WorksAhead {
         // Marked there before: a confirmation. The distance said is a guess.
         final known = _reports.knownWorks(at(target), bearing, (meters * 0.15).clamp(60, 300).toDouble());
         if (known != null && !known.open) return _reports.expect(known, kmh);
-        return _reports.add(ReportKind.roadworks, at(target),
-            kmh: kmh, ahead: true, bearing: bearing);
+        return _reports.add(ReportKind.roadworks, at(target), kmh: kmh, ahead: true, bearing: bearing);
       }
     }
     _turns.reset();

@@ -12,8 +12,7 @@ SpeedWay road(int id, double lat, Map<String, String> tags, {bool west2east = tr
 }
 
 /// A vertex of [way] and the heading of the segment that starts there.
-(LatLng, double) onWay(SpeedWay way, int i) =>
-    (way.points[i], bearingDegrees(way.points[i], way.points[i + 1]));
+(LatLng, double) onWay(SpeedWay way, int i) => (way.points[i], bearingDegrees(way.points[i], way.points[i + 1]));
 
 void main() {
   const mid = LatLng(50.0, 8.0025);
@@ -35,7 +34,10 @@ void main() {
   test('without a heading, differing limits give unknown, equal ones stay', () {
     final index = SpeedWayIndex()..addAll([road(1, 50.0, eastWest)]);
     expect(index.match(mid, null)!.limit, SpeedLimit.unknown);
-    final same = SpeedWayIndex()..addAll([road(2, 50.0, {'highway': 'primary', 'maxspeed': '50'})]);
+    final same = SpeedWayIndex()
+      ..addAll([
+        road(2, 50.0, {'highway': 'primary', 'maxspeed': '50'}),
+      ]);
     expect(same.match(mid, null)!.limit, const SpeedLimit.kmh(50));
   });
 
@@ -47,7 +49,9 @@ void main() {
 
   test('oneway roads are only matched in their direction', () {
     final index = SpeedWayIndex()
-      ..addAll([road(1, 50.0, {'highway': 'residential', 'oneway': 'yes', 'maxspeed': '30'})]);
+      ..addAll([
+        road(1, 50.0, {'highway': 'residential', 'oneway': 'yes', 'maxspeed': '30'}),
+      ]);
     expect(index.match(mid, 90)!.limit, const SpeedLimit.kmh(30));
     expect(index.match(mid, 270), isNull);
   });

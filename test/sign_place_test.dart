@@ -14,7 +14,13 @@ void main() {
   });
 
   test('"Vorfahrtsstraße" written in pieces', () {
-    for (final road in ['Vorfahrt Straße', 'Vorfahrts Straße', 'vor Fahrtstraße', 'vor Fahrt Straße', 'Vorfahrtstrasse']) {
+    for (final road in [
+      'Vorfahrt Straße',
+      'Vorfahrts Straße',
+      'vor Fahrtstraße',
+      'vor Fahrt Straße',
+      'Vorfahrtstrasse',
+    ]) {
       expect(parseVoiceCommand('Schild Ampel $road'), _both, reason: road);
     }
     expect(parseVoiceCommand('Schild Vorfahrt'), const ReportSigns([SignKind.priority]));

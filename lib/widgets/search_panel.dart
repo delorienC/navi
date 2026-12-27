@@ -19,12 +19,7 @@ class SearchField extends StatelessWidget {
   final TextEditingController text;
   final FocusNode focus;
 
-  const SearchField({
-    super.key,
-    required this.controller,
-    required this.text,
-    required this.focus,
-  });
+  const SearchField({super.key, required this.controller, required this.text, required this.focus});
 
   @override
   Widget build(BuildContext context) {
@@ -43,10 +38,7 @@ class SearchField extends StatelessWidget {
               controller: text,
               focusNode: focus,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: ScreenTexts.searchHint,
-                border: InputBorder.none,
-              ),
+              decoration: const InputDecoration(hintText: ScreenTexts.searchHint, border: InputBorder.none),
               onTap: c.reopenSearch,
               onChanged: c.search.onChanged,
               onSubmitted: c.submitSearch,
@@ -84,8 +76,9 @@ class SearchList extends StatelessWidget {
     final returns = controller.plan.returns..look();
     // A saved way back alone is history, too: it must be possible to delete it.
     return ValueListenableBuilder(
-        valueListenable: returns.kept,
-        builder: (context, way, _) => LayoutBuilder(builder: (context, box) => _list(context, box.maxHeight, way)));
+      valueListenable: returns.kept,
+      builder: (context, way, _) => LayoutBuilder(builder: (context, box) => _list(context, box.maxHeight, way)),
+    );
   }
 
   Widget _list(BuildContext context, double room, bool wayBack) {
@@ -93,37 +86,45 @@ class SearchList extends StatelessWidget {
     final s = controller.search;
     final items = <Widget>[];
     if (s.query.trim().length < 2) {
-      if (s.home != null) items.add(_tile(context, s.home!, icon: Icons.home, title: ScreenTexts.home, oneLine: little));
-      if (s.work != null) items.add(_tile(context, s.work!, icon: Icons.work, title: ScreenTexts.work, oneLine: little));
+      if (s.home != null)
+        items.add(_tile(context, s.home!, icon: Icons.home, title: ScreenTexts.home, oneLine: little));
+      if (s.work != null)
+        items.add(_tile(context, s.work!, icon: Icons.work, title: ScreenTexts.work, oneLine: little));
       for (final p in s.recent) {
         items.add(_tile(context, p, icon: Icons.history, oneLine: little));
       }
       if (items.isEmpty) {
-        items.add(const ListTile(
-          leading: Icon(Icons.info_outline),
-          title: Text(ScreenTexts.searchPrompt),
-          subtitle: Text(ScreenTexts.searchTip),
-        ));
+        items.add(
+          const ListTile(
+            leading: Icon(Icons.info_outline),
+            title: Text(ScreenTexts.searchPrompt),
+            subtitle: Text(ScreenTexts.searchTip),
+          ),
+        );
       }
       if (s.recent.isNotEmpty || wayBack) items.add(_clearHistory(context));
     } else if (s.error != null && s.results.isEmpty) {
-      items.add(ListTile(
-        leading: Icon(s.noState ? Icons.download_for_offline_outlined : Icons.search_off),
-        title: Text(s.error!),
-        trailing: s.noState ? const Icon(Icons.chevron_right) : null,
-        onTap: s.noState ? () => RoadDataPage.open(context) : null,
-      ));
+      items.add(
+        ListTile(
+          leading: Icon(s.noState ? Icons.download_for_offline_outlined : Icons.search_off),
+          title: Text(s.error!),
+          trailing: s.noState ? const Icon(Icons.chevron_right) : null,
+          onTap: s.noState ? () => RoadDataPage.open(context) : null,
+        ),
+      );
     } else {
       final me = controller.me;
-      final note = !s.offline ? null : Semantics(
-          label: s.noHouses ? OfflineTexts.searchNoHousesSemantics : OfflineTexts.searchOfflineSemantics,
-          excludeSemantics: true,
-          child: ListTile(
-            dense: true,
-            leading: const Icon(Icons.cloud_off),
-            title: Text(s.noHouses ? OfflineTexts.searchNoHouses : OfflineTexts.searchOfflineNote),
-          ),
-        );
+      final note = !s.offline
+          ? null
+          : Semantics(
+              label: s.noHouses ? OfflineTexts.searchNoHousesSemantics : OfflineTexts.searchOfflineSemantics,
+              excludeSemantics: true,
+              child: ListTile(
+                dense: true,
+                leading: const Icon(Icons.cloud_off),
+                title: Text(s.noHouses ? OfflineTexts.searchNoHouses : OfflineTexts.searchOfflineNote),
+              ),
+            );
       if (note != null && !little) items.add(note);
       for (final p in s.results) {
         final d = me == null ? null : distanceMeters(me, p.location);
@@ -146,15 +147,22 @@ class SearchList extends StatelessWidget {
   }
 
   static IconData _sign(Place p) => switch (p.sign) {
-        PlaceSign.home => Icons.home,
-        PlaceSign.work => Icons.work,
-        PlaceSign.saved => Icons.history,
-        PlaceSign.town => Icons.location_city,
-        PlaceSign.street => Icons.signpost,
-        null => Icons.place,
-      };
+    PlaceSign.home => Icons.home,
+    PlaceSign.work => Icons.work,
+    PlaceSign.saved => Icons.history,
+    PlaceSign.town => Icons.location_city,
+    PlaceSign.street => Icons.signpost,
+    null => Icons.place,
+  };
 
-  Widget _tile(BuildContext context, Place p, {required IconData icon, String? title, String? trailing, bool oneLine = false}) {
+  Widget _tile(
+    BuildContext context,
+    Place p, {
+    required IconData icon,
+    String? title,
+    String? trailing,
+    bool oneLine = false,
+  }) {
     return ListTile(
       minTileHeight: oneLine ? 48 : null,
       minVerticalPadding: oneLine ? 0 : null,
@@ -163,28 +171,36 @@ class SearchList extends StatelessWidget {
         backgroundColor: context.lineColor,
         child: Icon(icon, color: context.softTextColor, size: 20),
       ),
-      title: Text(oneLine ? OfflineTexts.oneLine(title ?? p.name, title == null ? p.subtitle : p.name) : title ?? p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: oneLine ? null : Text(title != null ? p.name : p.subtitle,
-          maxLines: MediaQuery.textScalerOf(context).scale(10) >= 13 ? 2 : 1, overflow: TextOverflow.ellipsis),
-      trailing: trailing == null
+      title: Text(
+        oneLine ? OfflineTexts.oneLine(title ?? p.name, title == null ? p.subtitle : p.name) : title ?? p.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: oneLine
           ? null
-          : Text(trailing, style: TextStyle(color: context.softTextColor, fontSize: 14)),
+          : Text(
+              title != null ? p.name : p.subtitle,
+              maxLines: MediaQuery.textScalerOf(context).scale(10) >= 13 ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+      trailing: trailing == null ? null : Text(trailing, style: TextStyle(color: context.softTextColor, fontSize: 14)),
       onTap: () => controller.selectPlace(p),
     );
   }
 
   /// At the end of the list, so it is not hit by mistake when choosing a place.
   Widget _clearHistory(BuildContext context) {
-    return Column(children: [
-      Divider(height: 1, color: context.lineColor),
-      ListTile(
-        minTileHeight: 56,
-        leading: Icon(Icons.delete_outline, color: context.softTextColor),
-        title: Text(Texts.clearHistoryButton,
-            style: TextStyle(fontSize: 16, color: context.softTextColor)),
-        onTap: () => confirmClearHistory(context, controller),
-      ),
-    ]);
+    return Column(
+      children: [
+        Divider(height: 1, color: context.lineColor),
+        ListTile(
+          minTileHeight: 56,
+          leading: Icon(Icons.delete_outline, color: context.softTextColor),
+          title: Text(Texts.clearHistoryButton, style: TextStyle(fontSize: 16, color: context.softTextColor)),
+          onTap: () => confirmClearHistory(context, controller),
+        ),
+      ],
+    );
   }
 }
 
@@ -204,7 +220,9 @@ Future<void> confirmClearHistory(BuildContext context, NaviController controller
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-              backgroundColor: dialog.isDark ? const Color(0xFF5F6368) : stopButton, minimumSize: const Size(64, 48)),
+            backgroundColor: dialog.isDark ? const Color(0xFF5F6368) : stopButton,
+            minimumSize: const Size(64, 48),
+          ),
           onPressed: () => Navigator.pop(dialog, true),
           child: const Text(Texts.clearHistoryYes),
         ),
@@ -213,8 +231,12 @@ Future<void> confirmClearHistory(BuildContext context, NaviController controller
   );
   if (yes != true) return;
   final gone = await controller.clearHistory();
-  messenger.showSnackBar(SnackBar(
-      content: Text(gone ? Texts.clearHistoryDone : Texts.clearHistoryFailed), duration: const Duration(seconds: 3)));
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(gone ? Texts.clearHistoryDone : Texts.clearHistoryFailed),
+      duration: const Duration(seconds: 3),
+    ),
+  );
 }
 
 /// Explains why there is no position and offers the fix.
@@ -238,10 +260,8 @@ class LocationHint extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         color: context.isDark ? const Color(0xFF3E2E12) : const Color(0xFFFFF4E5),
         child: ListTile(
-          leading: Icon(Icons.location_off,
-              color: context.isDark ? const Color(0xFFFFB74D) : Colors.orange),
-          title: Text(text,
-              style: context.isDark ? const TextStyle(color: Color(0xFFFFD9A0)) : null),
+          leading: Icon(Icons.location_off, color: context.isDark ? const Color(0xFFFFB74D) : Colors.orange),
+          title: Text(text, style: context.isDark ? const TextStyle(color: Color(0xFFFFD9A0)) : null),
           trailing: TextButton(onPressed: onTap, child: Text(action)),
         ),
       ),
@@ -267,10 +287,14 @@ class SearchArea extends StatelessWidget {
     // Lying down, the keyboard leaves room for the list only.
     final media = MediaQuery.of(context);
     final crowded = open && media.viewInsets.bottom > 0 && media.size.width > media.size.height;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SearchField(controller: c, text: text, focus: focus),
-      if (open) Flexible(child: SearchList(controller: c)),
-      if (!crowded && c.access != null && c.access != LocationAccess.granted) LocationHint(controller: c),
-    ]);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SearchField(controller: c, text: text, focus: focus),
+        if (open) Flexible(child: SearchList(controller: c)),
+        if (!crowded && c.access != null && c.access != LocationAccess.granted) LocationHint(controller: c),
+      ],
+    );
   }
 }

@@ -72,8 +72,14 @@ class ParkingFinder extends ChangeNotifier {
     await permit.load();
     final street = at == null
         ? null
-        : (await StreetParkingFile.load())?.near(at, _freeReach).where((p) => permit.use(p.$1).index <= ParkingUse.mine.index).firstOrNull;
-    if (street != null) near..add(street)..sort((a, b) => a.$2.compareTo(b.$2));
+        : (await StreetParkingFile.load())
+              ?.near(at, _freeReach)
+              .where((p) => permit.use(p.$1).index <= ParkingUse.mine.index)
+              .firstOrNull;
+    if (street != null)
+      near
+        ..add(street)
+        ..sort((a, b) => a.$2.compareTo(b.$2));
     offers = pick(near, motorbike: motorbike, count: count);
     searching = false;
     notifyListeners();
@@ -90,7 +96,7 @@ class ParkingFinder extends ChangeNotifier {
   static List<ParkingOffer> pick(List<(Parking, double)> near, {required bool motorbike, required int count}) {
     final fit = [
       for (final p in near)
-        if ((p.$1.kind == ParkingKind.motorbike) == motorbike) p
+        if ((p.$1.kind == ParkingKind.motorbike) == motorbike) p,
     ];
     if (motorbike) fit.addAll(near.where((p) => p.$1.kind == ParkingKind.open || p.$1.kind == ParkingKind.street));
     final single = <(Parking, double)>[];

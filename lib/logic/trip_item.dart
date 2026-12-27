@@ -15,29 +15,11 @@ class TripWhat {
 
   final bool townStart;
 
-  const TripWhat.sign(SignKind this.signKind)
-      : kind = TripKind.sign,
-        limit = null,
-        townStart = false;
-  const TripWhat.limit(int this.limit)
-      : kind = TripKind.limit,
-        signKind = null,
-        townStart = false;
-  const TripWhat.town({required bool start})
-      : kind = TripKind.town,
-        signKind = null,
-        limit = null,
-        townStart = start;
-  const TripWhat.works()
-      : kind = TripKind.works,
-        signKind = null,
-        limit = null,
-        townStart = false;
-  const TripWhat.unclear()
-      : kind = TripKind.unclear,
-        signKind = null,
-        limit = null,
-        townStart = false;
+  const TripWhat.sign(SignKind this.signKind) : kind = TripKind.sign, limit = null, townStart = false;
+  const TripWhat.limit(int this.limit) : kind = TripKind.limit, signKind = null, townStart = false;
+  const TripWhat.town({required bool start}) : kind = TripKind.town, signKind = null, limit = null, townStart = start;
+  const TripWhat.works() : kind = TripKind.works, signKind = null, limit = null, townStart = false;
+  const TripWhat.unclear() : kind = TripKind.unclear, signKind = null, limit = null, townStart = false;
 
   @override
   bool operator ==(Object other) =>

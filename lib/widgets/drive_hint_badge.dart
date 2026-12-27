@@ -1,4 +1,5 @@
 import 'curve_symbol.dart';
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -37,9 +38,7 @@ class DriveHintBadge extends StatelessWidget {
         width: size,
         height: size,
         child: Center(
-          child: brake
-              ? HazardSymbol(size: size * 0.62, color: Colors.white)
-              : CurveLessGasSymbol(size: size * 0.62),
+          child: brake ? HazardSymbol(size: size * 0.62, color: Colors.white) : CurveLessGasSymbol(size: size * 0.62),
         ),
       ),
     );
@@ -65,16 +64,18 @@ class CurveLessGasSymbol extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: Stack(children: [
-        Align(
-          alignment: Alignment.topLeft,
-          child: CurveSymbol(size: size * 0.75, color: ink),
-        ),
-        Align(
-          alignment: Alignment.bottomRight,
-          child: Icon(Icons.arrow_downward, size: size * 0.5, color: ink),
-        ),
-      ]),
+      child: Stack(
+        children: [
+          Align(
+            alignment: Alignment.topLeft,
+            child: CurveSymbol(size: size * 0.75, color: ink),
+          ),
+          Align(
+            alignment: Alignment.bottomRight,
+            child: Icon(Icons.arrow_downward, size: size * 0.5, color: ink),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -87,8 +88,7 @@ class HazardSymbol extends StatelessWidget {
   const HazardSymbol({super.key, required this.size, required this.color});
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _HazardPainter(color));
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _HazardPainter(color));
 }
 
 class _HazardPainter extends CustomPainter {
@@ -102,8 +102,7 @@ class _HazardPainter extends CustomPainter {
       return c + Offset(math.cos(a), math.sin(a)) * r;
     }
 
-    return Path()
-      ..addPolygon([at(-90), at(30), at(150)], true);
+    return Path()..addPolygon([at(-90), at(30), at(150)], true);
   }
 
   @override
@@ -111,19 +110,21 @@ class _HazardPainter extends CustomPainter {
     final c = Offset(size.width / 2, size.height * 0.58);
     final r = size.width * 0.5;
     canvas.drawPath(
-        _triangle(c, r),
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = size.width * 0.12);
+      _triangle(c, r),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = size.width * 0.12,
+    );
     canvas.drawPath(
-        _triangle(c, r * 0.42),
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = size.width * 0.06);
+      _triangle(c, r * 0.42),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = size.width * 0.06,
+    );
   }
 
   @override

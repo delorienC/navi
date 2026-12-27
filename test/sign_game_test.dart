@@ -43,8 +43,10 @@ void main() {
   var at = 0.0;
 
   /// A free drive north with the microphone on; [game]: with the game on.
-  void run(void Function(FakeAsync async, void Function(double) driveTo, void Function(String) say) body,
-      {bool game = true}) {
+  void run(
+    void Function(FakeAsync async, void Function(double) driveTo, void Function(String) say) body, {
+    bool game = true,
+  }) {
     fakeAsync((async) {
       SharedPreferences.setMockInitialValues({});
       now = DateTime(2026, 12, 22, 10);
@@ -430,25 +432,24 @@ void main() {
       driveTo(700);
       say('Stoppschild');
       List<List<SignKind>> spots(double m, {double heading = 0, bool town = false}) => [
-            for (final p in c.game.spotsNear(_at(m), heading, inTown: town)) [for (final s in p.signs) s.kind],
-          ];
+        for (final p in c.game.spotsNear(_at(m), heading, inTown: town)) [for (final s in p.signs) s.kind],
+      ];
       expect(spots(0), [
-        [SignKind.trafficLightHere, SignKind.priorityRoad]
+        [SignKind.trafficLightHere, SignKind.priorityRoad],
       ]);
       expect(spots(250), [
         [SignKind.trafficLightHere, SignKind.priorityRoad],
-        [SignKind.stop]
+        [SignKind.stop],
       ]);
       expect(spots(0, town: true), isEmpty);
       expect(spots(480), [
         [SignKind.trafficLightHere, SignKind.priorityRoad],
-        [SignKind.stop]
+        [SignKind.stop],
       ], reason: '80 m behind the first place');
       expect(spots(550), [
-        [SignKind.stop]
+        [SignKind.stop],
       ]);
       expect(spots(250, heading: 180), isEmpty, reason: 'other direction');
     });
   });
-
 }

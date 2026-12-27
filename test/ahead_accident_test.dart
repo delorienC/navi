@@ -80,12 +80,8 @@ void main() {
 
 void matrixTests() {
   group('who may say what at which level', () {
-    bool may(VoiceLevel level, AheadSpot spot, {double kmh = 50}) => AheadWatch(
-          echo: EchoGuard(),
-          say: (_) {},
-          level: () => level,
-          busy: () => false,
-        ).mayDo(spot, kmh / 3.6);
+    bool may(VoiceLevel level, AheadSpot spot, {double kmh = 50}) =>
+        AheadWatch(echo: EchoGuard(), say: (_) {}, level: () => level, busy: () => false).mayDo(spot, kmh / 3.6);
 
     const accident = AheadSpot('a', AheadKind.accident, 300);
     const jamAccident = AheadSpot('b', AheadKind.jamAccident, 300);

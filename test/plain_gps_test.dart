@@ -58,12 +58,14 @@ void main() {
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   Future<GpsTracker> start() async {
-    final gps = GpsTracker(LocationService(),
-        onFix: fixes.add,
-        onChange: () {},
-        fullAccuracy: () => false,
-        simulating: () => false,
-        hasPosition: () => false);
+    final gps = GpsTracker(
+      LocationService(),
+      onFix: fixes.add,
+      onChange: () {},
+      fullAccuracy: () => false,
+      simulating: () => false,
+      hasPosition: () => false,
+    );
     addTearDown(gps.dispose);
     await gps.start();
     await Future<void>.delayed(const Duration(milliseconds: 20));

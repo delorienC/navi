@@ -13,31 +13,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
-RouteResult _route({TravelMode mode = TravelMode.car}) =>
-    RoutingService.parseOsrm(osrmNorth(ref: 'A 8'), mode).first;
+RouteResult _route({TravelMode mode = TravelMode.car}) => RoutingService.parseOsrm(osrmNorth(ref: 'A 8'), mode).first;
 
 Object _closure(String id, double lat) => {
-      'closure': [
-        {
-          'identifier': id,
-          'isBlocked': 'true',
-          'future': false,
-          'title': 'A8 | Test',
-          'subtitle': ' Nord -> Süd',
-          'startTimestamp': '2026-12-21T06:54:00+01:00',
-          'coordinate': {'lat': lat, 'long': 10.0},
-          'description': ['Vollsperrung'],
-          'geometry': {
-            'type': 'LineString',
-            'coordinates': [
-              [10.0, lat - 0.001],
-              [10.0, lat],
-              [10.0, lat + 0.001],
-            ]
-          },
-        }
-      ]
-    };
+  'closure': [
+    {
+      'identifier': id,
+      'isBlocked': 'true',
+      'future': false,
+      'title': 'A8 | Test',
+      'subtitle': ' Nord -> Süd',
+      'startTimestamp': '2026-12-21T06:54:00+01:00',
+      'coordinate': {'lat': lat, 'long': 10.0},
+      'description': ['Vollsperrung'],
+      'geometry': {
+        'type': 'LineString',
+        'coordinates': [
+          [10.0, lat - 0.001],
+          [10.0, lat],
+          [10.0, lat + 0.001],
+        ],
+      },
+    },
+  ],
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -81,8 +80,9 @@ void main() {
     });
 
     test('nothing is shown on foot or by bike, nor before a limit is known', () {
-      final watch = SpeedWatch(OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}));
+      final watch = SpeedWatch(
+        OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      );
       watch.start(_route(mode: TravelMode.foot));
       watch.update(const LatLng(50.001, 10.0), 0, 10);
       expect(watch.shownLimit, isNull);
@@ -102,9 +102,11 @@ void main() {
       changes = 0;
       watch = TrafficWatch(
         TrafficService(
-          client: MockClient((request) async => request.url.path.endsWith('/closure')
-              ? jsonResponse(_closure('C1', 50.009))
-              : http.Response('{"warning":[],"roadworks":[]}', 200)),
+          client: MockClient(
+            (request) async => request.url.path.endsWith('/closure')
+                ? jsonResponse(_closure('C1', 50.009))
+                : http.Response('{"warning":[],"roadworks":[]}', 200),
+          ),
         ),
         () => changes++,
       );

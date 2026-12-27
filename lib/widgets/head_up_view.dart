@@ -79,10 +79,7 @@ class _HeadUpViewState extends State<HeadUpView> {
   void initState() {
     super.initState();
     _screen.enterHeadUp();
-    _lifecycle = AppLifecycleListener(
-      onResume: _screen.enterHeadUp,
-      onInactive: _screen.leaveHeadUp,
-    );
+    _lifecycle = AppLifecycleListener(onResume: _screen.enterHeadUp, onInactive: _screen.leaveHeadUp);
     _startDimTimer();
   }
 
@@ -122,18 +119,10 @@ class _HeadUpViewState extends State<HeadUpView> {
                 Positioned.fill(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 24, 24, 88),
-                    child: Transform.flip(
-                      key: const ValueKey('head-up-content'),
-                      flipY: _mirrored,
-                      child: _content(),
-                    ),
+                    child: Transform.flip(key: const ValueKey('head-up-content'), flipY: _mirrored, child: _content()),
                   ),
                 ),
-                Positioned(
-                  left: 24,
-                  bottom: 24,
-                  child: _button(Icons.close, Texts.close, widget.onClose),
-                ),
+                Positioned(left: 24, bottom: 24, child: _button(Icons.close, Texts.close, widget.onClose)),
                 Positioned(
                   right: 24,
                   bottom: 24,
@@ -163,33 +152,35 @@ class _HeadUpViewState extends State<HeadUpView> {
           : _status(Icons.sync, OfflineTexts.rerouting, _warning);
     }
     final guidance = _Guidance(
-        nav: nav,
-        mode: widget.mode,
-        speed: widget.speed,
-        limit: widget.limit,
-        over: widget.over);
+      nav: nav,
+      mode: widget.mode,
+      speed: widget.speed,
+      limit: widget.limit,
+      over: widget.over,
+    );
     if (!widget.brakeHint) return guidance;
-    return Stack(children: [
-      guidance,
-      Align(
-        alignment: Alignment.topCenter,
-        child: Semantics(
-          liveRegion: true,
-          label: Texts.brakeHintLabel,
-          child: Breathe(
-            active: true,
-            low: 0.5,
-            child: HazardSymbol(size: 96, color: hazardRed),
+    return Stack(
+      children: [
+        guidance,
+        Align(
+          alignment: Alignment.topCenter,
+          child: Semantics(
+            liveRegion: true,
+            label: Texts.brakeHintLabel,
+            child: Breathe(active: true, low: 0.5, child: HazardSymbol(size: 96, color: hazardRed)),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 
   Widget _status(IconData icon, String text, Color color) {
     return Column(
       children: [
-        Expanded(flex: 3, child: FittedBox(child: Icon(icon, color: color))),
+        Expanded(
+          flex: 3,
+          child: FittedBox(child: Icon(icon, color: color)),
+        ),
         Expanded(flex: 2, child: _Line(text, size: 48, color: color, maxLines: 2)),
       ],
     );
@@ -204,10 +195,7 @@ class _HeadUpViewState extends State<HeadUpView> {
         tooltip: tooltip,
         onPressed: onPressed,
         color: _buttonIcon,
-        style: IconButton.styleFrom(
-          backgroundColor: _buttonBackground,
-          fixedSize: const Size(56, 56),
-        ),
+        style: IconButton.styleFrom(backgroundColor: _buttonBackground, fixedSize: const Size(56, 56)),
       ),
     );
   }
@@ -216,10 +204,7 @@ class _HeadUpViewState extends State<HeadUpView> {
     return Container(
       margin: const EdgeInsets.all(24),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _buttonBackground,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: BoxDecoration(color: _buttonBackground, borderRadius: BorderRadius.circular(16)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -260,9 +245,7 @@ class _Guidance extends StatelessWidget {
     final eta = DateTime.now().add(Duration(seconds: nav.remainingDuration.round()));
     final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
 
-    final arrow = FittedBox(
-      child: ManeuverIcon(nav.quietNext ? null : step?.maneuver, size: 48, color: _bright),
-    );
+    final arrow = FittedBox(child: ManeuverIcon(nav.quietNext ? null : step?.maneuver, size: 48, color: _bright));
     final lines = [
       Expanded(
         flex: 20,
@@ -281,24 +264,30 @@ class _Guidance extends StatelessWidget {
       ),
       Expanded(
         flex: 12,
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Flexible(
-            child: Breathe(
-              active: over,
-              low: 0.5,
-              child: _Line(ScreenTexts.kmh((speed * 3.6).round()),
-                  size: landscape ? 56 : 64, color: over ? _warning : _bright),
-            ),
-          ),
-          if (limit != null) ...[
-            const SizedBox(width: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
             Flexible(
-              child: FittedBox(
-                child: SpeedLimitSign(kmh: limit!, size: landscape ? 64 : 72),
+              child: Breathe(
+                active: over,
+                low: 0.5,
+                child: _Line(
+                  ScreenTexts.kmh((speed * 3.6).round()),
+                  size: landscape ? 56 : 64,
+                  color: over ? _warning : _bright,
+                ),
               ),
             ),
+            if (limit != null) ...[
+              const SizedBox(width: 16),
+              Flexible(
+                child: FittedBox(
+                  child: SpeedLimitSign(kmh: limit!, size: landscape ? 64 : 72),
+                ),
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
       Expanded(
         flex: 8,
@@ -311,13 +300,20 @@ class _Guidance extends StatelessWidget {
     ];
 
     if (landscape) {
-      return Row(children: [
-        Expanded(flex: 45, child: SizedBox.expand(child: arrow)),
-        const SizedBox(width: 24),
-        Expanded(flex: 55, child: Column(children: lines)),
-      ]);
+      return Row(
+        children: [
+          Expanded(flex: 45, child: SizedBox.expand(child: arrow)),
+          const SizedBox(width: 24),
+          Expanded(flex: 55, child: Column(children: lines)),
+        ],
+      );
     }
-    return Column(children: [Expanded(flex: 40, child: arrow), ...lines]);
+    return Column(
+      children: [
+        Expanded(flex: 40, child: arrow),
+        ...lines,
+      ],
+    );
   }
 }
 
@@ -330,13 +326,7 @@ class _Line extends StatelessWidget {
   final bool bold;
   final int maxLines;
 
-  const _Line(
-    this.text, {
-    required this.size,
-    this.color = _bright,
-    this.bold = false,
-    this.maxLines = 1,
-  });
+  const _Line(this.text, {required this.size, this.color = _bright, this.bold = false, this.maxLines = 1});
 
   @override
   Widget build(BuildContext context) {
@@ -351,11 +341,7 @@ class _Line extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             textScaler: TextScaler.noScaling,
-            style: TextStyle(
-              color: color,
-              fontSize: size,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-            ),
+            style: TextStyle(color: color, fontSize: size, fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
           ),
         ),
       ),

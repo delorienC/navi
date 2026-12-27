@@ -35,9 +35,9 @@ class AheadWatch {
     required void Function(String text) say,
     required VoiceLevel Function() level,
     required bool Function() busy,
-  })  : _say = say,
-        _level = level,
-        _busy = busy;
+  }) : _say = say,
+       _level = level,
+       _busy = busy;
 
   /// The limit ahead for the list of signs, whatever the sound level, or null.
   ListedLimit? get listed => _listed;
@@ -64,13 +64,11 @@ class AheadWatch {
 
   /// Roadworks, closures and jams the driver reported, ahead within the step.
   List<AheadHint> get ownHints => [
-        for (final h in _hints)
-          if (h.spot.own &&
-              (h.spot.kind == AheadKind.roadworks ||
-                  h.spot.kind == AheadKind.closure ||
-                  h.spot.kind == AheadKind.jam))
-            h,
-      ];
+    for (final h in _hints)
+      if (h.spot.own &&
+          (h.spot.kind == AheadKind.roadworks || h.spot.kind == AheadKind.closure || h.spot.kind == AheadKind.jam))
+        h,
+  ];
 
   void reset() {
     _tracker.reset();
@@ -83,10 +81,10 @@ class AheadWatch {
   /// every level when the car is far too fast for it. The other hints are
   /// always shown.
   bool _visible(AheadSpot spot, double speedKmh) => switch (spot.kind) {
-        AheadKind.limit => _level().saysAll || farTooFast(kmh: speedKmh, limit: spot.kmh!),
-        AheadKind.limitEnds => _level().saysAll,
-        _ => true,
-      };
+    AheadKind.limit => _level().saysAll || farTooFast(kmh: speedKmh, limit: spot.kmh!),
+    AheadKind.limitEnds => _level().saysAll,
+    _ => true,
+  };
 
   /// May the spot be said at the sound level now? A limit only when the car is
   /// faster than it allows: at "on" as soon as it is, at "only
@@ -96,9 +94,10 @@ class AheadWatch {
   bool mayDo(AheadSpot spot, double speedMs) {
     final level = _level();
     return switch (spot.kind) {
-      AheadKind.limit => level.saysAll
-          ? isOverLimit(kmh: speedMs * 3.6, limit: spot.kmh!, wasOver: false)
-          : level.saysWarnings && farTooFast(kmh: speedMs * 3.6, limit: spot.kmh!),
+      AheadKind.limit =>
+        level.saysAll
+            ? isOverLimit(kmh: speedMs * 3.6, limit: spot.kmh!, wasOver: false)
+            : level.saysWarnings && farTooFast(kmh: speedMs * 3.6, limit: spot.kmh!),
       AheadKind.limitEnds => level.saysAll,
       AheadKind.jamAccident => false, // the detour says it, no second announcement
       _ => level.saysWarnings,
@@ -111,8 +110,14 @@ class AheadWatch {
     if (e == null) return;
     _spoke = false;
     update(
-        route: e.route, along: c.along, speedMs: c.speed, limits: c.limits,
-        reports: c.reports, traffic: c.traffic, signs: c.game.signs);
+      route: e.route,
+      along: c.along,
+      speedMs: c.speed,
+      limits: c.limits,
+      reports: c.reports,
+      traffic: c.traffic,
+      signs: c.game.signs,
+    );
     _sayHazard(c);
   }
 
@@ -136,13 +141,15 @@ class AheadWatch {
     final current = limits.shownLimit;
     final now = limits.clock;
     // A limit outside its hours is no hint and holds no stretch of the map.
-    final held = [for (final r in limits.remembered) if (r.holdsAt(now)) r];
+    final held = [
+      for (final r in limits.remembered)
+        if (r.holdsAt(now)) r,
+    ];
     final horizon = AheadTracker.tiers.last + AheadScan.step;
     final routeLimits = limits.routeLimits;
     final mapSpots = routeLimits == null
         ? const <AheadSpot>[]
-        : _scan.mapLimits(
-            limits: routeLimits, route: route, along: along, horizon: horizon, current: current);
+        : _scan.mapLimits(limits: routeLimits, route: route, along: along, horizon: horizon, current: current);
     final own = [
       ..._scan.remembered(held, along, current),
       ..._scan.townGates(limits.townGates, route, along, current, inTown: limits.inTown),
@@ -152,7 +159,13 @@ class AheadWatch {
       spots: [
         if (routeLimits != null)
           ..._scan.mapLimits(
-              limits: routeLimits, route: route, along: along, horizon: 700, current: current, higher: true),
+            limits: routeLimits,
+            route: route,
+            along: along,
+            horizon: 700,
+            current: current,
+            higher: true,
+          ),
         ..._scan.remembered(held, along, current, higher: true),
         ..._scan.townGates(limits.townGates, route, along, current, inTown: limits.inTown, higher: true),
       ],

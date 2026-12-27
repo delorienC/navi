@@ -11,7 +11,12 @@ List<MapMenuEntry> testLogMenuEntries(BuildContext context, [TestLog? of]) {
   final log = of ?? TestLog.instance;
   void show(String text, {int seconds = 2}) => ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text), duration: Duration(seconds: seconds)));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        duration: Duration(seconds: seconds),
+      ),
+    );
   return [
     MapMenuEntry(
       icon: Icons.bug_report_outlined,
@@ -38,13 +43,15 @@ List<MapMenuEntry> testLogMenuEntries(BuildContext context, [TestLog? of]) {
               content: const Text(TestLogTexts.deleteConfirmBody),
               actions: [
                 TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size(96, 56)),
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text(TestLogTexts.deleteConfirmNo)),
+                  style: TextButton.styleFrom(minimumSize: const Size(96, 56)),
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text(TestLogTexts.deleteConfirmNo),
+                ),
                 FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size(96, 56)),
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text(TestLogTexts.deleteConfirmYes)),
+                  style: FilledButton.styleFrom(minimumSize: const Size(96, 56)),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text(TestLogTexts.deleteConfirmYes),
+                ),
               ],
             ),
           );
@@ -79,9 +86,11 @@ class TestLogPill extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: stopButton, borderRadius: BorderRadius.circular(12)),
-                child: const Text(TestLogTexts.chip,
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(color: Color(0xFFFFC107), fontSize: 11, fontWeight: FontWeight.w700)),
+                child: const Text(
+                  TestLogTexts.chip,
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(color: Color(0xFFFFC107), fontSize: 11, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
     );

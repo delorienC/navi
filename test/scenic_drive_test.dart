@@ -33,16 +33,29 @@ void main() {
   TestWay beside(int id, double aside, {String highway = 'secondary'}) =>
       TestWay(id, [(0, 0), (0, aside), (6000, aside), (6000, 0)], tags: {'highway': highway});
   List<(LatLng, Land)> along(double aside, Land land) => [
-        for (var e = aside - 150; e <= aside + 150; e += 50) ...landAlong(at(0, e), at(6000, e), land),
-      ];
+    for (var e = aside - 150; e <= aside + 150; e += 50) ...landAlong(at(0, e), at(6000, e), land),
+  ];
   final noon = DateTime.utc(2026, 6, 21, 11);
 
-  RouteResult? ask(List<TestWay> ways,
-      {RouteWish wish = RouteWish.scenic, List<(LatLng, Land)> land = const [], List<Sight> sights = const [], List<Parking> parking = const [], DateTime? start}) {
+  RouteResult? ask(
+    List<TestWay> ways, {
+    RouteWish wish = RouteWish.scenic,
+    List<(LatLng, Land)> land = const [],
+    List<Sight> sights = const [],
+    List<Parking> parking = const [],
+    DateTime? start,
+  }) {
     writePack(file, ways);
-    return OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], [wish],
-            scenery: sceneryBytes(land: land, sights: sights), parking: parkingBytes(parking), start: start ?? noon))
-        .firstOrNull;
+    return OfflineRouter.calculateWishes(
+      [file],
+      WishJob(
+        [at(0, 0), at(6000, 0)],
+        [wish],
+        scenery: sceneryBytes(land: land, sights: sights),
+        parking: parkingBytes(parking),
+        start: start ?? noon,
+      ),
+    ).firstOrNull;
   }
 
   bool passes(RouteResult r, num n, num e) => projectOnLine(at(n, e), r.points, r.cumulative).offset < 30;
@@ -57,8 +70,16 @@ void main() {
       view(at(5000, 560), name: 'Ohne Platz'),
     ];
     final parking = [Parking(ParkingKind.open, at(2300, 600)), Parking(ParkingKind.open, at(3050, 620))];
-    List<String> names(RouteWish wish) =>
-        [for (final s in ask([straight, beside(2, 600)], wish: wish, land: land, sights: sights, parking: parking)!.scenes!.sights) s.name];
+    List<String> names(RouteWish wish) => [
+      for (final s in ask(
+        [straight, beside(2, 600)],
+        wish: wish,
+        land: land,
+        sights: sights,
+        parking: parking,
+      )!.scenes!.sights)
+        s.name,
+    ];
     expect(names(RouteWish.scenic), ['Am Weg', 'Mit Platz']);
     expect(names(RouteWish.outing), ['Am Weg', 'Im Wald', 'Altstadt', 'Mit Platz', 'Ohne Platz']);
   });
@@ -94,10 +115,12 @@ void main() {
 
   test('the sun is seen only from a view where the car can halt', () {
     final down = nextSun(DateTime.utc(2026, 6, 21, 17), DateTime.utc(2026, 6, 21, 22), at(3000, 0))!;
-    RouteResult? leaving(List<Parking> parking) => ask([straight, beside(2, 600)],
-        sights: [view(at(3000, 620), name: 'Westblick', from: 270, to: 350)],
-        parking: parking,
-        start: down.at.subtract(const Duration(minutes: 12)));
+    RouteResult? leaving(List<Parking> parking) => ask(
+      [straight, beside(2, 600)],
+      sights: [view(at(3000, 620), name: 'Westblick', from: 270, to: 350)],
+      parking: parking,
+      start: down.at.subtract(const Duration(minutes: 12)),
+    );
     final r = leaving([Parking(ParkingKind.open, at(3050, 620))])!;
     expect(ScenicTexts.line(r.scenes!), startsWith('Sonnenuntergang · Westblick, gegen '));
     expect(leaving(const [])?.scenes?.sun, isNull);
@@ -108,7 +131,10 @@ void main() {
     setUp(() {
       final water = [...along(600, Land.vineyard)];
       nice = ask([straight, beside(2, 600)], land: water)!;
-      tour = nice.copyWith(wishes: {RouteWish.outing}, scenes: const RouteScenes(lands: {NiceLand.forest}));
+      tour = nice.copyWith(
+        wishes: {RouteWish.outing},
+        scenes: const RouteScenes(lands: {NiceLand.forest}),
+      );
       fast = OfflineRouter.calculateWishes([file], WishJob([at(0, 0), at(6000, 0)], const [RouteWish.fastest])).single;
     });
 
@@ -120,7 +146,9 @@ void main() {
     });
 
     test('the one chosen stays chosen when the outing comes', () {
-      final set = ModeRoutes()..routes = [fast]..lookForNice();
+      final set = ModeRoutes()
+        ..routes = [fast]
+        ..lookForNice();
       set.niceDone(RouteWish.scenic, nice, fastest: fast, dark: false);
       set
         ..selected = 1
@@ -134,7 +162,9 @@ void main() {
     });
 
     test('a search that is stopped shows nothing, one without a route says so', () {
-      final set = ModeRoutes()..routes = [fast]..lookForNice();
+      final set = ModeRoutes()
+        ..routes = [fast]
+        ..lookForNice();
       set.niceDone(RouteWish.scenic, null, fastest: fast, dark: true);
       set.stop();
       expect([for (final w in RouteWish.nice) set.nice(w)], [ScenicSearch.noneInTheDark, ScenicSearch.off]);

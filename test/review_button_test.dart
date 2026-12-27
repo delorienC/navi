@@ -29,7 +29,8 @@ void main() {
         expect(button, findsOneWidget);
         final all = find.byType(RoundButton);
         final rects = [for (var i = 0; i < all.evaluate().length; i++) tester.getRect(all.at(i))];
-        final field = tester.getRect(find.byType(TextField).first), me = tester.getRect(find.byTooltip('Mein Standort'));
+        final field = tester.getRect(find.byType(TextField).first),
+            me = tester.getRect(find.byTooltip('Mein Standort'));
         for (final (i, r) in rects.indexed) {
           expect(rects.skip(i + 1).any(r.overlaps), isFalse);
           expect(r.overlaps(field), isFalse);
@@ -56,12 +57,13 @@ void main() {
     SharedPreferences.setMockInitialValues(_prefs);
     var now = DateTime(2026, 12, 23, 14);
     final c = NaviController(
-        location: TestLocation(),
-        storage: StorageService(),
-        voice: TestVoice(),
-        speech: FakeSpeech(),
-        keepAwake: TestKeepAwake(),
-        now: () => now);
+      location: TestLocation(),
+      storage: StorageService(),
+      voice: TestVoice(),
+      speech: FakeSpeech(),
+      keepAwake: TestKeepAwake(),
+      now: () => now,
+    );
     await c.tripInputs.loaded;
     void drive(double speed, int seconds) {
       for (var i = 0; i < seconds; i++) {

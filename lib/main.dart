@@ -14,10 +14,10 @@ void main() {
 }
 
 ThemeMode themeModeOf(Appearance a, {bool darkMap = false}) => switch (a) {
-      Appearance.light => ThemeMode.light,
-      Appearance.dark => ThemeMode.dark,
-      Appearance.system => darkMap ? ThemeMode.dark : ThemeMode.system,
-    };
+  Appearance.light => ThemeMode.light,
+  Appearance.dark => ThemeMode.dark,
+  Appearance.system => darkMap ? ThemeMode.dark : ThemeMode.system,
+};
 
 class NaviApp extends StatefulWidget {
   const NaviApp({super.key});
@@ -59,10 +59,8 @@ class _NaviAppState extends State<NaviApp> {
         theme: lightTheme(),
         darkTheme: darkTheme(),
         themeMode: themeModeOf(_appearance.value, darkMap: _night.value),
-        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-          value: systemBarsFor(Theme.of(context).brightness),
-          child: child!,
-        ),
+        builder: (context, child) =>
+            AnnotatedRegion<SystemUiOverlayStyle>(value: systemBarsFor(Theme.of(context).brightness), child: child!),
         home: MapScreen(appearance: _appearance, night: _night),
       ),
     );

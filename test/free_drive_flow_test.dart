@@ -22,13 +22,13 @@ const _metre = 1 / 111195.0;
 LatLng _at(double m) => LatLng(50 + m * _metre, 10.0);
 
 Map<String, dynamic> _way(int id, double a, double b, String maxspeed) => {
-      'type': 'way',
-      'id': id,
-      'tags': {'highway': 'primary', 'maxspeed': maxspeed},
-      'geometry': [
-        for (var i = 0; i <= 10; i++) {'lat': a + (b - a) * i / 10, 'lon': 10.0}
-      ],
-    };
+  'type': 'way',
+  'id': id,
+  'tags': {'highway': 'primary', 'maxspeed': maxspeed},
+  'geometry': [
+    for (var i = 0; i <= 10; i++) {'lat': a + (b - a) * i / 10, 'lon': 10.0},
+  ],
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,14 +54,15 @@ void main() {
       keepAwake: TestKeepAwake(),
       now: () => now,
       overpass: OverpassService(
-          client: MockClient((_) async {
-            requests++;
-            if (!network) throw Exception('no network');
-            return jsonResponse({
-              'elements': [_way(1, 50.0, 50.02, '70')]
-            });
-          }),
-          wait: (_) async {}),
+        client: MockClient((_) async {
+          requests++;
+          if (!network) throw Exception('no network');
+          return jsonResponse({
+            'elements': [_way(1, 50.0, 50.02, '70')],
+          });
+        }),
+        wait: (_) async {},
+      ),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -156,7 +157,8 @@ void main() {
     });
 
     test('an own limit of an earlier drive is set again by place and direction', () async {
-      await storage.addOwnTrail(OwnTrail(
+      await storage.addOwnTrail(
+        OwnTrail(
           sign: 30,
           kmh: 30,
           roadClass: RoadClass.urban,
@@ -164,7 +166,9 @@ void main() {
           to: _at(900),
           startedAt: DateTime(2026, 12, 20),
           endedAt: DateTime(2026, 12, 20),
-          path: [for (var m = 500.0; m <= 900; m += 50) _at(m)]));
+          path: [for (var m = 500.0; m <= 900; m += 50) _at(m)],
+        ),
+      );
       await driveFrom(100, 14); // 100 .. 282
       await driveFrom(282, 14); // .. 478
       expect(c.limits.own.active, isFalse);
@@ -175,7 +179,8 @@ void main() {
     });
 
     test('the other direction does not set it', () async {
-      await storage.addOwnTrail(OwnTrail(
+      await storage.addOwnTrail(
+        OwnTrail(
           sign: 30,
           kmh: 30,
           roadClass: RoadClass.urban,
@@ -183,7 +188,9 @@ void main() {
           to: _at(900),
           startedAt: DateTime(2026, 12, 20),
           endedAt: DateTime(2026, 12, 20),
-          path: [for (var m = 500.0; m <= 900; m += 50) _at(m)]));
+          path: [for (var m = 500.0; m <= 900; m += 50) _at(m)],
+        ),
+      );
       await driveFrom(100, 14);
       for (var i = 0; i < 6; i++) {
         now = now.add(const Duration(seconds: 1));
@@ -193,14 +200,15 @@ void main() {
     });
 
     OwnTrail trail({required LatLng from, int kmh = 30}) => OwnTrail(
-        sign: kmh,
-        kmh: kmh,
-        roadClass: RoadClass.urban,
-        from: from,
-        to: _at(900),
-        startedAt: DateTime(2026, 12, 20),
-        endedAt: DateTime(2026, 12, 20),
-        path: [from, _at(600), _at(700), _at(900)]);
+      sign: kmh,
+      kmh: kmh,
+      roadClass: RoadClass.urban,
+      from: from,
+      to: _at(900),
+      startedAt: DateTime(2026, 12, 20),
+      endedAt: DateTime(2026, 12, 20),
+      path: [from, _at(600), _at(700), _at(900)],
+    );
 
     test('a remembered limit ahead on the same road is announced', () async {
       await storage.addOwnTrail(trail(from: _at(600)));

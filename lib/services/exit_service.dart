@@ -21,13 +21,7 @@ class Junction {
   /// there is none.
   final List<LatLng> entryRamp;
 
-  const Junction({
-    required this.at,
-    this.ref,
-    this.name,
-    this.exitRamp = const [],
-    this.entryRamp = const [],
-  });
+  const Junction({required this.at, this.ref, this.name, this.exitRamp = const [], this.entryRamp = const []});
 
   bool get hasExit => exitRamp.length >= 2;
 }
@@ -50,12 +44,7 @@ class ExitService {
   }
 
   static String buildQuery(List<LatLng> line) {
-    final coords = line
-        .map(
-          (p) =>
-              '${p.latitude.toStringAsFixed(5)},${p.longitude.toStringAsFixed(5)}',
-        )
-        .join(',');
+    final coords = line.map((p) => '${p.latitude.toStringAsFixed(5)},${p.longitude.toStringAsFixed(5)}').join(',');
     return '[out:json][timeout:25];'
         'node(around:$searchRadius,$coords)[highway=motorway_junction]->.j;'
         '(.j;way(bn.j)[highway=motorway_link];);'
@@ -89,11 +78,7 @@ class ExitService {
           nodes.add(e);
         } else if (e['type'] == 'way') {
           final points = [
-            for (final g in e['geometry'] as List)
-              LatLng(
-                (g['lat'] as num).toDouble(),
-                (g['lon'] as num).toDouble(),
-              ),
+            for (final g in e['geometry'] as List) LatLng((g['lat'] as num).toDouble(), (g['lon'] as num).toDouble()),
           ];
           final reversed = (e['tags'] as Map?)?['oneway'] == '-1';
           if (points.length >= 2) {
@@ -105,26 +90,17 @@ class ExitService {
     final out = <Junction>[];
     for (final n in nodes) {
       try {
-        final at = LatLng(
-          (n['lat'] as num).toDouble(),
-          (n['lon'] as num).toDouble(),
-        );
+        final at = LatLng((n['lat'] as num).toDouble(), (n['lon'] as num).toDouble());
         final tags = (n['tags'] as Map?) ?? const {};
-        final ref = (tags['ref'] as String?)?.trim(),
-            name = (tags['name'] as String?)?.trim();
-        final ramp = ramps
-            .where((r) => distanceMeters(r.first, at) <= _startTolerance)
-            .firstOrNull;
+        final ref = (tags['ref'] as String?)?.trim(), name = (tags['name'] as String?)?.trim();
+        final ramp = ramps.where((r) => distanceMeters(r.first, at) <= _startTolerance).firstOrNull;
         out.add(
           Junction(
             at: at,
             ref: ref == null || ref.isEmpty ? null : ref,
             name: name == null || name.isEmpty ? null : name,
             exitRamp: ramp ?? const [],
-            entryRamp: ramps
-                    .where((r) => distanceMeters(r.last, at) <= _startTolerance)
-                    .firstOrNull ??
-                const [],
+            entryRamp: ramps.where((r) => distanceMeters(r.last, at) <= _startTolerance).firstOrNull ?? const [],
           ),
         );
       } catch (_) {} // one odd element does not spoil the rest

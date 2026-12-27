@@ -9,14 +9,15 @@ const _m = 1 / 111195.0;
 LatLng _at(double metres, {double east = 0}) => LatLng(50 + metres * _m, 10 + east * _m * 1.556);
 
 OwnTrail _trail(LatLng? from, LatLng? to, {int sign = 50, List<LatLng> path = const []}) => OwnTrail(
-    path: path,
-    sign: sign,
-    kmh: sign,
-    roadClass: RoadClass.urban,
-    from: from,
-    to: to,
-    startedAt: DateTime(2026, 12, 20),
-    endedAt: DateTime(2026, 12, 20));
+  path: path,
+  sign: sign,
+  kmh: sign,
+  roadClass: RoadClass.urban,
+  from: from,
+  to: to,
+  startedAt: DateTime(2026, 12, 20),
+  endedAt: DateTime(2026, 12, 20),
+);
 
 void main() {
   final points = [_at(0), _at(2000)];
@@ -35,8 +36,7 @@ void main() {
   });
 
   test('a stretch on another road does not count', () {
-    expect(rememberedStretches(points, cumulative, [_trail(_at(500, east: 200), _at(900, east: 200))]),
-        isEmpty);
+    expect(rememberedStretches(points, cumulative, [_trail(_at(500, east: 200), _at(900, east: 200))]), isEmpty);
   });
 
   test('a stretch without its start is left out', () {
@@ -44,8 +44,10 @@ void main() {
   });
 
   test('the newest stretch comes first', () {
-    final found = rememberedStretches(
-        points, cumulative, [_trail(_at(500), _at(900), sign: 30), _trail(_at(510), _at(890))]);
+    final found = rememberedStretches(points, cumulative, [
+      _trail(_at(500), _at(900), sign: 30),
+      _trail(_at(510), _at(890)),
+    ]);
     expect(found.map((s) => s.trail.sign), [50, 30]);
   });
 
@@ -86,8 +88,7 @@ void main() {
 
     test('without a path the end must still lie on the route', () {
       final turn = [_at(0), _at(900), _at(900, east: 1000)];
-      expect(rememberedStretches(turn, cumulativeDistances(turn), [_trail(_at(500), _at(1500))]),
-          isEmpty);
+      expect(rememberedStretches(turn, cumulativeDistances(turn), [_trail(_at(500), _at(1500))]), isEmpty);
     });
   });
 
@@ -99,7 +100,8 @@ void main() {
     });
 
     test('an old entry without a path is still read', () {
-      final raw = '{"sign":50,"kmh":50,"road":"urban","from":[50.0,10.0],"to":[50.01,10.0],'
+      final raw =
+          '{"sign":50,"kmh":50,"road":"urban","from":[50.0,10.0],"to":[50.01,10.0],'
           '"start":1,"end":2}';
       final t = OwnTrail.decode(raw)!;
       expect(t.path, isEmpty);

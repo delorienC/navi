@@ -36,7 +36,8 @@ extension SpeedWatchBack on SpeedWatch {
     _corrects = false;
     final spoken = _track.back(0, time: spokenAt)?.at, said = _said;
     _keepSpoken(spoken);
-    if (said != null && spoken != null && !identical(said.gate, gate)) _said = (gate: said.gate, at: spoken, inward: said.inward, time: said.time);
+    if (said != null && spoken != null && !identical(said.gate, gate))
+      _said = (gate: said.gate, at: spoken, inward: said.inward, time: said.time);
     _onChange();
   }
 
@@ -47,7 +48,8 @@ extension SpeedWatchBack on SpeedWatch {
     final t = _trail, from = t?.from;
     final said = _said;
     // The border came last and began no stretch: 50 was in force already.
-    if (said != null && _saidJustNow(said) &&
+    if (said != null &&
+        _saidJustNow(said) &&
         (t == null || from == null || (said.time.isAfter(t.startedAt) && distanceMeters(from, said.gate.at) > 5))) {
       return _moveGate(said, meters);
     }
@@ -112,17 +114,18 @@ extension SpeedWatchBack on SpeedWatch {
     }
     _trim(path, driven);
     final cut = OwnTrail(
-        sign: last.sign,
-        kmh: last.kmh,
-        roadClass: last.roadClass,
-        from: last.from,
-        to: at,
-        startedAt: last.startedAt,
-        endedAt: last.endedAt,
-        path: path,
-        window: last.window,
-        length: last.length,
-        exit: last.exit);
+      sign: last.sign,
+      kmh: last.kmh,
+      roadClass: last.roadClass,
+      from: last.from,
+      to: at,
+      startedAt: last.startedAt,
+      endedAt: last.endedAt,
+      path: path,
+      window: last.window,
+      length: last.length,
+      exit: last.exit,
+    );
     _saved = [..._saved.take(_saved.length - 1), cut];
     unawaited(_storage.removeOwnTrail(last).then((_) => _afterStorage(_storage.addOwnTrail(cut))));
   }

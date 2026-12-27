@@ -39,7 +39,13 @@ class _SlowStorage extends StorageService {
 }
 
 RoadReport _works(String id, {LatLng at = _here, LatLng? end, DateTime? made}) => RoadReport(
-    id: id, kind: ReportKind.roadworks, position: at, madeAt: made ?? DateTime(2026, 12, 20), kmh: 60, end: end);
+  id: id,
+  kind: ReportKind.roadworks,
+  position: at,
+  madeAt: made ?? DateTime(2026, 12, 20),
+  kmh: 60,
+  end: end,
+);
 
 Future<void> _settle() async {
   for (var i = 0; i < 20; i++) {

@@ -30,14 +30,14 @@ const _gently = 1.5;
 
 /// About how fast a manoeuvre is driven, in m/s.
 double _speedAt(Maneuver m) => switch (m.type) {
-      'merge' || 'fork' || 'new name' => double.infinity,
-      'off ramp' || 'on ramp' => 80 / 3.6,
-      'arrive' => 0,
-      'roundabout' || 'rotary' || 'roundabout turn' => 30 / 3.6,
-      _ => switch (m.modifier) {
-          'straight' => double.infinity,
-          'slight left' || 'slight right' => 50 / 3.6,
-          'uturn' => 5 / 3.6,
-          _ => 20 / 3.6,
-        },
-    };
+  'merge' || 'fork' || 'new name' => double.infinity,
+  'off ramp' || 'on ramp' => 80 / 3.6,
+  'arrive' => 0,
+  'roundabout' || 'rotary' || 'roundabout turn' => 30 / 3.6,
+  _ => switch (m.modifier) {
+    'straight' => double.infinity,
+    'slight left' || 'slight right' => 50 / 3.6,
+    'uturn' => 5 / 3.6,
+    _ => 20 / 3.6,
+  },
+};

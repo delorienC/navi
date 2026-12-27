@@ -25,23 +25,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     c = NaviController(
       location: TestLocation(),
-      geocoder: GeocodingService(
-        client: MockClient((_) async => jsonResponse({'features': []})),
-      ),
-      router: RoutingService(
-        client: MockClient((_) async => jsonResponse(osrmNorth())),
-      ),
+      geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
+      router: RoutingService(client: MockClient((_) async => jsonResponse(osrmNorth()))),
       storage: StorageService(),
       voice: TestVoice(),
       speech: FakeSpeech(),
       keepAwake: TestKeepAwake(),
-      overpass: OverpassService(
-        client: MockClient((_) async => jsonResponse({'elements': []})),
-        wait: (_) async {},
-      ),
-      traffic: TrafficService(
-        client: MockClient((_) async => http.Response('[]', 200)),
-      ),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
 
@@ -92,26 +83,20 @@ void main() {
 
   Finder sign() => find.byType(SpeedLimitSign);
 
-  testWidgets(
-    'a limit shows in the middle, stands, flies to its place in the list, goes',
-    (tester) async {
-      await start(tester, app());
-      expect(sign(), findsNothing);
-      await say(tester, 'Tempolimit 50');
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(tester.getCenter(sign()), const Offset(180, 380));
-      expect(tester.getSize(sign()).width, 288 - 6, reason: 'three times the former 96');
-      await tester.pump(const Duration(milliseconds: 540));
-      expect(tester.getCenter(sign()), const Offset(180, 380));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        (tester.getCenter(sign()) - const Offset(60, 694)).distance,
-        lessThan(40),
-      );
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(sign(), findsNothing);
-    },
-  );
+  testWidgets('a limit shows in the middle, stands, flies to its place in the list, goes', (tester) async {
+    await start(tester, app());
+    expect(sign(), findsNothing);
+    await say(tester, 'Tempolimit 50');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.getCenter(sign()), const Offset(180, 380));
+    expect(tester.getSize(sign()).width, 288 - 6, reason: 'three times the former 96');
+    await tester.pump(const Duration(milliseconds: 540));
+    expect(tester.getCenter(sign()), const Offset(180, 380));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect((tester.getCenter(sign()) - const Offset(60, 694)).distance, lessThan(40));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(sign(), findsNothing);
+  });
 
   testWidgets('undo and unknown sentences show nothing', (tester) async {
     await start(tester, app());
@@ -123,9 +108,7 @@ void main() {
     expect(sign(), findsNothing);
   });
 
-  testWidgets('a new command replaces the sign; only one at a time', (
-    tester,
-  ) async {
+  testWidgets('a new command replaces the sign; only one at a time', (tester) async {
     await start(tester, app());
     await say(tester, 'Tempolimit 50');
     await tester.pump(const Duration(milliseconds: 500));
@@ -134,11 +117,8 @@ void main() {
     expect(sign(), findsOneWidget);
   });
 
-  testWidgets('reduced motion: fades in the middle, never moves', (
-    tester,
-  ) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
+  testWidgets('reduced motion: fades in the middle, never moves', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     await start(tester, app());
     await say(tester, 'Tempolimit 50');
     await tester.pump(const Duration(milliseconds: 900));
@@ -147,9 +127,7 @@ void main() {
     expect(sign(), findsNothing);
   });
 
-  testWidgets('landscape: the middle of the map right of the left panel', (
-    tester,
-  ) async {
+  testWidgets('landscape: the middle of the map right of the left panel', (tester) async {
     tester.view.physicalSize = const Size(800, 360);
     tester.view.devicePixelRatio = 1;
     await start(tester, app(leftInset: 300));
@@ -177,9 +155,7 @@ void main() {
     expect(sign(), findsNothing);
   });
 
-  testWidgets('a missing place: the sign fades in place, no crash', (
-    tester,
-  ) async {
+  testWidgets('a missing place: the sign fades in place, no crash', (tester) async {
     await start(tester, app());
     await say(tester, 'Stau');
     await tester.pump(const Duration(milliseconds: 1500));
@@ -194,7 +170,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
     await tester.pump(const Duration(milliseconds: 280));
     final at = tester.getCenter(
-        find.descendant(of: find.byType(VoiceCueOverlay), matching: find.byType(Transform)).first);
+      find.descendant(of: find.byType(VoiceCueOverlay), matching: find.byType(Transform)).first,
+    );
     await tester.pump(const Duration(seconds: 1));
     return at;
   }

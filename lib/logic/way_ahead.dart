@@ -27,10 +27,11 @@ class WayAhead {
   final List<double> _lengths;
   final RouteStrip _strip;
 
-  factory WayAhead(List<LatLng> line, [List<double>? lengths]) => WayAhead._(line, lengths ?? cumulativeDistances(line));
+  factory WayAhead(List<LatLng> line, [List<double>? lengths]) =>
+      WayAhead._(line, lengths ?? cumulativeDistances(line));
 
   WayAhead._(this.line, this._lengths)
-      : _strip = RouteStrip(line, _lengths, 0, 111195e-5 * math.cos(line.first.latitudeInRad));
+    : _strip = RouteStrip(line, _lengths, 0, 111195e-5 * math.cos(line.first.latitudeInRad));
 
   /// Length of the line, and the place on it after [m] metres.
   double get length => _lengths.last;

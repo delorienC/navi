@@ -13,28 +13,19 @@ import 'package:navi/services/traffic_events.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:navi/traffic_models.dart';
 
-http.Response reply(String body, [int status = 200]) => http.Response.bytes(
-  utf8.encode(body),
-  status,
-  headers: {'content-type': 'application/json; charset=utf-8'},
-);
+http.Response reply(String body, [int status = 200]) =>
+    http.Response.bytes(utf8.encode(body), status, headers: {'content-type': 'application/json; charset=utf-8'});
 
-String fixture(String name) =>
-    File('test/fixtures/$name.json').readAsStringSync();
+String fixture(String name) => File('test/fixtures/$name.json').readAsStringSync();
 
-List<TrafficEvent> parse(String name, TrafficFeed feed, String road) =>
-    parseTrafficFeed(fixture(name), feed, road);
+List<TrafficEvent> parse(String name, TrafficFeed feed, String road) => parseTrafficFeed(fixture(name), feed, road);
 
-LatLng coord(List<dynamic> c) =>
-    LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble());
+LatLng coord(List<dynamic> c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble());
 
 /// Geometry of the [index]th report of a fixture list.
 List<LatLng> geometryOf(String name, String feed, int index) {
   final list = (jsonDecode(fixture(name)) as Map)[feed] as List;
-  return [
-    for (final c in list[index]['geometry']['coordinates'] as List)
-      coord(c as List),
-  ];
+  return [for (final c in list[index]['geometry']['coordinates'] as List) coord(c as List)];
 }
 
 RouteResult routeOn(List<LatLng> points, {List<String> refs = const ['A 8']}) {
@@ -58,8 +49,7 @@ RouteResult routeOn(List<LatLng> points, {List<String> refs = const ['A 8']}) {
   );
 }
 
-LatLng north(LatLng p, double meters) =>
-    LatLng(p.latitude + meters / 111195, p.longitude);
+LatLng north(LatLng p, double meters) => LatLng(p.latitude + meters / 111195, p.longitude);
 
 void main() {
   group('road references', () {
@@ -79,10 +69,7 @@ void main() {
 
     test('the roads of a route are sorted by length and capped', () {
       final pts = [const LatLng(50, 8), const LatLng(50.1, 8)];
-      final route = routeOn(
-        pts,
-        refs: ['A 1', 'A 2 / A 3', 'A 4', 'A 5', 'A 6', 'A 7', 'A 8'],
-      );
+      final route = routeOn(pts, refs: ['A 1', 'A 2 / A 3', 'A 4', 'A 5', 'A 6', 'A 7', 'A 8']);
       expect(motorwaysOnRoute(route).length, trafficMaxRoads);
       expect(motorwaysOnRoute(route, max: 2), ['A1', 'A2']);
     });
@@ -90,18 +77,11 @@ void main() {
 
   group('parser with real answers', () {
     test('the list of an empty road is empty', () {
-      expect(
-        parse('autobahn_a66_warning', TrafficFeed.warning, 'A66'),
-        isEmpty,
-      );
+      expect(parse('autobahn_a66_warning', TrafficFeed.warning, 'A66'), isEmpty);
     });
 
     test('roadworks are read with position, stretch and time', () {
-      final events = parse(
-        'autobahn_a66_roadworks',
-        TrafficFeed.roadworks,
-        'A66',
-      );
+      final events = parse('autobahn_a66_roadworks', TrafficFeed.roadworks, 'A66');
       expect(events, hasLength(9));
       final first = events.first;
       expect(first.kind, TrafficKind.roadworks);
@@ -123,12 +103,7 @@ void main() {
 
     test('a jam is told from other warnings, with the delay', () {
       final events = parse('autobahn_a3_warning', TrafficFeed.warning, 'A3');
-      expect(events.map((e) => e.kind), [
-        TrafficKind.jam,
-        TrafficKind.jam,
-        TrafficKind.hazard,
-        TrafficKind.hazard,
-      ]);
+      expect(events.map((e) => e.kind), [TrafficKind.jam, TrafficKind.jam, TrafficKind.hazard, TrafficKind.hazard]);
       expect(events.first.delayMinutes, 12);
       expect(events.last.delayMinutes, isNull);
     });
@@ -149,18 +124,9 @@ void main() {
     });
 
     test('broken or foreign answers are refused', () {
-      expect(
-        () => parseTrafficFeed('<html>', TrafficFeed.warning, 'A8'),
-        throwsFormatException,
-      );
-      expect(
-        () => parseTrafficFeed('{"roadworks": []}', TrafficFeed.warning, 'A8'),
-        throwsFormatException,
-      );
-      expect(
-        () => parseTrafficFeed('[]', TrafficFeed.warning, 'A8'),
-        throwsFormatException,
-      );
+      expect(() => parseTrafficFeed('<html>', TrafficFeed.warning, 'A8'), throwsFormatException);
+      expect(() => parseTrafficFeed('{"roadworks": []}', TrafficFeed.warning, 'A8'), throwsFormatException);
+      expect(() => parseTrafficFeed('[]', TrafficFeed.warning, 'A8'), throwsFormatException);
     });
   });
 
@@ -168,100 +134,55 @@ void main() {
     final a8 = parse('autobahn_a8_warning', TrafficFeed.warning, 'A8');
     final eastbound = geometryOf('autobahn_a8_warning', 'warning', 0);
 
-    test(
-      'a route along the report finds it, with the second one inside it',
-      () {
-        final found = reportsOnRoute(a8, routeOn(eastbound));
-        expect(found.map((e) => e.event.id), [a8[0].id, a8[1].id]);
-        expect(found.first.alongStart, lessThan(50));
-        expect(found.first.offset, lessThan(trafficMaxOffset));
-        expect(found.last.alongStart, greaterThan(found.first.alongStart));
-      },
-    );
+    test('a route along the report finds it, with the second one inside it', () {
+      final found = reportsOnRoute(a8, routeOn(eastbound));
+      expect(found.map((e) => e.event.id), [a8[0].id, a8[1].id]);
+      expect(found.first.alongStart, lessThan(50));
+      expect(found.first.offset, lessThan(trafficMaxOffset));
+      expect(found.last.alongStart, greaterThan(found.first.alongStart));
+    });
 
     test('the other carriageway is not meant', () {
       final found = reportsOnRoute(a8, routeOn(eastbound.reversed.toList()));
-      expect(found.map((e) => e.event.id), [
-        a8[2].id,
-      ], reason: 'only the westbound report');
+      expect(found.map((e) => e.event.id), [a8[2].id], reason: 'only the westbound report');
     });
 
-    test(
-      'a route in the other direction finds the report of that direction',
-      () {
-        final westbound = geometryOf('autobahn_a8_warning', 'warning', 2);
-        final found = reportsOnRoute(a8, routeOn(westbound));
-        expect(found.single.event.id, a8[2].id);
-        // A lane closed for work vehicles, no jam and no lost time named.
-        expect(found.single.event.kind, TrafficKind.hazard);
-      },
-    );
+    test('a route in the other direction finds the report of that direction', () {
+      final westbound = geometryOf('autobahn_a8_warning', 'warning', 2);
+      final found = reportsOnRoute(a8, routeOn(westbound));
+      expect(found.single.event.id, a8[2].id);
+      // A lane closed for work vehicles, no jam and no lost time named.
+      expect(found.single.event.kind, TrafficKind.hazard);
+    });
 
-    test(
-      'a route 400 m beside the report does not find it, 100 m beside it does',
-      () {
-        expect(
-          reportsOnRoute(
-            a8,
-            routeOn(eastbound.map((p) => north(p, 400)).toList()),
-          ),
-          isEmpty,
-        );
-        expect(
-          reportsOnRoute(
-            a8,
-            routeOn(eastbound.map((p) => north(p, 100)).toList()),
-          ),
-          isNotEmpty,
-        );
-      },
-    );
+    test('a route 400 m beside the report does not find it, 100 m beside it does', () {
+      expect(reportsOnRoute(a8, routeOn(eastbound.map((p) => north(p, 400)).toList())), isEmpty);
+      expect(reportsOnRoute(a8, routeOn(eastbound.map((p) => north(p, 100)).toList())), isNotEmpty);
+    });
 
     test('reports for later are dropped', () {
       final body = jsonDecode(fixture('autobahn_a8_warning')) as Map;
       for (final w in body['warning'] as List) {
         (w as Map)['future'] = true;
       }
-      final later = parseTrafficFeed(
-        jsonEncode(body),
-        TrafficFeed.warning,
-        'A8',
-      );
+      final later = parseTrafficFeed(jsonEncode(body), TrafficFeed.warning, 'A8');
       expect(reportsOnRoute(later, routeOn(eastbound)), isEmpty);
     });
 
     test('a closure on the route blocks it, roadworks do not', () {
-      final closures = parse(
-        'autobahn_a66_closure',
-        TrafficFeed.closure,
-        'A66',
-      );
+      final closures = parse('autobahn_a66_closure', TrafficFeed.closure, 'A66');
       final ramp = geometryOf('autobahn_a66_closure', 'closure', 0);
-      final route = routeOn(
-        [north(ramp.first, -30), ...ramp, north(ramp.last, 30)],
-        refs: ['A 66'],
-      );
+      final route = routeOn([north(ramp.first, -30), ...ramp, north(ramp.last, 30)], refs: ['A 66']);
       final found = reportsOnRoute(closures, route);
       expect(found.first.blocksRoute, isTrue);
 
-      final works = parse(
-        'autobahn_a66_roadworks',
-        TrafficFeed.roadworks,
-        'A66',
-      );
-      final onWorks = reportsOnRoute(
-        works,
-        routeOn(geometryOf('autobahn_a66_roadworks', 'roadworks', 0)),
-      );
+      final works = parse('autobahn_a66_roadworks', TrafficFeed.roadworks, 'A66');
+      final onWorks = reportsOnRoute(works, routeOn(geometryOf('autobahn_a66_roadworks', 'roadworks', 0)));
       expect(onWorks.first.blocksRoute, isFalse);
     });
 
     test('a closure that only touches the route end does not block it', () {
-      final closures = parse(
-        'autobahn_a66_closure',
-        TrafficFeed.closure,
-        'A66',
-      );
+      final closures = parse('autobahn_a66_closure', TrafficFeed.closure, 'A66');
       final g = closures.first.geometry;
       final route = routeOn([north(g.first, -500), g.first]);
       final found = reportsOnRoute(closures, route);
@@ -271,10 +192,7 @@ void main() {
     test('results are sorted along the route', () {
       final all = [...a8.reversed];
       final found = reportsOnRoute(all, routeOn(eastbound));
-      expect(
-        found.map((e) => e.alongStart).toList(),
-        orderedEquals([...found.map((e) => e.alongStart)]..sort()),
-      );
+      expect(found.map((e) => e.alongStart).toList(), orderedEquals([...found.map((e) => e.alongStart)]..sort()));
     });
   });
 
@@ -285,9 +203,7 @@ void main() {
 
     String answer(Uri url) {
       final feed = url.pathSegments.last;
-      return feed == 'warning'
-          ? fixture('autobahn_a8_warning')
-          : '{"$feed":[]}';
+      return feed == 'warning' ? fixture('autobahn_a8_warning') : '{"$feed":[]}';
     }
 
     TrafficService service(
@@ -311,32 +227,25 @@ void main() {
       now = DateTime(2026, 12, 21, 9);
     });
 
-    test(
-      'asks the three lists of each motorway with the app user agent',
-      () async {
-        final report = await service(ok).reportFor(routeOn(eastbound));
-        expect(
-          asked.map((r) => r.url.toString()),
-          unorderedEquals([
-            'https://verkehr.autobahn.de/o/autobahn/A8/services/warning',
-            'https://verkehr.autobahn.de/o/autobahn/A8/services/roadworks',
-            'https://verkehr.autobahn.de/o/autobahn/A8/services/closure',
-          ]),
-        );
-        expect(
-          asked.every((r) => r.headers['User-Agent'] == ApiConfig.userAgent),
-          isTrue,
-        );
-        expect(report.roads, ['A8']);
-        expect(report.events, hasLength(2));
-        expect(report.hasError, isFalse);
-        expect(report.updated, now);
-      },
-    );
+    test('asks the three lists of each motorway with the app user agent', () async {
+      final report = await service(ok).reportFor(routeOn(eastbound));
+      expect(
+        asked.map((r) => r.url.toString()),
+        unorderedEquals([
+          'https://verkehr.autobahn.de/o/autobahn/A8/services/warning',
+          'https://verkehr.autobahn.de/o/autobahn/A8/services/roadworks',
+          'https://verkehr.autobahn.de/o/autobahn/A8/services/closure',
+        ]),
+      );
+      expect(asked.every((r) => r.headers['User-Agent'] == ApiConfig.userAgent), isTrue);
+      expect(report.roads, ['A8']);
+      expect(report.events, hasLength(2));
+      expect(report.hasError, isFalse);
+      expect(report.updated, now);
+    });
 
     test('a route without motorway asks nothing', () async {
-      final report = await service(ok)
-          .reportFor(routeOn(eastbound, refs: ['B 12']));
+      final report = await service(ok).reportFor(routeOn(eastbound, refs: ['B 12']));
       expect(asked, isEmpty);
       expect(report.events, isEmpty);
       expect(report.hasError, isFalse);
@@ -355,10 +264,7 @@ void main() {
 
     test('simultaneous calls share one request per list', () async {
       final s = service(ok);
-      await Future.wait([
-        s.reportFor(routeOn(eastbound)),
-        s.reportFor(routeOn(eastbound)),
-      ]);
+      await Future.wait([s.reportFor(routeOn(eastbound)), s.reportFor(routeOn(eastbound))]);
       expect(asked, hasLength(3));
     });
 
@@ -370,17 +276,14 @@ void main() {
         running--;
         return reply(answer(r.url));
       }, parallel: 2);
-      final report = await s.reportFor(
-        routeOn(eastbound, refs: ['A 8', 'A 9', 'A 10']),
-      );
+      final report = await s.reportFor(routeOn(eastbound, refs: ['A 8', 'A 9', 'A 10']));
       expect(asked, hasLength(9));
       expect(most, 2);
       expect(report.hasError, isFalse);
     });
 
     test('a server error gives an empty list and names the road', () async {
-      final report = await service((r) async => http.Response('boom', 500))
-          .reportFor(routeOn(eastbound));
+      final report = await service((r) async => http.Response('boom', 500)).reportFor(routeOn(eastbound));
       expect(report.events, isEmpty);
       expect(report.failedRoads, ['A8']);
       expect(report.hasError, isTrue);
@@ -388,9 +291,7 @@ void main() {
     });
 
     test('broken JSON is an error, not an empty list', () async {
-      final report = await service(
-        (r) async => http.Response('{"warning": ', 200),
-      ).reportFor(routeOn(eastbound));
+      final report = await service((r) async => http.Response('{"warning": ', 200)).reportFor(routeOn(eastbound));
       expect(report.failedRoads, ['A8']);
     });
 
@@ -404,9 +305,7 @@ void main() {
     });
 
     test('no connection is an error', () async {
-      final report = await service(
-        (r) async => throw const SocketException('offline'),
-      ).reportFor(routeOn(eastbound));
+      final report = await service((r) async => throw const SocketException('offline')).reportFor(routeOn(eastbound));
       expect(report.failedRoads, ['A8']);
     });
 
@@ -427,28 +326,21 @@ void main() {
       expect(asked, hasLength(9));
     });
 
-    test(
-      'old data stays visible when a refresh fails, and the error is named',
-      () async {
-        var fail = false;
-        final s = service(
-          (r) async => fail ? http.Response('boom', 500) : reply(answer(r.url)),
-        );
-        await s.reportFor(routeOn(eastbound));
-        fail = true;
-        now = now.add(const Duration(minutes: 6));
-        final report = await s.reportFor(routeOn(eastbound));
-        expect(report.events, hasLength(2));
-        expect(report.failedRoads, ['A8']);
-        expect(report.updated, DateTime(2026, 12, 21, 9));
-      },
-    );
+    test('old data stays visible when a refresh fails, and the error is named', () async {
+      var fail = false;
+      final s = service((r) async => fail ? http.Response('boom', 500) : reply(answer(r.url)));
+      await s.reportFor(routeOn(eastbound));
+      fail = true;
+      now = now.add(const Duration(minutes: 6));
+      final report = await s.reportFor(routeOn(eastbound));
+      expect(report.events, hasLength(2));
+      expect(report.failedRoads, ['A8']);
+      expect(report.updated, DateTime(2026, 12, 21, 9));
+    });
 
     test('a success after an error clears the error', () async {
       var fail = true;
-      final s = service(
-        (r) async => fail ? http.Response('boom', 500) : reply(answer(r.url)),
-      );
+      final s = service((r) async => fail ? http.Response('boom', 500) : reply(answer(r.url)));
       await s.reportFor(routeOn(eastbound));
       fail = false;
       now = now.add(const Duration(seconds: 31));
@@ -459,15 +351,10 @@ void main() {
 
     test('the blocking report is found and the source line is fixed', () async {
       final ramp = geometryOf('autobahn_a66_closure', 'closure', 0);
-      final route = routeOn(
-        [north(ramp.first, -30), ...ramp, north(ramp.last, 30)],
-        refs: ['A 66'],
-      );
+      final route = routeOn([north(ramp.first, -30), ...ramp, north(ramp.last, 30)], refs: ['A 66']);
       final report = await service(
         (r) async => reply(
-          r.url.pathSegments.last == 'closure'
-              ? fixture('autobahn_a66_closure')
-              : '{"${r.url.pathSegments.last}":[]}',
+          r.url.pathSegments.last == 'closure' ? fixture('autobahn_a66_closure') : '{"${r.url.pathSegments.last}":[]}',
         ),
       ).reportFor(route);
       expect(report.firstBlocking, isNotNull);

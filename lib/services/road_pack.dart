@@ -55,8 +55,7 @@ class RoadPack implements RoadCells {
       // Checked before reading: a damaged number must not reserve gigabytes.
       if (count * 16 > f.lengthSync() - f.positionSync()) throw const FormatException('index cut off');
       final index = f.readSync(count * 16);
-      return RoadPack._(
-          f, head, ByteData.sublistView(index), count, 16 + headLength + count * 16);
+      return RoadPack._(f, head, ByteData.sublistView(index), count, 16 + headLength + count * 16);
     } catch (e) {
       ErrorTrace.note('road file', e);
       f?.closeSync();
@@ -120,7 +119,10 @@ class RoadPack implements RoadCells {
     final r = _Reader(bytes);
     return (
       ways: _ways(r),
-      rules: List.generate(r.number(), (_) => (from: r.number(), to: r.number(), only: r.number() == 1, via: r.point())),
+      rules: List.generate(
+        r.number(),
+        (_) => (from: r.number(), to: r.number(), only: r.number() == 1, via: r.point()),
+      ),
       closed: List.generate(r.number(), (_) => r.point()),
     );
   }

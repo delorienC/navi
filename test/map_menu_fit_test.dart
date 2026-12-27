@@ -18,8 +18,7 @@ void main() {
 
   Widget app({double scale = 1.0}) => MaterialApp(
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(scale)),
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
       child: child!,
     ),
     home: Scaffold(
@@ -30,10 +29,7 @@ void main() {
               alignment: Alignment.topLeft,
               child: MapMenu(
                 state: state,
-                entries: [
-                  for (final l in labels)
-                    MapMenuEntry(icon: Icons.tune, tooltip: l, onTap: () {}),
-                ],
+                entries: [for (final l in labels) MapMenuEntry(icon: Icons.tune, tooltip: l, onTap: () {})],
               ),
             ),
             Align(
@@ -43,8 +39,7 @@ void main() {
                   context: context,
                   barrierDismissible: true,
                   barrierLabel: 'x',
-                  pageBuilder: (_, _, _) =>
-                      const Center(child: Text('Auswahl')),
+                  pageBuilder: (_, _, _) => const Center(child: Text('Auswahl')),
                 ),
                 child: const Text('Tempo'),
               ),
@@ -56,39 +51,30 @@ void main() {
   );
 
   for (final size in [const Size(2424, 1080), const Size(1080, 2424)]) {
-    testWidgets(
-      'labels are fully readable at ${size.width.toInt()}x${size.height.toInt()}, text 130 %',
-      (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(app(scale: 1.3));
-        state.openNow();
-        await tester.pumpAndSettle();
-        for (final l in labels) {
-          final finder = find.text(l);
-          final paragraph = tester.renderObject<RenderParagraph>(finder);
-          expect(paragraph.didExceedMaxLines, isFalse, reason: l);
-          final box = tester.getRect(finder);
-          expect(box.right, lessThanOrEqualTo(size.width / 3), reason: l);
-          // Every line of the label has the room it needs: no word is cut.
-          final boxes = paragraph.getBoxesForSelection(
-            TextSelection(baseOffset: 0, extentOffset: l.length),
-          );
-          expect(
-            boxes.every((b) => b.right <= box.width + 0.5),
-            isTrue,
-            reason: l,
-          );
-        }
-        await end(tester);
-      },
-    );
+    testWidgets('labels are fully readable at ${size.width.toInt()}x${size.height.toInt()}, text 130 %', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app(scale: 1.3));
+      state.openNow();
+      await tester.pumpAndSettle();
+      for (final l in labels) {
+        final finder = find.text(l);
+        final paragraph = tester.renderObject<RenderParagraph>(finder);
+        expect(paragraph.didExceedMaxLines, isFalse, reason: l);
+        final box = tester.getRect(finder);
+        expect(box.right, lessThanOrEqualTo(size.width / 3), reason: l);
+        // Every line of the label has the room it needs: no word is cut.
+        final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: l.length));
+        expect(boxes.every((b) => b.right <= box.width + 0.5), isTrue, reason: l);
+      }
+      await end(tester);
+    });
   }
 
-  testWidgets('the menu closes when a window opens over the map', (
-    tester,
-  ) async {
+  testWidgets('the menu closes when a window opens over the map', (tester) async {
     await tester.pumpWidget(app());
     state.openNow();
     await tester.pumpAndSettle();

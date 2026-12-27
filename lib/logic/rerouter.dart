@@ -29,8 +29,12 @@ class Rerouter {
   /// The servers did not answer in time the last time: the phone starts at once.
   bool _deaf = false;
 
-  Rerouter(this._router, this._now,
-      {this.stagger = const Duration(seconds: 1), this.headStart = const Duration(seconds: 1)});
+  Rerouter(
+    this._router,
+    this._now, {
+    this.stagger = const Duration(seconds: 1),
+    this.headStart = const Duration(seconds: 1),
+  });
 
   /// The last tries failed; the old route stays.
   bool get failed => _gate.failed;
@@ -66,7 +70,8 @@ class Rerouter {
       final routes = await _fetch(from, to, mode, heading, avoid, rules);
       _gate.reset();
       return (started: true, routes: routes);
-    } catch (_) { // the gate counts the failure and lets a later try through
+    } catch (_) {
+      // the gate counts the failure and lets a later try through
       _gate.fail();
       return (started: true, routes: null);
     } finally {
@@ -82,8 +87,14 @@ class Rerouter {
   /// up to five more tries, a second apart, ask for a way with a stop ahead in
   /// the driving direction (see [ViaAhead]); if they find none either (a dead end) the
   /// first route is taken.
-  Future<List<RouteResult>> _fetch(LatLng from, LatLng to, TravelMode mode, double? heading,
-      List<LatLng> avoid, RerouteRules? rules) async {
+  Future<List<RouteResult>> _fetch(
+    LatLng from,
+    LatLng to,
+    TravelMode mode,
+    double? heading,
+    List<LatLng> avoid,
+    RerouteRules? rules,
+  ) async {
     // The servers know only the fastest way: any other wish the phone answers.
     if (rules != null && rules.wish != RouteWish.fastest) {
       final own = await _onPhone(from, to, mode, heading, avoid, rules, like: rules.old);
@@ -97,10 +108,23 @@ class Rerouter {
     }
     final alternatives = avoid.isNotEmpty || rules != null;
     Future<List<RouteResult>> ask({int range = 60, bool withHeading = true}) => range == 60
-        ? _router.route(from, to,
-            mode: mode, alternatives: alternatives, startBearing: withHeading ? heading : null, avoid: avoid)
-        : _router.routeWithin(from, to,
-            mode: mode, alternatives: alternatives, startBearing: heading, bearingRange: range, avoid: avoid);
+        ? _router.route(
+            from,
+            to,
+            mode: mode,
+            alternatives: alternatives,
+            startBearing: withHeading ? heading : null,
+            avoid: avoid,
+          )
+        : _router.routeWithin(
+            from,
+            to,
+            mode: mode,
+            alternatives: alternatives,
+            startBearing: heading,
+            bearingRange: range,
+            avoid: avoid,
+          );
     List<RouteResult> routes;
     try {
       routes = await (servers ?? ask());
@@ -110,7 +134,10 @@ class Rerouter {
     }
     routes = _clearFirst(routes, avoid);
     if (rules == null) return routes;
-    var allowed = [for (final r in routes) if (rules.accepts(r)) r];
+    var allowed = [
+      for (final r in routes)
+        if (rules.accepts(r)) r,
+    ];
     if (allowed.isEmpty || allowed.every(rules.leadsToLeft)) {
       // The phone knows the way driven and keeps off it. If even its route
       // leads back there is no other way.
@@ -125,10 +152,7 @@ class Rerouter {
         routes = found.all;
       }
     }
-    allowed = [
-      ...allowed.where((r) => !rules.leadsToLeft(r)),
-      ...allowed.where(rules.leadsToLeft),
-    ];
+    allowed = [...allowed.where((r) => !rules.leadsToLeft(r)), ...allowed.where(rules.leadsToLeft)];
     // What the driver reported counts before the rules.
     return _clearFirst([...allowed, ...routes.where((r) => !allowed.contains(r))], avoid);
   }
@@ -137,15 +161,20 @@ class Rerouter {
   /// after [headStart] the phone looks for a way, too, and the first answer is
   /// taken: [own] of the phone or that of the [servers]; neither if both fail.
   Future<({RouteResult? own, Future<List<RouteResult>>? servers})> _first(
-      LatLng from, LatLng to, TravelMode mode, double? heading, RerouteRules rules) async {
+    LatLng from,
+    LatLng to,
+    TravelMode mode,
+    double? heading,
+    RerouteRules rules,
+  ) async {
     var answered = false;
     final servers = _router.fromServers(from, to, mode: mode, startBearing: heading);
     final heard = servers
         .then((r) => !(r.firstOrNull?.offline ?? false), onError: (Object e) => !(e is RoutingException && e.down))
         .then((ok) {
-      _deaf = !ok;
-      return answered = ok;
-    });
+          _deaf = !ok;
+          return answered = ok;
+        });
     if (!_deaf && await heard.timeout(headStart, onTimeout: () => false)) return (own: null, servers: servers);
     final own = await _onPhone(from, to, mode, heading, const [], rules, like: rules.old);
     if (answered) return (own: null, servers: servers);
@@ -154,16 +183,33 @@ class Rerouter {
   }
 
   /// The route of the phone that keeps off the way back; null if it has none.
-  Future<RouteResult?> _onPhone(LatLng from, LatLng to, TravelMode mode, double? heading, List<LatLng> avoid,
-      RerouteRules rules, {required RouteResult like}) async {
+  Future<RouteResult?> _onPhone(
+    LatLng from,
+    LatLng to,
+    TravelMode mode,
+    double? heading,
+    List<LatLng> avoid,
+    RerouteRules rules, {
+    required RouteResult like,
+  }) async {
     if (!mode.motor) return null;
     final old = rules.old;
-    final found = await _router.wished(from, to, [rules.wish], mode: mode,
-        heading: heading, avoid: avoid, refused: rules.driven?.refused ?? const [],
-        back: rules.driven?.back ?? const [],
-        keep: rules.wish.isNice
-            ? [for (var i = 0; i < old.points.length; i++) if (old.cumulative[i] >= rules.leaveAlong) old.points[i]]
-            : const []);
+    final found = await _router.wished(
+      from,
+      to,
+      [rules.wish],
+      mode: mode,
+      heading: heading,
+      avoid: avoid,
+      refused: rules.driven?.refused ?? const [],
+      back: rules.driven?.back ?? const [],
+      keep: rules.wish.isNice
+          ? [
+              for (var i = 0; i < old.points.length; i++)
+                if (old.cumulative[i] >= rules.leaveAlong) old.points[i],
+            ]
+          : const [],
+    );
     return found.firstOrNull?.copyWith(offline: like.offline);
   }
 
@@ -171,8 +217,15 @@ class Rerouter {
   /// after the other: the next only if none before has brought a fine
   /// route by then. The first fine answer wins; later answers change nothing.
   /// Null if none was fine (a dead end, or the servers failed).
-  Future<({List<RouteResult> fine, List<RouteResult> all})?> _withStops(LatLng from, LatLng to,
-      TravelMode mode, double? heading, RerouteRules rules, RouteResult first, List<LatLng> avoid) async {
+  Future<({List<RouteResult> fine, List<RouteResult> all})?> _withStops(
+    LatLng from,
+    LatLng to,
+    TravelMode mode,
+    double? heading,
+    RerouteRules rules,
+    RouteResult first,
+    List<LatLng> avoid,
+  ) async {
     final stops = ViaAhead.candidates(from, to, heading);
     final done = Completer<({List<RouteResult> fine, List<RouteResult> all})?>();
     var open = 0;
@@ -182,15 +235,18 @@ class Rerouter {
       _router
           .route(from, to, mode: mode, alternatives: false, startBearing: heading, via: [via], avoid: avoid)
           .then((more) {
-        final fine = [
-          for (final r in more)
-            if (rules.accepts(r) && ViaAhead.fits(r, first, via)) r
-        ];
-        if (fine.isNotEmpty && !done.isCompleted) done.complete((fine: fine, all: more));
-      }).catchError((_) {}).whenComplete(() { // a failed request only brings no more routes
-        open--;
-        if (!asking && open == 0 && !done.isCompleted) done.complete(null);
-      });
+            final fine = [
+              for (final r in more)
+                if (rules.accepts(r) && ViaAhead.fits(r, first, via)) r,
+            ];
+            if (fine.isNotEmpty && !done.isCompleted) done.complete((fine: fine, all: more));
+          })
+          .catchError((_) {})
+          .whenComplete(() {
+            // a failed request only brings no more routes
+            open--;
+            if (!asking && open == 0 && !done.isCompleted) done.complete(null);
+          });
     }
 
     for (var i = 0; i < stops.length && !done.isCompleted; i++) {

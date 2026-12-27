@@ -19,12 +19,13 @@ import 'support/harness.dart';
 const _portrait = Size(412, 915);
 const _landscape = Size(915, 412);
 
-Future<void> _chooseDestination(WidgetTester tester, Future<void> Function() settle,
-    FakeGeolocator gps) async {
+Future<void> _chooseDestination(WidgetTester tester, Future<void> Function() settle, FakeGeolocator gps) async {
   gps.positions.add(fix(50, 10));
   await settle();
   tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-      const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+    const TapPosition(Offset.zero, Offset.zero),
+    const LatLng(50.01, 10),
+  );
   await settle();
 }
 
@@ -207,18 +208,19 @@ void main() {
         await tester.pumpWidget(app(Speedometer(speed: 20, limit: 80, over: false, portrait: portrait)));
         // Only the speed lights up; the fine places are dark shading.
         expect(
-            find.descendant(
-                of: find.byType(Speedometer),
-                matching: find.byWidgetPredicate((w) => w is LedNumber && w.chars.any((c) => c != ' '))),
-            findsOneWidget);
+          find.descendant(
+            of: find.byType(Speedometer),
+            matching: find.byWidgetPredicate((w) => w is LedNumber && w.chars.any((c) => c != ' ')),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('LIMIT'), findsNothing);
       }
       await tester.pumpWidget(app(const Speedometer(speed: 20, limit: 80, over: false, gap: 70)));
       expect(find.text('80'), findsNothing);
     });
 
-    testWidgets('over the limit the digits blink and the lamp says so, below it stays still',
-        (tester) async {
+    testWidgets('over the limit the digits blink and the lamp says so, below it stays still', (tester) async {
       Future<bool> blinks(bool over) async {
         await tester.pumpWidget(app(Speedometer(speed: over ? 20 : 10, limit: 50, over: over)));
         return find
@@ -243,9 +245,18 @@ void main() {
 
     test('each digit lights the right segments', () {
       const expected = {
-        '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg',
-        '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
-        '-': 'g', ' ': '',
+        '0': 'abcdef',
+        '1': 'bc',
+        '2': 'abdeg',
+        '3': 'abcdg',
+        '4': 'bcfg',
+        '5': 'acdfg',
+        '6': 'acdefg',
+        '7': 'abc',
+        '8': 'abcdefg',
+        '9': 'abcdfg',
+        '-': 'g',
+        ' ': '',
       };
       expected.forEach((char, segments) => expect(LedMath.segments(char), segments));
     });
@@ -270,14 +281,15 @@ void main() {
       expect(LedMath.blinkLow, greaterThanOrEqualTo(0.35));
     });
 
-    testWidgets('the display paints without errors, compact and full, light and dark',
-        (tester) async {
+    testWidgets('the display paints without errors, compact and full, light and dark', (tester) async {
       for (final dark in [false, true]) {
         for (final compact in [false, true]) {
-          await tester.pumpWidget(MaterialApp(
-            theme: dark ? ThemeData.dark() : ThemeData.light(),
-            home: Center(child: Speedometer(speed: 20, limit: 80, over: false, gap: compact ? 70 : 200)),
-          ));
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: dark ? ThemeData.dark() : ThemeData.light(),
+              home: Center(child: Speedometer(speed: 20, limit: 80, over: false, gap: compact ? 70 : 200)),
+            ),
+          );
           await tester.pumpAndSettle();
           expect(find.byType(CustomPaint), findsWidgets);
           expect(tester.takeException(), isNull);
@@ -286,11 +298,9 @@ void main() {
     });
 
     testWidgets('curve and hazard have their lamps and do not take taps', (tester) async {
-      await tester.pumpWidget(app(const Speedometer(
-          speed: 10, limit: null, over: false, hint: DriveHint.curve)));
+      await tester.pumpWidget(app(const Speedometer(speed: 10, limit: null, over: false, hint: DriveHint.curve)));
       expect(find.bySemanticsLabel(Texts.curveHintLabel), findsOneWidget);
-      await tester.pumpWidget(app(const Speedometer(
-          speed: 10, limit: null, over: false, hint: DriveHint.brake)));
+      await tester.pumpWidget(app(const Speedometer(speed: 10, limit: null, over: false, hint: DriveHint.brake)));
       expect(find.bySemanticsLabel(Texts.brakeHintLabel), findsOneWidget);
       final ignore = find.ancestor(of: find.byType(Speedometer), matching: find.byType(IgnorePointer));
       expect(ignore, findsWidgets);
@@ -326,7 +336,8 @@ void main() {
       expect(find.text('50'), findsOneWidget);
       expect(find.textContaining('km/h'), findsNothing);
       final material = tester.widget<Material>(
-          find.descendant(of: find.byType(SpeedLimitSign), matching: find.byType(Material)).first);
+        find.descendant(of: find.byType(SpeedLimitSign), matching: find.byType(Material)).first,
+      );
       expect(material.shape, isA<CircleBorder>());
     });
 
@@ -338,33 +349,42 @@ void main() {
 
   group('banner', () {
     NavState state({bool offRoute = false}) => NavState(
-          nextStep: RouteStep(
-              maneuver: Maneuver(type: 'turn', modifier: 'left', location: const LatLng(50, 10)),
-              name: 'Ringstraße',
-              distance: 100,
-              duration: 10,
-              alongRoute: 100),
-          stepAfter: null,
-          distanceToNext: 100,
-          remainingDistance: 500,
-          remainingDuration: 60,
-          snappedPosition: const LatLng(50, 10),
-          routeBearing: 0,
-          offRoute: offRoute,
-          arrived: false,
-        );
+      nextStep: RouteStep(
+        maneuver: Maneuver(type: 'turn', modifier: 'left', location: const LatLng(50, 10)),
+        name: 'Ringstraße',
+        distance: 100,
+        duration: 10,
+        alongRoute: 100,
+      ),
+      stepAfter: null,
+      distanceToNext: 100,
+      remainingDistance: 500,
+      remainingDuration: 60,
+      snappedPosition: const LatLng(50, 10),
+      routeBearing: 0,
+      offRoute: offRoute,
+      arrived: false,
+    );
 
-    Future<void> pumpBanner(WidgetTester tester, NavState nav,
-        {bool rerouting = false, bool offline = false, bool gpsLost = false}) {
-      return tester.pumpWidget(MaterialApp(
-        home: ManeuverBanner(
+    Future<void> pumpBanner(
+      WidgetTester tester,
+      NavState nav, {
+      bool rerouting = false,
+      bool offline = false,
+      bool gpsLost = false,
+    }) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: ManeuverBanner(
             nav: nav,
             mode: TravelMode.car,
             rerouting: rerouting,
             gpsLost: gpsLost,
             offline: offline,
-            destinationName: 'Ziel'),
-      ));
+            destinationName: 'Ziel',
+          ),
+        ),
+      );
     }
 
     testWidgets('off the route and offline the banner does not claim to calculate', (tester) async {

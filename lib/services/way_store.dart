@@ -22,9 +22,17 @@ class RawWay {
 
   /// The tags the app reads; all others are not worth the space.
   static const keptTags = {
-    'highway', 'maxspeed', 'maxspeed:forward', 'maxspeed:backward',
-    'maxspeed:conditional', 'oneway', 'junction', 'zone:traffic',
-    'access', 'vehicle', 'motor_vehicle',
+    'highway',
+    'maxspeed',
+    'maxspeed:forward',
+    'maxspeed:backward',
+    'maxspeed:conditional',
+    'oneway',
+    'junction',
+    'zone:traffic',
+    'access',
+    'vehicle',
+    'motor_vehicle',
   };
 
   SpeedWay toWay() => SpeedWay.fromTags(id, points, tags);
@@ -166,7 +174,10 @@ class WayStore {
     final built = [for (final raw in loaded) (raw, raw.toWay())];
     final d = dir;
     for (final cell in cells) {
-      final ways = [for (final (raw, way) in built) if (WayCells.touches(way, cell)) raw];
+      final ways = [
+        for (final (raw, way) in built)
+          if (WayCells.touches(way, cell)) raw,
+      ];
       _ways[cell] = ways;
       _checked.add(cell);
       _fetched[cell] = now.millisecondsSinceEpoch;
@@ -186,17 +197,19 @@ class WayStore {
   static const _inline = 100000;
 
   static String _encode(int t, List<RawWay> ways) => jsonEncode({
-        'v': 1,
-        't': t,
-        'ways': [
-          for (final w in ways)
-            [
-              w.id,
-              [for (final p in w.points) ...[_r(p.latitude), _r(p.longitude)]],
-              w.tags,
-            ],
+    'v': 1,
+    't': t,
+    'ways': [
+      for (final w in ways)
+        [
+          w.id,
+          [
+            for (final p in w.points) ...[_r(p.latitude), _r(p.longitude)],
+          ],
+          w.tags,
         ],
-      });
+    ],
+  });
 
   /// Time and roads of a cell file; null if it is not one of ours.
   static (int, List<RawWay>)? _decode(String text) {
@@ -252,8 +265,10 @@ class WayStore {
   }
 
   /// The same as they were sent.
-  List<RawWay> rawIn(Iterable<String> cells) =>
-      {for (final c in cells) for (final w in _ways[c] ?? const <RawWay>[]) w.id: w}.values.toList();
+  List<RawWay> rawIn(Iterable<String> cells) => {
+    for (final c in cells)
+      for (final w in _ways[c] ?? const <RawWay>[]) w.id: w,
+  }.values.toList();
 
   /// Lets go of the roads of [cells] in memory (what was saved stays).
   void release(Iterable<String> cells) {

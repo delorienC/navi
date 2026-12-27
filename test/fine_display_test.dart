@@ -12,9 +12,8 @@ void main() {
   double ms(num kmh) => kmh / 3.6;
   Widget app(Widget child) => MaterialApp(home: Center(child: child));
   // A unit that is lit (a dark one is only the shading of its place).
-  Finder lit(String unit) => find.byWidgetPredicate(
-    (w) => w is Text && w.data == unit && (w.style?.color?.a ?? 1) > FineLine.unitUnlit + 0.1,
-  );
+  Finder lit(String unit) =>
+      find.byWidgetPredicate((w) => w is Text && w.data == unit && (w.style?.color?.a ?? 1) > FineLine.unitUnlit + 0.1);
   Finder any(String unit) => find.text(unit);
   Speedometer meter(
     num kmh, {
@@ -34,74 +33,44 @@ void main() {
   );
 
   group('the fine in the LED display', () {
-    testWidgets(
-      'nothing under the limit, without a limit or when switched off',
-      (tester) async {
-        for (final m in [
-          meter(50),
-          meter(90, limit: null),
-          meter(90, showFine: false),
-        ]) {
-          await tester.pumpWidget(app(m));
-          expect(lit('€'), findsNothing);
-          expect(lit('P'), findsNothing);
-        }
-      },
-    );
-
-    testWidgets(
-      'over the limit amount, points and ban show, in red with a ban',
-      (tester) async {
-        await tester.pumpWidget(
-          app(meter(80)),
-        ); // 77 - 50 = 27 over: 180 EUR, 1 point
-        expect(lit('€'), findsOneWidget);
-        expect(lit('P'), findsOneWidget);
-        expect(lit('M'), findsNothing);
-        expect(
-          find.bySemanticsLabel(
-            RegExp('180 Euro und 1 Punkt in Flensburg kosten'),
-          ),
-          findsOneWidget,
-        );
-        await tester.pumpWidget(
-          app(meter(90)),
-        ); // 87 - 50 = 37: 260 EUR, 2 P, 1 M
-        expect(lit('M'), findsOneWidget);
-        expect(
-          find.bySemanticsLabel(
-            RegExp(
-              '260 Euro, 2 Punkte in Flensburg und 1 Monat Fahrverbot kosten',
-            ),
-          ),
-          findsOneWidget,
-        );
-        final numbers = tester
-            .widgetList<LedNumber>(find.byType(LedNumber))
-            .toList();
-        expect(numbers.length, 4); // speed, euro, points, months
-        expect(numbers.skip(1).every((n) => n.color == LedMath.red), isTrue);
-        // Like the speed, the fine shows its dark "8" behind the digits.
-        expect(numbers.every((n) => n.unlit == LedMath.unlit), isTrue);
-      },
-    );
-
-    testWidgets(
-      'only the amount below the point steps, and it counts back when braking',
-      (tester) async {
-        await tester.pumpWidget(
-          app(meter(60)),
-        ); // 57 - 50 = 7: 30 EUR, no point
-        expect(lit('P'), findsNothing);
-        expect(find.bySemanticsLabel(RegExp('30 Euro kosten')), findsOneWidget);
-        await tester.pumpWidget(app(meter(90)));
-        expect(find.bySemanticsLabel(RegExp('260 Euro')), findsOneWidget);
-        await tester.pumpWidget(app(meter(60)));
-        expect(find.bySemanticsLabel(RegExp('30 Euro')), findsOneWidget);
-        await tester.pumpWidget(app(meter(50)));
+    testWidgets('nothing under the limit, without a limit or when switched off', (tester) async {
+      for (final m in [meter(50), meter(90, limit: null), meter(90, showFine: false)]) {
+        await tester.pumpWidget(app(m));
         expect(lit('€'), findsNothing);
-      },
-    );
+        expect(lit('P'), findsNothing);
+      }
+    });
+
+    testWidgets('over the limit amount, points and ban show, in red with a ban', (tester) async {
+      await tester.pumpWidget(app(meter(80))); // 77 - 50 = 27 over: 180 EUR, 1 point
+      expect(lit('€'), findsOneWidget);
+      expect(lit('P'), findsOneWidget);
+      expect(lit('M'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('180 Euro und 1 Punkt in Flensburg kosten')), findsOneWidget);
+      await tester.pumpWidget(app(meter(90))); // 87 - 50 = 37: 260 EUR, 2 P, 1 M
+      expect(lit('M'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('260 Euro, 2 Punkte in Flensburg und 1 Monat Fahrverbot kosten')),
+        findsOneWidget,
+      );
+      final numbers = tester.widgetList<LedNumber>(find.byType(LedNumber)).toList();
+      expect(numbers.length, 4); // speed, euro, points, months
+      expect(numbers.skip(1).every((n) => n.color == LedMath.red), isTrue);
+      // Like the speed, the fine shows its dark "8" behind the digits.
+      expect(numbers.every((n) => n.unlit == LedMath.unlit), isTrue);
+    });
+
+    testWidgets('only the amount below the point steps, and it counts back when braking', (tester) async {
+      await tester.pumpWidget(app(meter(60))); // 57 - 50 = 7: 30 EUR, no point
+      expect(lit('P'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('30 Euro kosten')), findsOneWidget);
+      await tester.pumpWidget(app(meter(90)));
+      expect(find.bySemanticsLabel(RegExp('260 Euro')), findsOneWidget);
+      await tester.pumpWidget(app(meter(60)));
+      expect(find.bySemanticsLabel(RegExp('30 Euro')), findsOneWidget);
+      await tester.pumpWidget(app(meter(50)));
+      expect(lit('€'), findsNothing);
+    });
 
     testWidgets('under the limit every place is shaded dark, switched off nothing shows', (tester) async {
       await tester.pumpWidget(app(meter(50)));
@@ -130,7 +99,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('portrait: points and months on top, lamps between, the amount below; km/h in front of the digits', (tester) async {
+    testWidgets('portrait: points and months on top, lamps between, the amount below; km/h in front of the digits', (
+      tester,
+    ) async {
       await tester.pumpWidget(app(meter(90, portrait: true, width: 360)));
       final p = tester.getCenter(lit('P')).dy, euro = tester.getCenter(lit('€')).dy;
       final lamps = tester.getCenter(find.byType(LedLamps)).dy;
@@ -142,28 +113,23 @@ void main() {
       expect(tester.getCenter(unit).dy, closeTo(tester.getCenter(speed).dy, 2));
     });
 
-    testWidgets('the live region says points and months only, not the amount', (
-      tester,
-    ) async {
+    testWidgets('the live region says points and months only, not the amount', (tester) async {
       await tester.pumpWidget(app(meter(90)));
       expect(find.bySemanticsLabel(Texts.fineAnnounce(2, 1)), findsOneWidget);
       await tester.pumpWidget(app(meter(50)));
       expect(find.bySemanticsLabel(Texts.fineAnnounce(2, 1)), findsNothing);
     });
 
-    testWidgets(
-      'no overflow in portrait, landscape and compact, with the heaviest fine',
-      (tester) async {
-        await tester.pumpWidget(app(meter(150, portrait: true, width: 360)));
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(app(meter(150, width: 263, gap: 160)));
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(app(meter(150, gap: 70)));
-        expect(tester.takeException(), isNull);
-        expect(tester.getSize(find.byType(Speedometer)).height, 66);
-        expect(tester.getSize(find.byType(Speedometer)).width, closeTo(172, 1));
-      },
-    );
+    testWidgets('no overflow in portrait, landscape and compact, with the heaviest fine', (tester) async {
+      await tester.pumpWidget(app(meter(150, portrait: true, width: 360)));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(app(meter(150, width: 263, gap: 160)));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(app(meter(150, gap: 70)));
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(Speedometer)).height, 66);
+      expect(tester.getSize(find.byType(Speedometer)).width, closeTo(172, 1));
+    });
   });
 
   group('the switch "Strafe anzeigen"', () {
@@ -171,17 +137,8 @@ void main() {
       expect(const MapViewSettings().showFine, isTrue);
       expect(MapViewSettings.decode(null).showFine, isTrue);
       expect(MapViewSettings.decode('{"showFine":"x"}').showFine, isTrue);
-      expect(
-        MapViewSettings.decode(const MapViewSettings(showFine: false).encode())
-            .showFine,
-        isFalse,
-      );
-      expect(
-        const MapViewSettings(showFine: false)
-            .copyWith(zoom: MapZoom.far)
-            .showFine,
-        isFalse,
-      );
+      expect(MapViewSettings.decode(const MapViewSettings(showFine: false).encode()).showFine, isFalse);
+      expect(const MapViewSettings(showFine: false).copyWith(zoom: MapZoom.far).showFine, isFalse);
     });
 
     testWidgets('sits in the map view sheet and switches', (tester) async {
@@ -189,18 +146,11 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: MapViewPanel(
-              settings: const MapViewSettings(),
-              onChanged: (s) => got = s,
-            ),
+            body: MapViewPanel(settings: const MapViewSettings(), onChanged: (s) => got = s),
           ),
         ),
       );
-      await tester.scrollUntilVisible(
-        find.text(Texts.fineSwitchTitle),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(find.text(Texts.fineSwitchTitle), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text(Texts.fineSwitchTitle));
       expect(got?.showFine, isFalse);
       expect(find.text(Texts.fineSwitchNote), findsOneWidget);
@@ -212,8 +162,9 @@ void main() {
       testWidgets('$size, 109 km/h at limit 70: amount and points show, digits at least 20 dp', (tester) async {
         final maxHeight = tachoMaxHeight(size.height, size.height < 700 ? 56 : (size.height <= 840 ? 60 : 64));
         final width = size.width - 12 - 12;
-        await tester.pumpWidget(app(Speedometer(
-            speed: ms(109), limit: 70, over: true, portrait: true, width: width, maxHeight: maxHeight)));
+        await tester.pumpWidget(
+          app(Speedometer(speed: ms(109), limit: 70, over: true, portrait: true, width: width, maxHeight: maxHeight)),
+        );
         expect(lit('€'), findsOneWidget);
         expect(lit('P'), findsOneWidget);
         expect(tester.getSize(find.byType(Speedometer)).height, maxHeight);

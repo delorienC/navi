@@ -45,7 +45,8 @@ class GpsTracker {
     LocationAccess granted;
     try {
       granted = await _location.ensureAccess();
-    } catch (_) { // taken as refused: the driver is shown how to allow it
+    } catch (_) {
+      // taken as refused: the driver is shown how to allow it
       granted = LocationAccess.denied;
     }
     if (_disposed) return;
@@ -61,12 +62,9 @@ class GpsTracker {
   /// Listens again, with the accuracy that fits the state now.
   void subscribe() {
     _sub?.cancel();
-    _sub = _location.positions(navigating: fullAccuracy()).listen(
-      (p) {
-        if (!simulating()) onFix(_course.check(p));
-      },
-      onError: _onError,
-    );
+    _sub = _location.positions(navigating: fullAccuracy()).listen((p) {
+      if (!simulating()) onFix(_course.check(p));
+    }, onError: _onError);
   }
 
   Future<void> _onError(Object error) async {

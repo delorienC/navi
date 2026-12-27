@@ -37,9 +37,10 @@ class EndButton extends StatelessWidget {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-                minimumSize: const Size(120, 56),
-                backgroundColor: hazardRed,
-                foregroundColor: Colors.white),
+              minimumSize: const Size(120, 56),
+              backgroundColor: hazardRed,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text(Texts.endConfirmYes),
           ),
@@ -62,10 +63,7 @@ class EndButton extends StatelessWidget {
       child: Material(
         elevation: 4,
         color: stopButton,
-        shape: CircleBorder(
-            side: context.isDark
-                ? const BorderSide(color: darkOutline, width: 2)
-                : BorderSide.none),
+        shape: CircleBorder(side: context.isDark ? const BorderSide(color: darkOutline, width: 2) : BorderSide.none),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => _ask(context),

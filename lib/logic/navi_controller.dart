@@ -98,11 +98,15 @@ class NaviController extends ChangeNotifier {
     prefs = DrivePrefs(_storage, _voice, _changed);
     noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
     _speech = speech ?? PlatformSpeechListener(voice: _voice);
-    ahead = AheadWatch(echo: EchoGuard(_now, _voice), say: prefs.warn, level: () => prefs.voiceLevel, busy: () => _voice.speaking);
+    ahead = AheadWatch(
+      echo: EchoGuard(_now, _voice),
+      say: prefs.warn,
+      level: () => prefs.voiceLevel,
+      busy: () => _voice.speaking,
+    );
     mic = VoiceControl(listener: _speech, actions: DriveActions(this), say: prefs.warn, now: _now, echo: ahead.echo)
       ..addListener(_changed);
-    search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())
-      ..addListener(_changed);
+    search = PlaceSearch(_geocoder, _storage, () => _me ?? mapCenter?.call())..addListener(_changed);
     this.traffic = TrafficWatch(traffic ?? TrafficService(), _onTrafficChanged, now: _now);
     plan = DestinationPlanner(
       geocoder: _geocoder,
@@ -116,11 +120,16 @@ class NaviController extends ChangeNotifier {
       changed: _changed,
       camera: _camera,
       onUnfollow: () => _follow = false,
-      say: _voice.say, warn: prefs.warn, onFresh: (r) => navigating ? goOn(r.first) : null,
+      say: _voice.say,
+      warn: prefs.warn,
+      onFresh: (r) => navigating ? goOn(r.first) : null,
     );
     reporter = RoadReporter(
-      exits: ExitService(overpass ??= OverpassService.onDisk()), say: ahead.warn,
-      routing: _router, storage: _storage, now: _now,
+      exits: ExitService(overpass ??= OverpassService.onDisk()),
+      say: ahead.warn,
+      routing: _router,
+      storage: _storage,
+      now: _now,
       onChange: _onReportsChanged,
       onRemoved: (id) => noteCenter.reportRemoved(id),
       navigation: ControllerReporterHost(this),
@@ -132,11 +141,25 @@ class NaviController extends ChangeNotifier {
       onChange: _changed,
       onOwnSet: (at, own, map, win) => noteCenter.ownLimitSet(at, own, map, win),
       onOwnCleared: () => noteCenter.ownLimitCleared(),
-      onReplaced: (kmh) { noteCenter.limitReplaced(kmh); mic.replacedNotice(kmh); },
+      onReplaced: (kmh) {
+        noteCenter.limitReplaced(kmh);
+        mic.replacedNotice(kmh);
+      },
     );
-    sideRoads = SideRoadWatch(overpass, _changed); way = WayWatch(overpass, _changed);
-    free = FreeDriveControl(limits, _now, _changed, (on) { _awake.set(on); ahead.reset(); session.infos.reset(); }, () => game.endTrip(),
-        () => game.onTripEnd?.call()); // parked: ask to check, also again
+    sideRoads = SideRoadWatch(overpass, _changed);
+    way = WayWatch(overpass, _changed);
+    free = FreeDriveControl(
+      limits,
+      _now,
+      _changed,
+      (on) {
+        _awake.set(on);
+        ahead.reset();
+        session.infos.reset();
+      },
+      () => game.endTrip(),
+      () => game.onTripEnd?.call(),
+    ); // parked: ask to check, also again
     session = NavigationSession(
       rerouter: _rerouter,
       plan: plan,
@@ -177,8 +200,7 @@ class NaviController extends ChangeNotifier {
   late final NoteCenter noteCenter;
   final limitRanking = LimitRanking();
   late final DrivePrefs prefs;
-  Future<void> setNoteSettings(NoteSettings s) =>
-      noteCenter.setSettings(s).then((_) => _changed());
+  Future<void> setNoteSettings(NoteSettings s) => noteCenter.setSettings(s).then((_) => _changed());
 
   late final AheadWatch ahead;
   late final VoiceControl mic;
@@ -232,9 +254,14 @@ class NaviController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _disposed = true; gps.dispose();
-    session..halt()..infos.dispose();
-    search.dispose(); plan.dispose(); parkWays.dispose();
+    _disposed = true;
+    gps.dispose();
+    session
+      ..halt()
+      ..infos.dispose();
+    search.dispose();
+    plan.dispose();
+    parkWays.dispose();
     noteCenter.dispose();
     _voice.stop();
     _awake.set(false);
@@ -247,7 +274,8 @@ class NaviController extends ChangeNotifier {
   }
 
   Future<void> loadStored() async {
-    unawaited(reports.load()); await search.loadSaved();
+    unawaited(reports.load());
+    await search.loadSaved();
     await noteCenter.load();
     final mode = await _storage.travelMode();
     await prefs.load(() => !_disposed);
@@ -267,13 +295,7 @@ class NaviController extends ChangeNotifier {
   );
 
   /// Takes a new position (from the GPS or the simulation).
-  void applyPosition(
-    LatLng pos, {
-    double? heading,
-    double speed = 0,
-    double accuracy = 10,
-    DateTime? time,
-  }) {
+  void applyPosition(LatLng pos, {double? heading, double speed = 0, double accuracy = 10, DateTime? time}) {
     final first = _me == null;
     _me = pos;
     _speed = speed;
@@ -394,5 +416,6 @@ class NaviController extends ChangeNotifier {
       if (!_disposed && navigating) stopNavigation();
     });
   }
+
   bool get isDisposed => _disposed;
 }

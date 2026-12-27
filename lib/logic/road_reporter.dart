@@ -107,13 +107,7 @@ class RoadReporter {
     final shown = outcome == BlockOutcome.tooClose || outcome == BlockOutcome.notNavigating
         ? null
         : reports.ofKind(kind)?.id;
-    notice = BlockNotice(
-      outcome,
-      kind,
-      reportId: shown,
-      exit: viaExit?.exit,
-      exitDistance: viaExit?.exitDistance,
-    );
+    notice = BlockNotice(outcome, kind, reportId: shown, exit: viaExit?.exit, exitDistance: viaExit?.exitDistance);
     final closure = kind == ReportKind.closure;
     if (outcome == BlockOutcome.exitDetour) _say?.call(Texts.detourExitAnnouncement(closure: closure));
     if (outcome == BlockOutcome.noExit) _say?.call(Texts.detourExitNoneAnnouncement);

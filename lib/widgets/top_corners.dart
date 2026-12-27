@@ -48,38 +48,54 @@ class TopCorners extends StatelessWidget {
     final messages = this.messages;
     return Padding(
       padding: const EdgeInsets.only(top: 8, left: 2, right: 2),
-      child: Stack(children: [
-        Align(alignment: Alignment.topLeft, child: leading),
-        Padding(
-          padding: EdgeInsets.only(left: leadingWidth + 8, right: MapMenu.size),
-          child: Align(
+      child: Stack(
+        children: [
+          Align(alignment: Alignment.topLeft, child: leading),
+          Padding(
+            padding: EdgeInsets.only(left: leadingWidth + 8, right: MapMenu.size),
+            child: Align(
               alignment: Alignment.topRight,
-              child: messages == null ? mic : FadesUnderMicBanner(mic: messages, child: mic)),
-        ),
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: MapMenu.size + 4),
-            child: Padding(
-              padding: EdgeInsets.only(left: leadingWidth + 8, right: MapMenu.size + 8, bottom: 4),
-              child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: 1,
-                  child: messages == null ? null : MicBanner(mic: messages, fontSize: 14)),
+              child: messages == null ? mic : FadesUnderMicBanner(mic: messages, child: mic),
             ),
           ),
-          tight
-              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  signs,
-                  const SizedBox(width: 8),
-                  Expanded(child: Align(alignment: Alignment.topRight, child: pills)),
-                ])
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                  Align(alignment: Alignment.topLeft, child: signs),
-                  Align(alignment: Alignment.topRight, child: pills),
-                ]),
-        ]),
-        Align(alignment: Alignment.topRight, child: menu),
-      ]),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: MapMenu.size + 4),
+                child: Padding(
+                  padding: EdgeInsets.only(left: leadingWidth + 8, right: MapMenu.size + 8, bottom: 4),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: 1,
+                    child: messages == null ? null : MicBanner(mic: messages, fontSize: 14),
+                  ),
+                ),
+              ),
+              tight
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        signs,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Align(alignment: Alignment.topRight, child: pills),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Align(alignment: Alignment.topLeft, child: signs),
+                        Align(alignment: Alignment.topRight, child: pills),
+                      ],
+                    ),
+            ],
+          ),
+          Align(alignment: Alignment.topRight, child: menu),
+        ],
+      ),
     );
   }
 }
@@ -102,40 +118,67 @@ class TopRight extends StatelessWidget {
   final VoiceControl messages;
   static const leastRoom = 200.0;
 
-  const TopRight({super.key, this.leading, required this.mic, required this.menu, required this.below, required this.messages, this.onHeight});
+  const TopRight({
+    super.key,
+    this.leading,
+    required this.mic,
+    required this.menu,
+    required this.below,
+    required this.messages,
+    this.onHeight,
+  });
 
   @override
   Widget build(BuildContext context) {
     final first = leading;
-    return LayoutBuilder(builder: (context, box) {
-      final buttons = 48 + (first == null ? 0 : 64) + (TestLog.instance.on ? 60 : 0);
-      const menuRoom = MapMenu.size + 8;
-      final covers = box.maxWidth - menuRoom - buttons < leastRoom;
-      final row = Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (first != null) ...[first, const SizedBox(width: 8)],
-        mic,
-      ]);
-      return Stack(alignment: Alignment.topRight, children: [
-        MeasureHeight(onHeight: (h) => onHeight?.call(h), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: MapMenu.size + 4),
-            child: Padding(
-              padding: EdgeInsets.only(right: menuRoom + (covers ? 0 : buttons), bottom: 4),
-              child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: 1,
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 280), child: MicBanner(mic: messages))),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final buttons = 48 + (first == null ? 0 : 64) + (TestLog.instance.on ? 60 : 0);
+        const menuRoom = MapMenu.size + 8;
+        final covers = box.maxWidth - menuRoom - buttons < leastRoom;
+        final row = Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (first != null) ...[first, const SizedBox(width: 8)],
+            mic,
+          ],
+        );
+        return Stack(
+          alignment: Alignment.topRight,
+          children: [
+            MeasureHeight(
+              onHeight: (h) => onHeight?.call(h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: MapMenu.size + 4),
+                    child: Padding(
+                      padding: EdgeInsets.only(right: menuRoom + (covers ? 0 : buttons), bottom: 4),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: 1,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 280),
+                          child: MicBanner(mic: messages),
+                        ),
+                      ),
+                    ),
+                  ),
+                  ...below,
+                ],
+              ),
             ),
-          ),
-          ...below,
-        ])),
-        Padding(
-          padding: const EdgeInsets.only(right: MapMenu.size + 4),
-          child: covers ? FadesUnderMicBanner(mic: messages, child: row) : row,
-        ),
-        menu,
-      ]);
-    });
+            Padding(
+              padding: const EdgeInsets.only(right: MapMenu.size + 4),
+              child: covers ? FadesUnderMicBanner(mic: messages, child: row) : row,
+            ),
+            menu,
+          ],
+        );
+      },
+    );
   }
 }

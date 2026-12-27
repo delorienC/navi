@@ -40,11 +40,16 @@ String formatDuration(double seconds) {
   return m == 0 ? GuidanceTexts.hours(h) : GuidanceTexts.hoursMinutes(h, m);
 }
 
-String formatClock(DateTime t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String formatClock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// Size of a file, e.g. "85 MB".
-String formatSize(int bytes) => GuidanceTexts.megabytes(bytes == 0 ? 0 : bytes < 1000000 ? 1 : (bytes / 1000000).round());
+String formatSize(int bytes) => GuidanceTexts.megabytes(
+  bytes == 0
+      ? 0
+      : bytes < 1000000
+      ? 1
+      : (bytes / 1000000).round(),
+);
 
 /// Month of a day "2026-12-23": "12.2026".
 String formatMonth(String date) {

@@ -16,21 +16,21 @@ class _RecordingScreen implements ScreenService {
 }
 
 NavState _state({bool arrived = false, bool offRoute = false}) => NavState(
-      nextStep: RouteStep(
-        maneuver: const Maneuver(type: 'turn', modifier: 'right', location: LatLng(0, 0)),
-        name: 'Donaudampfschifffahrtsgesellschaftsstraße (B 311)',
-        distance: 0,
-        duration: 0,
-      ),
-      stepAfter: null,
-      distanceToNext: 300,
-      remainingDistance: 12000,
-      remainingDuration: 4000,
-      snappedPosition: const LatLng(0, 0),
-      routeBearing: 0,
-      offRoute: offRoute,
-      arrived: arrived,
-    );
+  nextStep: RouteStep(
+    maneuver: const Maneuver(type: 'turn', modifier: 'right', location: LatLng(0, 0)),
+    name: 'Donaudampfschifffahrtsgesellschaftsstraße (B 311)',
+    distance: 0,
+    duration: 0,
+  ),
+  stepAfter: null,
+  distanceToNext: 300,
+  remainingDistance: 12000,
+  remainingDuration: 4000,
+  snappedPosition: const LatLng(0, 0),
+  routeBearing: 0,
+  offRoute: offRoute,
+  arrived: arrived,
+);
 
 void main() {
   late _RecordingScreen screen;
@@ -40,27 +40,32 @@ void main() {
     closed = 0;
   });
 
-  Future<void> show(WidgetTester tester,
-      {NavState? nav, bool gpsLost = false, bool rerouting = false, bool hint = false}) async {
-    await tester.pumpWidget(MaterialApp(
-      home: HeadUpView(
-        nav: nav,
-        mode: TravelMode.car,
-        speed: 13.9,
-        gpsLost: gpsLost,
-        rerouting: rerouting,
-        showHint: hint,
-        onHintSeen: () {},
-        onClose: () => closed++,
-        screen: screen,
+  Future<void> show(
+    WidgetTester tester, {
+    NavState? nav,
+    bool gpsLost = false,
+    bool rerouting = false,
+    bool hint = false,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HeadUpView(
+          nav: nav,
+          mode: TravelMode.car,
+          speed: 13.9,
+          gpsLost: gpsLost,
+          rerouting: rerouting,
+          showHint: hint,
+          onHintSeen: () {},
+          onClose: () => closed++,
+          screen: screen,
+        ),
       ),
-    ));
+    );
   }
 
-  double verticalScale(WidgetTester tester) => tester
-      .widget<Transform>(find.byKey(const ValueKey('head-up-content')))
-      .transform
-      .storage[5];
+  double verticalScale(WidgetTester tester) =>
+      tester.widget<Transform>(find.byKey(const ValueKey('head-up-content'))).transform.storage[5];
 
   testWidgets('shows the next turn, mirrored until switched off', (tester) async {
     await show(tester, nav: _state());

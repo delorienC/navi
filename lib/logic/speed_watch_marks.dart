@@ -9,9 +9,21 @@ extension SpeedWatchMarks on SpeedWatch {
     // A stretch being driven over with another value is cut at the car: what
     // is left of it gets its sign only when that is over, else it would run
     // along behind the car.
-    final cut = {if (t != null) for (final a in _cover.added) a.encode()};
-    final marks = ownMarks(cut.isEmpty ? _saved : [for (final s in _saved) if (!cut.contains(s.encode())) s],
-        currentFrom: repeats ? null : t?.from, currentKmh: own.active ? t?.kmh : null, currentWindow: t?.window);
+    final cut = {
+      if (t != null)
+        for (final a in _cover.added) a.encode(),
+    };
+    final marks = ownMarks(
+      cut.isEmpty
+          ? _saved
+          : [
+              for (final s in _saved)
+                if (!cut.contains(s.encode())) s,
+            ],
+      currentFrom: repeats ? null : t?.from,
+      currentKmh: own.active ? t?.kmh : null,
+      currentWindow: t?.window,
+    );
     // The town's 50 and its end are shown by the town sign at the border.
     return [
       for (final m in marks)
@@ -44,7 +56,10 @@ extension SpeedWatchMarks on SpeedWatch {
       final a = pointAlong(line, lengths, math.max(0, p.along - 10)), b = pointAlong(line, lengths, p.along + 10);
       // Past its end it is a new beginning.
       if (p.along >= lengths.last - 1 && distanceMeters(from, line.last) > TrailCover.near) continue;
-      if (course == null || distanceMeters(a, b) < 1 || angleBetween(course, bearingDegrees(a, b)) <= TrailCover.sameWayGap) return s;
+      if (course == null ||
+          distanceMeters(a, b) < 1 ||
+          angleBetween(course, bearingDegrees(a, b)) <= TrailCover.sameWayGap)
+        return s;
     }
     return null;
   }
@@ -60,16 +75,22 @@ extension SpeedWatchMarks on SpeedWatch {
     if (end.offset <= TrailCover.near && end.along < lengths.last - 1) return null;
     final start = projectOnLine(from, line, lengths).along;
     return OwnTrail(
-        sign: t.sign,
-        kmh: t.kmh,
-        roadClass: t.roadClass,
-        from: old.from,
-        to: to,
-        startedAt: t.startedAt,
-        endedAt: t.endedAt,
-        path: [for (var i = 0; i < line.length; i++) if (lengths[i] < start) line[i], from, ...t.path],
-        window: t.window,
-        length: t.length ?? old.length,
-        exit: t.exit && old.exit);
+      sign: t.sign,
+      kmh: t.kmh,
+      roadClass: t.roadClass,
+      from: old.from,
+      to: to,
+      startedAt: t.startedAt,
+      endedAt: t.endedAt,
+      path: [
+        for (var i = 0; i < line.length; i++)
+          if (lengths[i] < start) line[i],
+        from,
+        ...t.path,
+      ],
+      window: t.window,
+      length: t.length ?? old.length,
+      exit: t.exit && old.exit,
+    );
   }
 }

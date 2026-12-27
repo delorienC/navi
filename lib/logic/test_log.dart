@@ -34,12 +34,12 @@ class TestLog extends ChangeNotifier {
   bool _hasLog = false;
 
   Future<void> load() => _loaded ??= () async {
-        _on = (await SharedPreferences.getInstance()).getBool(_key) ?? false;
-        try {
-          _hasLog = (await _store.files()).isNotEmpty;
-        } catch (_) {} // no folder: nothing to delete
-        notifyListeners();
-      }();
+    _on = (await SharedPreferences.getInstance()).getBool(_key) ?? false;
+    try {
+      _hasLog = (await _store.files()).isNotEmpty;
+    } catch (_) {} // no folder: nothing to delete
+    notifyListeners();
+  }();
 
   Future<void> setOn(bool on) async {
     await load();

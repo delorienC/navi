@@ -11,15 +11,14 @@ import 'speed_fixtures.dart';
 void main() {
   late int requests;
 
-  RouteSpeedLimits limits(List<LatLng> route, http.Response Function(int n) answer) =>
-      RouteSpeedLimits(
-        route,
-        service: OverpassService(
-          client: MockClient((r) async => answer(++requests)),
-          endpoints: const ['https://a.example/api/interpreter'],
-          minGap: Duration.zero,
-        ),
-      );
+  RouteSpeedLimits limits(List<LatLng> route, http.Response Function(int n) answer) => RouteSpeedLimits(
+    route,
+    service: OverpassService(
+      client: MockClient((r) async => answer(++requests)),
+      endpoints: const ['https://a.example/api/interpreter'],
+      minGap: Duration.zero,
+    ),
+  );
 
   // About 150 km on a straight line: needs several pieces.
   final longRoute = [for (var i = 0; i <= 150; i++) LatLng(50.005, 8 + i * 0.0105)];

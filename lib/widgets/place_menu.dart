@@ -14,16 +14,16 @@ class PlaceMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
-        icon: const Icon(Icons.more_vert),
-        onSelected: (v) async {
-          if (v == 'park') return showParking(context, controller);
-          await controller.saveFavorite(home: v == 'home');
-          onSaved(v == 'home' ? ScreenTexts.savedAsHome : ScreenTexts.savedAsWork);
-        },
-        itemBuilder: (_) => [
-          if (controller.mode.motor) const PopupMenuItem(value: 'park', child: Text(ParkingTexts.title)),
-          const PopupMenuItem(value: 'home', child: Text(ScreenTexts.saveAsHome)),
-          const PopupMenuItem(value: 'work', child: Text(ScreenTexts.saveAsWork)),
-        ],
-      );
+    icon: const Icon(Icons.more_vert),
+    onSelected: (v) async {
+      if (v == 'park') return showParking(context, controller);
+      await controller.saveFavorite(home: v == 'home');
+      onSaved(v == 'home' ? ScreenTexts.savedAsHome : ScreenTexts.savedAsWork);
+    },
+    itemBuilder: (_) => [
+      if (controller.mode.motor) const PopupMenuItem(value: 'park', child: Text(ParkingTexts.title)),
+      const PopupMenuItem(value: 'home', child: Text(ScreenTexts.saveAsHome)),
+      const PopupMenuItem(value: 'work', child: Text(ScreenTexts.saveAsWork)),
+    ],
+  );
 }

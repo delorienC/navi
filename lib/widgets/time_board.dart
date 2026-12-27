@@ -44,10 +44,12 @@ class TimeBoard extends StatelessWidget {
           fit: BoxFit.contain,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Text(short || narrow != null ? window.label : window.labelUhr,
-                maxLines: 1,
-                textScaler: TextScaler.noScaling,
-                style: const TextStyle(fontSize: 14, height: 1, fontWeight: FontWeight.w800, color: ink)),
+            child: Text(
+              short || narrow != null ? window.label : window.labelUhr,
+              maxLines: 1,
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(fontSize: 14, height: 1, fontWeight: FontWeight.w800, color: ink),
+            ),
           ),
         ),
       ),
@@ -80,9 +82,9 @@ class RestBoard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = LengthTexts.restShown(restMeters(left));
     final painter = TextPainter(
-        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(_style)),
-        textDirection: TextDirection.ltr)
-      ..layout();
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(_style)),
+      textDirection: TextDirection.ltr,
+    )..layout();
     final narrow = math.min(1.0, (restBoardWidth - 2 * (_border + _padding)) / painter.width);
     painter.dispose();
     return Container(
@@ -98,8 +100,7 @@ class RestBoard extends StatelessWidget {
         maxWidth: double.infinity,
         child: Transform.scale(
           scaleX: narrow,
-          child: Text(text,
-              maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: _style),
+          child: Text(text, maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: _style),
         ),
       ),
     );
@@ -121,35 +122,36 @@ class BehindBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: signSize,
-        height: restBoardHeight,
-        child: OverflowBox(
-          alignment: MediaQuery.orientationOf(context) == Orientation.landscape
-              ? Alignment.centerLeft
-              : Alignment.centerRight,
-          minWidth: 0,
-          maxWidth: behindBoardMaxWidth,
-          child: Semantics(
-            label: GameTexts.behindSemantics(meters),
-            excludeSemantics: true,
-            child: Container(
-              height: restBoardHeight,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(3),
-                border: Border.all(color: ink, width: 2),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(GameTexts.behindShown(meters),
-                    maxLines: 1,
-                    textScaler: TextScaler.noScaling,
-                    style: const TextStyle(fontSize: 14, height: 1, fontWeight: FontWeight.w800, color: ink)),
-              ),
+    width: signSize,
+    height: restBoardHeight,
+    child: OverflowBox(
+      alignment: MediaQuery.orientationOf(context) == Orientation.landscape
+          ? Alignment.centerLeft
+          : Alignment.centerRight,
+      minWidth: 0,
+      maxWidth: behindBoardMaxWidth,
+      child: Semantics(
+        label: GameTexts.behindSemantics(meters),
+        excludeSemantics: true,
+        child: Container(
+          height: restBoardHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: ink, width: 2),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              GameTexts.behindShown(meters),
+              maxLines: 1,
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(fontSize: 14, height: 1, fontWeight: FontWeight.w800, color: ink),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
-

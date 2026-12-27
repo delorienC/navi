@@ -119,8 +119,14 @@ class AheadScan {
   /// Town borders of the driver ahead on the route: where the route runs into
   /// a town the 50 begins; where it runs out of a town the limit ends (only
   /// when a town holds now). Borders across the route do not count.
-  List<AheadSpot> townGates(List<TownGate> gates, RouteResult route, double along, int? current,
-      {required bool inTown, bool higher = false}) {
+  List<AheadSpot> townGates(
+    List<TownGate> gates,
+    RouteResult route,
+    double along,
+    int? current, {
+    required bool inTown,
+    bool higher = false,
+  }) {
     final out = <AheadSpot>[];
     for (final g in gates) {
       final p = projectOnLine(g.at, route.points, route.cumulative);

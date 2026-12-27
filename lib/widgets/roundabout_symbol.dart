@@ -36,9 +36,16 @@ class RoundaboutSymbol extends StatelessWidget {
             ? null
             : Align(
                 alignment: const Alignment(0, -.1),
-                child: Text(number,
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(color: color, fontSize: size >= 48 ? 14 : 12, height: 1, fontWeight: FontWeight.w800)),
+                child: Text(
+                  number,
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: size >= 48 ? 14 : 12,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
       ),
     );

@@ -14,10 +14,8 @@ const double trafficMaxOffset = 150;
 const int trafficMaxRoads = 6;
 
 final RegExp _roadRef = RegExp(r'(?<![A-Za-z])A\s?(\d{1,3})(?!\d)');
-final RegExp _jamText = RegExp(
-  r'\bStau\b|Stillstand|stockender Verkehr',
-  caseSensitive: false,
-);
+final RegExp _jamText = RegExp(r'\bStau\b|Stillstand|stockender Verkehr', caseSensitive: false);
+
 /// A line that names an accident: "- Unfall", "- Unfall mit mehreren
 /// Fahrzeugen", "Unfall, seit ...". Words that only continue it (Unfallstelle,
 /// Unfallaufnahme), a negation ("kein Unfall") and a line saying it is over do
@@ -34,37 +32,28 @@ final RegExp _delayText = RegExp(r'Reisezeitverlust:\s*(\d+)\s*Minute');
 
 /// Does the text of a report name an accident?
 bool namesAccident(String description) => [
-      for (final line in description.split('\n').map((l) => l.trim()))
-        if (_accidentLine.hasMatch(line) && !_accidentOver.hasMatch(line)) line,
-    ].isNotEmpty;
+  for (final line in description.split('\n').map((l) => l.trim()))
+    if (_accidentLine.hasMatch(line) && !_accidentOver.hasMatch(line)) line,
+].isNotEmpty;
 
 /// All motorway numbers in a road reference like "A 66 / E 35 / A 5",
 /// written without space ("A66").
-List<String> motorwayRefs(String? ref) =>
-    _roadRef.allMatches(ref ?? '').map((m) => 'A${m.group(1)}').toList();
+List<String> motorwayRefs(String? ref) => _roadRef.allMatches(ref ?? '').map((m) => 'A${m.group(1)}').toList();
 
 /// Motorways the route uses, the longest stretch first, at most [max].
 List<String> motorwaysOnRoute(RouteResult route, {int max = trafficMaxRoads}) {
   final meters = <String, double>{};
   for (final step in route.steps) {
-    for (final road in {
-      ...motorwayRefs(step.ref),
-      ...motorwayRefs(step.name),
-    }) {
+    for (final road in {...motorwayRefs(step.ref), ...motorwayRefs(step.name)}) {
       meters[road] = (meters[road] ?? 0) + step.distance;
     }
   }
-  final roads = meters.keys.toList()
-    ..sort((a, b) => meters[b]!.compareTo(meters[a]!));
+  final roads = meters.keys.toList()..sort((a, b) => meters[b]!.compareTo(meters[a]!));
   return roads.take(max).toList();
 }
 
 /// Reads one list of the API. Throws [FormatException] on anything else.
-List<TrafficEvent> parseTrafficFeed(
-  String body,
-  TrafficFeed feed,
-  String road,
-) {
+List<TrafficEvent> parseTrafficFeed(String body, TrafficFeed feed, String road) {
   final Object? json;
   try {
     json = jsonDecode(body);
@@ -84,14 +73,9 @@ List<TrafficEvent> parseTrafficFeed(
   return out;
 }
 
-TrafficEvent? _parseEvent(
-  Map<String, dynamic> j,
-  TrafficFeed feed,
-  String road,
-) {
+TrafficEvent? _parseEvent(Map<String, dynamic> j, TrafficFeed feed, String road) {
   final geometry = _geometry(j['geometry']);
-  final position =
-      _latLng(j['coordinate']) ?? (geometry.isEmpty ? null : geometry.first);
+  final position = _latLng(j['coordinate']) ?? (geometry.isEmpty ? null : geometry.first);
   if (position == null) return null;
   final description = _text(j['description']);
   final delay = _delayText.firstMatch(description)?.group(1);
@@ -113,11 +97,7 @@ TrafficEvent? _parseEvent(
   );
 }
 
-TrafficKind _kind(
-  TrafficFeed feed,
-  Map<String, dynamic> j,
-  String description,
-) {
+TrafficKind _kind(TrafficFeed feed, Map<String, dynamic> j, String description) {
   switch (feed) {
     case TrafficFeed.roadworks:
       return TrafficKind.roadworks;
@@ -125,7 +105,9 @@ TrafficKind _kind(
       return TrafficKind.closure;
     case TrafficFeed.warning:
       final jam =
-          _jamTypes.contains(j['abnormalTrafficType']) || _delayText.hasMatch(description) || _jamText.hasMatch(description);
+          _jamTypes.contains(j['abnormalTrafficType']) ||
+          _delayText.hasMatch(description) ||
+          _jamText.hasMatch(description);
       if (jam) return TrafficKind.jam;
       return namesAccident(description) ? TrafficKind.accident : TrafficKind.hazard;
   }
@@ -191,9 +173,7 @@ List<_Sample> _samples(List<LatLng> line) {
     for (var i = 0; i < kept.length; i++)
       _Sample(
         kept[i],
-        i < kept.length - 1
-            ? bearingDegrees(kept[i], kept[i + 1])
-            : bearingDegrees(kept[i - 1], kept[i]),
+        i < kept.length - 1 ? bearingDegrees(kept[i], kept[i + 1]) : bearingDegrees(kept[i - 1], kept[i]),
       ),
   ];
 }
@@ -209,8 +189,10 @@ bool sameReport(TrafficEvent a, TrafficEvent b, {double gap = 500}) {
       return [from.geometry.first, from.geometry.last].any((p) => distanceMeters(p, to.geometry.first) <= gap);
     }
     final cumulative = cumulativeDistances(to.geometry);
-    return [from.geometry.first, from.geometry.last]
-        .any((p) => projectOnLine(p, to.geometry, cumulative).offset <= gap);
+    return [
+      from.geometry.first,
+      from.geometry.last,
+    ].any((p) => projectOnLine(p, to.geometry, cumulative).offset <= gap);
   }
 
   return touches(a, b) || touches(b, a);
@@ -262,11 +244,7 @@ const double _maxHeadingGap = 50;
 double _routeHeading(RouteResult route, int segment) =>
     bearingDegrees(route.points[segment], route.points[segment + 1]);
 
-RouteTrafficEvent? _match(
-  TrafficEvent event,
-  RouteGrid grid,
-  double maxOffset,
-) {
+RouteTrafficEvent? _match(TrafficEvent event, RouteGrid grid, double maxOffset) {
   final samples = _samples(event.geometry);
   var hits = 0;
   var from = double.infinity, to = -1.0, nearest = double.infinity;

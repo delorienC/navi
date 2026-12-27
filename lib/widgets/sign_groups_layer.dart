@@ -96,12 +96,16 @@ class SignGroupsLayer extends StatelessWidget {
         Semantics(
           container: true, // each sign is read on its own
           child: SizedBox(
-              width: cell, height: s.tall ? tallCell : cell, child: s.tall ? s.child : Center(child: s.child)),
+            width: cell,
+            height: s.tall ? tallCell : cell,
+            child: s.tall ? s.child : Center(child: s.child),
+          ),
         ),
       if (more) _More(group.sublist(maxCells - 1)),
     ];
     final rows = [
-      for (var i = 0; i < cells.length; i += columns) cells.sublist(i, i + columns > cells.length ? cells.length : i + columns),
+      for (var i = 0; i < cells.length; i += columns)
+        cells.sublist(i, i + columns > cells.length ? cells.length : i + columns),
     ];
     var height = (rows.length - 1) * gap;
     for (var i = 0; i < shown.length + (more ? 1 : 0); i += columns) {
@@ -114,16 +118,24 @@ class SignGroupsLayer extends StatelessWidget {
       height: height,
       rotate: true,
       child: IgnorePointer(
-        child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-          const _Dot(),
-          Positioned(
-            left: half + aside,
-            top: 0,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: gap, children: [
-              for (final r in rows) Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: gap, children: r),
-            ]),
-          ),
-        ]),
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            const _Dot(),
+            Positioned(
+              left: half + aside,
+              top: 0,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: gap,
+                children: [
+                  for (final r in rows) Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: gap, children: r),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -135,11 +147,14 @@ class _Dot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: SignGroupsLayer.dot + 3,
-        height: SignGroupsLayer.dot + 3,
-        decoration: BoxDecoration(
-            color: ink, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
-      );
+    width: SignGroupsLayer.dot + 3,
+    height: SignGroupsLayer.dot + 3,
+    decoration: BoxDecoration(
+      color: ink,
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: 1.5),
+    ),
+  );
 }
 
 /// "+3" for the signs that have no room; read out by their names.
@@ -150,16 +165,18 @@ class _More extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: [for (final s in hidden) s.label].join(' '),
-        excludeSemantics: true,
-        child: Container(
-          width: SignGroupsLayer.cell,
-          height: SignGroupsLayer.cell,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-          child: Text('+${hidden.length}',
-              textScaler: TextScaler.noScaling,
-              style: const TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w700)),
-        ),
-      );
+    label: [for (final s in hidden) s.label].join(' '),
+    excludeSemantics: true,
+    child: Container(
+      width: SignGroupsLayer.cell,
+      height: SignGroupsLayer.cell,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+      child: Text(
+        '+${hidden.length}',
+        textScaler: TextScaler.noScaling,
+        style: const TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
 }

@@ -85,7 +85,9 @@ class SceneMaker {
               }
               if (here) sink.add(s.kind, moved);
               if (s.name.isEmpty || s.kind.isArea) continue;
-              final label = s.kind.isRoad ? refLabel(s.kind, s.name, moved, zoom) : lineLabel(s.kind, s.name, moved, zoom);
+              final label = s.kind.isRoad
+                  ? refLabel(s.kind, s.name, moved, zoom)
+                  : lineLabel(s.kind, s.name, moved, zoom);
               if (label != null) labels.add(label);
             }
           }
@@ -121,7 +123,9 @@ class SceneMaker {
             line[i * 2 + 1] = ((0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * n - y) * MapScene.size;
           }
           sink.add(kind, line);
-          final label = w.ref.isNotEmpty && kind.index >= MapKind.secondary.index ? refLabel(kind, w.ref, line, zoom) : null;
+          final label = w.ref.isNotEmpty && kind.index >= MapKind.secondary.index
+              ? refLabel(kind, w.ref, line, zoom)
+              : null;
           if (label != null) labels.add(label);
           if (w.name.isEmpty) continue;
           final name = lineLabel(kind, w.name, line, zoom);
@@ -135,23 +139,23 @@ class SceneMaker {
   static double _sinh(double v) => (math.exp(v) - math.exp(-v)) / 2;
 
   static MapKind? _kindOf(String? highway) => switch (highway?.replaceFirst('_link', '')) {
-        'motorway' => MapKind.motorway,
-        'trunk' => MapKind.trunk,
-        'primary' => MapKind.primary,
-        'secondary' => MapKind.secondary,
-        'tertiary' => MapKind.tertiary,
-        'unclassified' || 'residential' || 'living_street' || 'road' => MapKind.street,
-        'service' => MapKind.service,
-        _ => null,
-      };
+    'motorway' => MapKind.motorway,
+    'trunk' => MapKind.trunk,
+    'primary' => MapKind.primary,
+    'secondary' => MapKind.secondary,
+    'tertiary' => MapKind.tertiary,
+    'unclassified' || 'residential' || 'living_street' || 'road' => MapKind.street,
+    'service' => MapKind.service,
+    _ => null,
+  };
 
   List<LandTile> _landTile(int level, int x, int y) =>
       _kept(_tiles, (level, x, y), 24, () => [for (final l in lands) ?l.tile(level, x, y)]);
 
   List<RawWay>? _cell(String key) => _kept(_cells, key, 300, () {
-        final PackCell? cell = roads!.cell(key);
-        return cell?.ways;
-      });
+    final PackCell? cell = roads!.cell(key);
+    return cell?.ways;
+  });
 
   /// The newest [most] answers stay in memory: neighbouring tiles need the same.
   static V _kept<K, V>(Map<K, V> map, K key, int most, V Function() make) {
@@ -181,7 +185,7 @@ class _Sink {
   }
 
   List<SceneShape> shapes() => [
-        for (final k in MapKind.values)
-          if (_points[k] case final p?) (kind: k, points: Float32List.fromList(p), starts: Int32List.fromList(_starts[k]!)),
-      ];
+    for (final k in MapKind.values)
+      if (_points[k] case final p?) (kind: k, points: Float32List.fromList(p), starts: Int32List.fromList(_starts[k]!)),
+  ];
 }

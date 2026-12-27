@@ -28,11 +28,14 @@ class PlaceSearch extends ChangeNotifier {
   final Future<PhoneHits> Function(String query, LatLng? near) _onPhone;
   final Future<void> Function() _prepare;
 
-  PlaceSearch(this._geocoder, this._storage, this._near,
-      {Future<List<Place>> Function(List<Place>) mend = mendTowns,
-      this._onPhone = searchOnPhone,
-      this._prepare = prepareSearch})
-      : _mendTowns = mend;
+  PlaceSearch(
+    this._geocoder,
+    this._storage,
+    this._near, {
+    Future<List<Place>> Function(List<Place>) mend = mendTowns,
+    this._onPhone = searchOnPhone,
+    this._prepare = prepareSearch,
+  }) : _mendTowns = mend;
 
   Timer? _debounce;
   int _seq = 0;
@@ -136,7 +139,8 @@ class PlaceSearch extends ChangeNotifier {
     PhoneHits found;
     try {
       found = await _onPhone(text, _near());
-    } catch (_) { // the phone is the last resort: no hits then
+    } catch (_) {
+      // the phone is the last resort: no hits then
       found = (hits: const [], house: false, noData: false);
     }
     if (_disposed || seq != _seq) return;
@@ -159,14 +163,21 @@ class PlaceSearch extends ChangeNotifier {
     final subtitle = kind == null
         ? (where == null ? '' : OfflineTexts.streetIn(beside == null ? where : OfflineTexts.near(where, beside)))
         : (town == null ? kind : OfflineTexts.near(kind, town));
-    return Place(name: h.name, subtitle: subtitle, location: h.at, sign: kind == null ? PlaceSign.street : PlaceSign.town);
+    return Place(
+      name: h.name,
+      subtitle: subtitle,
+      location: h.at,
+      sign: kind == null ? PlaceSign.street : PlaceSign.town,
+    );
   }
 
   Future<void> run(String text, {bool submitted = false}) async {
     final seq = ++_seq;
     offline = noHouses = noState = false;
     try {
-      final res = await _geocoder.search(text, near: _near(), submitted: submitted).timeout(submitted ? _afterEnter : patience);
+      final res = await _geocoder
+          .search(text, near: _near(), submitted: submitted)
+          .timeout(submitted ? _afterEnter : patience);
       if (_disposed || seq != _seq) return;
       results = res;
       error = res.isEmpty ? ScreenTexts.nothingFound : null;

@@ -29,10 +29,10 @@ class LedMath {
   }
 
   static Color color(OverLevel level) => switch (level) {
-        OverLevel.none => amber,
-        OverLevel.warn => orange,
-        OverLevel.critical => red,
-      };
+    OverLevel.none => amber,
+    OverLevel.warn => orange,
+    OverLevel.critical => red,
+  };
 
   /// The three characters of a speed: leading zeros are blank (unlit), the
   /// last digit always shows. Above 999 it stays at 999.
@@ -186,7 +186,7 @@ class LedNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        size: Size(SevenSegmentPainter.cellWidth(height) * chars.length, height),
-        painter: SevenSegmentPainter(chars: chars, color: color, alpha: alpha, glow: glow, unlit: unlit),
-      );
+    size: Size(SevenSegmentPainter.cellWidth(height) * chars.length, height),
+    painter: SevenSegmentPainter(chars: chars, color: color, alpha: alpha, glow: glow, unlit: unlit),
+  );
 }

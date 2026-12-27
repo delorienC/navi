@@ -64,15 +64,16 @@ VoiceCommand? _advance(String heard) {
   final words = _words(heard);
   if (words.isEmpty || words.length > 14) return null;
   final far = _aheadDistance(words);
-  var rest = far == null
-      ? [for (final w in words) w]
-      : [...words.sublist(0, far.from), ...words.sublist(far.to)];
+  var rest = far == null ? [for (final w in words) w] : [...words.sublist(0, far.from), ...words.sublist(far.to)];
   var voraus = far?.voraus ?? false;
   if (far == null) {
     if (!words.any(_aheadWords.contains)) return null;
     voraus = true;
   }
-  rest = [for (final w in rest) if (!_aheadWords.contains(w) && !_aheadFiller.contains(w)) w];
+  rest = [
+    for (final w in rest)
+      if (!_aheadWords.contains(w) && !_aheadFiller.contains(w)) w,
+  ];
   if (rest.isEmpty || !(far != null || voraus)) return null;
   var what = parseVoiceCommand(rest.join(' '));
   if (what == null) {
@@ -82,11 +83,13 @@ VoiceCommand? _advance(String heard) {
   }
   final meters = far?.meters;
   return switch (what) {
-    StartRoadworks(:final kmh) => meters == null
-        ? Advance(what, null)
-        : meters < minWorksAheadMeters ? null : RoadworksAhead(meters, kmh),
+    StartRoadworks(:final kmh) =>
+      meters == null
+          ? Advance(what, null)
+          : meters < minWorksAheadMeters
+          ? null
+          : RoadworksAhead(meters, kmh),
     SetLimit() || LiftLimit() || StartTown() || EndTown() || ReportSigns() => Advance(what!, meters),
     _ => null,
   };
 }
-

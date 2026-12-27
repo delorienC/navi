@@ -50,12 +50,25 @@ void main() {
 
     test('it goes straight on over a junction, not into the side road', () {
       final line = likelyWay(
-          _set([_way([(0, 0), (300, 0), (900, 0)]), _way([(300, -400), (300, 0), (300, 400)])]), _p(100), 0);
+        _set([
+          _way([(0, 0), (300, 0), (900, 0)]),
+          _way([(300, -400), (300, 0), (300, 400)]),
+        ]),
+        _p(100),
+        0,
+      );
       expect(north(line.last), closeTo(900, 3));
     });
 
     test('where the road meets another one nobody knows: it ends', () {
-      final line = likelyWay(_set([_way([(0, 0), (300, 0)]), _way([(300, -400), (300, 0), (300, 400)])]), _p(100), 0);
+      final line = likelyWay(
+        _set([
+          _way([(0, 0), (300, 0)]),
+          _way([(300, -400), (300, 0), (300, 400)]),
+        ]),
+        _p(100),
+        0,
+      );
       expect(north(line.last), closeTo(300, 3));
     });
   });
@@ -63,8 +76,11 @@ void main() {
   test('free drive: signs round the bend of the road count, those straight on do not', () async {
     final roads = _way(_bend);
     final way = WayWatch(
-        OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}), () {},
-        run: (_) async => likelyWay(_set([roads]), _p(100), 0), files: () async => const []);
+      OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      () {},
+      run: (_) async => likelyWay(_set([roads]), _p(100), 0),
+      files: () async => const [],
+    );
     way.feedFree(_p(100), 0);
     // The roads are looked up in the background.
     for (var i = 0; i < 50 && way.busy; i++) {

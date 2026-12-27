@@ -25,7 +25,14 @@ import 'support/wish_phone.dart';
 
 RouteResult _line(List<LatLng> points) {
   final cum = cumulativeDistances(points);
-  return RouteResult(points: points, steps: const [], distance: cum.last, duration: cum.last / 10, mode: TravelMode.car, cumulative: cum);
+  return RouteResult(
+    points: points,
+    steps: const [],
+    distance: cum.last,
+    duration: cum.last / 10,
+    mode: TravelMode.car,
+    cumulative: cum,
+  );
 }
 
 /// Turning off on purpose in a dead spot, as on the way down from a mountain.
@@ -50,7 +57,9 @@ void main() {
   group('the phone does not turn the car round', () {
     RouteResult ask(RouteWish w, List<TestWay> ways, {double? heading = 90, List<LatLng> back = const []}) {
       writePack(file, ways);
-      return OfflineRouter.calculateWishes([file], WishJob([at(0, 1050), at(3000, 0)], [w], heading: heading, back: back)).single;
+      return OfflineRouter.calculateWishes([
+        file,
+      ], WishJob([at(0, 1050), at(3000, 0)], [w], heading: heading, back: back)).single;
     }
 
     test('it goes on, also if that is 6 km longer, for every wish', () {
@@ -79,16 +88,25 @@ void main() {
       final phone = WishPhone(file);
       var asked = 0;
       final never = Completer<http.Response>();
-      final service = RoutingService(localRouter: phone, client: MockClient((_) {
-        asked++;
-        return never.future;
-      }));
+      final service = RoutingService(
+        localRouter: phone,
+        client: MockClient((_) {
+          asked++;
+          return never.future;
+        }),
+      );
       final r = Rerouter(service, DateTime.now, headStart: const Duration(milliseconds: 300));
       Future<(List<RouteResult>?, int)> run() async {
         final clock = Stopwatch()..start();
         final got = await r.attempt(
-            from: at(0, 1050), to: at(3000, 0), mode: TravelMode.car, heading: 90, onStart: () {}, announce: () {},
-            rules: RerouteRules(old: _line([at(0, 0), at(3000, 0)]), leaveAlong: 0, heading: 90));
+          from: at(0, 1050),
+          to: at(3000, 0),
+          mode: TravelMode.car,
+          heading: 90,
+          onStart: () {},
+          announce: () {},
+          rules: RerouteRules(old: _line([at(0, 0), at(3000, 0)]), leaveAlong: 0, heading: 90),
+        );
         return (got.routes, clock.elapsedMilliseconds);
       }
 
@@ -130,11 +148,16 @@ void main() {
       Completer<http.Response>? wait;
       final asked = <Uri>[];
       final c = NaviController(
-        location: TestLocation(), storage: StorageService(), voice: TestVoice(), keepAwake: TestKeepAwake(),
-        router: RoutingService(client: MockClient((r) {
-          asked.add(r.url);
-          return wait?.future ?? Future.value(jsonResponse(osrmNorth()));
-        })),
+        location: TestLocation(),
+        storage: StorageService(),
+        voice: TestVoice(),
+        keepAwake: TestKeepAwake(),
+        router: RoutingService(
+          client: MockClient((r) {
+            asked.add(r.url);
+            return wait?.future ?? Future.value(jsonResponse(osrmNorth()));
+          }),
+        ),
         overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
         traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
       );

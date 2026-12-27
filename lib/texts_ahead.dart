@@ -29,5 +29,4 @@ class AheadTexts {
   static String detail(int m) => 'in ${meters(m)}';
 
   static String semantics(String shown) => 'Hinweis voraus. $shown';
-
 }

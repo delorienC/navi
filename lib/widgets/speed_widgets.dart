@@ -41,7 +41,9 @@ class SpeedLimitSign extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: hazardRed, width: size * limitRingWidth),
           ),
-          child: Center(child: LimitNumber(kmh: kmh, size: size)),
+          child: Center(
+            child: LimitNumber(kmh: kmh, size: size),
+          ),
         ),
       ),
     );
@@ -77,9 +79,9 @@ class LimitNumber extends StatelessWidget {
     final text = '$kmh';
     var fontSize = size * limitDigitHeight / digitHeightOfFont;
     final painter = TextPainter(
-        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(_style(fontSize))),
-        textDirection: TextDirection.ltr)
-      ..layout();
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(_style(fontSize))),
+      textDirection: TextDirection.ltr,
+    )..layout();
     final width = painter.width;
     painter.dispose();
     final most = size * _limitNumberWidth;
@@ -90,12 +92,14 @@ class LimitNumber extends StatelessWidget {
     }
     return Transform.scale(
       scaleX: narrow,
-      child: Text(text,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.visible,
-          textScaler: TextScaler.noScaling,
-          style: _style(fontSize)),
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.visible,
+        textScaler: TextScaler.noScaling,
+        style: _style(fontSize),
+      ),
     );
   }
 }
@@ -138,33 +142,35 @@ class MapLimitSign extends StatelessWidget {
   /// place of the board of what is left.
   final int? behind;
 
-  const MapLimitSign(
-      {super.key,
-      required this.limit,
-      this.size = 64,
-      this.left,
-      this.behind,
-      this.own = false,
-      this.lifted = false,
-      this.liftId = 0,
-      this.town = false,
-      this.pulseId = 0,
-      this.liftLabel,
-      this.window});
+  const MapLimitSign({
+    super.key,
+    required this.limit,
+    this.size = 64,
+    this.left,
+    this.behind,
+    this.own = false,
+    this.lifted = false,
+    this.liftId = 0,
+    this.town = false,
+    this.pulseId = 0,
+    this.liftLabel,
+    this.window,
+  });
 
   /// This sign with the board of where it has just been put.
   MapLimitSign putBehind(int meters) => MapLimitSign(
-      limit: limit,
-      size: size,
-      left: left,
-      behind: meters,
-      own: own,
-      lifted: lifted,
-      liftId: liftId,
-      town: town,
-      pulseId: pulseId,
-      liftLabel: liftLabel,
-      window: window);
+    limit: limit,
+    size: size,
+    left: left,
+    behind: meters,
+    own: own,
+    lifted: lifted,
+    liftId: liftId,
+    town: town,
+    pulseId: pulseId,
+    liftLabel: liftLabel,
+    window: window,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -173,8 +179,11 @@ class MapLimitSign extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       child: lim == null
           ? (lifted
-              ? KeyedSubtree(key: ValueKey('lifted$liftId'), child: _LiftedSign(size: size, label: liftLabel ?? MicTexts.limitEnded))
-              : const SizedBox.shrink(key: ValueKey('none')))
+                ? KeyedSubtree(
+                    key: ValueKey('lifted$liftId'),
+                    child: _LiftedSign(size: size, label: liftLabel ?? MicTexts.limitEnded),
+                  )
+                : const SizedBox.shrink(key: ValueKey('none')))
           : KeyedSubtree(key: ValueKey('$lim${window ?? ''}'), child: _sign(lim)),
     );
   }
@@ -186,33 +195,44 @@ class MapLimitSign extends StatelessWidget {
     final disc = SpeedLimitSign(kmh: kmh, size: size, own: own);
     final back = behind;
     final Widget sign = back != null
-        ? Column(mainAxisSize: MainAxisSize.min, children: [
-            disc,
-            const SizedBox(height: 2),
-            BehindBoard(meters: back, signSize: size),
-          ])
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              disc,
+              const SizedBox(height: 2),
+              BehindBoard(meters: back, signSize: size),
+            ],
+          )
         : rest == null
         ? disc
-        : Column(mainAxisSize: MainAxisSize.min, children: [
-            disc,
-            const SizedBox(height: 2),
-            Semantics(
-              label: LengthTexts.limitRestSemantics(kmh, restSpokenMeters(rest)),
-              excludeSemantics: true,
-              child: RestBoard(left: rest),
-            ),
-          ]);
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              disc,
+              const SizedBox(height: 2),
+              Semantics(
+                label: LengthTexts.limitRestSemantics(kmh, restSpokenMeters(rest)),
+                excludeSemantics: true,
+                child: RestBoard(left: rest),
+              ),
+            ],
+          );
     final hours = window;
     if (hours != null && !town) {
       return Semantics(
         liveRegion: true,
         label: TimedTexts.semantics(kmh, hours),
         excludeSemantics: true,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          rest == null && back == null ? ExcludeSemantics(child: sign) : sign,
-          const SizedBox(height: 4),
-          ExcludeSemantics(child: TimeBoard(window: hours, narrow: size < 64 ? size : null)),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            rest == null && back == null ? ExcludeSemantics(child: sign) : sign,
+            const SizedBox(height: 4),
+            ExcludeSemantics(
+              child: TimeBoard(window: hours, narrow: size < 64 ? size : null),
+            ),
+          ],
+        ),
       );
     }
     if (town) {
@@ -223,15 +243,22 @@ class MapLimitSign extends StatelessWidget {
         child: SizedBox(
           width: size + 8,
           height: size + 8,
-          child: Stack(clipBehavior: Clip.none, children: [
-            sign,
-            Positioned(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              sign,
+              Positioned(
                 right: -6,
                 bottom: -2,
                 child: pulseId == 0
                     ? TownSign(width: size * 30 / 64)
-                    : _Pulse(key: ValueKey('pulse$pulseId'), child: TownSign(width: size * 30 / 64))),
-          ]),
+                    : _Pulse(
+                        key: ValueKey('pulse$pulseId'),
+                        child: TownSign(width: size * 30 / 64),
+                      ),
+              ),
+            ],
+          ),
         ),
       );
     }

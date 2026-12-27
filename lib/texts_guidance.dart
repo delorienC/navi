@@ -44,8 +44,7 @@ class GuidanceTexts {
       side.isNotEmpty ? 'Ausfahrt $side nehmen$toward$onRoad' : 'Ausfahrt nehmen$toward$onRoad';
   static String fork(String side, String onRoad, String toward) =>
       side.isNotEmpty ? 'An der Gabelung $side halten$onRoad$toward' : 'An der Gabelung geradeaus$onRoad';
-  static String roundaboutExit(String ordinal, String onRoad) =>
-      'Im Kreisverkehr die $ordinal Ausfahrt nehmen$onRoad';
+  static String roundaboutExit(String ordinal, String onRoad) => 'Im Kreisverkehr die $ordinal Ausfahrt nehmen$onRoad';
   static String enterRoundabout(String onRoad) => 'In den Kreisverkehr einfahren$onRoad';
   static String roundaboutTurn(String direction, String onRoad) => 'Am Kreisverkehr $direction$onRoad';
   static String leaveRoundabout(String onRoad) => 'Kreisverkehr verlassen$onRoad';
@@ -62,8 +61,17 @@ class GuidanceTexts {
   /// names keep their capital.
   static const lowerStarts = ['Im ', 'Am ', 'An ', 'In '];
   static const lowerWords = {
-    'Rechts', 'Links', 'Leicht', 'Scharf', 'Geradeaus', 'Wenden', goOn, 'Nach',
-    'Einfädeln', drive, walk,
+    'Rechts',
+    'Links',
+    'Leicht',
+    'Scharf',
+    'Geradeaus',
+    'Wenden',
+    goOn,
+    'Nach',
+    'Einfädeln',
+    drive,
+    walk,
   };
 
   // Distances, times and sizes.

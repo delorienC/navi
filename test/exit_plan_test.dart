@@ -77,15 +77,16 @@ void main() {
 
   group('the stretch of an exit', () {
     OwnTrail trail(List<LatLng> path, {bool exit = true}) => OwnTrail(
-        sign: 60,
-        kmh: 60,
-        roadClass: RoadClass.motorway,
-        from: path.first,
-        to: path.last,
-        startedAt: DateTime(2026, 12, 23),
-        endedAt: DateTime(2026, 12, 23),
-        path: path,
-        exit: exit);
+      sign: 60,
+      kmh: 60,
+      roadClass: RoadClass.motorway,
+      from: path.first,
+      to: path.last,
+      startedAt: DateTime(2026, 12, 23),
+      endedAt: DateTime(2026, 12, 23),
+      path: path,
+      exit: exit,
+    );
     final ramp = [_at(500, 3), _at(600, 15), _at(700, 28), _at(800, 80), _at(850, 150)];
 
     test('is not found on a route that drives past the exit', () {

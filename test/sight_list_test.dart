@@ -14,28 +14,38 @@ import 'package:navi/widgets/sight_list.dart';
 
 import 'support/pack_writer.dart';
 
-SightOnWay sight(String name, double along,
-        {SightKind kind = SightKind.castle, bool? right, bool across = false, SightStop? stop}) =>
-    SightOnWay(kind: kind, name: name, at: at(along, 0), along: along, right: right, across: across, stop: stop);
+SightOnWay sight(
+  String name,
+  double along, {
+  SightKind kind = SightKind.castle,
+  bool? right,
+  bool across = false,
+  SightStop? stop,
+}) => SightOnWay(kind: kind, name: name, at: at(along, 0), along: along, right: right, across: across, stop: stop);
 
-final rhine = RouteScenes(sights: [
-  sight('Burg Rheinstein', 5900, right: false, stop: SightStop.pass),
-  sight('', 6000, kind: SightKind.view),
-  sight('Bacharach', 30200, kind: SightKind.town, stop: SightStop.walk),
-  sight('', 41000, kind: SightKind.view, right: false, stop: SightStop.halt),
-  sight('Burg Katz', 43400, right: true, across: true, stop: SightStop.pass),
-  sight('Schönburg', 47000, right: true),
-]);
+final rhine = RouteScenes(
+  sights: [
+    sight('Burg Rheinstein', 5900, right: false, stop: SightStop.pass),
+    sight('', 6000, kind: SightKind.view),
+    sight('Bacharach', 30200, kind: SightKind.town, stop: SightStop.walk),
+    sight('', 41000, kind: SightKind.view, right: false, stop: SightStop.halt),
+    sight('Burg Katz', 43400, right: true, across: true, stop: SightStop.pass),
+    sight('Schönburg', 47000, right: true),
+  ],
+);
 
 void main() {
   test('what is said of a place', () {
-    expect([for (final s in rhine.toList) '${ScenicTexts.name(s)}: ${ScenicTexts.how(s)}'], [
-      'Burg Rheinstein: links · im Vorbeifahren zu sehen',
-      'Bacharach: parken und laufen',
-      'Aussichtspunkt: links · kurzer Halt möglich',
-      'Burg Katz: rechts, anderes Ufer · im Vorbeifahren zu sehen',
-      'Schönburg: rechts',
-    ]);
+    expect(
+      [for (final s in rhine.toList) '${ScenicTexts.name(s)}: ${ScenicTexts.how(s)}'],
+      [
+        'Burg Rheinstein: links · im Vorbeifahren zu sehen',
+        'Bacharach: parken und laufen',
+        'Aussichtspunkt: links · kurzer Halt möglich',
+        'Burg Katz: rechts, anderes Ufer · im Vorbeifahren zu sehen',
+        'Schönburg: rechts',
+      ],
+    );
   });
 
   test('on the drive each is told once, close ahead, the faster the earlier', () {
@@ -80,16 +90,25 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       LatLng? shown;
-      await tester.pumpWidget(MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light, fontFamily: shots == null ? null : 'Roboto'),
-        builder: (context, child) =>
-            MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-        home: Scaffold(
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            brightness: dark ? Brightness.dark : Brightness.light,
+            fontFamily: shots == null ? null : 'Roboto',
+          ),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: Scaffold(
             body: Builder(
-                builder: (context) =>
-                    TextButton(onPressed: () => showSights(context, rhine, (p) => shown = p), child: const Text('auf')))),
-      ));
+              builder: (context) =>
+                  TextButton(onPressed: () => showSights(context, rhine, (p) => shown = p), child: const Text('auf')),
+            ),
+          ),
+        ),
+      );
       await tester.tap(find.text('auf'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

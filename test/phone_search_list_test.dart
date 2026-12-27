@@ -17,14 +17,24 @@ void main() {
   late NaviController c;
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    c = NaviController(location: TestLocation(), storage: StorageService(), voice: TestVoice(), keepAwake: TestKeepAwake());
+    c = NaviController(
+      location: TestLocation(),
+      storage: StorageService(),
+      voice: TestVoice(),
+      keepAwake: TestKeepAwake(),
+    );
     c.search
       ..query = 'Neustadt'
       ..offline = true
       ..error = OfflineTexts.searchOfflineNote
       ..results = [
         for (final (i, sign) in PlaceSign.values.indexed)
-          Place(name: 'Ort $i', subtitle: 'Ortsteil bei Altenau am sehr langen Fluss', location: LatLng(50.0 + i, 9), sign: sign),
+          Place(
+            name: 'Ort $i',
+            subtitle: 'Ortsteil bei Altenau am sehr langen Fluss',
+            location: LatLng(50.0 + i, 9),
+            sign: sign,
+          ),
       ];
   });
   tearDown(() => c.dispose());
@@ -39,8 +49,17 @@ void main() {
       tester.view.reset();
       tester.platformDispatcher.clearAllTestValues();
     });
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(resizeToAvoidBottomInset: false, body: Align(alignment: Alignment.topCenter, child: SearchList(controller: c)))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: SearchList(controller: c),
+          ),
+        ),
+      ),
+    );
   }
 
   for (final (size, text, keyboard) in const [
@@ -88,24 +107,44 @@ void main() {
       final field = TextEditingController(), focus = FocusNode();
       addTearDown(field.dispose);
       addTearDown(focus.dispose);
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(
+        MaterialApp(
           home: MediaQuery(
-              data: MediaQueryData(
-                  size: size,
-                  padding: EdgeInsets.symmetric(horizontal: notch),
-                  viewInsets: EdgeInsets.only(bottom: keyboard),
-                  textScaler: TextScaler.linear(text)),
-              child: Material(
-                  child: Stack(children: [
-                Positioned(top: 52, left: 12, right: 12, bottom: keyboard, child: Align(
-                    alignment: Alignment.topCenter, child: SearchArea(controller: c, text: field, focus: focus))),
-              ])))));
+            data: MediaQueryData(
+              size: size,
+              padding: EdgeInsets.symmetric(horizontal: notch),
+              viewInsets: EdgeInsets.only(bottom: keyboard),
+              textScaler: TextScaler.linear(text),
+            ),
+            child: Material(
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: 52,
+                    left: 12,
+                    right: 12,
+                    bottom: keyboard,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: SearchArea(controller: c, text: field, focus: focus),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
       expect(tester.takeException(), isNull);
       final hit = tester.getRect(find.widgetWithText(ListTile, 'Hauptstraße · Kleindorf bei Altenau'));
       expect(hit.height, 48);
       expect(hit.bottom, lessThanOrEqualTo(size.height - keyboard));
       expect(tester.getRect(find.text('Hauptstraße · Kleindorf bei Altenau')).left, greaterThan(notch));
-      await tester.scrollUntilVisible(find.text(OfflineTexts.searchOfflineNote), 30, scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(
+        find.text(OfflineTexts.searchOfflineNote),
+        30,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Hauptstraße · Nordend, Altenau'), findsWidgets, reason: 'the note comes after the hits');
     });
   }

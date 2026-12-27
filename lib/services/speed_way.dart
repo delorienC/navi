@@ -62,8 +62,16 @@ class SpeedWay {
   }
 
   static const _ranks = {
-    'motorway': 9, 'trunk': 8, 'primary': 7, 'secondary': 6, 'tertiary': 5,
-    'unclassified': 4, 'residential': 3, 'living_street': 2, 'service': 1, 'track': 1,
+    'motorway': 9,
+    'trunk': 8,
+    'primary': 7,
+    'secondary': 6,
+    'tertiary': 5,
+    'unclassified': 4,
+    'residential': 3,
+    'living_street': 2,
+    'service': 1,
+    'track': 1,
   };
 
   /// How big the road is; exits and slip roads count below every real road
@@ -85,7 +93,8 @@ class SpeedWay {
       case 'no':
         return WayDirection.both;
     }
-    final implicit = tags['highway'] == 'motorway' ||
+    final implicit =
+        tags['highway'] == 'motorway' ||
         tags['highway'] == 'motorway_link' ||
         tags['junction'] == 'roundabout' ||
         tags['junction'] == 'circular';
@@ -148,7 +157,11 @@ class SpeedWayIndex {
       final m = _matchWay(way, position, heading);
       if (m == null) continue;
       if (way.id == prefer?.id) preferred = m;
-      if (prefer != null && prefer.rank > 0 && way.kind == prefer.kind && m.offset < (sameKind?.offset ?? double.infinity)) sameKind = m;
+      if (prefer != null &&
+          prefer.rank > 0 &&
+          way.kind == prefer.kind &&
+          m.offset < (sameKind?.offset ?? double.infinity))
+        sameKind = m;
       if (best == null || m.offset < best.offset) best = m;
     }
     if (best == null) return null;
@@ -199,13 +212,17 @@ class SpeedWayIndex {
     }
     SpeedMatch? out;
     if (way.direction != WayDirection.backward) {
-      final p = projectOnLine(position, way.points, way.cumulative,
-          heading: heading, maxHeadingGap: maxHeadingGap);
+      final p = projectOnLine(position, way.points, way.cumulative, heading: heading, maxHeadingGap: maxHeadingGap);
       if (p.offset <= maxOffset) out = SpeedMatch(way, way.forward, p.offset);
     }
     if (way.direction != WayDirection.forward) {
-      final p = projectOnLine(position, way.points, way.cumulative,
-          heading: (heading + 180) % 360, maxHeadingGap: maxHeadingGap);
+      final p = projectOnLine(
+        position,
+        way.points,
+        way.cumulative,
+        heading: (heading + 180) % 360,
+        maxHeadingGap: maxHeadingGap,
+      );
       if (p.offset <= maxOffset && (out == null || p.offset < out.offset)) {
         out = SpeedMatch(way, way.backward, p.offset, forward: false);
       }

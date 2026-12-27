@@ -25,6 +25,7 @@ class MapTiles {
 
   /// How long to wait before asking again for failed tiles (the last stays).
   final List<Duration> waits;
+
   /// True while the map is coarse or empty because there is no network.
   static final ValueNotifier<bool> missing = ValueNotifier(false);
 
@@ -50,16 +51,16 @@ class MapTiles {
     final cachePort = cache ?? BuiltInMapCachingProvider.getOrCreateInstance();
     final inner = NetworkTileProvider(cachingProvider: cachePort, httpClient: client);
     CoarseTileProvider make({required bool night}) => CoarseTileProvider(
-          cache: cachePort,
-          inner: inner,
-          onFailed: _failed,
-          onLoaded: () {
-            _step = 0;
-            offline = false;
-          },
-          own: own ?? (z, x, y) => OwnMap.instance.tile(z, x, y, night: night),
-          night: night,
-        );
+      cache: cachePort,
+      inner: inner,
+      onFailed: _failed,
+      onLoaded: () {
+        _step = 0;
+        offline = false;
+      },
+      own: own ?? (z, x, y) => OwnMap.instance.tile(z, x, y, night: night),
+      night: night,
+    );
     provider = make(night: false);
     nightProvider = make(night: true);
   }
@@ -132,18 +133,13 @@ class CoarseTileProvider extends TileProvider {
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
     inner.headers.addAll(headers); // the user agent the tile layer set
-    final primary = inner.getImageWithCancelLoadingSupport(
-        coordinates, options, Completer<void>().future);
+    final primary = inner.getImageWithCancelLoadingSupport(coordinates, options, Completer<void>().future);
     return _CoarseImage(
       url: getTileUrl(coordinates, options),
       primary: primary,
       parents: [
         for (var k = 1; k <= _levels && coordinates.z - k >= 0; k++)
-          (
-            k,
-            getTileUrl(
-                TileCoordinates(coordinates.x >> k, coordinates.y >> k, coordinates.z - k), options),
-          ),
+          (k, getTileUrl(TileCoordinates(coordinates.x >> k, coordinates.y >> k, coordinates.z - k), options)),
       ],
       zoom: coordinates.z,
       column: coordinates.x,
@@ -164,13 +160,16 @@ class _TwoFrames extends ImageStreamCompleter {
 
   /// [load] may hand in a picture for the meantime.
   _TwoFrames(Future<ImageInfo> Function(void Function(ImageInfo) meanwhile) load) {
-    load((info) => _done ? info.dispose() : setImage(info)).then((info) {
-      _done = true;
-      setImage(info);
-    }, onError: (Object e, StackTrace s) {
-      _done = true;
-      reportError(exception: e, stack: s, silent: true);
-    });
+    load((info) => _done ? info.dispose() : setImage(info)).then(
+      (info) {
+        _done = true;
+        setImage(info);
+      },
+      onError: (Object e, StackTrace s) {
+        _done = true;
+        reportError(exception: e, stack: s, silent: true);
+      },
+    );
   }
 }
 
@@ -217,7 +216,8 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
     try {
       final image = await own?.call(zoom, column, row);
       return image == null ? null : ImageInfo(image: image);
-    } catch (_) { // no picture of our own: the other sources follow
+    } catch (_) {
+      // no picture of our own: the other sources follow
       return null;
     }
   }
@@ -236,11 +236,13 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
     stream.addListener(listener);
     // Where the network is known to be gone, at once.
     final wait = MapTiles.offline ? Duration.zero : CoarseTileProvider.patience;
-    final slow = wait == null ? null : Timer(wait, () async {
-      final drawn = await _own();
-      if (drawn == null) return;
-      done.isCompleted ? drawn.dispose() : meanwhile(drawn);
-    });
+    final slow = wait == null
+        ? null
+        : Timer(wait, () async {
+            final drawn = await _own();
+            if (drawn == null) return;
+            done.isCompleted ? drawn.dispose() : meanwhile(drawn);
+          });
     try {
       final info = await done.future;
       onLoaded();
@@ -272,7 +274,8 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
       CachedMapTile? tile;
       try {
         tile = await cache.getTile(parentUrl);
-      } catch (_) { // an unreadable saved tile counts as missing
+      } catch (_) {
+        // an unreadable saved tile counts as missing
         tile = null;
       }
       if (tile == null) continue;
@@ -282,11 +285,18 @@ class _CoarseImage extends ImageProvider<_CoarseImage> {
         final share = 1 << k;
         final part = parent.width / share;
         final from = ui.Rect.fromLTWH(
-            (column & (share - 1)) * part, (row & (share - 1)) * parent.height / share, part, parent.height / share);
+          (column & (share - 1)) * part,
+          (row & (share - 1)) * parent.height / share,
+          part,
+          parent.height / share,
+        );
         final recorder = ui.PictureRecorder();
-        ui.Canvas(recorder).drawImageRect(parent, from,
-            ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
-            ui.Paint()..filterQuality = FilterQuality.medium);
+        ui.Canvas(recorder).drawImageRect(
+          parent,
+          from,
+          ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
+          ui.Paint()..filterQuality = FilterQuality.medium,
+        );
         final image = await recorder.endRecording().toImage(size, size);
         parent.dispose();
         return ImageInfo(image: image);

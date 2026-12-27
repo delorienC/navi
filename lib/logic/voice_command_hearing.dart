@@ -23,7 +23,8 @@ const _heardForms = {
 };
 
 final _heardMap = {
-  for (final e in _heardForms.entries) for (final w in e.value) _fold(w): _fold(e.key),
+  for (final e in _heardForms.entries)
+    for (final w in e.value) _fold(w): _fold(e.key),
 };
 
 /// The word we meant when the recogniser wrote [w] in a known wrong way, else

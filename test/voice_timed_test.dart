@@ -32,8 +32,7 @@ void main() {
     });
 
     test('with "minus 20 Meter" the sign moves back and keeps its hours', () {
-      expect(parseVoiceCommand('Tempo 80 Uhrzeit 6 bis 22 minus 20 Meter'),
-          const SetBack(SetLimit(80, _day), 20));
+      expect(parseVoiceCommand('Tempo 80 Uhrzeit 6 bis 22 minus 20 Meter'), const SetBack(SetLimit(80, _day), 20));
       expect(parseVoiceCommand('Tempo 80 6-22 Uhr minus 20 Meter'), const SetBack(SetLimit(80, _day), 20));
     });
 

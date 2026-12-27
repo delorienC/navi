@@ -34,7 +34,7 @@ class TrafficWatch {
   int _seq = 0;
 
   TrafficWatch(this._service, this.onChange, {this.refresh = const Duration(minutes: 3), DateTime Function()? now})
-      : _now = now ?? DateTime.now;
+    : _now = now ?? DateTime.now;
 
   TrafficReport get report => _report;
 
@@ -65,18 +65,18 @@ class TrafficWatch {
 
   /// Reports still ahead of [along] metres, dismissed ones left out.
   List<RouteTrafficEvent> ahead(double along, {bool withDismissed = false}) => [
-        for (final e in _report.events)
-          if (e.alongEnd > along &&
-              !_gone.contains(e.event.id) &&
-              (withDismissed || !_dismissed.contains(e.event.id)) &&
-              !(_changesFast(e) && _age(e) >= trafficDropAfter))
-            e,
-      ];
+    for (final e in _report.events)
+      if (e.alongEnd > along &&
+          !_gone.contains(e.event.id) &&
+          (withDismissed || !_dismissed.contains(e.event.id)) &&
+          !(_changesFast(e) && _age(e) >= trafficDropAfter))
+        e,
+  ];
 
   static bool _changesFast(RouteTrafficEvent e) => switch (e.event.kind) {
-        TrafficKind.jam || TrafficKind.accident => true,
-        _ => false,
-      };
+    TrafficKind.jam || TrafficKind.accident => true,
+    _ => false,
+  };
 
   Duration _age(RouteTrafficEvent e) {
     final at = _report.warningsAt[e.event.road];
@@ -102,9 +102,9 @@ class TrafficWatch {
 
   /// Closures not yet announced; each one only comes out once.
   List<RouteTrafficEvent> takeNewClosures(double along) => [
-        for (final e in ahead(along, withDismissed: true))
-          if (e.blocksRoute && _announced.add(e.event.id)) e,
-      ];
+    for (final e in ahead(along, withDismissed: true))
+      if (e.blocksRoute && _announced.add(e.event.id)) e,
+  ];
 
   void clear() {
     _timer?.cancel();

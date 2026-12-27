@@ -27,7 +27,14 @@ import 'support/parking_writer.dart';
 import 'support/wish_phone.dart';
 
 final _town = [
-  Parking(ParkingKind.underground, at(3000, 60), name: 'Am Markt', fee: ParkingFee.paid, hourCents: 200, dayCents: 1250),
+  Parking(
+    ParkingKind.underground,
+    at(3000, 60),
+    name: 'Am Markt',
+    fee: ParkingFee.paid,
+    hourCents: 200,
+    dayCents: 1250,
+  ),
   Parking(ParkingKind.multiStorey, at(3100, 100), name: 'Parkhaus Mitte', fee: ParkingFee.paid),
   Parking(ParkingKind.open, at(2900, -180)),
   Parking(ParkingKind.open, at(2910, -185)),
@@ -42,7 +49,10 @@ void main() {
     final near = file.near(at(3000, 0), 1000);
     expect(near, hasLength(6), reason: 'one is too far');
     final p = near[1].$1;
-    expect((p.kind, p.name, p.hourCents, p.dayCents, p.fee), (ParkingKind.underground, 'Am Markt', 200, 1250, ParkingFee.paid));
+    expect(
+      (p.kind, p.name, p.hourCents, p.dayCents, p.fee),
+      (ParkingKind.underground, 'Am Markt', 200, 1250, ParkingFee.paid),
+    );
     expect(near[1].$2, closeTo(60, 1));
     expect(near.last.$1.longest, const Duration(hours: 2));
     expect(() => ParkingFile(Uint8List.fromList('no file at all'.codeUnits)), throwsFormatException);
@@ -72,14 +82,22 @@ void main() {
   });
 
   test('texts: free only if the map says so', () {
-    expect([for (final p in _town.take(5)) ParkingTexts.price(p)], [
-      '2,00 € je Stunde · 12,50 € je Tag', 'kostenpflichtig', 'Preis unbekannt', 'Preis unbekannt',
-      'kostenlos · höchstens 2 Std.',
-    ]);
+    expect(
+      [for (final p in _town.take(5)) ParkingTexts.price(p)],
+      [
+        '2,00 € je Stunde · 12,50 € je Tag',
+        'kostenpflichtig',
+        'Preis unbekannt',
+        'Preis unbekannt',
+        'kostenlos · höchstens 2 Std.',
+      ],
+    );
     expect(ParkingTexts.under(_town.first, 78), 'Tiefgarage · 80 m zu Fuß');
     expect(ParkingTexts.under(_town[1], 250), '250 m zu Fuß', reason: 'the name says it');
-    expect(ParkingTexts.semantics(1, _town.first, 78),
-        '1: Am Markt, Tiefgarage, 80 m zu Fuß, 2,00 € je Stunde, 12,50 € je Tag');
+    expect(
+      ParkingTexts.semantics(1, _town.first, 78),
+      '1: Am Markt, Tiefgarage, 80 m zu Fuß, 2,00 € je Stunde, 12,50 € je Tag',
+    );
     expect(parseVoiceCommand(ParkingTexts.spoken), isNull, reason: 'Navi must not obey itself');
   });
 
@@ -159,7 +177,13 @@ void main() {
       c.applyPosition(at(0, 0));
       await c.selectPlace(Place(name: 'Rathaus', subtitle: '', location: at(3000, 0)));
       await c.plan.parking.show(count: 5);
-      expect([for (final o in c.plan.parking.offers) if (o.place.kind == ParkingKind.street) o.place.name], ['Weg 100']);
+      expect(
+        [
+          for (final o in c.plan.parking.offers)
+            if (o.place.kind == ParkingKind.street) o.place.name,
+        ],
+        ['Weg 100'],
+      );
     });
 
     test('before the start the car park becomes the goal', () async {
@@ -196,16 +220,27 @@ void main() {
           await drive();
           c.applyPosition(at(2200, 0), speed: 10, heading: 0);
         });
-        await tester.pumpWidget(MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light, fontFamily: shots == null ? null : 'Roboto'),
-          builder: (context, child) =>
-              MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-          home: Scaffold(
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
+              brightness: dark ? Brightness.dark : Brightness.light,
+              fontFamily: shots == null ? null : 'Roboto',
+            ),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: Scaffold(
               body: Center(
-                  child: Builder(
-                      builder: (context) => TextButton(onPressed: () => showParking(context, c), child: const Text('Liste'))))),
-        ));
+                child: Builder(
+                  builder: (context) =>
+                      TextButton(onPressed: () => showParking(context, c), child: const Text('Liste')),
+                ),
+              ),
+            ),
+          ),
+        );
         Future<void> open() async {
           await tester.tap(find.text('Liste'));
           await tester.pumpAndSettle();
@@ -216,7 +251,9 @@ void main() {
         expect(find.text('Am Markt'), findsOneWidget);
         if (shots != null) {
           await tester.runAsync(() async {
-            final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(Offset.zero & size);
+            final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(
+              Offset.zero & size,
+            );
             final b = await image.toByteData(format: ui.ImageByteFormat.png);
             File('$shots/parken_${size.width.toInt()}_${scale}_$dark.png').writeAsBytesSync(b!.buffer.asUint8List());
           });

@@ -12,11 +12,7 @@ const arrowAirBelow = 100.0;
 
 /// Height of the controls at the bottom in portrait: bar, action row and the
 /// LED housing above them (digits up to 120 dp plus 24 dp frame).
-double driveBottomInset({
-  required double width,
-  required double panelHeight,
-  double sideMargin = 24,
-}) {
+double driveBottomInset({required double width, required double panelHeight, double sideMargin = 24}) {
   final led = math.min((width - sideMargin - 88) / 2, 120.0) + 24;
   return panelHeight + 36 + 64 + 12 + led;
 }
@@ -25,35 +21,20 @@ double driveBottomInset({
 /// the screen). Portrait: in the free part between the banners ([topInset],
 /// from the screen top) and the controls at the bottom. Landscape: nothing
 /// covers the map, so the free part is the screen minus the safe area.
-double arrowY(
-  Size screen,
-  EdgeInsets safe,
-  double topInset,
-  double panelHeight,
-) {
+double arrowY(Size screen, EdgeInsets safe, double topInset, double panelHeight) {
   if (screen.width > screen.height) {
     final free = screen.height - safe.top - safe.bottom;
     return safe.top + free * arrowFromTopLandscape;
   }
-  final bottom = driveBottomInset(
-    width: screen.width,
-    panelHeight: panelHeight,
-  );
+  final bottom = driveBottomInset(width: screen.width, panelHeight: panelHeight);
   final free = math.max(0.0, screen.height - topInset - bottom);
   final y = topInset + free * arrowFromTopPortrait;
-  return math.max(
-    topInset,
-    math.min(y, screen.height - bottom - arrowAirBelow),
-  );
+  return math.max(topInset, math.min(y, screen.height - bottom - arrowAirBelow));
 }
 
 /// Pixels the map centre has to lie ahead of the arrow so that it stands at [arrowY].
-double arrowShift(
-  Size screen,
-  EdgeInsets safe,
-  double topInset,
-  double panelHeight,
-) => arrowY(screen, safe, topInset, panelHeight) - screen.height / 2;
+double arrowShift(Size screen, EdgeInsets safe, double topInset, double panelHeight) =>
+    arrowY(screen, safe, topInset, panelHeight) - screen.height / 2;
 
 /// Landscape: width of the column with the destination, without the notch.
 const sheetColumn = 340.0;

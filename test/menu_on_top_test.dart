@@ -13,7 +13,9 @@ Future<void> _start(WidgetTester tester, Future<void> Function() settle, FakeGeo
   gps.positions.add(fix(50, 10));
   await settle();
   tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-      const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+    const TapPosition(Offset.zero, Offset.zero),
+    const LatLng(50.01, 10),
+  );
   await settle();
   await tester.ensureVisible(find.text('Starten'));
   await tester.tap(find.text('Starten'));
@@ -23,7 +25,8 @@ Future<void> _start(WidgetTester tester, Future<void> Function() settle, FakeGeo
 /// Index of the child of the overlay's stack that holds a widget of [type].
 int _layer(WidgetTester tester, Type type) {
   final stack = tester.widget<Stack>(
-      find.descendant(of: find.byType(NavigationOverlay), matching: find.byType(Stack)).first);
+    find.descendant(of: find.byType(NavigationOverlay), matching: find.byType(Stack)).first,
+  );
   for (var i = 0; i < stack.children.length; i++) {
     final holds = find.descendant(of: find.byWidget(stack.children[i]), matching: find.byType(type));
     if (holds.evaluate().isNotEmpty) return i;

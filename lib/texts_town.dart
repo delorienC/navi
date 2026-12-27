@@ -8,7 +8,8 @@ class TownTexts {
   static const startTitle = 'Ortschaft beginnt';
   static const startSay = 'Ortschaft';
   static const startAlso = ['Ortschaft Anfang', 'Ort', 'Ortseingang'];
-  static const startEffect = 'Navi nimmt 50 als Limit. Es gilt im ganzen Ort, auch wenn du abbiegst. Den Ortsrand merkt sich Navi für den Rückweg.';
+  static const startEffect =
+      'Navi nimmt 50 als Limit. Es gilt im ganzen Ort, auch wenn du abbiegst. Den Ortsrand merkt sich Navi für den Rückweg.';
   static const endTitle = 'Ortschaft endet';
   static const endSay = 'Ortschaft Ende';
   static const endAlso = ['Ortsende', 'Ortsausgang', 'Ortschaft zu Ende', 'Ende Ortschaft'];
@@ -17,13 +18,15 @@ class TownTexts {
   static const removeTitle = 'Ortschaft löschen';
   static const removeSay = 'Ortschaft löschen';
   static const removeAlso = ['Ortschaft weg', 'Ortschaft entfernen'];
-  static const removeEffect = 'Navi löscht den alten gemerkten Ortsanfang, an dem du gerade bist oder eben '
+  static const removeEffect =
+      'Navi löscht den alten gemerkten Ortsanfang, an dem du gerade bist oder eben '
       'vorbeigefahren bist. Die Ortschaft von dort ist damit zu Ende. Eben Gesagtes nimmst du mit „Zurück“ weg.';
   static const removedBanner = 'Alter Ortsanfang gelöscht';
   static const endRemoveTitle = 'Ortsende löschen';
   static const endRemoveSay = 'Ortschaft Ende löschen';
   static const endRemoveAlso = ['Ortschaft Ende weg', 'Ortschaft Ende entfernen', 'Korrektur Ortschaft Ende löschen'];
-  static const endRemoveEffect = 'Navi löscht das alte gemerkte Ortsende, an dem du gerade bist oder eben '
+  static const endRemoveEffect =
+      'Navi löscht das alte gemerkte Ortsende, an dem du gerade bist oder eben '
       'vorbeigefahren bist. Die Ortschaft geht weiter. Eben Gesagtes nimmst du mit „Zurück“ weg.';
   static const endRemovedBanner = 'Altes Ortsende gelöscht';
   static const removeNoneBanner = 'Keine alte Ortsgrenze hier. Eben Gesagtes: „Zurück“';

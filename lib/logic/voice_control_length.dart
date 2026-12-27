@@ -32,7 +32,10 @@ extension VoiceControlLength on VoiceControl {
     final last = _lastSigns, now = _now();
     var kinds = command.kinds;
     if (last != null && meters == null && now.difference(last.said) <= VoiceControl.numberWait) {
-      final rest = [for (final k in kinds) if (!last.kinds.contains(k)) k];
+      final rest = [
+        for (final k in kinds)
+          if (!last.kinds.contains(k)) k,
+      ];
       if (rest.isNotEmpty && rest.length + last.kinds.length == kinds.length) {
         command = ReportSigns(rest);
         at = last.at ?? at;
@@ -59,10 +62,12 @@ extension VoiceControlLength on VoiceControl {
 
   void _limitInput(int kmh, TimeWindow? window, {int? length}) {
     final inForce = _actions.inForce(kmh, window);
-    unawaited(_game.score('limit $kmh', () {
-      _actions.setLimit(kmh, window: window);
-      if (length != null) _actions.limitLength(length, inForce: inForce);
-    }));
+    unawaited(
+      _game.score('limit $kmh', () {
+        _actions.setLimit(kmh, window: window);
+        if (length != null) _actions.limitLength(length, inForce: inForce);
+      }),
+    );
     _awaitMore(kmh, window);
     _cueOf(CueKind.limit, kmh);
     final off = window != null && !window.contains(_now());

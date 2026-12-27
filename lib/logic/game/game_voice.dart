@@ -42,8 +42,7 @@ class GameVoice {
   /// Signs at the car, or [meters] before the place where the driver began to
   /// speak ([spokenAt]); [length] is how far the last one named holds. Returns
   /// how to give it a length later. Nothing happens while the game is off.
-  Future<bool Function(int length)?> report(ReportSigns command,
-      {int? meters, DateTime? spokenAt, int? length}) async {
+  Future<bool Function(int length)?> report(ReportSigns command, {int? meters, DateTime? spokenAt, int? length}) async {
     final game = _actions.game;
     await game.load();
     if (!game.on) return null;
@@ -83,8 +82,10 @@ class GameVoice {
     final names = [for (final s in fresh) s.kind.label];
     final set = _now();
     final spot = _actions.here(0, spokenAt: spokenAt)?.at ?? here.at;
-    _actions.remember(() async => game.takeBack(fresh),
-        moveBack: (m) => _now().difference(set) <= movable && _move(fresh, spot, m));
+    _actions.remember(
+      () async => game.takeBack(fresh),
+      moveBack: (m) => _now().difference(set) <= movable && _move(fresh, spot, m),
+    );
     final what = names.join(', ');
     _saved(fresh.first.kind);
     if (meters != null) onPlaced?.call(fresh, meters);
@@ -101,7 +102,10 @@ class GameVoice {
   /// Puts the signs down at the car or at their junction ([places]).
   Future<Added> _add(List<SignKind> kinds, Spot here, Map<SignKind, Spot> places) async {
     final game = _actions.game;
-    final there = [for (final k in kinds) if (!places.containsKey(k)) k];
+    final there = [
+      for (final k in kinds)
+        if (!places.containsKey(k)) k,
+    ];
     final added = await game.add(there, here.at, here.bearing);
     final fresh = [...added.fresh], known = [...added.known];
     for (final MapEntry(key: kind, value: spot) in places.entries) {
@@ -149,15 +153,17 @@ class GameVoice {
     await game.load();
     final here = _actions.here(null);
     if (here == null) return game.on ? _show(GameTexts.noPosition) : null;
-    Future<RoadSign?> delete(Set<SignKind> kinds) =>
-        game.delete(kinds, here.at, here.bearing, passed: _actions.passed);
-    final sign = !game.on ? null : await delete(command.matches) ??
-        (command.otherwise.isEmpty ? null : await delete(command.otherwise));
+    Future<RoadSign?> delete(Set<SignKind> kinds) => game.delete(kinds, here.at, here.bearing, passed: _actions.passed);
+    final sign = !game.on
+        ? null
+        : await delete(command.matches) ?? (command.otherwise.isEmpty ? null : await delete(command.otherwise));
     // The one of the map goes too, or alone; it shows with the game off as well.
     final show = sign == null || command.absent ? await _actions.hideProvided(command.kind) : null;
     if (sign == null && show == null) {
       if (command.absent) return _show(GameTexts.nothingHere(command.kind.label));
-      return game.on ? _show(command is RemoveAnySign ? GameTexts.noOldSign : GameTexts.nothingToRemove(command.kind.label)) : null;
+      return game.on
+          ? _show(command is RemoveAnySign ? GameTexts.noOldSign : GameTexts.nothingToRemove(command.kind.label))
+          : null;
     }
     if (sign == null && game.on) game.correct();
     final counted = sign == null && game.on;

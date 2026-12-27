@@ -15,8 +15,7 @@ class LedBlink extends StatefulWidget {
 }
 
 class _LedBlinkState extends State<LedBlink> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 1));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 1));
   bool _still = false;
 
   @override

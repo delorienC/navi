@@ -86,9 +86,7 @@ class TownGateDetector {
   }
 
   bool _beyond(LatLng pos, double? heading, TownGate g, bool into) =>
-      heading != null &&
-      angleBetween(heading, _course(g, into)) <= headingGap &&
-      _place(pos, g, into).along > 0;
+      heading != null && angleBetween(heading, _course(g, into)) <= headingGap && _place(pos, g, into).along > 0;
 
   /// Did the way from [a] to [b] lead over the border: true into the town,
   /// false out of it, null not at all.

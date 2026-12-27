@@ -68,12 +68,14 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   double _mapRotation = 0, _panelHeight = 0, _topInset = 0;
   late final DriveGlide _glide = DriveGlide(this)..addListener(_place);
   late final _back = BackToMe(
-      driving: () => _driving, following: () => _c.follow,
-      busy: () => _menu.open || !(ModalRoute.isCurrentOf(context) ?? true),
-      onBack: () {
-        if (!MediaQuery.disableAnimationsOf(context)) _glide.easeFrom(_map.camera);
-        _c.recenter();
-      });
+    driving: () => _driving,
+    following: () => _c.follow,
+    busy: () => _menu.open || !(ModalRoute.isCurrentOf(context) ?? true),
+    onBack: () {
+      if (!MediaQuery.disableAnimationsOf(context)) _glide.easeFrom(_map.camera);
+      _c.recenter();
+    },
+  );
   bool _fitted = false; // the route was fitted and the map not moved since
   late final DriveHints _hints;
   late final AutoClose _menu;
@@ -184,9 +186,13 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     }
   }
 
-  void _feedGlide() => _glide.feed(_c,
-      driving: _driving, zoom: _driving ? _zoom = _navZoom() : 0,
-      bearing: _freeView ? -_map.camera.rotation : null, jump: MediaQuery.disableAnimationsOf(context));
+  void _feedGlide() => _glide.feed(
+    _c,
+    driving: _driving,
+    zoom: _driving ? _zoom = _navZoom() : 0,
+    bearing: _freeView ? -_map.camera.rotation : null,
+    jump: MediaQuery.disableAnimationsOf(context),
+  );
 
   /// Puts the map where the car is shown now.
   void _place() {
@@ -201,7 +207,15 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     return now == null ? wanted : glideZoom(current: now, target: wanted);
   }
 
-  void _openMapView() => showMapViewSheet(context, settings: _view, night: widget.night, me: _c.me, notes: _c.noteSettings, onNotes: _c.setNoteSettings, onChanged: _setView);
+  void _openMapView() => showMapViewSheet(
+    context,
+    settings: _view,
+    night: widget.night,
+    me: _c.me,
+    notes: _c.noteSettings,
+    onNotes: _c.setNoteSettings,
+    onChanged: _setView,
+  );
 
   void _setView(MapViewSettings v) {
     setState(() => _view = v);
@@ -214,12 +228,16 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   }
 
   MapCorner _corner({bool narrow = false, bool noticeBeside = false}) => MapCorner(
-      narrow: narrow, noticeBeside: noticeBeside, orientation: _view.orientation,
-      onOrientation: (o) {
-        _setView(_view.copyWith(orientation: o));
-        _c.recenter(); // also when the map was moved by hand: a tap must turn it
-      },
-      follow: _c.follow, onRecenter: _c.recenter);
+    narrow: narrow,
+    noticeBeside: noticeBeside,
+    orientation: _view.orientation,
+    onOrientation: (o) {
+      _setView(_view.copyWith(orientation: o));
+      _c.recenter(); // also when the map was moved by hand: a tap must turn it
+    },
+    follow: _c.follow,
+    onRecenter: _c.recenter,
+  );
 
   void _fitRoute() {
     final r = _c.route;
@@ -266,8 +284,8 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         final column = !landscape
             ? 0.0
             : _driving
-                ? bannerColumnWidth(size.width, MediaQuery.paddingOf(context).left)
-                : (sideSheet ? sheetColumn + MediaQuery.paddingOf(context).left : 0.0);
+            ? bannerColumnWidth(size.width, MediaQuery.paddingOf(context).left)
+            : (sideSheet ? sheetColumn + MediaQuery.paddingOf(context).left : 0.0);
         return Scaffold(
           resizeToAvoidBottomInset: false,
           body: Stack(
@@ -279,16 +297,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                   onPointerUp: (_) => _back.fingerUp(),
                   onPointerCancel: (_) => _back.fingerUp(),
                   child: NaviMap(
-                  controller: _c,
-                  mapController: _map,
-                  onReady: _onMapReady,
-                  onMoved: _onMapMoved,
-                  onTap: _mapTapped,
-                  onTrafficTap: _openTraffic,
-                  style: _view.style,
-                  night: widget.night,
-                  glide: _glide,
-                )),
+                    controller: _c,
+                    mapController: _map,
+                    onReady: _onMapReady,
+                    onMoved: _onMapMoved,
+                    onTap: _mapTapped,
+                    onTrafficTap: _openTraffic,
+                    style: _view.style,
+                    night: widget.night,
+                    glide: _glide,
+                  ),
+                ),
               ),
               // The head-up view is not operated: no signs, no slider beneath it.
               if (_c.navigating && !_c.headUp && !_looking)
@@ -334,8 +353,17 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
               if (_c.navigating && _c.headUp) Positioned.fill(child: headUpViewOf(_c, _hints)),
               TripScoreWindow.of(_c), ReviewGate(_c), RoadDataGate(_c), // check first, then points
               // Last child but one: nothing can cover it.
-              PlacedNotice(controller: _c, column: column, landscape: landscape, free: _freeView || _looking, panelHeight: _panelHeight),
-              Positioned(top: 0, child: OnTurn(onTurned: _refit, child: const SizedBox.shrink())),
+              PlacedNotice(
+                controller: _c,
+                column: column,
+                landscape: landscape,
+                free: _freeView || _looking,
+                panelHeight: _panelHeight,
+              ),
+              Positioned(
+                top: 0,
+                child: OnTurn(onTurned: _refit, child: const SizedBox.shrink()),
+              ),
             ],
           ),
         );
@@ -368,30 +396,49 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
         if (_mapReady) _map.move(p, 16, offset: freeMapCenter(MediaQuery.sizeOf(context), sheet: _panelHeight));
       },
     );
-    return Stack(children: [
-      Positioned(
-        top: pad.top + 10, left: left + 12, right: 12,
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-        child: Align(alignment: Alignment.topCenter, child: SearchArea(controller: _c, text: _searchText, focus: _searchFocus)),
-      ),
-      if (!SearchArea.listOpen(_c, _searchFocus)) Positioned(
-        top: pad.top + 66, right: 12, bottom: float, // below the search field
-        child: BrowseButtons(
-          controller: _c,
-          onNorth: _mapRotation.abs() > 0.5 ? () => _map.rotate(0) : null,
-          onMapView: _openMapView,
-        ),
-      ),
-      if (sideSheet)
+    return Stack(
+      children: [
         Positioned(
-          left: 0, top: 0, bottom: 0, width: left,
-          child: Material(
-            elevation: 8, color: context.panelColor,
-            child: SafeArea(right: false, bottom: false, child: sheet), // the sheet keeps the bottom free itself
+          top: pad.top + 10,
+          left: left + 12,
+          right: 12,
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SearchArea(controller: _c, text: _searchText, focus: _searchFocus),
           ),
-        )
-      else if (hasSheet)
-        Positioned(left: 0, right: 0, bottom: 0, child: MeasureHeight(onHeight: _setPanelHeight, child: sheet)),
-    ]);
+        ),
+        if (!SearchArea.listOpen(_c, _searchFocus))
+          Positioned(
+            top: pad.top + 66,
+            right: 12,
+            bottom: float, // below the search field
+            child: BrowseButtons(
+              controller: _c,
+              onNorth: _mapRotation.abs() > 0.5 ? () => _map.rotate(0) : null,
+              onMapView: _openMapView,
+            ),
+          ),
+        if (sideSheet)
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: left,
+            child: Material(
+              elevation: 8,
+              color: context.panelColor,
+              child: SafeArea(right: false, bottom: false, child: sheet), // the sheet keeps the bottom free itself
+            ),
+          )
+        else if (hasSheet)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: MeasureHeight(onHeight: _setPanelHeight, child: sheet),
+          ),
+      ],
+    );
   }
 }

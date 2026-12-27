@@ -22,7 +22,8 @@ class MotorbikeBans {
     try {
       final data = await rootBundle.load(asset);
       return MotorbikeBans(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
-    } catch (_) { // an app without the file knows no bans
+    } catch (_) {
+      // an app without the file knows no bans
       return null;
     }
   }
@@ -53,13 +54,19 @@ class MotorbikeBans {
   List<List<LatLng>> around(LatLng a, LatLng b, DateTime now) {
     final room = 0.1 + distanceMeters(a, b) / 111195 * 0.4;
     final south = math.min(a.latitude, b.latitude) - room, north = math.max(a.latitude, b.latitude) + room;
-    final west = math.min(a.longitude, b.longitude) - room * 1.5, east = math.max(a.longitude, b.longitude) + room * 1.5;
+    final west = math.min(a.longitude, b.longitude) - room * 1.5,
+        east = math.max(a.longitude, b.longitude) + room * 1.5;
     final free = now.weekday < DateTime.saturday;
     return [
       for (final r in _roads)
         if (!(r.weekend && free) &&
-            r.line.first.latitude >= south && r.line.first.latitude <= north &&
-            r.line.first.longitude >= west && r.line.first.longitude <= east) ...[r.line, r.line.reversed.toList()],
+            r.line.first.latitude >= south &&
+            r.line.first.latitude <= north &&
+            r.line.first.longitude >= west &&
+            r.line.first.longitude <= east) ...[
+          r.line,
+          r.line.reversed.toList(),
+        ],
     ];
   }
 
@@ -71,8 +78,14 @@ class MotorbikeBans {
       final a = route.points[i], b = route.points[i + 1];
       final parts = (distanceMeters(a, b) / 40).ceil() + 1;
       for (var k = 0; k <= parts; k++) {
-        passed.add(cell(LatLng(a.latitude + (b.latitude - a.latitude) * k / parts,
-            a.longitude + (b.longitude - a.longitude) * k / parts)));
+        passed.add(
+          cell(
+            LatLng(
+              a.latitude + (b.latitude - a.latitude) * k / parts,
+              a.longitude + (b.longitude - a.longitude) * k / parts,
+            ),
+          ),
+        );
       }
     }
     for (final line in closed) {

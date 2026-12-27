@@ -38,15 +38,19 @@ class OsmNotesService {
   final Duration timeout;
 
   OsmNotesService({http.Client? client, String? baseUrl, this.timeout = const Duration(seconds: 20)})
-      : _client = BoundedClient(client ?? http.Client()),
-        baseUrl = baseUrl ?? ApiConfig.osmApiBase;
+    : _client = BoundedClient(client ?? http.Client()),
+      baseUrl = baseUrl ?? ApiConfig.osmApiBase;
 
   /// Creates a note at [lat], [lon] with [text]. Never throws.
   Future<NoteResult> send(double lat, double lon, String text) async {
     try {
-      final res = await _client.post(Uri.parse('$baseUrl/api/0.6/notes'),
-          headers: {'User-Agent': ApiConfig.userAgent},
-          body: {'lat': '$lat', 'lon': '$lon', 'text': text}).timeout(timeout);
+      final res = await _client
+          .post(
+            Uri.parse('$baseUrl/api/0.6/notes'),
+            headers: {'User-Agent': ApiConfig.userAgent},
+            body: {'lat': '$lat', 'lon': '$lon', 'text': text},
+          )
+          .timeout(timeout);
       if (res.statusCode >= 200 && res.statusCode < 300) {
         return NoteResult.sent(parseNoteId(res.body));
       }
@@ -60,8 +64,7 @@ class OsmNotesService {
       return const NoteResult.failed(NoteFailure.offline);
     } catch (e) {
       // dart:io SocketException and the like: no connection.
-      return NoteResult.failed(
-          e.runtimeType.toString().contains('Socket') ? NoteFailure.offline : NoteFailure.failed);
+      return NoteResult.failed(e.runtimeType.toString().contains('Socket') ? NoteFailure.offline : NoteFailure.failed);
     }
   }
 

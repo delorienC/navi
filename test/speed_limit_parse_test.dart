@@ -33,7 +33,20 @@ void main() {
   });
 
   test('anything unclear is unknown, never guessed', () {
-    for (final v in [null, '', 'signals', 'variable', 'AT:urban', 'FR:rural', '50;70', '30-50', '0', '500', 'abc', '50 knots']) {
+    for (final v in [
+      null,
+      '',
+      'signals',
+      'variable',
+      'AT:urban',
+      'FR:rural',
+      '50;70',
+      '30-50',
+      '0',
+      '500',
+      'abc',
+      '50 knots',
+    ]) {
       expect(parseMaxSpeed(v), SpeedLimit.unknown, reason: '$v');
     }
   });

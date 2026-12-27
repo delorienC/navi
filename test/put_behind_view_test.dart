@@ -33,7 +33,9 @@ void main() {
   var now = DateTime(2026, 12, 22, 10);
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({'sign_game': jsonEncode({'on': true, 'signs': []})});
+    SharedPreferences.setMockInitialValues({
+      'sign_game': jsonEncode({'on': true, 'signs': []}),
+    });
     speech = FakeSpeech();
     menu = AutoClose();
     c = NaviController(
@@ -45,8 +47,7 @@ void main() {
       speech: speech,
       keepAwake: TestKeepAwake(),
       now: () => now,
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -73,15 +74,17 @@ void main() {
       drive(14);
     }
     await c.mic.enable();
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: ListenableBuilder(
-          listenable: Listenable.merge([c, c.game]),
-          builder: (_, _) => FreeDriveOverlay(
-              controller: c, landscape: size.width > size.height, menu: menu, onSearch: () {}),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: Listenable.merge([c, c.game]),
+            builder: (_, _) =>
+                FreeDriveOverlay(controller: c, landscape: size.width > size.height, menu: menu, onSearch: () {}),
+          ),
         ),
       ),
-    ));
+    );
     speech.say(words);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 300));
@@ -127,8 +130,10 @@ void main() {
       await show(tester, size, 'Tempo 80 minus 50 Meter');
       expect(inList(BehindBoard), findsOneWidget);
       expect(find.textContaining('m hinter dir'), findsWidgets);
-      expect(tester.getRect(find.byType(BehindBoard)).top,
-          greaterThanOrEqualTo(tester.getRect(find.byType(SpeedLimitSign).first).bottom));
+      expect(
+        tester.getRect(find.byType(BehindBoard)).top,
+        greaterThanOrEqualTo(tester.getRect(find.byType(SpeedLimitSign).first).bottom),
+      );
       await tester.pump(const Duration(seconds: 9));
       expect(find.byType(BehindBoard), findsNothing);
       expect(find.byType(MapLimitSign), findsOneWidget);
@@ -137,18 +142,24 @@ void main() {
   }
 
   testWidgets('the lights themselves look unlike the warning of them', (tester) async {
-    Future<void> show(SignKind kind) =>
-        tester.pumpWidget(MaterialApp(home: Center(child: SignIcon(kind: kind, size: 100))));
+    Future<void> show(SignKind kind) => tester.pumpWidget(
+      MaterialApp(
+        home: Center(child: SignIcon(kind: kind, size: 100)),
+      ),
+    );
     await show(SignKind.trafficLight);
     final warning = find.descendant(of: find.byType(SignIcon), matching: find.byType(CustomPaint));
     expect(warning, paints..path());
     await show(SignKind.trafficLightHere);
     expect(warning, isNot(paints..path()));
-    expect(warning, paints
-      ..rrect(rrect: RRect.fromLTRBR(25, 0, 75, 100, const Radius.circular(14)))
-      ..rrect()
-      ..circle(y: 20)
-      ..circle(y: 50)
-      ..circle(y: 80));
+    expect(
+      warning,
+      paints
+        ..rrect(rrect: RRect.fromLTRBR(25, 0, 75, 100, const Radius.circular(14)))
+        ..rrect()
+        ..circle(y: 20)
+        ..circle(y: 50)
+        ..circle(y: 80),
+    );
   });
 }

@@ -16,12 +16,12 @@ class QueuedNote {
   const QueuedNote({required this.kind, required this.position, required this.text, required this.queuedAt});
 
   String encode() => jsonEncode({
-        'kind': kind.name,
-        'lat': position.latitude,
-        'lon': position.longitude,
-        'text': text,
-        'at': queuedAt.millisecondsSinceEpoch,
-      });
+    'kind': kind.name,
+    'lat': position.latitude,
+    'lon': position.longitude,
+    'text': text,
+    'at': queuedAt.millisecondsSinceEpoch,
+  });
 
   /// Null if [raw] is not a note.
   static QueuedNote? decode(String raw) {
@@ -35,12 +35,12 @@ class QueuedNote {
         text: m['text'] as String,
         queuedAt: DateTime.fromMillisecondsSinceEpoch(m['at'] as int),
       );
-    } catch (_) { // a broken saved note is left out
+    } catch (_) {
+      // a broken saved note is left out
       return null;
     }
   }
 
   /// The same place of the same kind: only one of them is sent.
-  bool samePlaceAs(NoteKind otherKind, LatLng at) =>
-      kind == otherKind && distanceMeters(position, at) < noteSamePlace;
+  bool samePlaceAs(NoteKind otherKind, LatLng at) => kind == otherKind && distanceMeters(position, at) < noteSamePlace;
 }

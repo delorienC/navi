@@ -8,10 +8,7 @@ class FineAnnouncer {
   int? _tier;
   DateTime? _last;
 
-  FineAnnouncer({
-    DateTime Function()? now,
-    this.gap = const Duration(seconds: 15),
-  }) : _now = now ?? DateTime.now;
+  FineAnnouncer({DateTime Function()? now, this.gap = const Duration(seconds: 15)}) : _now = now ?? DateTime.now;
 
   /// True if [fine] (null: nothing to pay) is to be announced now.
   bool update(Fine? fine) {

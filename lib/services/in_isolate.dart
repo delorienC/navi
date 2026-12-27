@@ -34,7 +34,12 @@ Stream<T> inIsolate<T>(Future<Work<T>?> Function() prepare, {String name = 'calc
         final work = await prepare();
         if (over) return;
         if (work == null) return end();
-        final started = await Isolate.spawn(_run<T>, (port.sendPort, work, name), onExit: port.sendPort, onError: port.sendPort);
+        final started = await Isolate.spawn(
+          _run<T>,
+          (port.sendPort, work, name),
+          onExit: port.sendPort,
+          onError: port.sendPort,
+        );
         over ? started.kill(priority: Isolate.immediate) : isolate = started;
       } catch (e) {
         ErrorTrace.note(name, e);

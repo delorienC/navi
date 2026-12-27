@@ -26,8 +26,8 @@ class SceneScore {
   final bool overLand;
 
   SceneScore(this.g, this._scenery, this._light, {bool Function(Sight)? open})
-      : overLand = open != null,
-        _known = Float32List(g.edgeCount >> 1)..fillRange(0, g.edgeCount >> 1, double.nan) {
+    : overLand = open != null,
+      _known = Float32List(g.edgeCount >> 1)..fillRange(0, g.edgeCount >> 1, double.nan) {
     for (final s in _scenery.sights) {
       if (open != null && !open(s)) continue;
       final y = (s.at.latitude * 1e5).round() ~/ _cell, x = (s.at.longitude * 1e5).round() ~/ _cell;
@@ -48,23 +48,23 @@ class SceneScore {
   }
 
   static double _road(RoadKind kind) => switch (kind) {
-        RoadKind.motorway || RoadKind.motorwayLink => 0.1,
-        RoadKind.trunk || RoadKind.trunkLink => 0.3,
-        RoadKind.primary || RoadKind.primaryLink => 0.85,
-        RoadKind.secondary || RoadKind.secondaryLink || RoadKind.tertiary || RoadKind.tertiaryLink => 1,
-        RoadKind.livingStreet || RoadKind.service => 0.2,
-        _ => 0.6,
-      };
+    RoadKind.motorway || RoadKind.motorwayLink => 0.1,
+    RoadKind.trunk || RoadKind.trunkLink => 0.3,
+    RoadKind.primary || RoadKind.primaryLink => 0.85,
+    RoadKind.secondary || RoadKind.secondaryLink || RoadKind.tertiary || RoadKind.tertiaryLink => 1,
+    RoadKind.livingStreet || RoadKind.service => 0.2,
+    _ => 0.6,
+  };
 
   static double _land(Land land) => switch (land) {
-        Land.vineyard || Land.scenic => 1,
-        Land.water => 0.95,
-        Land.forest => 0.55,
-        Land.meadow => 0.5,
-        Land.open => 0.3,
-        Land.built => 0.1,
-        Land.industry => 0,
-      };
+    Land.vineyard || Land.scenic => 1,
+    Land.water => 0.95,
+    Land.forest => 0.55,
+    Land.meadow => 0.5,
+    Land.open => 0.3,
+    Land.built => 0.1,
+    Land.industry => 0,
+  };
 
   /// Through a town: worse than any road over land.
   static const _town = -0.5;
@@ -73,11 +73,11 @@ class SceneScore {
   static const _motorway = -0.5;
 
   static double _overLand(Land land) => switch (land) {
-        Land.built || Land.industry => _town,
-        Land.open => 0.45,
-        Land.meadow || Land.forest => 0.65,
-        _ => _land(land),
-      };
+    Land.built || Land.industry => _town,
+    Land.open => 0.45,
+    Land.meadow || Land.forest => 0.65,
+    _ => _land(land),
+  };
 
   double _score(int edge) {
     final kind = g.road(edge).type.kind;
@@ -121,6 +121,7 @@ class ScenicCost extends RouteCost {
     final gone = far(a), left = far(b), at = gone + left == 0 ? 0 : gone / (gone + left);
     return at >= p.$1 && at <= p.$2;
   }
+
   @override
   double get floor => 3.6 / 130;
   @override
@@ -141,7 +142,7 @@ class ScenicCost extends RouteCost {
 bool Function(LatLng) lightOnTheWay(LatLng a, LatLng b, DateTime now, double seconds) {
   final parts = [
     for (var i = 0; i <= _steps; i++)
-      canSee(now.add(Duration(seconds: (seconds * i / _steps).round())), i * 2 < _steps ? a : b)
+      canSee(now.add(Duration(seconds: (seconds * i / _steps).round())), i * 2 < _steps ? a : b),
   ];
   if (parts.every((p) => p == parts.first)) return (_) => parts.first;
   double far(LatLng p, LatLng q) {

@@ -55,7 +55,10 @@ int? _roadOf(Graph g, LatLng at, double heading) {
 bool _same(Road a, Road b) => (a.name.isNotEmpty && a.name == b.name) || (a.ref.isNotEmpty && a.ref == b.ref);
 
 int? _next(Graph g, int e, Set<int> seen) {
-  final on = [for (final n in g.after(e)) if (n != (e ^ 1)) n];
+  final on = [
+    for (final n in g.after(e))
+      if (n != (e ^ 1)) n,
+  ];
   if (on.length <= 1) return on.firstOrNull;
   final here = g.road(e);
   if (here.type.roundabout) {
@@ -67,9 +70,7 @@ int? _next(Graph g, int e, Set<int> seen) {
   }
   double score(int n) {
     final r = g.road(n);
-    return g.turn(e, n).abs() -
-        (_same(here, r) ? 50 : 0) +
-        (r.type.kind.index > here.type.kind.index ? 15 : 0);
+    return g.turn(e, n).abs() - (_same(here, r) ? 50 : 0) + (r.type.kind.index > here.type.kind.index ? 15 : 0);
   }
 
   on.sort((a, b) => score(a).compareTo(score(b)));

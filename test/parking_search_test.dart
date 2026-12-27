@@ -44,7 +44,12 @@ const _side = {'highway': 'residential'};
 /// The goal is at (3000, 0) on the main road. Before it Gartenweg (2600) and
 /// Lindenweg (2800) lead east, joined by Querweg; a garage lies beyond the goal.
 const _roads = [
-  TestWay(1, [(0, 0), (2400, 0), (2600, 0), (2800, 0), (3000, 0), (3200, 0), (3600, 0)], tags: {'highway': 'primary'}, name: 'Hauptstraße'),
+  TestWay(
+    1,
+    [(0, 0), (2400, 0), (2600, 0), (2800, 0), (3000, 0), (3200, 0), (3600, 0)],
+    tags: {'highway': 'primary'},
+    name: 'Hauptstraße',
+  ),
   TestWay(2, [(2600, 0), (2600, 300)], tags: _side, name: 'Gartenweg'),
   TestWay(3, [(2800, 0), (2800, 300)], tags: _side, name: 'Lindenweg'),
   TestWay(4, [(2600, 300), (2800, 300)], tags: _side, name: 'Querweg'),
@@ -102,8 +107,13 @@ void main() {
       final n = b.$1 - a.$1, e = b.$2 - a.$2, long = math.sqrt(n * n + e * e);
       for (var m = 0.0; m < long; m += 10) {
         time = time.add(const Duration(seconds: 1));
-        c.applyPosition(at(a.$1 + n * m / long, a.$2 + e * m / long),
-            speed: 10, heading: (math.atan2(e, n) * 180 / math.pi) % 360, accuracy: 5, time: time);
+        c.applyPosition(
+          at(a.$1 + n * m / long, a.$2 + e * m / long),
+          speed: 10,
+          heading: (math.atan2(e, n) * 180 / math.pi) % 360,
+          accuracy: 5,
+          time: time,
+        );
         await Future<void>.delayed(Duration.zero);
         while (c.parkWays.searching) {
           await Future<void>.delayed(const Duration(milliseconds: 1));
@@ -111,7 +121,6 @@ void main() {
       }
     }
   }
-
 
   Future<void> free() async {
     await go([(1000, 0), (1200, 0), (2450, 0)]);
@@ -125,7 +134,11 @@ void main() {
     expect(await c.parkWays.toggle(), isNull);
     final w = c.parkWays;
     expect({for (final x in w.ways) x.place.name}, {'Gartenweg', 'Lindenweg', 'Markt'});
-    expect((w.roaming, c.navigating, c.dest, w.followed?.place.name), (true, true, null, 'Gartenweg'), reason: 'soonest there');
+    expect(
+      (w.roaming, c.navigating, c.dest, w.followed?.place.name),
+      (true, true, null, 'Gartenweg'),
+      reason: 'soonest there',
+    );
     expect(blueEndsAt(2600, 220), isTrue);
     expect(voice.said, contains(ParkingTexts.onWaySpoken));
   });
@@ -157,7 +170,10 @@ void main() {
 
   test('a car park beside the road is full: driving on leads to the next one', () async {
     StreetParkingFile.override = streetParkingBytes([]);
-    ParkingFile.override = parkingBytes([Parking(ParkingKind.open, at(3000, 0), name: 'Mitte'), Parking(ParkingKind.open, at(3590, 0), name: 'Nord')]);
+    ParkingFile.override = parkingBytes([
+      Parking(ParkingKind.open, at(3000, 0), name: 'Mitte'),
+      Parking(ParkingKind.open, at(3590, 0), name: 'Nord'),
+    ]);
     await go([(1000, 0), (1200, 0), (2700, 0)]);
     await c.parkWays.toggle();
     expect(c.parkWays.followed?.place.name, 'Mitte');
@@ -169,7 +185,10 @@ void main() {
 
   test('the only place near is full: driving on finds one that was too far before', () async {
     StreetParkingFile.override = streetParkingBytes([]);
-    ParkingFile.override = parkingBytes([Parking(ParkingKind.open, at(2400, 0), name: 'Mitte'), Parking(ParkingKind.open, at(3590, 0), name: 'Nord')]);
+    ParkingFile.override = parkingBytes([
+      Parking(ParkingKind.open, at(2400, 0), name: 'Mitte'),
+      Parking(ParkingKind.open, at(3590, 0), name: 'Nord'),
+    ]);
     await go([(1000, 0), (1200, 0), (2100, 0)]);
     await c.parkWays.toggle();
     expect(c.parkWays.ways.single.place.name, 'Mitte');
@@ -183,7 +202,10 @@ void main() {
     await c.parkWays.toggle();
     await go([(2450, 0), (2500, 0)]);
     expect(await c.parkWays.toggle(), isNull);
-    expect((c.parkWays.on, c.parkWays.roaming, c.navigating, c.free.active, c.dest, c.route), (false, false, false, true, null, null));
+    expect(
+      (c.parkWays.on, c.parkWays.roaming, c.navigating, c.free.active, c.dest, c.route),
+      (false, false, false, true, null, null),
+    );
     await go([(2500, 0), (2560, 0)]);
     expect(c.free.active, isTrue);
   });
@@ -209,7 +231,8 @@ void main() {
 
   test('not offered on foot and on fast roads', () async {
     expect(ParkButton.shown(c), isFalse, reason: 'no position yet');
-    void at_(double kmh) => c.applyPosition(at(100, 0), speed: kmh / 3.6, heading: 0, time: time = time.add(const Duration(seconds: 1)));
+    void at_(double kmh) =>
+        c.applyPosition(at(100, 0), speed: kmh / 3.6, heading: 0, time: time = time.add(const Duration(seconds: 1)));
     for (final (kmh, shown) in [(40.0, true), (58.0, true), (70.0, false), (55.0, false), (45.0, true)]) {
       at_(kmh);
       expect(ParkButton.shown(c), shown, reason: '$kmh');
@@ -242,94 +265,116 @@ void main() {
     (const Size(915, 412), 1.0, false),
     (const Size(640, 360), 1.5, true),
   ]) {
-      testWidgets('search $size x$scale dark $dark', (tester) async {
-        StreetParkingFile.override = streetParkingBytes([
-          ..._streets,
-          street('Am Markt', at(2700, 0), at(2780, 0),
-              rule: const ParkingRule(zone: '7', hours: WeekHours([(31, 28, 40), (31, 64, 88)]))),
-        ]);
-        final shots = Platform.environment['NAVI_SHOTS'];
-        final channels = tester.binding.defaultBinaryMessenger;
-        const sensors = 'dev.fluttercommunity.plus/sensors/';
-        for (final name in ['method', 'accelerometer', 'user_accel', 'gyroscope', 'magnetometer', 'barometer']) {
-          channels.setMockMethodCallHandler(MethodChannel('$sensors$name'), (_) async => null);
+    testWidgets('search $size x$scale dark $dark', (tester) async {
+      StreetParkingFile.override = streetParkingBytes([
+        ..._streets,
+        street(
+          'Am Markt',
+          at(2700, 0),
+          at(2780, 0),
+          rule: const ParkingRule(zone: '7', hours: WeekHours([(31, 28, 40), (31, 64, 88)])),
+        ),
+      ]);
+      final shots = Platform.environment['NAVI_SHOTS'];
+      final channels = tester.binding.defaultBinaryMessenger;
+      const sensors = 'dev.fluttercommunity.plus/sensors/';
+      for (final name in ['method', 'accelerometer', 'user_accel', 'gyroscope', 'magnetometer', 'barometer']) {
+        channels.setMockMethodCallHandler(MethodChannel('$sensors$name'), (_) async => null);
+      }
+      channels.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (_) async => Directory.systemTemp.path,
+      );
+      await tester.runAsync(() async {
+        final dir = '${Platform.environment['HOME']}/.local/share/flutter/bin/cache/artifacts/material_fonts';
+        for (final (f, n) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
+          await (FontLoader(f)..addFont(File('$dir/$n').readAsBytes().then(ByteData.sublistView))).load();
         }
-        channels.setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/path_provider'), (_) async => Directory.systemTemp.path);
-        await tester.runAsync(() async {
-          final dir = '${Platform.environment['HOME']}/.local/share/flutter/bin/cache/artifacts/material_fonts';
-          for (final (f, n) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
-            await (FontLoader(f)..addFont(File('$dir/$n').readAsBytes().then(ByteData.sublistView))).load();
-          }
-        });
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        Future<void> settle([int n = 10]) async {
-          for (var i = 0; i < n; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-        }
-
-        Future<void> shot(String name) async {
-          expect(tester.takeException(), isNull);
-          if (shots == null) return;
-          await tester.runAsync(() async {
-            final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(Offset.zero & size);
-            final b = await image.toByteData(format: ui.ImageByteFormat.png);
-            File('$shots/suche_${size.width.toInt()}_${scale}_${dark}_$name.png').writeAsBytesSync(b!.buffer.asUint8List());
-          });
-        }
-
-        await tester.pumpWidget(MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: routeBlue, brightness: dark ? Brightness.dark : Brightness.light), fontFamily: 'Roboto'),
-          builder: (context, child) =>
-              MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-          home: MapScreen(controller: c),
-        ));
-        await settle();
-        await tester.runAsync(() async => c.applyPosition(at(1000, 0), time: time));
-        await settle();
-        expect(find.byType(ParkButton), findsOneWidget, reason: 'standing');
-        await shot('0_stand');
-        await tester.runAsync(free);
-        await settle(20);
-        final park = tester.getRect(find.byType(ParkButton));
-        for (final o in [find.byType(Speedometer), find.byType(MapMenu)]) {
-          expect(park.overlaps(tester.getRect(o.first)), isFalse, reason: '$o $park ${tester.getRect(o.first)}');
-        }
-        await shot('1_frei');
-        await tester.runAsync(() async {
-          await tester.tap(find.byType(ParkButton));
-          await Future<void>.delayed(const Duration(milliseconds: 200));
-          await go([(2450, 0), (2480, 0)]);
-        });
-        await settle(20);
-        expect(c.parkWays.roaming, isTrue);
-        expect(find.byType(FreeDriveStrip), findsNothing);
-        expect(find.textContaining(ParkingTexts.onWay), findsOneWidget);
-        expect(find.byIcon(Icons.location_on), findsNothing);
-        final now = tester.getRect(find.byType(ParkButton));
-        for (final o in [find.byIcon(Icons.close), find.byType(UserMarker), find.byIcon(Icons.navigation).last, find.byType(MapMenu)]) {
-          expect(now.overlaps(tester.getRect(o.first)), isFalse, reason: '$o');
-        }
-        expect(find.text(LocalRouteTexts.banner), findsNothing, reason: 'says nothing about parking');
-        await shot('2_suche');
-        final other = c.parkWays.ways.firstWhere((w) => w.place.name == 'Lindenweg');
-        unawaited(showParkingWay(tester.element(find.byType(ParkingSignsLayer)), c, other));
-        await settle(5);
-        expect(find.textContaining('entfernt'), findsNWidgets(2));
-        expect(find.textContaining('zu Fuß'), findsNothing);
-        await shot('3_karte');
-        await tester.runAsync(() async => tester.tap(find.text(ParkingTexts.lead)));
-        await settle(5);
-        expect((c.parkWays.roaming, c.parkWays.followed?.place.name), (true, 'Lindenweg'));
-        await tester.runAsync(() async => tester.tap(find.byType(ParkButton)));
-        await settle(5);
-        expect(find.byType(FreeDriveStrip), findsOneWidget);
-        await tester.pumpWidget(const SizedBox());
-        await tester.pump(const Duration(seconds: 100));
       });
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Future<void> settle([int n = 10]) async {
+        for (var i = 0; i < n; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      Future<void> shot(String name) async {
+        expect(tester.takeException(), isNull);
+        if (shots == null) return;
+        await tester.runAsync(() async {
+          final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(Offset.zero & size);
+          final b = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('$shots/suche_${size.width.toInt()}_${scale}_${dark}_$name.png')
+              .writeAsBytesSync(b!.buffer.asUint8List());
+        });
+      }
+
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: routeBlue,
+              brightness: dark ? Brightness.dark : Brightness.light,
+            ),
+            fontFamily: 'Roboto',
+          ),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: MapScreen(controller: c),
+        ),
+      );
+      await settle();
+      await tester.runAsync(() async => c.applyPosition(at(1000, 0), time: time));
+      await settle();
+      expect(find.byType(ParkButton), findsOneWidget, reason: 'standing');
+      await shot('0_stand');
+      await tester.runAsync(free);
+      await settle(20);
+      final park = tester.getRect(find.byType(ParkButton));
+      for (final o in [find.byType(Speedometer), find.byType(MapMenu)]) {
+        expect(park.overlaps(tester.getRect(o.first)), isFalse, reason: '$o $park ${tester.getRect(o.first)}');
+      }
+      await shot('1_frei');
+      await tester.runAsync(() async {
+        await tester.tap(find.byType(ParkButton));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await go([(2450, 0), (2480, 0)]);
+      });
+      await settle(20);
+      expect(c.parkWays.roaming, isTrue);
+      expect(find.byType(FreeDriveStrip), findsNothing);
+      expect(find.textContaining(ParkingTexts.onWay), findsOneWidget);
+      expect(find.byIcon(Icons.location_on), findsNothing);
+      final now = tester.getRect(find.byType(ParkButton));
+      for (final o in [
+        find.byIcon(Icons.close),
+        find.byType(UserMarker),
+        find.byIcon(Icons.navigation).last,
+        find.byType(MapMenu),
+      ]) {
+        expect(now.overlaps(tester.getRect(o.first)), isFalse, reason: '$o');
+      }
+      expect(find.text(LocalRouteTexts.banner), findsNothing, reason: 'says nothing about parking');
+      await shot('2_suche');
+      final other = c.parkWays.ways.firstWhere((w) => w.place.name == 'Lindenweg');
+      unawaited(showParkingWay(tester.element(find.byType(ParkingSignsLayer)), c, other));
+      await settle(5);
+      expect(find.textContaining('entfernt'), findsNWidgets(2));
+      expect(find.textContaining('zu Fuß'), findsNothing);
+      await shot('3_karte');
+      await tester.runAsync(() async => tester.tap(find.text(ParkingTexts.lead)));
+      await settle(5);
+      expect((c.parkWays.roaming, c.parkWays.followed?.place.name), (true, 'Lindenweg'));
+      await tester.runAsync(() async => tester.tap(find.byType(ParkButton)));
+      await settle(5);
+      expect(find.byType(FreeDriveStrip), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 100));
+    });
   }
 }

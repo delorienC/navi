@@ -10,12 +10,13 @@ void main() {
   late List<http.Request> sent;
 
   OsmNotesService service(Future<http.Response> Function(http.Request) answer) => OsmNotesService(
-      client: MockClient((r) {
-        sent.add(r);
-        return answer(r);
-      }),
-      baseUrl: 'https://osm.test',
-      timeout: const Duration(milliseconds: 100));
+    client: MockClient((r) {
+      sent.add(r);
+      return answer(r);
+    }),
+    baseUrl: 'https://osm.test',
+    timeout: const Duration(milliseconds: 100),
+  );
 
   setUp(() => sent = []);
 

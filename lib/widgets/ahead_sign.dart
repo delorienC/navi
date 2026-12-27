@@ -24,11 +24,12 @@ class AheadSign extends StatelessWidget {
           width: size,
           height: size,
           child: TempoSign(
-              sign: liftSign,
-              state: TempoSignState.active,
-              diameter: size,
-              semanticsLabel: AheadTexts.titleLimitEnds,
-              onTap: () {}),
+            sign: liftSign,
+            state: TempoSignState.active,
+            diameter: size,
+            semanticsLabel: AheadTexts.titleLimitEnds,
+            onTap: () {},
+          ),
         ),
       );
     }
@@ -39,7 +40,10 @@ class AheadSign extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       foregroundDecoration: spot.own
-          ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: routeBlue, width: 2))
+          ? BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: routeBlue, width: 2),
+            )
           : null,
       child: Container(
         width: disc,

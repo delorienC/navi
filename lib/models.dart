@@ -12,11 +12,11 @@ enum TravelMode { car, bike, foot, motorbike }
 
 extension TravelModeX on TravelMode {
   String get label => switch (this) {
-        TravelMode.car => ParkingTexts.car,
-        TravelMode.bike => ScreenTexts.bicycle,
-        TravelMode.foot => ScreenTexts.onFoot,
-        TravelMode.motorbike => ParkingTexts.motorbike,
-      };
+    TravelMode.car => ParkingTexts.car,
+    TravelMode.bike => ScreenTexts.bicycle,
+    TravelMode.foot => ScreenTexts.onFoot,
+    TravelMode.motorbike => ParkingTexts.motorbike,
+  };
 
   /// It drives on the roads for motor vehicles, with their signs and limits.
   bool get motor => this == TravelMode.car || this == TravelMode.motorbike;
@@ -40,17 +40,17 @@ class Place {
   const Place({required this.name, required this.subtitle, required this.location, this.sign});
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'subtitle': subtitle,
-        'lat': location.latitude,
-        'lon': location.longitude,
-      };
+    'name': name,
+    'subtitle': subtitle,
+    'lat': location.latitude,
+    'lon': location.longitude,
+  };
 
   factory Place.fromJson(Map<String, dynamic> j) => Place(
-        name: j['name'] as String,
-        subtitle: (j['subtitle'] as String?) ?? '',
-        location: LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
-      );
+    name: j['name'] as String,
+    subtitle: (j['subtitle'] as String?) ?? '',
+    location: LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -60,8 +60,7 @@ class Place {
       (other.location.longitude - location.longitude).abs() < 1e-6;
 
   @override
-  int get hashCode => Object.hash(name, location.latitude.toStringAsFixed(5),
-      location.longitude.toStringAsFixed(5));
+  int get hashCode => Object.hash(name, location.latitude.toStringAsFixed(5), location.longitude.toStringAsFixed(5));
 }
 
 /// A manoeuvre (turn, roundabout …) from the routing answer.
@@ -78,21 +77,21 @@ class Maneuver {
   const Maneuver({required this.type, this.modifier, this.exit, this.exitAngle, required this.location});
 
   Map<String, dynamic> toJson() => {
-        't': type,
-        'm': modifier,
-        'e': exit,
-        if (exitAngle != null) 'x': exitAngle,
-        'lat': location.latitude,
-        'lon': location.longitude,
-      };
+    't': type,
+    'm': modifier,
+    'e': exit,
+    if (exitAngle != null) 'x': exitAngle,
+    'lat': location.latitude,
+    'lon': location.longitude,
+  };
 
   factory Maneuver.fromJson(Map<String, dynamic> j) => Maneuver(
-        type: j['t'] as String,
-        modifier: j['m'] as String?,
-        exit: (j['e'] as num?)?.toInt(),
-        exitAngle: (j['x'] as num?)?.toDouble(),
-        location: LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
-      );
+    type: j['t'] as String,
+    modifier: j['m'] as String?,
+    exit: (j['e'] as num?)?.toInt(),
+    exitAngle: (j['x'] as num?)?.toDouble(),
+    location: LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
+  );
 }
 
 /// A step of the route: a manoeuvre and the way to the next one.
@@ -118,39 +117,40 @@ class RouteStep {
   });
 
   Map<String, dynamic> toJson() => {
-        'man': maneuver.toJson(),
-        'name': name,
-        'ref': ref,
-        'dest': destinations,
-        'd': distance,
-        't': duration,
-        'a': alongRoute,
-      };
+    'man': maneuver.toJson(),
+    'name': name,
+    'ref': ref,
+    'dest': destinations,
+    'd': distance,
+    't': duration,
+    'a': alongRoute,
+  };
 
   factory RouteStep.fromJson(Map<String, dynamic> j) => RouteStep(
-        maneuver: Maneuver.fromJson((j['man'] as Map).cast<String, dynamic>()),
-        name: j['name'] as String,
-        ref: j['ref'] as String?,
-        destinations: j['dest'] as String?,
-        distance: (j['d'] as num).toDouble(),
-        duration: (j['t'] as num).toDouble(),
-        alongRoute: (j['a'] as num).toDouble(),
-      );
+    maneuver: Maneuver.fromJson((j['man'] as Map).cast<String, dynamic>()),
+    name: j['name'] as String,
+    ref: j['ref'] as String?,
+    destinations: j['dest'] as String?,
+    distance: (j['d'] as num).toDouble(),
+    duration: (j['t'] as num).toDouble(),
+    alongRoute: (j['a'] as num).toDouble(),
+  );
 
   RouteStep withExitAngle(double angle) => RouteStep(
-        maneuver: Maneuver(
-            type: maneuver.type,
-            modifier: maneuver.modifier,
-            exit: maneuver.exit,
-            exitAngle: angle,
-            location: maneuver.location),
-        name: name,
-        ref: ref,
-        destinations: destinations,
-        distance: distance,
-        duration: duration,
-        alongRoute: alongRoute,
-      );
+    maneuver: Maneuver(
+      type: maneuver.type,
+      modifier: maneuver.modifier,
+      exit: maneuver.exit,
+      exitAngle: angle,
+      location: maneuver.location,
+    ),
+    name: name,
+    ref: ref,
+    destinations: destinations,
+    distance: distance,
+    duration: duration,
+    alongRoute: alongRoute,
+  );
 
   /// The road to show (its name, else its number, such as "A 8").
   String get roadName {
@@ -211,35 +211,35 @@ class RouteResult {
     Set<RouteWish>? wishes,
     int? lights,
     RouteScenes? scenes,
-  }) =>
-      RouteResult(
-        points: points,
-        steps: steps ?? this.steps,
-        distance: distance,
-        duration: duration ?? this.duration,
-        mode: mode,
-        cumulative: cumulative,
-        stored: stored ?? this.stored,
-        offline: offline ?? this.offline,
-        wishes: wishes ?? this.wishes,
-        lights: lights ?? this.lights,
-        scenes: scenes ?? this.scenes,
-      );
+  }) => RouteResult(
+    points: points,
+    steps: steps ?? this.steps,
+    distance: distance,
+    duration: duration ?? this.duration,
+    mode: mode,
+    cumulative: cumulative,
+    stored: stored ?? this.stored,
+    offline: offline ?? this.offline,
+    wishes: wishes ?? this.wishes,
+    lights: lights ?? this.lights,
+    scenes: scenes ?? this.scenes,
+  );
 
   Map<String, dynamic> toJson() => {
-        'p': [for (final q in points) ...[_r6(q.latitude), _r6(q.longitude)]],
-        's': [for (final s in steps) s.toJson()],
-        'd': distance,
-        't': duration,
-        'mode': mode.index,
-      };
+    'p': [
+      for (final q in points) ...[_r6(q.latitude), _r6(q.longitude)],
+    ],
+    's': [for (final s in steps) s.toJson()],
+    'd': distance,
+    't': duration,
+    'mode': mode.index,
+  };
 
   /// Reads a route written by [toJson]; throws if it is broken.
   factory RouteResult.fromJson(Map<String, dynamic> j) {
     final flat = j['p'] as List;
     final pts = [
-      for (var i = 0; i + 1 < flat.length; i += 2)
-        LatLng((flat[i] as num).toDouble(), (flat[i + 1] as num).toDouble()),
+      for (var i = 0; i + 1 < flat.length; i += 2) LatLng((flat[i] as num).toDouble(), (flat[i + 1] as num).toDouble()),
     ];
     if (pts.length < 2) throw const FormatException('route too short');
     return RouteResult(

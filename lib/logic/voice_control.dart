@@ -53,8 +53,12 @@ class VoiceControl extends ChangeNotifier {
   final EchoGuard? _echo;
 
   late final _game = GameVoice(_actions, _show, _now, (s) => _cueOf(CueKind.sign, null, s))
-    ..onPlaced = (signs, meters) => _place(signs.map((s) => s.kind.label).join(', '), signs.first.at, meters,
-        kinds: [for (final s in signs) s.kind]);
+    ..onPlaced = (signs, meters) => _place(
+      signs.map((s) => s.kind.label).join(', '),
+      signs.first.at,
+      meters,
+      kinds: [for (final s in signs) s.kind],
+    );
 
   /// The same sentence within this time counts once.
   static const sameSentenceWithin = Duration(seconds: 3);
@@ -83,7 +87,8 @@ class VoiceControl extends ChangeNotifier {
   /// Runs while what follows [_firstWord] is awaited.
   Timer? _waitTimer;
   String _firstWord = '';
-  ({String text, DateTime at, int inputs, DateTime? spoken})? _firstPart; // the last input, for "Baustelle" ... "in 1500 Meter"
+  ({String text, DateTime at, int inputs, DateTime? spoken})?
+  _firstPart; // the last input, for "Baustelle" ... "in 1500 Meter"
 
   /// The test announcement of the button.
   final testRun = TestCallRun();
@@ -241,7 +246,15 @@ class VoiceControl extends ChangeNotifier {
       return;
     }
     if (_repeated('$command', sentence)) return;
-    if (command is Advance || command is RoadworksAhead || command is ExitLimit || command is RemoveLimit || command is RemoveTown || command is SetBack || (command is RemoveSign && command.absent) || _completesSign(command)) await _takeBackFirstPart(sentence);
+    if (command is Advance ||
+        command is RoadworksAhead ||
+        command is ExitLimit ||
+        command is RemoveLimit ||
+        command is RemoveTown ||
+        command is SetBack ||
+        (command is RemoveSign && command.absent) ||
+        _completesSign(command))
+      await _takeBackFirstPart(sentence);
     final before = _actions.inputs;
     await _actions.heardFrom(sentence, () => _run(command!));
     _noteFirstPart(sentence, before);
@@ -286,11 +299,13 @@ class VoiceControl extends ChangeNotifier {
       case UndoLast():
         final points = _actions.game.points;
         final done = await _actions.undo();
-        _show(!done
-            ? MicTexts.nothingToUndo
-            : _actions.game.points < points
-                ? GameTexts.undoneBanner
-                : MicTexts.heardUndo);
+        _show(
+          !done
+              ? MicTexts.nothingToUndo
+              : _actions.game.points < points
+              ? GameTexts.undoneBanner
+              : MicTexts.heardUndo,
+        );
       case TimeNotHeard():
         _show(TimedTexts.notHeardBanner);
       case SetGame(:final on):

@@ -35,20 +35,17 @@ class SpeedLimit {
 
   @override
   bool operator ==(Object other) =>
-      other is SpeedLimit &&
-      other.kind == kind &&
-      other.kmh == kmh &&
-      other.conditional == conditional;
+      other is SpeedLimit && other.kind == kind && other.kmh == kmh && other.conditional == conditional;
 
   @override
   int get hashCode => Object.hash(kind, kmh, conditional);
 
   @override
   String toString() => switch (kind) {
-        SpeedLimitKind.value => '$kmh km/h${conditional ? ' (conditional)' : ''}',
-        SpeedLimitKind.none => 'no limit',
-        SpeedLimitKind.unknown => 'unknown',
-      };
+    SpeedLimitKind.value => '$kmh km/h${conditional ? ' (conditional)' : ''}',
+    SpeedLimitKind.none => 'no limit',
+    SpeedLimitKind.unknown => 'unknown',
+  };
 }
 
 const double _kmPerMile = 1.609344;
@@ -82,5 +79,4 @@ SpeedLimit parseMaxSpeed(String? raw) {
   return SpeedLimit.unknown;
 }
 
-SpeedLimit _valid(int kmh) =>
-    kmh >= 5 && kmh <= 200 ? SpeedLimit.kmh(kmh) : SpeedLimit.unknown;
+SpeedLimit _valid(int kmh) => kmh >= 5 && kmh <= 200 ? SpeedLimit.kmh(kmh) : SpeedLimit.unknown;

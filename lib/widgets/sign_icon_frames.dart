@@ -17,11 +17,9 @@ Paint stroke(Color color, double width) => Paint()
   ..strokeJoin = StrokeJoin.round
   ..strokeCap = StrokeCap.round;
 
-Path polygon(List<(double, double)> points) =>
-    Path()..addPolygon([for (final (x, y) in points) Offset(x, y)], true);
+Path polygon(List<(double, double)> points) => Path()..addPolygon([for (final (x, y) in points) Offset(x, y)], true);
 
-Path circle(double radius) =>
-    Path()..addOval(Rect.fromCircle(center: const Offset(50, 50), radius: radius));
+Path circle(double radius) => Path()..addOval(Rect.fromCircle(center: const Offset(50, 50), radius: radius));
 
 RRect rounded(double left, double top, double width, double height, double radius) =>
     RRect.fromRectAndRadius(Rect.fromLTWH(left, top, width, height), Radius.circular(radius));
@@ -34,8 +32,9 @@ void _board(Canvas canvas, Path shape, Color color) {
 void paintLetter(Canvas canvas, String text, Offset center, double size, Color color) {
   final painter = TextPainter(
     text: TextSpan(
-        text: text,
-        style: TextStyle(fontSize: size, height: 1, fontWeight: FontWeight.w800, color: color)),
+      text: text,
+      style: TextStyle(fontSize: size, height: 1, fontWeight: FontWeight.w800, color: color),
+    ),
     textDirection: TextDirection.ltr,
   )..layout();
   // A wide word shrinks to stay on the sign.
@@ -59,8 +58,7 @@ void paintEndBars(Canvas canvas, Path clip) {
 }
 
 /// The red bar across an ended blue board.
-void paintRedBar(Canvas canvas) =>
-    canvas.drawLine(const Offset(14, 86), const Offset(86, 14), stroke(hazardRed, 9));
+void paintRedBar(Canvas canvas) => canvas.drawLine(const Offset(14, 86), const Offset(86, 14), stroke(hazardRed, 9));
 
 void paintDiamond(Canvas canvas, {required bool ended}) {
   Path diamond(double r) => polygon([(50, 50 - r), (50 + r, 50), (50, 50 + r), (50 - r, 50)]);
@@ -89,9 +87,9 @@ void paintGiveWay(Canvas canvas) {
 
 void paintStop(Canvas canvas) {
   Path octagon(double r) => polygon([
-        for (var i = 0; i < 8; i++)
-          (50 + r * math.cos(math.pi / 8 + i * math.pi / 4), 50 + r * math.sin(math.pi / 8 + i * math.pi / 4))
-      ]);
+    for (var i = 0; i < 8; i++)
+      (50 + r * math.cos(math.pi / 8 + i * math.pi / 4), 50 + r * math.sin(math.pi / 8 + i * math.pi / 4)),
+  ]);
   _board(canvas, octagon(52), Colors.white);
   canvas.drawPath(octagon(47), fill(hazardRed));
   paintLetter(canvas, ScreenTexts.stop, const Offset(50, 50), 34, Colors.white);
@@ -138,6 +136,5 @@ void paintZone(Canvas canvas, {required bool ended}) {
 
 void paintOneWay(Canvas canvas) {
   paintBlueBoard(canvas, const Rect.fromLTWH(1, 27, 98, 46));
-  canvas.drawPath(
-      polygon([(10, 43), (62, 43), (62, 34), (91, 50), (62, 66), (62, 57), (10, 57)]), fill(Colors.white));
+  canvas.drawPath(polygon([(10, 43), (62, 43), (62, 34), (91, 50), (62, 66), (62, 57), (10, 57)]), fill(Colors.white));
 }

@@ -6,8 +6,7 @@ import 'package:navi/models.dart';
 
 void main() {
   group('automatic zoom', () {
-    double car(double kmh, [MapZoom z = MapZoom.normal]) =>
-        navZoom(mode: TravelMode.car, kmh: kmh, choice: z);
+    double car(double kmh, [MapZoom z = MapZoom.normal]) => navZoom(mode: TravelMode.car, kmh: kmh, choice: z);
 
     test('the faster, the farther away, without steps', () {
       expect(car(20), 17.5);
@@ -56,9 +55,14 @@ void main() {
   });
 
   test('settings survive as names and fall back to the default', () {
-    final s = MapViewSettings.decode(const MapViewSettings(
-            zoom: MapZoom.far, orientation: MapOrientation.north, style: MapStyle.normal, night: NightMap.never)
-        .encode());
+    final s = MapViewSettings.decode(
+      const MapViewSettings(
+        zoom: MapZoom.far,
+        orientation: MapOrientation.north,
+        style: MapStyle.normal,
+        night: NightMap.never,
+      ).encode(),
+    );
     expect(s.zoom, MapZoom.far);
     expect(s.orientation, MapOrientation.north);
     expect(s.style, MapStyle.normal);

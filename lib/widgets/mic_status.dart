@@ -42,7 +42,13 @@ class MicStatus extends StatelessWidget {
         return Padding(
           padding: EdgeInsets.only(left: mirrored ? 0 : 8, right: mirrored ? 8 : 0),
           child: Semantics(
-            label: problem ?? (deaf ? MicTexts.deafState : hearing ? ScreenTexts.micHearsWord : ScreenTexts.micListens),
+            label:
+                problem ??
+                (deaf
+                    ? MicTexts.deafState
+                    : hearing
+                    ? ScreenTexts.micHearsWord
+                    : ScreenTexts.micListens),
             excludeSemantics: true,
             child: AnimatedContainer(
               key: const ValueKey('mic-indicator'),
@@ -54,8 +60,11 @@ class MicStatus extends StatelessWidget {
                 color: stopButton,
                 border: Border.all(color: ring, width: hearing ? 5 : 3),
               ),
-              child: Icon(problem != null ? Icons.mic_off : Icons.mic,
-                  color: problem != null ? hazardRed : Colors.white, size: 22),
+              child: Icon(
+                problem != null ? Icons.mic_off : Icons.mic,
+                color: problem != null ? hazardRed : Colors.white,
+                size: 22,
+              ),
             ),
           ),
         );
@@ -84,39 +93,46 @@ class MicPills extends StatelessWidget {
       listenable: mic,
       builder: (context, _) {
         final problem = mic.problem, trouble = mic.trouble;
-        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align, children: [
-          if (trouble != null)
-            Semantics(
-              label: trouble.why == MicTrouble.noNetwork ? MicTexts.deafNoNetworkSemantics : MicTexts.deafNoAnswerSemantics,
-              excludeSemantics: true,
-              child: _pill(
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: align,
+          children: [
+            if (trouble != null)
+              Semantics(
+                label: trouble.why == MicTrouble.noNetwork
+                    ? MicTexts.deafNoNetworkSemantics
+                    : MicTexts.deafNoAnswerSemantics,
+                excludeSemantics: true,
+                child: _pill(
                   Icons.mic_off,
                   '${trouble.why == MicTrouble.noNetwork ? MicTexts.deafNoNetwork : MicTexts.deafNoAnswer}'
                   '${TestLog.instance.on ? ' (${trouble.error})' : ''}',
-                  null),
-            ),
-          if (problem != null) _pill(Icons.info_outline, problem, mic.dismissProblem),
-        ]);
+                  null,
+                ),
+              ),
+            if (problem != null) _pill(Icons.info_outline, problem, mic.dismissProblem),
+          ],
+        );
       },
     );
   }
 
   Widget _pill(IconData icon, String text, VoidCallback? onTap) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: MicPill(icon: icon, text: text, color: hazardRed, onTap: onTap),
-      );
+    padding: const EdgeInsets.only(top: 8),
+    child: MicPill(icon: icon, text: text, color: hazardRed, onTap: onTap),
+  );
 }
 
 /// The "Mikrofon" switch in the menu with the three lines.
 MapMenuEntry micMenuEntry(BuildContext context, NaviController c) => MapMenuEntry(
-      icon: c.mic.on ? Icons.mic : Icons.mic_off,
-      tooltip: MicTexts.switchTitle,
-      note: MicTexts.switchNote,
-      semantics: MicTexts.switchSemantics(c.mic.on),
-      on: c.mic.on,
-      keepOpen: true,
-      onTap: () => toggleMic(context, c),
-    );
+  icon: c.mic.on ? Icons.mic : Icons.mic_off,
+  tooltip: MicTexts.switchTitle,
+  note: MicTexts.switchNote,
+  semantics: MicTexts.switchSemantics(c.mic.on),
+  on: c.mic.on,
+  keepOpen: true,
+  onTap: () => toggleMic(context, c),
+);
 
 /// Switches the microphone. The first time the permission is explained
 /// before the system asks.

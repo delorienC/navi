@@ -34,8 +34,19 @@ class Parking {
   /// Who may not park there and when; the hours that cost something.
   final ParkingRule? rule;
   final WeekHours? paidAt;
-  const Parking(this.kind, this.at,
-      {this.fee = ParkingFee.unknown, this.name = '', this.hourCents, this.dayCents, this.longest, this.stretch, this.oneWay = false, this.rule, this.paidAt});
+  const Parking(
+    this.kind,
+    this.at, {
+    this.fee = ParkingFee.unknown,
+    this.name = '',
+    this.hourCents,
+    this.dayCents,
+    this.longest,
+    this.stretch,
+    this.oneWay = false,
+    this.rule,
+    this.paidAt,
+  });
 }
 
 /// The car parks of the whole country, from a file in the app made by
@@ -53,7 +64,8 @@ class ParkingFile {
     try {
       final data = await rootBundle.load(asset);
       return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-    } catch (_) { // an app without the file knows no parking places
+    } catch (_) {
+      // an app without the file knows no parking places
       return null;
     }
   }
@@ -68,46 +80,55 @@ class ParkingFile {
     if (String.fromCharCodes(_b.take(8)) != _magic) throw const FormatException('no parking');
     final n = _d.getUint32(8, Endian.little), begin = 12 + n * 12;
     for (var i = 12; i < begin; i += 12) {
-      _squares[_d.getUint32(i, Endian.little)] =
-          (begin + _d.getUint32(i + 4, Endian.little), _d.getUint32(i + 8, Endian.little));
+      _squares[_d.getUint32(i, Endian.little)] = (
+        begin + _d.getUint32(i + 4, Endian.little),
+        _d.getUint32(i + 8, Endian.little),
+      );
     }
   }
 
   List<Parking> _square(int lat, int lon) => _places[lat * 1000 + lon] ??= () {
-        final where = _squares[lat * 1000 + lon];
-        if (where == null) return const <Parking>[];
-        var (i, n) = where;
-        final out = <Parking>[];
-        for (; n > 0; n--) {
-          final at = LatLng((lat * 10000 + _d.getUint16(i, Endian.little)) / 1e5,
-              (lon * 10000 + _d.getUint16(i + 2, Endian.little)) / 1e5);
-          final flags = _b[i + 4];
-          i += 5;
-          int? hour, day, stay;
-          var name = '';
-          if (flags & 16 != 0) {
-            hour = _d.getUint16(i, Endian.little);
-            i += 2;
-          }
-          if (flags & 32 != 0) {
-            day = _d.getUint16(i, Endian.little);
-            i += 2;
-          }
-          if (flags & 64 != 0) stay = _b[i++];
-          if (flags & 128 != 0) {
-            final length = _b[i++];
-            name = utf8.decode(Uint8List.sublistView(_b, i, i + length), allowMalformed: true);
-            i += length;
-          }
-          out.add(Parking(ParkingKind.values[flags & 3], at,
-              fee: ParkingFee.values[flags >> 2 & 3],
-              name: name,
-              hourCents: hour,
-              dayCents: day,
-              longest: stay == null ? null : Duration(minutes: stay * 15)));
-        }
-        return out;
-      }();
+    final where = _squares[lat * 1000 + lon];
+    if (where == null) return const <Parking>[];
+    var (i, n) = where;
+    final out = <Parking>[];
+    for (; n > 0; n--) {
+      final at = LatLng(
+        (lat * 10000 + _d.getUint16(i, Endian.little)) / 1e5,
+        (lon * 10000 + _d.getUint16(i + 2, Endian.little)) / 1e5,
+      );
+      final flags = _b[i + 4];
+      i += 5;
+      int? hour, day, stay;
+      var name = '';
+      if (flags & 16 != 0) {
+        hour = _d.getUint16(i, Endian.little);
+        i += 2;
+      }
+      if (flags & 32 != 0) {
+        day = _d.getUint16(i, Endian.little);
+        i += 2;
+      }
+      if (flags & 64 != 0) stay = _b[i++];
+      if (flags & 128 != 0) {
+        final length = _b[i++];
+        name = utf8.decode(Uint8List.sublistView(_b, i, i + length), allowMalformed: true);
+        i += length;
+      }
+      out.add(
+        Parking(
+          ParkingKind.values[flags & 3],
+          at,
+          fee: ParkingFee.values[flags >> 2 & 3],
+          name: name,
+          hourCents: hour,
+          dayCents: day,
+          longest: stay == null ? null : Duration(minutes: stay * 15),
+        ),
+      );
+    }
+    return out;
+  }();
 
   /// The places at most [radius] metres from [at] with how far they are, the
   /// nearest first.

@@ -49,8 +49,7 @@ void main() {
       speech: speech,
       keepAwake: TestKeepAwake(),
       now: () => now,
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -64,7 +63,13 @@ void main() {
     for (var i = 0; i < metres / 14; i++) {
       now = now.add(const Duration(seconds: 1));
       at += 14;
-      c.applyPosition(_at(at, east: east), speed: 14, accuracy: 5, heading: heading, time: now);
+      c.applyPosition(
+        _at(at, east: east),
+        speed: 14,
+        accuracy: 5,
+        heading: heading,
+        time: now,
+      );
     }
     await idle();
     return at;
@@ -249,7 +254,9 @@ void main() {
     const at = LatLng(50, 10);
 
     test('gone: its own text, one entry per place', () {
-      final n = DriveNotes()..addGone('1', false, at, t)..addGone('2', false, at, t);
+      final n = DriveNotes()
+        ..addGone('1', false, at, t)
+        ..addGone('2', false, at, t);
       expect(n.list.single.kind, NoteKind.roadworksGone);
       expect(noteBody(n.list.single), Texts.osmNoteRoadworksGone(noteStamp(t)));
     });

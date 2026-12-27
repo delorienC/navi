@@ -60,8 +60,7 @@ class MapMenu extends StatefulWidget {
   /// Size of the buttons in dp; 56 and more is easy to hit in the car.
   static const size = 56.0;
 
-  const MapMenu({super.key, required this.state, required this.entries,
-      this.mirrored = false, this.maxHeight});
+  const MapMenu({super.key, required this.state, required this.entries, this.mirrored = false, this.maxHeight});
 
   @override
   State<MapMenu> createState() => _MapMenuState();
@@ -92,9 +91,10 @@ class _MapMenuState extends State<MapMenu> {
   void _toggle(BuildContext context) {
     state.toggle();
     SemanticsService.sendAnnouncement(
-        View.of(context),
-        state.open ? Texts.menuOpenedAnnouncement : Texts.menuClosedAnnouncement,
-        Directionality.of(context));
+      View.of(context),
+      state.open ? Texts.menuOpenedAnnouncement : Texts.menuClosedAnnouncement,
+      Directionality.of(context),
+    );
   }
 
   @override
@@ -129,7 +129,8 @@ class _MapMenuState extends State<MapMenu> {
                   ? const SizedBox(width: size)
                   : ConstrainedBox(
                       constraints: BoxConstraints(
-                          maxHeight: widget.maxHeight ?? MediaQuery.sizeOf(context).height - 2 * size),
+                        maxHeight: widget.maxHeight ?? MediaQuery.sizeOf(context).height - 2 * size,
+                      ),
                       // Always visible while there is more than fits.
                       child: RawScrollbar(
                         controller: _scroll,
@@ -137,8 +138,7 @@ class _MapMenuState extends State<MapMenu> {
                         thickness: 6,
                         radius: const Radius.circular(3),
                         thumbColor: context.isDark ? const Color(0xFFBDC1C6) : stopButton,
-                        scrollbarOrientation:
-                            widget.mirrored ? ScrollbarOrientation.left : ScrollbarOrientation.right,
+                        scrollbarOrientation: widget.mirrored ? ScrollbarOrientation.left : ScrollbarOrientation.right,
                         child: SingleChildScrollView(
                           controller: _scroll,
                           child: Column(
@@ -156,8 +156,7 @@ class _MapMenuState extends State<MapMenu> {
   }
 
   /// Button first at the left edge, last at the right edge.
-  List<Widget> _sides(List<Widget> children) =>
-      widget.mirrored ? children.reversed.toList() : children;
+  List<Widget> _sides(List<Widget> children) => widget.mirrored ? children.reversed.toList() : children;
 
   Widget _entry(BuildContext context, MapMenuEntry e) {
     void tap() {
@@ -181,49 +180,69 @@ class _MapMenuState extends State<MapMenu> {
         child: Opacity(
           opacity: e.enabled ? 1 : 0.55,
           child: InkWell(
-          borderRadius: BorderRadius.circular(size / 2),
-          onTap: tap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: size),
-            child: Row(mainAxisSize: MainAxisSize.min, children: _sides([
-              IgnorePointer(child: RoundButton(icon: e.icon, tooltip: '', onTap: () {}, diameter: size)),
-              const SizedBox(width: 8),
-              Flexible(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                      maxWidth: (MediaQuery.sizeOf(context).width - size - 8 - 12 - 16).clamp(80.0, 280.0)),
-                  child: Material(
-                  elevation: 2,
-                  color: context.panelColor,
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 40),
-                    // A switch stands at the end, also beside a long note.
-                    alignment: e.on == null ? Alignment.center : Alignment.centerRight,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Flexible(
-                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(e.tooltip,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 16, color: context.textColor)),
-                          if (e.note != null)
-                            Text(e.note!,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12, color: context.textColor)),
-                        ]),
+            borderRadius: BorderRadius.circular(size / 2),
+            onTap: tap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: size),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: _sides([
+                  IgnorePointer(
+                    child: RoundButton(icon: e.icon, tooltip: '', onTap: () {}, diameter: size),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: (MediaQuery.sizeOf(context).width - size - 8 - 12 - 16).clamp(80.0, 280.0),
                       ),
-                      if (e.on != null) IgnorePointer(child: Switch(value: e.on!, onChanged: (_) {})),
-                    ]),
+                      child: Material(
+                        elevation: 2,
+                        color: context.panelColor,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 40),
+                          // A switch stands at the end, also beside a long note.
+                          alignment: e.on == null ? Alignment.center : Alignment.centerRight,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      e.tooltip,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 16, color: context.textColor),
+                                    ),
+                                    if (e.note != null)
+                                      Text(
+                                        e.note!,
+                                        maxLines: 3,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 12, color: context.textColor),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              if (e.on != null)
+                                IgnorePointer(
+                                  child: Switch(value: e.on!, onChanged: (_) {}),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  ),
-                ),
+                ]),
               ),
-            ])),
+            ),
           ),
-        ),
         ),
       ),
     );

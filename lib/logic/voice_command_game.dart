@@ -92,8 +92,12 @@ const _bareFiller = {'hier', 'bitte', 'jetzt', 'und'};
 const _removeWords = {'loschen', 'weg', 'entfernen', 'geloscht'};
 
 /// "Ampel gibt es (hier) nicht (mehr)", "(hier ist) keine Ampel".
-final _absentEnd = RegExp(r"^(?:die |der |den |das )?(.+?) (?:gibt es|gibts|gibt's|existiert|ist)(?: hier| da)* (?:gar )?nicht(?: mehr)?(?: da)?$");
-final _absentStart = RegExp(r"^(?:hier |da )*(?:(?:gibt es|gibts|gibt's|ist|steht) )?(?:hier |da )*(?:kein|keine|keinen) (.+?)(?: mehr| hier| da)*$");
+final _absentEnd = RegExp(
+  r"^(?:die |der |den |das )?(.+?) (?:gibt es|gibts|gibt's|existiert|ist)(?: hier| da)* (?:gar )?nicht(?: mehr)?(?: da)?$",
+);
+final _absentStart = RegExp(
+  r"^(?:hier |da )*(?:(?:gibt es|gibts|gibt's|ist|steht) )?(?:hier |da )*(?:kein|keine|keinen) (.+?)(?: mehr| hier| da)*$",
+);
 const _signFiller = {..._filler, 'ein', 'eine', 'das', 'da', 'und', 'noch', 'auch'};
 const _gameWords = {'spielemodus', 'spiele modus', 'spielmodus', 'spiel modus'};
 const _gameOn = {'', 'an', 'ein', 'starten'};
@@ -112,20 +116,23 @@ bool _isWord(String heard, String name) =>
 
 /// "stoppschild" -> "stopp", "schild"; "verkehrs schild" -> "schild".
 List<String> _splitSigns(List<String> words) => [
-      for (var i = 0; i < words.length; i++)
-        if (!(const {'verkehrs', 'verkehr'}.contains(words[i]) &&
-            i + 1 < words.length &&
-            _signMarks.contains(words[i + 1])))
-          ...switch (RegExp(r'^(.{3,}?)(schild|schilder)$').firstMatch(words[i])) {
-            final m? when !_signMarks.contains(words[i]) => [m[1]!, 'schild.'],
-            _ => [words[i]],
-          },
-    ];
+  for (var i = 0; i < words.length; i++)
+    if (!(const {'verkehrs', 'verkehr'}.contains(words[i]) &&
+        i + 1 < words.length &&
+        _signMarks.contains(words[i + 1])))
+      ...switch (RegExp(r'^(.{3,}?)(schild|schilder)$').firstMatch(words[i])) {
+        final m? when !_signMarks.contains(words[i]) => [m[1]!, 'schild.'],
+        _ => [words[i]],
+      },
+];
 
 /// True if [heard] is only "Schild" or "Verkehrsschild": the driver says the
 /// name after a pause.
 bool isSignWordAlone(String heard) {
-  final words = [for (final w in _splitSigns(_words(heard))) if (!_signFiller.contains(w)) w];
+  final words = [
+    for (final w in _splitSigns(_words(heard)))
+      if (!_signFiller.contains(w)) w,
+  ];
   return words.length == 1 && _signMarks.contains(words.first);
 }
 
@@ -177,7 +184,9 @@ List<String> _markLights(List<String> words) {
     for (var i = 0; i < words.length; i++)
       (words[i] == 'ampel' || words[i] == 'ampeln') && warning(i)
           ? 'ampelwarnung'
-          : words[i] == 'stau' && warning(i) ? 'staugefahr' : words[i], // "Schild Stau"
+          : words[i] == 'stau' && warning(i)
+          ? 'staugefahr'
+          : words[i], // "Schild Stau"
   ];
 }
 
@@ -187,7 +196,10 @@ VoiceCommand? _gameCommand(List<String> heard) {
   var words = _plainEnds(_markLights(_splitSigns(heard)));
   final marked = words.any(_signMarks.contains);
   final correction = words.isNotEmpty && words.first == 'korrektur';
-  words = [for (final w in words) if (!_signMarks.contains(w)) w];
+  words = [
+    for (final w in words)
+      if (!_signMarks.contains(w)) w,
+  ];
   if (correction) words = words.sublist(1);
   while (words.isNotEmpty && _signFiller.contains(words.last)) {
     words = words.sublist(0, words.length - 1);
@@ -212,22 +224,28 @@ VoiceCommand? _gameCommand(List<String> heard) {
 
 /// "Überholverbot aufgehoben", "Überholverbot zu Ende": said for "Ende".
 List<String> _plainEnds(List<String> words) => [
-      for (var i = 0; i < words.length; i++)
-        if (!(words[i] == 'zu' && i + 1 < words.length && words[i + 1] == 'ende'))
-          const {'aufgehoben', 'beendet'}.contains(words[i]) ? 'ende' : words[i],
-    ];
+  for (var i = 0; i < words.length; i++)
+    if (!(words[i] == 'zu' && i + 1 < words.length && words[i + 1] == 'ende'))
+      const {'aufgehoben', 'beendet'}.contains(words[i]) ? 'ende' : words[i],
+];
 
 /// "Digitale Anzeige Tempo 80": what the display shows changes, so only its
 /// place is noted and never a limit.
 bool _isDisplayWithValue(List<String> words) {
-  final said = [for (final w in words) if (!_signFiller.contains(w)) w];
+  final said = [
+    for (final w in words)
+      if (!_signFiller.contains(w)) w,
+  ];
   if (said.length < 3 || !SignKind.digitalSign.words.contains(said.take(2).join(' '))) return false;
   final values = {..._limitWords, ..._unitWords, ..._worksWords, ..._closureWords, 'stau', 'ende', 'aufgehoben'};
   return said.skip(2).every((w) => values.contains(w) || _number([w]) != null);
 }
 
 SetGame? _gameMode(List<String> words) {
-  final text = [for (final w in words) if (!_filler.contains(w)) w].join(' ');
+  final text = [
+    for (final w in words)
+      if (!_filler.contains(w)) w,
+  ].join(' ');
   if (text == 'spielen') return const SetGame(true);
   for (final name in _gameWords) {
     if (!text.startsWith(name)) continue;
@@ -245,5 +263,7 @@ final _plainSignStart = RegExp(r'^(vorfahrt|uberholverbot|stop)');
 bool _hasGameWord(List<String> words) =>
     words.firstOrNull == 'ampel' ||
     _plainSignStart.hasMatch(words.firstOrNull ?? '') ||
-    words.any((w) =>
-        w == 'korrektur' || w == 'anzeige' || w.endsWith('schild') || w.endsWith('schilder') || w.startsWith('spiel'));
+    words.any(
+      (w) =>
+          w == 'korrektur' || w == 'anzeige' || w.endsWith('schild') || w.endsWith('schilder') || w.startsWith('spiel'),
+    );

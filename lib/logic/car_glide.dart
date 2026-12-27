@@ -33,8 +33,16 @@ class CarGlide {
   void clear() => _at = null;
 
   /// A new fix at [now]. On a route the car is at [along] metres of it.
-  void fix(Duration now, LatLng at, {required double bearing, required double speed, required double zoom,
-      RouteResult? route, double along = 0, bool jump = false}) {
+  void fix(
+    Duration now,
+    LatLng at, {
+    required double bearing,
+    required double speed,
+    required double zoom,
+    RouteResult? route,
+    double along = 0,
+    bool jump = false,
+  }) {
     final shown = pose(now);
     _at = at;
     _bearing = bearing;
@@ -67,8 +75,10 @@ class CarGlide {
       p = pointAlong(route.points, route.cumulative, _along + ahead);
     } else {
       final b = _bearing * math.pi / 180;
-      p = LatLng(at.latitude + ahead * math.cos(b) / 111195,
-          at.longitude + ahead * math.sin(b) / (111195 * math.cos(at.latitude * math.pi / 180)));
+      p = LatLng(
+        at.latitude + ahead * math.cos(b) / 111195,
+        at.longitude + ahead * math.sin(b) / (111195 * math.cos(at.latitude * math.pi / 180)),
+      );
     }
     final left = math.exp(-dt / _fade);
     return (

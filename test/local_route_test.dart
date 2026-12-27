@@ -40,11 +40,14 @@ class _Phone extends OfflineRouter {
   _Phone(this.file) : super(() async => [file]);
 
   @override
-  Future<LocalAnswer> route(LatLng from, LatLng to,
-      {List<LatLng> via = const [],
-      List<LatLng> avoid = const [],
-      double? startBearing,
-      int bearingRange = 60}) async {
+  Future<LocalAnswer> route(
+    LatLng from,
+    LatLng to, {
+    List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
+    double? startBearing,
+    int bearingRange = 60,
+  }) async {
     asked++;
     return OfflineRouter.calculate([file], [from, ...via, to], startBearing, bearingRange, avoid: avoid);
   }
@@ -86,9 +89,10 @@ void main() {
 
   test('a server that is silent or broken is not waited for', () async {
     final silent = MockClient((_) => Completer<http.Response>().future);
-    final slow = await service(silent, patience: const Duration(milliseconds: 20))
-        .route(at(0, 0), at(2000, 0))
-        .timeout(const Duration(seconds: 2));
+    final slow = await service(
+      silent,
+      patience: const Duration(milliseconds: 20),
+    ).route(at(0, 0), at(2000, 0)).timeout(const Duration(seconds: 2));
     expect(slow.single.offline, isTrue);
     for (final status in [500, 429]) {
       final broken = MockClient((_) async => http.Response('', status));
@@ -105,19 +109,20 @@ void main() {
   });
 
   test('where the phone cannot, the old failure comes with the reason', () async {
-    Matcher failure(String note) => throwsA(isA<RoutingException>()
-        .having((e) => e.unreachable, 'unreachable', isTrue)
-        .having((e) => e.note, 'note', note));
+    Matcher failure(String note) => throwsA(
+      isA<RoutingException>().having((e) => e.unreachable, 'unreachable', isTrue).having((e) => e.note, 'note', note),
+    );
     await expectLater(service(noNet).route(at(0, 0), const LatLng(52, 13)), failure(RoadDataTexts.notOnPhone));
-    await expectLater(service(noNet).route(at(0, 0), at(2000, 0), mode: TravelMode.bike),
-        failure(LocalRouteTexts.onlyCar));
+    await expectLater(
+      service(noNet).route(at(0, 0), at(2000, 0), mode: TravelMode.bike),
+      failure(LocalRouteTexts.onlyCar),
+    );
     await expectLater(service(noNet).route(at(0, 0), at(-4000, -3000)), failure(LocalRouteTexts.failed));
     final slow = MockClient((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 60));
       return jsonResponse(osrmNorth());
     });
-    final late = await service(slow, patience: const Duration(milliseconds: 5))
-        .route(at(0, 0), const LatLng(52, 13));
+    final late = await service(slow, patience: const Duration(milliseconds: 5)).route(at(0, 0), const LatLng(52, 13));
     expect(late.single.offline, isFalse); // outside the file the server is waited for
   });
 
@@ -138,8 +143,7 @@ void main() {
         storage: StorageService(),
         voice: voice,
         keepAwake: TestKeepAwake(),
-        overpass: OverpassService(
-            client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+        overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
         traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
       );
     });
@@ -154,9 +158,13 @@ void main() {
       expect(c.route!.offline, isTrue);
       expect(c.waitingForNet, isFalse);
       expect(voice.said.where((t) => t == LocalRouteTexts.spoken), hasLength(1));
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(
+        MaterialApp(
           home: Scaffold(
-              body: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}))));
+            body: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}),
+          ),
+        ),
+      );
       expect(find.text(LocalRouteTexts.banner), findsOneWidget);
       expect(find.text(LocalRouteTexts.detail), findsOneWidget);
       expect(find.byIcon(Icons.smartphone), findsOneWidget);
@@ -165,7 +173,13 @@ void main() {
         c.startNavigation();
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: StatusStrips(controller: c, onOpen: (_) {}))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatusStrips(controller: c, onOpen: (_) {}),
+          ),
+        ),
+      );
       expect(find.text(LocalRouteTexts.banner), findsOneWidget);
       expect(find.byIcon(Icons.smartphone), findsOneWidget);
       await tester.pump(const Duration(seconds: 8));
@@ -190,7 +204,13 @@ void main() {
       expect(c.session.rerouted, isTrue);
       expect(c.engine!.route.offline, isTrue);
       final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: StatusStrips(controller: c, onOpen: (_) {}))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatusStrips(controller: c, onOpen: (_) {}),
+          ),
+        ),
+      );
       expect(find.bySemanticsLabel(LocalRouteTexts.reroutedSemantics), findsOneWidget);
       semantics.dispose();
       await tester.runAsync(() async => c.stopNavigation());
@@ -274,8 +294,18 @@ void main() {
       expect(voice.said, contains(LocalRouteTexts.noWayRoundSpoken));
       expect(voice.said, isNot(contains(OfflineTexts.reroutedSpoken)));
       final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(MaterialApp(home: Scaffold(
-          body: Column(children: [StatusStrips(controller: c, onOpen: (_) {}), DetourNotice(controller: c)]))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                StatusStrips(controller: c, onOpen: (_) {}),
+                DetourNotice(controller: c),
+              ],
+            ),
+          ),
+        ),
+      );
       expect(find.text(LocalRouteTexts.noWayRound), findsOneWidget);
       expect(find.text(LocalRouteTexts.banner), findsNothing); // one strip at a time, this one matters more
       expect(find.bySemanticsLabel(RegExp(RegExp.escape(LocalRouteTexts.noWayRoundSemantics))), findsOneWidget);
@@ -288,19 +318,27 @@ void main() {
     testWidgets('outside the file it waits for the network and says why', (tester) async {
       await tester.runAsync(() => choose(const LatLng(52, 13)));
       expect(c.waitingForNet, isTrue);
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(
+        MaterialApp(
           home: Scaffold(
-              body: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}))));
+            body: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}),
+          ),
+        ),
+      );
       expect(find.text(RoadDataTexts.notOnPhone), findsOneWidget);
       c.dispose();
       await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('the legend explains the little phone', (tester) async {
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(
+        MaterialApp(
           home: Builder(
-              builder: (ctx) => TextButton(
-                  onPressed: () => showLegend(ctx, trafficUnavailable: false), child: const Text('open')))));
+            builder: (ctx) =>
+                TextButton(onPressed: () => showLegend(ctx, trafficUnavailable: false), child: const Text('open')),
+          ),
+        ),
+      );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(find.text(LocalRouteTexts.legend), findsOneWidget);

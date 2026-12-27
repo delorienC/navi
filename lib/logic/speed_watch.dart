@@ -126,12 +126,12 @@ class SpeedWatch {
     void Function(LatLng at, SpeedLimit own, SpeedLimit map, TimeWindow? window)? onOwnSet,
     void Function()? onOwnCleared,
     void Function(int kmh)? onReplaced,
-  })  : _storage = storage ?? StorageService(),
-        _now = now ?? DateTime.now,
-        _onOwnSet = onOwnSet, // ignore: prefer_initializing_formals
-        _onOwnCleared = onOwnCleared, // ignore: prefer_initializing_formals
-        _onReplaced = onReplaced, // ignore: prefer_initializing_formals
-        _onChange = onChange ?? (() {}) {
+  }) : _storage = storage ?? StorageService(),
+       _now = now ?? DateTime.now,
+       _onOwnSet = onOwnSet, // ignore: prefer_initializing_formals
+       _onOwnCleared = onOwnCleared, // ignore: prefer_initializing_formals
+       _onReplaced = onReplaced, // ignore: prefer_initializing_formals
+       _onChange = onChange ?? (() {}) {
     own = OwnLimit(_now);
   }
 
@@ -169,7 +169,10 @@ class SpeedWatch {
 
   /// Forgets a saved stretch at once on the map and on the device.
   void _forget(OwnTrail t) {
-    _saved = [for (final s in _saved) if (!sameStretch(s, t)) s];
+    _saved = [
+      for (final s in _saved)
+        if (!sameStretch(s, t)) s,
+    ];
     unawaited(_afterStorage(_storage.removeOwnTrail(t)));
   }
 
@@ -207,9 +210,11 @@ class SpeedWatch {
     if (route.mode != TravelMode.car) return;
     _route = route;
     _detector.reset();
-    unawaited(_storage.townGates().then((g) {
-      if (_gates.isEmpty) _gates = g;
-    }));
+    unawaited(
+      _storage.townGates().then((g) {
+        if (_gates.isEmpty) _gates = g;
+      }),
+    );
     final limits = RouteSpeedLimits(route.points, service: _service);
     _limits = limits;
     _takeOver(limits);
@@ -253,7 +258,8 @@ class SpeedWatch {
     _refresh();
     plans.feed(position, speedMs, heading);
     _feedExit(limits, position, heading);
-    if (remembered || turned || gated || left || hoursChanged || ran || _length != null || plans.isNotEmpty) _onChange();
+    if (remembered || turned || gated || left || hoursChanged || ran || _length != null || plans.isNotEmpty)
+      _onChange();
   }
 
   /// The own limit ends by itself when the car has passed a turn, an exit, a
@@ -348,9 +354,11 @@ class SpeedWatch {
     final saved = await _storage.ownLimit();
     if (saved == null || _limits == null || own.active) return;
     if (_now().difference(saved.savedAt) > restoreWindow) return;
-    own.restore(saved.sign,
-        saved.sign == liftSign || saved.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(saved.kmh),
-        window: saved.window);
+    own.restore(
+      saved.sign,
+      saved.sign == liftSign || saved.kmh < 0 ? SpeedLimit.none : SpeedLimit.kmh(saved.kmh),
+      window: saved.window,
+    );
     _openTrail(from: null);
     await _restoreLength(saved.sign);
     _refresh();

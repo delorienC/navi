@@ -24,13 +24,18 @@ void main() {
   for (final size in [48.0, 56.0, 64.0]) {
     for (final kmh in [5, 80, 120]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('$kmh on a sign of $size dp, text $scale: the digits are as on the road sign',
-            (tester) async {
-          await tester.pumpWidget(MaterialApp(
+        testWidgets('$kmh on a sign of $size dp, text $scale: the digits are as on the road sign', (tester) async {
+          await tester.pumpWidget(
+            MaterialApp(
               builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-                  child: child!),
-              home: Center(child: SpeedLimitSign(kmh: kmh, size: size))));
+                data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: Center(
+                child: SpeedLimitSign(kmh: kmh, size: size),
+              ),
+            ),
+          );
           final sign = find.byType(SpeedLimitSign);
           expect(tester.getSize(sign), Size.square(size), reason: 'large text bursts nothing');
           final line = tester.renderObject<RenderParagraph>(find.text('$kmh'));

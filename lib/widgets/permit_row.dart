@@ -57,23 +57,27 @@ class _PermitDialogState extends State<_PermitDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        scrollable: true,
-        title: const Text(ParkingTexts.permitTitle),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(ParkingTexts.permitWhy, style: TextStyle(color: context.softTextColor)),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _text,
-            autofocus: true,
-            maxLength: 12,
-            textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(labelText: ParkingTexts.permitField, hintText: ParkingTexts.permitHint),
-            onSubmitted: _set,
-          ),
-        ]),
-        actions: [
-          if (_permit.zone.isNotEmpty) TextButton(onPressed: () => _set(''), child: const Text(ParkingTexts.permitRemove)),
-          FilledButton(onPressed: () => _set(_text.text), child: const Text(ParkingTexts.permitSave)),
-        ],
-      );
+    scrollable: true,
+    title: const Text(ParkingTexts.permitTitle),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(ParkingTexts.permitWhy, style: TextStyle(color: context.softTextColor)),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _text,
+          autofocus: true,
+          maxLength: 12,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(labelText: ParkingTexts.permitField, hintText: ParkingTexts.permitHint),
+          onSubmitted: _set,
+        ),
+      ],
+    ),
+    actions: [
+      if (_permit.zone.isNotEmpty) TextButton(onPressed: () => _set(''), child: const Text(ParkingTexts.permitRemove)),
+      FilledButton(onPressed: () => _set(_text.text), child: const Text(ParkingTexts.permitSave)),
+    ],
+  );
 }

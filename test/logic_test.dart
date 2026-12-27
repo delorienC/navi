@@ -20,7 +20,13 @@ Map<String, dynamic> sampleOsrm() {
         'distance': 1500.0,
         'duration': 120.0,
         'geometry': {
-          'coordinates': [a, [10.0, 50.0045], b, [10.0035, 50.009], c]
+          'coordinates': [
+            a,
+            [10.0, 50.0045],
+            b,
+            [10.0035, 50.009],
+            c,
+          ],
         },
         'legs': [
           {
@@ -29,25 +35,25 @@ Map<String, dynamic> sampleOsrm() {
                 'distance': 1000.0,
                 'duration': 80.0,
                 'name': 'Hauptstraße',
-                'maneuver': {'type': 'depart', 'location': a}
+                'maneuver': {'type': 'depart', 'location': a},
               },
               {
                 'distance': 500.0,
                 'duration': 40.0,
                 'name': 'Bahnhofstraße',
-                'maneuver': {'type': 'turn', 'modifier': 'right', 'location': b}
+                'maneuver': {'type': 'turn', 'modifier': 'right', 'location': b},
               },
               {
                 'distance': 0.0,
                 'duration': 0.0,
                 'name': 'Bahnhofstraße',
-                'maneuver': {'type': 'arrive', 'location': c}
+                'maneuver': {'type': 'arrive', 'location': c},
               },
-            ]
-          }
-        ]
-      }
-    ]
+            ],
+          },
+        ],
+      },
+    ],
   };
 }
 
@@ -93,19 +99,18 @@ void main() {
 
   group('Anweisungen', () {
     RouteStep step(String type, {String? mod, int? exit, String name = 'Ringstraße'}) => RouteStep(
-          maneuver: Maneuver(type: type, modifier: mod, exit: exit, location: const LatLng(0, 0)),
-          name: name,
-          distance: 0,
-          duration: 0,
-        );
+      maneuver: Maneuver(type: type, modifier: mod, exit: exit, location: const LatLng(0, 0)),
+      name: name,
+      distance: 0,
+      duration: 0,
+    );
 
     test('Abbiegen', () {
       expect(instructionFor(step('turn', mod: 'right')), 'Rechts abbiegen auf Ringstraße');
       expect(instructionFor(step('turn', mod: 'slight left', name: '')), 'Leicht links abbiegen');
     });
     test('Kreisverkehr', () {
-      expect(instructionFor(step('roundabout', exit: 2)),
-          'Im Kreisverkehr die zweite Ausfahrt nehmen auf Ringstraße');
+      expect(instructionFor(step('roundabout', exit: 2)), 'Im Kreisverkehr die zweite Ausfahrt nehmen auf Ringstraße');
     });
     test('Ankunft', () {
       expect(instructionFor(step('arrive', mod: 'left')), 'Ziel erreicht, es befindet sich links');
@@ -127,8 +132,7 @@ void main() {
     });
 
     test('NoRoute wird gemeldet', () {
-      expect(() => RoutingService.parseOsrm({'code': 'NoRoute'}, TravelMode.car),
-          throwsA(isA<RoutingException>()));
+      expect(() => RoutingService.parseOsrm({'code': 'NoRoute'}, TravelMode.car), throwsA(isA<RoutingException>()));
     });
   });
 
@@ -137,25 +141,24 @@ void main() {
       final places = GeocodingService.parsePhoton({
         'features': [
           {
-            'geometry': {'coordinates': [13.4, 52.5]},
+            'geometry': {
+              'coordinates': [13.4, 52.5],
+            },
             'properties': {
               'name': 'Brandenburger Tor',
               'street': 'Pariser Platz',
               'postcode': '10117',
               'city': 'Berlin',
               'country': 'Deutschland',
-            }
+            },
           },
           {
-            'geometry': {'coordinates': [11.5, 48.1]},
-            'properties': {
-              'street': 'Marienplatz',
-              'housenumber': '8',
-              'postcode': '80331',
-              'city': 'München',
-            }
-          }
-        ]
+            'geometry': {
+              'coordinates': [11.5, 48.1],
+            },
+            'properties': {'street': 'Marienplatz', 'housenumber': '8', 'postcode': '80331', 'city': 'München'},
+          },
+        ],
       });
       expect(places[0].name, 'Brandenburger Tor');
       expect(places[0].subtitle, 'Pariser Platz, 10117 Berlin, Deutschland');

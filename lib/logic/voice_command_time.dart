@@ -51,7 +51,10 @@ TimeWindow? _window(List<String> spec) {
 /// not finished ("... Uhrzeit 6 bis"). Hours only count after "Tempo" and a
 /// valid number: the time numbers never make a limit.
 VoiceCommand? _timedLimit(List<String> all) {
-  final rest = [for (final w in all) if (!_filler.contains(w)) w];
+  final rest = [
+    for (final w in all)
+      if (!_filler.contains(w)) w,
+  ];
   final n = _number(rest);
   if (n == null) return null;
   final tail = [for (final w in rest.skip(n.used)) w == 'minus' ? 'bis' : w];
@@ -78,7 +81,10 @@ VoiceCommand? _timedLimit(List<String> all) {
 /// counts only with the word "Uhrzeit"; whether a limit was just set is for
 /// the microphone to decide.
 VoiceCommand? _hoursOnly(List<String> all) {
-  final words = [for (final x in all) if (!_filler.contains(x)) x == 'minus' ? 'bis' : x];
+  final words = [
+    for (final x in all)
+      if (!_filler.contains(x)) x == 'minus' ? 'bis' : x,
+  ];
   if (words.isNotEmpty && _timeIntro.contains(words.first)) words.removeAt(0);
   final w = _window(words);
   return w == null ? null : AddHours(w);

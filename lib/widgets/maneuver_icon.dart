@@ -18,7 +18,11 @@ class ManeuverIcon extends StatelessWidget {
     if (name != 'roundabout') return Icon(_icons[name] ?? Icons.straight, size: size, color: color);
     final theme = IconTheme.of(context);
     return RoundaboutSymbol(
-        size: size ?? theme.size ?? 24, color: color ?? theme.color ?? Colors.black, angle: m!.exitAngle, exit: m.exit);
+      size: size ?? theme.size ?? 24,
+      color: color ?? theme.color ?? Colors.black,
+      angle: m!.exitAngle,
+      exit: m.exit,
+    );
   }
 }
 

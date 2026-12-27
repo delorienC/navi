@@ -1,7 +1,19 @@
 part of 'voice_command.dart';
 
 const _removeFirst = {'losche', 'entferne'};
-const _oldWords = {'alt', 'alte', 'alten', 'altes', 'alter', 'falsche', 'falschen', 'falsches', 'letztes', 'letzte', 'letzten'};
+const _oldWords = {
+  'alt',
+  'alte',
+  'alten',
+  'altes',
+  'alter',
+  'falsche',
+  'falschen',
+  'falsches',
+  'letztes',
+  'letzte',
+  'letzten',
+};
 
 /// "Lösche Tempo 50", "altes Tempo 50 löschen", "Schild 50 löschen" and
 /// "Ortsschild löschen" say the same as the plain sentence.
@@ -37,7 +49,10 @@ class RemoveLimit extends VoiceCommand {
 
 /// After the keyword; null if it is something else.
 VoiceCommand? _removeLimit(List<String> all) {
-  final rest = [for (final w in all) if (!_filler.contains(w) && !_unitWords.contains(w)) w];
+  final rest = [
+    for (final w in all)
+      if (!_filler.contains(w) && !_unitWords.contains(w)) w,
+  ];
   if (rest.isEmpty || !_removeWords.contains(rest.removeLast())) return null;
   if (rest.isEmpty) return const RemoveLimit();
   if (_endLimit.contains(rest.join(' '))) return const RemoveLimit(-1);
@@ -61,7 +76,10 @@ class RemoveTown extends VoiceCommand {
 }
 
 VoiceCommand? _removeTown(List<String> all) {
-  final words = [for (final w in all) if (!_filler.contains(w)) w];
+  final words = [
+    for (final w in all)
+      if (!_filler.contains(w)) w,
+  ];
   if (words.firstOrNull == 'korrektur') words.removeAt(0);
   if (words.length < 2 || !_removeWords.contains(words.removeLast())) return null;
   return switch (_phrase(words)) {
@@ -73,6 +91,9 @@ VoiceCommand? _removeTown(List<String> all) {
 
 /// "Ende Ortschaft", "Ende der Ortschaft": the other way round.
 VoiceCommand? _endOfTown(List<String> all) {
-  final words = [for (final w in all) if (!_filler.contains(w) && w != 'der') w];
+  final words = [
+    for (final w in all)
+      if (!_filler.contains(w) && w != 'der') w,
+  ];
   return words.length == 2 && words.first == 'ende' && _townStart.contains(words.last) ? const EndTown() : null;
 }

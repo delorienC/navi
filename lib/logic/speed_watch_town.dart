@@ -46,7 +46,12 @@ extension SpeedWatchTown on SpeedWatch {
   /// it. Silent. A limit the driver set stays. No border is remembered here.
   bool _leaveTown(double driven, RoadClass? road) {
     final out = _leave.update(
-        driven: driven, kmh: _speedMs * 3.6, now: _now(), road: road, limit: _osm.showable ? _osm.kmh : null);
+      driven: driven,
+      kmh: _speedMs * 3.6,
+      now: _now(),
+      road: road,
+      limit: _osm.showable ? _osm.kmh : null,
+    );
     if (!out || !_town) return false;
     final held = own.sign == townKmh;
     _town = false;

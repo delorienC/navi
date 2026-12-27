@@ -24,9 +24,12 @@ const _limitSize = 28.0;
 
 /// The turn of the kinds in a group; the others come after them.
 const _ranks = {
-  SignKind.trafficLightHere: 2, SignKind.trafficLight: 2,
+  SignKind.trafficLightHere: 2,
+  SignKind.trafficLight: 2,
   SignKind.stop: 3,
-  SignKind.priority: 4, SignKind.priorityRoad: 4, SignKind.giveWay: 4,
+  SignKind.priority: 4,
+  SignKind.priorityRoad: 4,
+  SignKind.giveWay: 4,
   SignKind.railCrossing: 5,
   SignKind.zebra: 6,
 };
@@ -40,13 +43,19 @@ List<MapSign> mapSigns(NaviController c) {
     for (final g in c.limits.townGates.reversed)
       if (c.way.holds(g.at, g.inward) || c.way.holds(g.at, (g.inward + 180) % 360)) g,
   ];
-  final marks = [for (final m in c.limits.marks) if (m.current || c.way.holds(m.at, m.bearing)) m];
+  final marks = [
+    for (final m in c.limits.marks)
+      if (m.current || c.way.holds(m.at, m.bearing)) m,
+  ];
   final own = [
     if (c.game.on)
       for (final s in c.game.signs.reversed)
         if (c.way.holds(s.at, s.bearing) || fresh(s)) s,
   ];
-  final provided = c.way.providedSigns(ownLimits: [for (final g in gates) g.at, for (final m in marks) m.at], ownSigns: own);
+  final provided = c.way.providedSigns(
+    ownLimits: [for (final g in gates) g.at, for (final m in marks) m.at],
+    ownSigns: own,
+  );
   return [
     for (final g in gates) gateSign(g, c.heading),
     for (final m in marks) limitSign(m),
@@ -61,45 +70,54 @@ MapSign gateSign(TownGate g, double? heading) {
   final entering = g.entering(heading);
   final label = entering ? TownTexts.borderStartSemantics : TownTexts.borderEndSemantics;
   return MapSign(
-      at: g.at,
-      kind: 'town',
-      rank: 0,
+    at: g.at,
+    kind: 'town',
+    rank: 0,
+    label: label,
+    child: Semantics(
       label: label,
-      child: Semantics(
-          label: label, excludeSemantics: true, child: TownSign(width: SignGroupsLayer.cell, ended: !entering)));
+      excludeSemantics: true,
+      child: TownSign(width: SignGroupsLayer.cell, ended: !entering),
+    ),
+  );
 }
 
 MapSign limitSign(OwnMark m) {
   final hours = m.window != null;
   return MapSign(
-      at: m.at,
-      kind: 'limit',
-      rank: 1,
-      label: OwnMarkSign.label(m),
-      tall: hours,
-      child: hours
-          // Its box is higher than the sign and the board: the sign goes to the top.
-          ? OverflowBox(
-              maxWidth: ownMarkBox,
-              maxHeight: ownMarkBox + 2 * ownMarkBoardRoom,
-              alignment: Alignment.topCenter,
-              child: Transform.translate(
-                  offset: const Offset(0, -(ownMarkBox + 2 * ownMarkBoardRoom - SignGroupsLayer.cell) / 2),
-                  child: OwnMarkSign(mark: m, size: _limitSize)))
-          : OwnMarkSign(mark: m, size: _limitSize));
+    at: m.at,
+    kind: 'limit',
+    rank: 1,
+    label: OwnMarkSign.label(m),
+    tall: hours,
+    child: hours
+        // Its box is higher than the sign and the board: the sign goes to the top.
+        ? OverflowBox(
+            maxWidth: ownMarkBox,
+            maxHeight: ownMarkBox + 2 * ownMarkBoardRoom,
+            alignment: Alignment.topCenter,
+            child: Transform.translate(
+              offset: const Offset(0, -(ownMarkBox + 2 * ownMarkBoardRoom - SignGroupsLayer.cell) / 2),
+              child: OwnMarkSign(mark: m, size: _limitSize),
+            ),
+          )
+        : OwnMarkSign(mark: m, size: _limitSize),
+  );
 }
 
 MapSign gameSign(RoadSign s) => MapSign(
-    at: s.at,
-    kind: s.kind,
-    rank: _ranks[s.kind] ?? 7,
-    label: s.kind.semantics,
-    child: SignIcon(kind: s.kind, size: SignGroupsLayer.cell, label: s.kind.semantics));
+  at: s.at,
+  kind: s.kind,
+  rank: _ranks[s.kind] ?? 7,
+  label: s.kind.semantics,
+  child: SignIcon(kind: s.kind, size: SignGroupsLayer.cell, label: s.kind.semantics),
+);
 
 MapSign providedSign(ProvidedSign p) => MapSign(
-    at: p.at,
-    kind: p.kind ?? 'limit',
-    rank: p.kind == null ? 1 : _ranks[p.kind]!,
-    label: ProvidedSignBoard.label(p),
-    provided: true,
-    child: ProvidedSignBoard(provided: p));
+  at: p.at,
+  kind: p.kind ?? 'limit',
+  rank: p.kind == null ? 1 : _ranks[p.kind]!,
+  label: ProvidedSignBoard.label(p),
+  provided: true,
+  child: ProvidedSignBoard(provided: p),
+);

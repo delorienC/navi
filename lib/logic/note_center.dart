@@ -30,8 +30,8 @@ class NoteCenter {
     required StorageService storage,
     required DateTime Function() now,
     required void Function() onChange,
-  })  : _storage = storage,
-        _now = now {
+  }) : _storage = storage,
+       _now = now {
     dispatcher = NoteDispatcher(service: service, storage: storage, now: now, onChange: onChange);
   }
 

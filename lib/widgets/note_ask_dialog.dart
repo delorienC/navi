@@ -12,10 +12,7 @@ class NoteAnswer {
 
 /// Asks whether the notes of this drive may go to OpenStreetMap. The back key counts as "No" for this drive only.
 Future<NoteAnswer> askNoteSending(BuildContext context) async {
-  final answer = await showDialog<NoteAnswer>(
-    context: context,
-    builder: (_) => const _NoteAskDialog(),
-  );
+  final answer = await showDialog<NoteAnswer>(context: context, builder: (_) => const _NoteAskDialog());
   return answer ?? const NoteAnswer(send: false);
 }
 
@@ -39,38 +36,51 @@ class _NoteAskDialogState extends State<_NoteAskDialog> {
       key: const ValueKey('note-ask-yes'),
       style: FilledButton.styleFrom(minimumSize: size),
       onPressed: () => _answer(true),
-      child: Semantics(
-          label: Texts.osmAskYesSemantics, excludeSemantics: true, child: const Text(Texts.osmAskYes)),
+      child: Semantics(label: Texts.osmAskYesSemantics, excludeSemantics: true, child: const Text(Texts.osmAskYes)),
     );
     final no = OutlinedButton(
       key: const ValueKey('note-ask-no'),
       style: OutlinedButton.styleFrom(minimumSize: size),
       onPressed: () => _answer(false),
-      child: Semantics(
-          label: Texts.osmAskNoSemantics, excludeSemantics: true, child: const Text(Texts.osmAskNo)),
+      child: Semantics(label: Texts.osmAskNoSemantics, excludeSemantics: true, child: const Text(Texts.osmAskNo)),
     );
     return AlertDialog(
       title: const Text(Texts.osmAskTitle),
       scrollable: true,
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text(Texts.osmAskBody),
-        CheckboxListTile(
-          key: const ValueKey('note-ask-never'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          minTileHeight: 56,
-          title: Semantics(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(Texts.osmAskBody),
+          CheckboxListTile(
+            key: const ValueKey('note-ask-never'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            minTileHeight: 56,
+            title: Semantics(
               label: Texts.osmAskNeverSemantics,
               excludeSemantics: true,
-              child: const Text(Texts.osmAskNever)),
-          value: _remember,
-          onChanged: (v) => setState(() => _remember = v ?? false),
-        ),
-        const SizedBox(height: 8),
-        if (landscape)
-          Row(children: [Expanded(child: no), const SizedBox(width: 12), Expanded(child: yes)])
-        else ...[yes, const SizedBox(height: 8), no],
-      ]),
+              child: const Text(Texts.osmAskNever),
+            ),
+            value: _remember,
+            onChanged: (v) => setState(() => _remember = v ?? false),
+          ),
+          const SizedBox(height: 8),
+          if (landscape)
+            Row(
+              children: [
+                Expanded(child: no),
+                const SizedBox(width: 12),
+                Expanded(child: yes),
+              ],
+            )
+          else ...[
+            yes,
+            const SizedBox(height: 8),
+            no,
+          ],
+        ],
+      ),
     );
   }
 }

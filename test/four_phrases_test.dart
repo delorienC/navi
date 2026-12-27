@@ -26,14 +26,28 @@ void main() {
   });
 
   test('a limit with hours needs no "Tempo"', () {
-    for (final s in ['30 von 7 bis 20 Uhr', '30 von 7 Uhr bis 20 Uhr', '30 von 7 bis 20:00 Uhr', 'Schild 30 von 7 bis 20 Uhr']) {
+    for (final s in [
+      '30 von 7 bis 20 Uhr',
+      '30 von 7 Uhr bis 20 Uhr',
+      '30 von 7 bis 20:00 Uhr',
+      'Schild 30 von 7 bis 20 Uhr',
+    ]) {
       expect(parseVoiceCommand(s), _school, reason: s);
     }
   });
 
   test('numbers in talk stay talk', () {
-    for (final s in ['30', '30 von 7', 'von 7 bis 20 Uhr', '35 von 7 bis 20 Uhr', '30 von 7 bis 20', '30 von 40 bis 50 Uhr',
-      'ist heute um 8:32 Uhr', 'wir waren 30 von 7 bis 20 Uhr', '30 Leute von 7 bis 20 Uhr']) {
+    for (final s in [
+      '30',
+      '30 von 7',
+      'von 7 bis 20 Uhr',
+      '35 von 7 bis 20 Uhr',
+      '30 von 7 bis 20',
+      '30 von 40 bis 50 Uhr',
+      'ist heute um 8:32 Uhr',
+      'wir waren 30 von 7 bis 20 Uhr',
+      '30 Leute von 7 bis 20 Uhr',
+    ]) {
       expect(parseVoiceCommand(s), isNull, reason: s);
       expect(severalCommands(s), isNull, reason: s);
     }
@@ -41,7 +55,10 @@ void main() {
 
   test('signs and a limit with hours in one breath', () {
     for (final s in ['Kinder Vorfahrtstraße 30 von 7 Uhr bis 20 Uhr', 'Kinder Vorfahrtstraße 30 von 7 bis 20 Uhr']) {
-      expect(severalCommands(s), const [_school, ReportSigns([SignKind.children, SignKind.priorityRoad])], reason: s);
+      expect(severalCommands(s), const [
+        _school,
+        ReportSigns([SignKind.children, SignKind.priorityRoad]),
+      ], reason: s);
     }
   });
 

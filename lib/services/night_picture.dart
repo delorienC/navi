@@ -23,14 +23,18 @@ void nightPixels(Uint8List points) {
     // they would fall apart.
     final ink = above(1 - light / 0.9);
     final night = math.min(
-        _brightest,
-        0.115 // the ground
-            // Streets: white, a little more than the light yellow of schools.
-            + above(2.6 * r + 1.75 * b - 4.11)
-            // Bigger roads: yellow to red.
-            + above(1.4 * (r - b) - 0.12)
-            // Letters, rails and edges; a little also water, forest and houses.
-            + ink * (0.3 + 0.35 * ink));
+      _brightest,
+      0.115 // the ground
+          // Streets: white, a little more than the light yellow of schools.
+          +
+          above(2.6 * r + 1.75 * b - 4.11)
+          // Bigger roads: yellow to red.
+          +
+          above(1.4 * (r - b) - 0.12)
+          // Letters, rails and edges; a little also water, forest and houses.
+          +
+          ink * (0.3 + 0.35 * ink),
+    );
     // The hue on that brightness, paler where it would leave the range.
     var stays = _colour;
     for (final c in [r, g, b]) {
@@ -63,6 +67,6 @@ Future<ui.Image> nightPicture(ui.Image day) async {
 
 // Its own function, so the isolate is handed the points and nothing else.
 Future<Uint8List> _reckon(Uint8List points) => Isolate.run(() {
-      nightPixels(points);
-      return points;
-    });
+  nightPixels(points);
+  return points;
+});

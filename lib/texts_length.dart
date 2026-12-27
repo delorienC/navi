@@ -32,7 +32,8 @@ class LengthTexts {
   static const limitTitle = 'Tempolimit mit Länge';
   static const limitSay = 'Tempo 80 für 2 Kilometer';
   static const limitAlso = ['Tempo 80 auf 2 Kilometer', 'Tempo 80, 2 Kilometer'];
-  static const limitEffect = 'Das Limit gilt nur so weit, auch in Metern. Navi zeigt, wie viel noch bleibt. Danach endet es still.';
+  static const limitEffect =
+      'Das Limit gilt nur so weit, auch in Metern. Navi zeigt, wie viel noch bleibt. Danach endet es still.';
   static const shortTitle = 'Tempolimit für ein kurzes Stück';
   static const shortSay = 'Tempo 30 für 50 Meter';
   static const shortAlso = ['Tempo 30 auf 50 Meter', 'Tempo 30, 50 Meter'];

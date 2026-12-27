@@ -10,15 +10,14 @@ import 'sign_icon_pictures.dart';
 
 /// The mirror image of [paint]: the left one of a pair.
 void Function(Canvas) mirrored(void Function(Canvas) paint) => (canvas) {
-      canvas.save();
-      canvas.translate(100, 0);
-      canvas.scale(-1, 1);
-      paint(canvas);
-      canvas.restore();
-    };
+  canvas.save();
+  canvas.translate(100, 0);
+  canvas.scale(-1, 1);
+  paint(canvas);
+  canvas.restore();
+};
 
-Path _line(List<(double, double)> points) =>
-    Path()..addPolygon([for (final (x, y) in points) Offset(x, y)], false);
+Path _line(List<(double, double)> points) => Path()..addPolygon([for (final (x, y) in points) Offset(x, y)], false);
 
 Paint _thick(double width) => stroke(ink, width)..strokeCap = StrokeCap.butt;
 
@@ -35,11 +34,12 @@ void paintSkid(Canvas canvas) {
   canvas.restore();
   for (final x in const <double>[32, 52]) {
     canvas.drawPath(
-        Path()
-          ..moveTo(x + 6, 64)
-          ..cubicTo(x + 18, 68, x - 6, 71, x + 2, 74)
-          ..cubicTo(x + 8, 77, x + 12, 77, x + 10, 80),
-        stroke(ink, 3.4));
+      Path()
+        ..moveTo(x + 6, 64)
+        ..cubicTo(x + 18, 68, x - 6, 71, x + 2, 74)
+        ..cubicTo(x + 8, 77, x + 12, 77, x + 10, 80),
+      stroke(ink, 3.4),
+    );
   }
 }
 
@@ -52,9 +52,17 @@ void paintDanger(Canvas canvas) {
 void paintRockfall(Canvas canvas) {
   canvas.drawPath(polygon([(55, 32), (62, 44), (60, 52), (67, 60), (66, 70), (76, 80), (82, 80), (58, 36)]), fill(ink));
   canvas.drawPath(polygon([(57, 36), (81, 80), (70, 80), (62, 66), (60, 54), (56, 46)]), fill(ink));
-  for (final (x, y, r) in const [(47.0, 47.0, 4.6), (40.0, 58.0, 4.2), (50.0, 62.0, 5.2), (33.0, 72.0, 5.6), (46.0, 75.0, 4.6)]) {
+  for (final (x, y, r) in const [
+    (47.0, 47.0, 4.6),
+    (40.0, 58.0, 4.2),
+    (50.0, 62.0, 5.2),
+    (33.0, 72.0, 5.6),
+    (46.0, 75.0, 4.6),
+  ]) {
     canvas.drawPath(
-        polygon([for (var i = 0; i < 5; i++) (x + r * math.cos(i * 1.256 + x), y + r * math.sin(i * 1.256 + x))]), fill(ink));
+      polygon([for (var i = 0; i < 5; i++) (x + r * math.cos(i * 1.256 + x), y + r * math.sin(i * 1.256 + x))]),
+      fill(ink),
+    );
   }
 }
 
@@ -80,12 +88,13 @@ void paintNarrowRight(Canvas canvas) {
 /// The arrow of a bend, wider than the one of plain "Kurve".
 void paintBend(Canvas canvas) {
   canvas.drawPath(
-      Path()
-        ..moveTo(36, 80)
-        ..lineTo(36, 72)
-        ..quadraticBezierTo(36, 60, 48, 60)
-        ..lineTo(53, 60),
-      _thick(14));
+    Path()
+      ..moveTo(36, 80)
+      ..lineTo(36, 72)
+      ..quadraticBezierTo(36, 60, 48, 60)
+      ..lineTo(53, 60),
+    _thick(14),
+  );
   canvas.drawPath(polygon([(52, 46), (73, 60), (52, 74)]), fill(ink));
 }
 
@@ -116,18 +125,19 @@ void paintJam(Canvas canvas) {
 
 void paintBumps(Canvas canvas) {
   canvas.drawPath(
-      Path()
-        ..moveTo(22, 78)
-        ..lineTo(22, 70)
-        ..lineTo(30, 70)
-        ..cubicTo(35, 70, 36, 58, 41, 58)
-        ..cubicTo(46, 58, 46, 68, 50, 68)
-        ..cubicTo(54, 68, 54, 58, 59, 58)
-        ..cubicTo(64, 58, 65, 70, 70, 70)
-        ..lineTo(78, 70)
-        ..lineTo(78, 78)
-        ..close(),
-      fill(ink));
+    Path()
+      ..moveTo(22, 78)
+      ..lineTo(22, 70)
+      ..lineTo(30, 70)
+      ..cubicTo(35, 70, 36, 58, 41, 58)
+      ..cubicTo(46, 58, 46, 68, 50, 68)
+      ..cubicTo(54, 68, 54, 58, 59, 58)
+      ..cubicTo(64, 58, 65, 70, 70, 70)
+      ..lineTo(78, 70)
+      ..lineTo(78, 78)
+      ..close(),
+    fill(ink),
+  );
 }
 
 /// A car throwing up loose stones.
@@ -142,12 +152,13 @@ void paintChippings(Canvas canvas) {
 void paintNoUTurn(Canvas canvas) {
   paintRing(canvas, ring: hazardRed);
   canvas.drawPath(
-      Path()
-        ..moveTo(62, 74)
-        ..lineTo(62, 45)
-        ..arcToPoint(const Offset(40, 45), radius: const Radius.circular(11), clockwise: false)
-        ..lineTo(40, 58),
-      _thick(10));
+    Path()
+      ..moveTo(62, 74)
+      ..lineTo(62, 45)
+      ..arcToPoint(const Offset(40, 45), radius: const Radius.circular(11), clockwise: false)
+      ..lineTo(40, 58),
+    _thick(10),
+  );
   canvas.drawPath(polygon([(28, 56), (52, 56), (40, 73)]), fill(ink));
   canvas.drawLine(const Offset(21, 21), const Offset(79, 79), stroke(hazardRed, 9)..strokeCap = StrokeCap.butt);
 }
@@ -180,12 +191,13 @@ void paintPlateArrow(Canvas canvas) {
 void paintPlateBend(Canvas canvas) {
   _plate(canvas);
   canvas.drawPath(
-      Path()
-        ..moveTo(28, 70)
-        ..lineTo(28, 56)
-        ..quadraticBezierTo(28, 45, 40, 45)
-        ..lineTo(66, 45),
-      _thick(11));
+    Path()
+      ..moveTo(28, 70)
+      ..lineTo(28, 56)
+      ..quadraticBezierTo(28, 45, 40, 45)
+      ..lineTo(66, 45),
+    _thick(11),
+  );
   canvas.drawPath(polygon([(62, 29), (86, 45), (62, 61)]), fill(ink));
 }
 
@@ -193,7 +205,13 @@ void paintPlateBend(Canvas canvas) {
 void paintPlateChippings(Canvas canvas, {bool small = false}) {
   _plate(canvas, small: small);
   if (small) {
-    for (final (x, y, r) in const [(28.0, 61.0, 9.0), (50.0, 61.0, 9.0), (72.0, 61.0, 9.0), (39.0, 40.0, 9.0), (61.0, 40.0, 9.0)]) {
+    for (final (x, y, r) in const [
+      (28.0, 61.0, 9.0),
+      (50.0, 61.0, 9.0),
+      (72.0, 61.0, 9.0),
+      (39.0, 40.0, 9.0),
+      (61.0, 40.0, 9.0),
+    ]) {
       canvas.drawCircle(Offset(x, y), r, fill(ink));
     }
     return;

@@ -25,41 +25,47 @@ Future<TripWhat?> chooseWhat(BuildContext context, {required bool numbersFirst})
     builder: (context) => FractionallySizedBox(
       heightFactor: 0.85,
       child: SafeArea(
-        child: Column(children: [
-          const Padding(
-            padding: EdgeInsets.all(12),
-            child: Text(ReviewTexts.chooseTitle,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-          ),
-          Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(ReviewTexts.chooseTitle, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            ),
+            Expanded(
+              child: GridView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: MediaQuery.sizeOf(context).width > 500 ? 6 : 3,
-                  mainAxisExtent: 72 + MediaQuery.textScalerOf(context).scale(40)),
-              itemCount: all.length,
-              itemBuilder: (context, i) => Semantics(
-                button: true,
-                label: whatName(all[i]),
-                excludeSemantics: true,
-                onTap: () => Navigator.pop(context, all[i]),
-                child: InkWell(
-                  key: ValueKey('choice-${whatName(all[i])}'),
+                  mainAxisExtent: 72 + MediaQuery.textScalerOf(context).scale(40),
+                ),
+                itemCount: all.length,
+                itemBuilder: (context, i) => Semantics(
+                  button: true,
+                  label: whatName(all[i]),
+                  excludeSemantics: true,
                   onTap: () => Navigator.pop(context, all[i]),
-                  child: Column(children: [
-                    ReviewPicture(all[i], size: 56),
-                    const SizedBox(height: 4),
-                    Text(whatName(all[i]),
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14)),
-                  ]),
+                  child: InkWell(
+                    key: ValueKey('choice-${whatName(all[i])}'),
+                    onTap: () => Navigator.pop(context, all[i]),
+                    child: Column(
+                      children: [
+                        ReviewPicture(all[i], size: 56),
+                        const SizedBox(height: 4),
+                        Text(
+                          whatName(all[i]),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     ),
   );

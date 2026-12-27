@@ -11,7 +11,6 @@ part 'voice_command_length.dart';
 part 'voice_command_remove.dart';
 part 'voice_command_several.dart';
 
-
 /// What the driver can say while the microphone mode is on.
 sealed class VoiceCommand {
   const VoiceCommand();
@@ -139,8 +138,7 @@ class SetBack extends VoiceCommand {
   final int meters;
   const SetBack(this.sign, this.meters);
   @override
-  bool operator ==(Object other) =>
-      other is SetBack && other.meters == meters && '${other.sign}' == '$sign';
+  bool operator ==(Object other) => other is SetBack && other.meters == meters && '${other.sign}' == '$sign';
   @override
   int get hashCode => Object.hash('back', '$sign', meters);
   @override
@@ -149,15 +147,53 @@ class SetBack extends VoiceCommand {
 
 /// Folds umlauts and "ss" so "fünf", "fuenf" and "funf" are one word.
 String _fold(String w) => w
-    .replaceAll('ä', 'a').replaceAll('ö', 'o').replaceAll('ü', 'u').replaceAll('ß', 's')
-    .replaceAll('ae', 'a').replaceAll('oe', 'o').replaceAll('ue', 'u').replaceAll('ss', 's');
+    .replaceAll('ä', 'a')
+    .replaceAll('ö', 'o')
+    .replaceAll('ü', 'u')
+    .replaceAll('ß', 's')
+    .replaceAll('ae', 'a')
+    .replaceAll('oe', 'o')
+    .replaceAll('ue', 'u')
+    .replaceAll('ss', 's');
 
-final _units = {for (final e in const {'ein': 1, 'eins': 1, 'zwei': 2, 'drei': 3, 'vier': 4, 'fünf': 5,
-    'sechs': 6, 'sieben': 7, 'acht': 8, 'neun': 9}.entries) _fold(e.key): e.value};
-final _tens = {for (final e in const {'zehn': 10, 'elf': 11, 'zwölf': 12, 'dreizehn': 13, 'vierzehn': 14,
-    'fünfzehn': 15, 'sechzehn': 16, 'siebzehn': 17, 'achtzehn': 18, 'neunzehn': 19, 'zwanzig': 20,
-    'dreißig': 30, 'vierzig': 40, 'fünfzig': 50, 'sechzig': 60, 'siebzig': 70, 'achtzig': 80,
-    'neunzig': 90}.entries) _fold(e.key): e.value};
+final _units = {
+  for (final e in const {
+    'ein': 1,
+    'eins': 1,
+    'zwei': 2,
+    'drei': 3,
+    'vier': 4,
+    'fünf': 5,
+    'sechs': 6,
+    'sieben': 7,
+    'acht': 8,
+    'neun': 9,
+  }.entries)
+    _fold(e.key): e.value,
+};
+final _tens = {
+  for (final e in const {
+    'zehn': 10,
+    'elf': 11,
+    'zwölf': 12,
+    'dreizehn': 13,
+    'vierzehn': 14,
+    'fünfzehn': 15,
+    'sechzehn': 16,
+    'siebzehn': 17,
+    'achtzehn': 18,
+    'neunzehn': 19,
+    'zwanzig': 20,
+    'dreißig': 30,
+    'vierzig': 40,
+    'fünfzig': 50,
+    'sechzig': 60,
+    'siebzig': 70,
+    'achtzig': 80,
+    'neunzig': 90,
+  }.entries)
+    _fold(e.key): e.value,
+};
 
 int? _below100(String word) {
   final t = _tens[word] ?? _units[word];
@@ -214,6 +250,7 @@ const _townStart = {'ortschaft', 'ort', 'ortseingang', 'ortsanfang'};
 const _townEnd = {'ortsende', 'ortsausgang', 'ortschaftende', 'ortschaftsende'};
 const _closureWords = {'sperre', 'sperrung', 'strasensperre'};
 const _undoWords = {'zuruck', 'ruckgangig', 'abbrechen', 'loschen'};
+
 /// Little words around the value that change nothing: "Tempolimit auf 50 bitte".
 const _filler = {'ist', 'sind', 'auf', 'in', 'bitte', 'jetzt', 'hier', 'nun', 'mal', 'geandert', 'fur'};
 const _unitWords = {'kilometer', 'kilometern', 'km', 'h', 'stundenkilometer', 'pro', 'stunde'};
@@ -226,7 +263,13 @@ const _endWorks = {'ende', 'aufgehoben', 'vorbei', 'zu ende', 'beendet', 'fertig
 /// Talk before "Tempolimit …" or "Baustelle …" is skipped: the recogniser
 /// often hears the car or the radio first. The value must still end the phrase.
 List<String> _words(String heard) {
-  var text = heard.toLowerCase().replaceAll('test ansage', 'testansage').replaceAll('test durchsage', 'testdurchsage').replaceAll('test frage', 'testfrage').replaceAll('mikrofon test', 'mikrofontest').replaceAll('km/h', ' km h ');
+  var text = heard
+      .toLowerCase()
+      .replaceAll('test ansage', 'testansage')
+      .replaceAll('test durchsage', 'testdurchsage')
+      .replaceAll('test frage', 'testfrage')
+      .replaceAll('mikrofon test', 'mikrofontest')
+      .replaceAll('km/h', ' km h ');
   text = text.replaceAllMapped(RegExp(r'(\d)[.,](\d)'), (m) => '${m[1]} komma ${m[2]}');
   text = text.replaceAll(RegExp(r'[.,!?;:\-–—]'), ' ').replaceAll('tempo limit', 'tempolimit');
   // "Tempolimit50" and "50er": the digits stand alone.
@@ -235,7 +278,10 @@ List<String> _words(String heard) {
   // "50m", "2km" as the recogniser writes them.
   text = text.replaceAllMapped(RegExp(r'(\d)(k?m)\b'), (m) => '${m[1]} ${m[2]}');
   text = text.replaceAll(RegExp(r'\bvor ?fahrts? ?stra(ß|ss)e'), 'vorfahrtsstraße');
-  return [for (final w in text.split(RegExp(r'\s+'))) if (w.isNotEmpty) _heardAs(_fold(w))];
+  return [
+    for (final w in text.split(RegExp(r'\s+')))
+      if (w.isNotEmpty) _heardAs(_fold(w)),
+  ];
 }
 
 /// The most metres "minus ..." takes.
@@ -313,10 +359,21 @@ bool isLimitWordAlone(String heard) {
 
 /// True if [heard] holds any command word: then the other readings of the
 /// recogniser are worth a look.
-bool hasCommandWord(String heard) => _hasGameWord(_words(heard)) || _words(heard).any((w) =>
-    _limitWords.contains(w) || _worksWords.contains(w) || _closureWords.contains(w) ||
-    _undoWords.contains(w) || w == 'stau' || _testWords.contains(w) || _townStart.contains(w) ||
-    _townEnd.contains(w) || w == 'minus' || w == 'uhrzeit');
+bool hasCommandWord(String heard) =>
+    _hasGameWord(_words(heard)) ||
+    _words(heard).any(
+      (w) =>
+          _limitWords.contains(w) ||
+          _worksWords.contains(w) ||
+          _closureWords.contains(w) ||
+          _undoWords.contains(w) ||
+          w == 'stau' ||
+          _testWords.contains(w) ||
+          _townStart.contains(w) ||
+          _townEnd.contains(w) ||
+          w == 'minus' ||
+          w == 'uhrzeit',
+    );
 
 VoiceCommand? _phrase(List<String> words) {
   if (words.isEmpty) return null;
@@ -330,7 +387,13 @@ VoiceCommand? _phrase(List<String> words) {
   final town = _removeTown(words) ?? _endOfTown(words) ?? _bareTimedLimit(words);
   if (town != null) return town;
   if (_townStart.contains(head)) return _town(rest);
-  if (_townEnd.contains(head)) return [for (final w in rest) if (!_filler.contains(w)) w].isEmpty ? const EndTown() : null;
+  if (_townEnd.contains(head))
+    return [
+          for (final w in rest)
+            if (!_filler.contains(w)) w,
+        ].isEmpty
+        ? const EndTown()
+        : null;
   if (rest.isNotEmpty) return null;
   if (_testWords.contains(head)) return const TestCall();
   if (head == 'ansage') return const TestCall(false); // the single words must stand alone
@@ -341,11 +404,20 @@ VoiceCommand? _phrase(List<String> words) {
 }
 
 bool _isEnd(List<String> rest, Set<String> ends) =>
-    rest.isNotEmpty && ends.contains([for (final w in rest) if (!_filler.contains(w)) w].join(' '));
+    rest.isNotEmpty &&
+    ends.contains(
+      [
+        for (final w in rest)
+          if (!_filler.contains(w)) w,
+      ].join(' '),
+    );
 
 /// The sign after the keyword: valid, rejected, or null if there is no number.
 VoiceCommand? _value(List<String> all, VoiceCommand Function(int) make) {
-  final rest = [for (final w in all) if (!_filler.contains(w)) w];
+  final rest = [
+    for (final w in all)
+      if (!_filler.contains(w)) w,
+  ];
   final n = _number(rest);
   if (n == null) return null;
   if (rest.skip(n.used).any((w) => !_unitWords.contains(w))) return null;
@@ -366,7 +438,10 @@ VoiceCommand? _limit(List<String> rest) {
 }
 
 VoiceCommand? _works(List<String> all) {
-  final rest = [for (final w in all) if (!_filler.contains(w)) w];
+  final rest = [
+    for (final w in all)
+      if (!_filler.contains(w)) w,
+  ];
   if (rest.isEmpty) return const StartRoadworks();
   if (_isEnd(rest, _endWorks)) return const EndRoadworks();
   return _worksGone(rest) ?? _worksAhead(all) ?? _value(rest, StartRoadworks.new);
@@ -375,7 +450,10 @@ VoiceCommand? _works(List<String> all) {
 /// "Ortschaft", "Ortschaft Anfang", "Ortschaft Ende", "Ortschaft zu Ende": only
 /// as the whole sentence, like "Stau". "Ort" in a sentence is no command.
 VoiceCommand? _town(List<String> all) {
-  final rest = [for (final w in all) if (!_filler.contains(w)) w];
+  final rest = [
+    for (final w in all)
+      if (!_filler.contains(w)) w,
+  ];
   if (rest.isEmpty || rest.join(' ') == 'anfang' || rest.join(' ') == 'beginnt') return const StartTown();
   if (_isEnd(rest, _endWorks)) return const EndTown();
   return null;

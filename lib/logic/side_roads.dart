@@ -76,8 +76,10 @@ class SideRoads {
     final clock = _clock(g, on, routeEdges);
     final goals = _destinationEdges(g, route.last);
     final out = <SideRoad>[];
-    final junctions = [for (final k in driven.keys) if (on[k]! >= from && on[k]! <= to) k]
-      ..sort((a, b) => on[a]!.compareTo(on[b]!));
+    final junctions = [
+      for (final k in driven.keys)
+        if (on[k]! >= from && on[k]! <= to) k,
+    ]..sort((a, b) => on[a]!.compareTo(on[b]!));
     for (final j in junctions) {
       final here = <SideRoad>[];
       final tried = <int>{};
@@ -131,8 +133,17 @@ class SideRoads {
 
   /// The fastest way over the edge [first] that gets back to the route or to
   /// the destination, as edges; null if there is none worth it.
-  static List<int>? _wayRound(Graph g, int first, double along, Map<int, double> on, double Function(double) clock,
-      Set<int> routeEdges, Set<int> goals, double end, RouteStrip strip) {
+  static List<int>? _wayRound(
+    Graph g,
+    int first,
+    double along,
+    Map<int, double> on,
+    double Function(double) clock,
+    Set<int> routeEdges,
+    Set<int> goals,
+    double end,
+    RouteStrip strip,
+  ) {
     bool worth(double way, double gap) => way <= _times * gap + _spare && way - gap <= _mostExtra;
     final longest = math.min(_times * (end - along) + _spare, end - along + _mostExtra);
     final start = clock(along);
@@ -141,9 +152,7 @@ class SideRoads {
     final parent = <int, int>{};
     final done = <int>{};
     final open = EdgeHeap()..add(g.time(first), first);
-    List<int> path(int last) => [
-          for (int? e = last; e != null; e = parent[e]) e,
-        ].reversed.toList();
+    List<int> path(int last) => [for (int? e = last; e != null; e = parent[e]) e].reversed.toList();
 
     while (open.isNotEmpty) {
       final e = open.takeFirst();
@@ -197,9 +206,9 @@ class SideRoads {
   }
 
   static bool _farFrom(Graph g, List<int> path, RouteStrip strip) => path.any((e) {
-        final r = g.road(e);
-        return g.points(e).any((i) => strip.along(r.lat[i], r.lon[i], within: _strays) == null);
-      });
+    final r = g.road(e);
+    return g.points(e).any((i) => strip.along(r.lat[i], r.lon[i], within: _strays) == null);
+  });
 
   /// The edges the destination lies at.
   static Set<int> _destinationEdges(Graph g, LatLng at) {
@@ -226,7 +235,8 @@ class SideRoads {
     final lengths = cumulativeDistances(line);
     if (lengths.last <= drawn) return line;
     return [
-      for (var i = 0; i < line.length; i++) if (lengths[i] < drawn) line[i],
+      for (var i = 0; i < line.length; i++)
+        if (lengths[i] < drawn) line[i],
       pointAlong(line, lengths, drawn),
     ];
   }

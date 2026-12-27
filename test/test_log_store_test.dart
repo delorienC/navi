@@ -26,12 +26,13 @@ void main() {
   });
 
   DiskTestLogStore disk() => DiskTestLogStore(
-      support: () async => Directory('${root.path}/internal'), shared: () async => Directory('${root.path}/shared'));
+    support: () async => Directory('${root.path}/internal'),
+    shared: () async => Directory('${root.path}/shared'),
+  );
 
-  void put(Directory dir, String name, String text) =>
-      File('${dir.path}/$name')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(text);
+  void put(Directory dir, String name, String text) => File('${dir.path}/$name')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(text);
   String? read(Directory dir, String name) {
     final f = File('${dir.path}/$name');
     return f.existsSync() ? f.readAsStringSync() : null;

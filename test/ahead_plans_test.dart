@@ -36,5 +36,4 @@ void main() {
     expect(arrived.single.kmh, 70);
     expect(plans.isEmpty, isTrue);
   });
-
 }

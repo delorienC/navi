@@ -67,14 +67,27 @@ class TripReview {
   List<TripItem> items() {
     final own = [for (final e in inputs.entries) ?resolve(e)];
     final refs = {for (final i in own) i.entry.ref};
-    return [...own, for (final r in _c.reports.all) if (_c.reports.isStale(r) && !refs.contains(r.id)) _stale(r)];
+    return [
+      ...own,
+      for (final r in _c.reports.all)
+        if (_c.reports.isStale(r) && !refs.contains(r.id)) _stale(r),
+    ];
   }
 
   /// Its entry is not among the inputs; the id tells them apart.
   TripItem _stale(RoadReport r) => TripItem(
-      TripEntry(id: -1 - _c.reports.all.indexWhere((x) => x.id == r.id), kind: TripKind.works, ref: r.id,
-          at: r.position, bearing: r.bearing, when: r.madeAt),
-      const TripWhat.works(), r.position, weeks: _c.reports.unconfirmed(r).inDays ~/ 7);
+    TripEntry(
+      id: -1 - _c.reports.all.indexWhere((x) => x.id == r.id),
+      kind: TripKind.works,
+      ref: r.id,
+      at: r.position,
+      bearing: r.bearing,
+      when: r.madeAt,
+    ),
+    const TripWhat.works(),
+    r.position,
+    weeks: _c.reports.unconfirmed(r).inDays ~/ 7,
+  );
 
   /// [item] as the data says now, null if it is gone.
   TripItem? again(TripItem item) {
@@ -91,12 +104,12 @@ class TripReview {
   int get open => items().where((i) => !i.checked).length;
 
   TripItem? resolve(TripEntry e) => switch (e.kind) {
-        TripKind.sign => _sign(e),
-        TripKind.limit => _limit(e),
-        TripKind.town => _town(e),
-        TripKind.works => _works(e),
-        TripKind.unclear => TripItem(e, const TripWhat.unclear(), e.at),
-      };
+    TripKind.sign => _sign(e),
+    TripKind.limit => _limit(e),
+    TripKind.town => _town(e),
+    TripKind.works => _works(e),
+    TripKind.unclear => TripItem(e, const TripWhat.unclear(), e.at),
+  };
 
   RoadSign? signOf(TripEntry e) => _c.game.signs.where((s) => '${s.id}' == e.ref).firstOrNull;
 
@@ -239,12 +252,10 @@ class TripReview {
 
   /// The stretches of the 50 or the lifting that begin at the border [g].
   List<OwnTrail> _townTrails(TownGate g) => [
-        for (final t in _c.limits.savedTrails)
-          if ((t.kmh == SpeedWatchTown.townKmh || t.kmh < 0) &&
-              t.from != null &&
-              distanceMeters(t.from!, g.at) <= sameGate)
-            t
-      ];
+    for (final t in _c.limits.savedTrails)
+      if ((t.kmh == SpeedWatchTown.townKmh || t.kmh < 0) && t.from != null && distanceMeters(t.from!, g.at) <= sameGate)
+        t,
+  ];
 
   /// The finger put [item] at [to].
   void move(TripItem item, LatLng to) {
@@ -294,14 +305,16 @@ class TripReview {
         _c.limits.swapTrails(const [], [_trail(e, at, what.limit!)]);
       case TripKind.town:
         final bearing = e.bearing ?? 0;
-        _c.limits.replaceGates(withGate(
-            _c.limits.townGates, TownGate(at, what.townStart ? bearing : (bearing + 180) % 360)));
+        _c.limits.replaceGates(
+          withGate(_c.limits.townGates, TownGate(at, what.townStart ? bearing : (bearing + 180) % 360)),
+        );
       case TripKind.works:
         ref = _c.reports.add(ReportKind.roadworks, at, announced: true).id;
       case TripKind.unclear:
         break;
     }
-    inputs.put(TripEntry(
+    inputs.put(
+      TripEntry(
         id: e.id,
         kind: what.kind,
         at: at,
@@ -312,20 +325,23 @@ class TripReview {
         townStart: what.townStart,
         heard: e.heard,
         tapped: e.tapped,
-        checked: true));
+        checked: true,
+      ),
+    );
   }
 
   /// A limit as if it had been driven from [at] on, so it shows on the next pass.
   OwnTrail _trail(TripEntry e, LatLng at, int limit) {
     final to = pointAhead(at, e.bearing ?? 0, 100);
     return OwnTrail(
-        sign: limit,
-        kmh: limit == 0 ? -1 : limit,
-        roadClass: _c.limits.roadClassGuessed ? RoadClass.rural : _c.limits.roadClass,
-        from: at,
-        to: to,
-        startedAt: e.when,
-        endedAt: e.when,
-        path: [at, to]);
+      sign: limit,
+      kmh: limit == 0 ? -1 : limit,
+      roadClass: _c.limits.roadClassGuessed ? RoadClass.rural : _c.limits.roadClass,
+      from: at,
+      to: to,
+      startedAt: e.when,
+      endedAt: e.when,
+      path: [at, to],
+    );
   }
 }

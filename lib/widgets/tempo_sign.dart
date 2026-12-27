@@ -68,18 +68,18 @@ class _TempoSignState extends State<TempoSign> {
             scale: _down ? 0.94 : 1,
             duration: const Duration(milliseconds: 100),
             child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                width: widget.diameter,
-                height: widget.diameter,
-                foregroundDecoration: set && !widget.provided ? const _OuterRing() : null,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: set ? Colors.white : _greyFill,
-                  boxShadow: set && !widget.provided
-                      ? const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))]
-                      : null,
-                ),
-                child: _face(set),
+              duration: const Duration(milliseconds: 150),
+              width: widget.diameter,
+              height: widget.diameter,
+              foregroundDecoration: set && !widget.provided ? const _OuterRing() : null,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: set ? Colors.white : _greyFill,
+                boxShadow: set && !widget.provided
+                    ? const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))]
+                    : null,
+              ),
+              child: _face(set),
             ),
           ),
         ),
@@ -88,9 +88,7 @@ class _TempoSignState extends State<TempoSign> {
   }
 
   Widget _face(bool set) {
-    final ring = widget.sign == liftSign
-        ? (set ? neutralGrey : _greyRing)
-        : (set ? hazardRed : _greyRing);
+    final ring = widget.sign == liftSign ? (set ? neutralGrey : _greyRing) : (set ? hazardRed : _greyRing);
     final width = widget.diameter * (set && widget.sign != liftSign ? 0.094 : 0.078);
     if (widget.sign == liftSign) {
       return CustomPaint(
@@ -99,13 +97,19 @@ class _TempoSignState extends State<TempoSign> {
     }
     return Container(
       padding: EdgeInsets.all(widget.diameter * 0.17),
-      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: width)),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: ring, width: width),
+      ),
       child: FittedBox(
-        child: Text('${widget.sign}',
-            style: TextStyle(
-                fontSize: 28,
-                fontWeight: set ? FontWeight.w800 : FontWeight.w700,
-                color: set ? ink : _greyText)),
+        child: Text(
+          '${widget.sign}',
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: set ? FontWeight.w800 : FontWeight.w700,
+            color: set ? ink : _greyText,
+          ),
+        ),
       ),
     );
   }
@@ -148,10 +152,13 @@ class _LiftPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final r = size.width / 2;
     canvas.drawCircle(
-        c, r - ringWidth / 2, Paint()
-          ..color = ring
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = ringWidth);
+      c,
+      r - ringWidth / 2,
+      Paint()
+        ..color = ring
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ringWidth,
+    );
     canvas.save();
     canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r - ringWidth)));
     final paint = Paint()
@@ -166,6 +173,5 @@ class _LiftPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LiftPainter old) =>
-      old.ring != ring || old.ringWidth != ringWidth || old.bars != bars;
+  bool shouldRepaint(_LiftPainter old) => old.ring != ring || old.ringWidth != ringWidth || old.bars != bars;
 }

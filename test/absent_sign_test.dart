@@ -17,8 +17,9 @@ class _Lights extends OsmPoints {
   @override
   Future<void> load() async {}
   @override
-  List<OsmPoint> around({required double south, required double west, required double north, required double east}) =>
-      [for (final p in at) (kind: OsmPointKind.light, at: p)];
+  List<OsmPoint> around({required double south, required double west, required double north, required double east}) => [
+    for (final p in at) (kind: OsmPointKind.light, at: p),
+  ];
 }
 
 const _gone = RemoveSign(SignKind.trafficLightHere, absent: true);
@@ -30,8 +31,15 @@ void main() {
 
   test('the ways to say that a sign does not exist', () {
     for (final t in [
-      'Ampel gibt es nicht', 'Ampel gibt es hier nicht', 'Ampel gibts nicht', "Ampel gibt's nicht",
-      'Ampel gibt es nicht mehr', 'Die Ampel gibt es nicht', 'keine Ampel', 'hier ist keine Ampel', 'hier gibt es keine Ampel',
+      'Ampel gibt es nicht',
+      'Ampel gibt es hier nicht',
+      'Ampel gibts nicht',
+      "Ampel gibt's nicht",
+      'Ampel gibt es nicht mehr',
+      'Die Ampel gibt es nicht',
+      'keine Ampel',
+      'hier ist keine Ampel',
+      'hier gibt es keine Ampel',
     ]) {
       expect(parseVoiceCommand(t), _gone, reason: t);
       expect(severalCommands(t), isNull, reason: t);
@@ -52,9 +60,9 @@ void main() {
   });
 
   List<double> lights(NaviController c) => [
-        for (final p in c.way.providedSigns(ownLimits: const [], ownSigns: const []))
-          if (p.kind == SignKind.trafficLightHere) ((p.at.latitude - 50) * 111195).roundToDouble(),
-      ];
+    for (final p in c.way.providedSigns(ownLimits: const [], ownSigns: const []))
+      if (p.kind == SignKind.trafficLightHere) ((p.at.latitude - 50) * 111195).roundToDouble(),
+  ];
 
   for (final game in [true, false]) {
     test('the light of the map goes for good, "zurück" brings it back (game ${game ? 'on' : 'off'})', () {

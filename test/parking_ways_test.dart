@@ -45,7 +45,12 @@ const _side = {'highway': 'residential'};
 /// The goal is at (3000, 0) on the main road. Before it Gartenweg (2600) and
 /// Lindenweg (2800) lead east, joined by Querweg; a garage lies beyond the goal.
 const _roads = [
-  TestWay(1, [(0, 0), (2400, 0), (2600, 0), (2800, 0), (3000, 0), (3200, 0), (3600, 0)], tags: {'highway': 'primary'}, name: 'Hauptstraße'),
+  TestWay(
+    1,
+    [(0, 0), (2400, 0), (2600, 0), (2800, 0), (3000, 0), (3200, 0), (3600, 0)],
+    tags: {'highway': 'primary'},
+    name: 'Hauptstraße',
+  ),
   TestWay(2, [(2600, 0), (2600, 300)], tags: _side, name: 'Gartenweg'),
   TestWay(3, [(2800, 0), (2800, 300)], tags: _side, name: 'Lindenweg'),
   TestWay(4, [(2600, 300), (2800, 300)], tags: _side, name: 'Querweg'),
@@ -58,8 +63,9 @@ final _streets = [
 ];
 final _garage = Parking(ParkingKind.underground, at(3200, 80), name: 'Markt', fee: ParkingFee.paid);
 
-List<String> names(List<(Parking, double)> near, {bool bike = false, Set<LatLng> driven = const {}}) =>
-    [for (final o in ParkingChoice.pick(near, motorbike: bike, driven: driven)) '${o.place.kind.name} ${o.place.name}'];
+List<String> names(List<(Parking, double)> near, {bool bike = false, Set<LatLng> driven = const {}}) => [
+  for (final o in ParkingChoice.pick(near, motorbike: bike, driven: driven)) '${o.place.kind.name} ${o.place.name}',
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -85,12 +91,22 @@ void main() {
     ];
     test('every kind, no street twice while there is another, four at most', () {
       expect(names(many), ['street Am Ring', 'street Allee', 'open ', 'underground Markt']);
-      expect(names(many.sublist(0, 9)), ['street Am Ring', 'street Am Ring', 'street Am Ring', 'street Am Ring'].sublist(0, names(many.sublist(0, 9)).length));
+      expect(
+        names(many.sublist(0, 9)),
+        [
+          'street Am Ring',
+          'street Am Ring',
+          'street Am Ring',
+          'street Am Ring',
+        ].sublist(0, names(many.sublist(0, 9)).length),
+      );
       expect(names(many.sublist(0, 2)), ['street Am Ring'], reason: 'the next one is the same place');
     });
     test('a motorbike: no garages; what was driven along is left out', () {
-      expect(names([...many, (Parking(ParkingKind.motorbike, at(9, 9)), 800.0)], bike: true),
-          allOf(contains('motorbike '), isNot(contains('underground Markt'))));
+      expect(
+        names([...many, (Parking(ParkingKind.motorbike, at(9, 9)), 800.0)], bike: true),
+        allOf(contains('motorbike '), isNot(contains('underground Markt'))),
+      );
       expect(names(many.sublist(9), driven: {many[9].$1.at}), ['open ', 'underground Markt']);
     });
   });
@@ -108,35 +124,55 @@ void main() {
     tearDown(permit.forget);
 
     test('at what hours, in the file and in words', () {
-      final file = StreetParkingFile(streetParkingBytes([
-        of(const ParkingRule(zone: '7', hours: evenings), fee: ParkingFee.paid, paidAt: const WeekHours([(63, 36, 80)])),
-        of(const ParkingRule(permit: false, hours: WeekHours.unknown), n: 200),
-      ]));
+      final file = StreetParkingFile(
+        streetParkingBytes([
+          of(
+            const ParkingRule(zone: '7', hours: evenings),
+            fee: ParkingFee.paid,
+            paidAt: const WeekHours([(63, 36, 80)]),
+          ),
+          of(const ParkingRule(permit: false, hours: WeekHours.unknown), n: 200),
+        ]),
+      );
       final [a, b] = [for (final p in file.near(at(0, 0), 600)) p.$1];
       expect((a.rule!.permit, a.rule!.zone), (true, '7'));
       expect(a.rule!.hours.parts, evenings.parts);
       expect(a.paidAt!.parts, const [(63, 36, 80)]);
       expect((b.rule!.permit, b.rule!.hours.known, b.paidAt), (false, false, null));
-      expect(ParkingTexts.rule(a, ParkingUse.permit), ['Mo–Fr 7–10, 16–22 Uhr', 'mit Parkausweis Zone 7', 'sonst ohne Ausweis']);
+      expect(ParkingTexts.rule(a, ParkingUse.permit), [
+        'Mo–Fr 7–10, 16–22 Uhr',
+        'mit Parkausweis Zone 7',
+        'sonst ohne Ausweis',
+      ]);
       expect(ParkingTexts.hours(const WeekHours([(31, 32, 73), (32, 32, 52)])), 'Mo–Fr 8–18:15 Uhr, Sa 8–13 Uhr');
       expect(ParkingTexts.hours(const WeekHours([(127, 36, 80)])), 'täglich 9–20 Uhr');
       expect(ParkingTexts.hours(const WeekHours([(96, 0, 96)])), 'Sa, So');
-      expect(ParkingTexts.rule(of(const ParkingRule()), ParkingUse.permit), ['Nur mit Parkausweis', 'Zeiten siehe Schild']);
+      expect(ParkingTexts.rule(of(const ParkingRule()), ParkingUse.permit), [
+        'Nur mit Parkausweis',
+        'Zeiten siehe Schild',
+      ]);
       for (final rule in [const ParkingRule(), const ParkingRule(hours: evenings)]) {
         expect(parseVoiceCommand(ParkingTexts.streetSpoken(of(rule), ParkingUse.permit)), isNull);
       }
     });
 
     test('it counts what holds at this hour', () {
-      final timed = of(const ParkingRule(zone: '7', hours: evenings)), banned = of(const ParkingRule(permit: false, hours: evenings));
-      expect((permit.use(timed), permit.use(banned), permit.use(of(null))), (ParkingUse.permit, ParkingUse.never, ParkingUse.open));
+      final timed = of(const ParkingRule(zone: '7', hours: evenings)),
+          banned = of(const ParkingRule(permit: false, hours: evenings));
+      expect(
+        (permit.use(timed), permit.use(banned), permit.use(of(null))),
+        (ParkingUse.permit, ParkingUse.never, ParkingUse.open),
+      );
       permit.now = () => DateTime(2026, 6, 24, 12);
       expect((permit.use(timed), permit.use(banned)), (ParkingUse.open, ParkingUse.open));
       permit.now = () => DateTime(2026, 6, 27, 17);
       expect(permit.use(timed), ParkingUse.open, reason: 'Saturday');
       expect(permit.use(of(const ParkingRule(hours: WeekHours.unknown))), ParkingUse.permit);
       final paid = of(null, fee: ParkingFee.paid, paidAt: const WeekHours([(31, 36, 80)]));
-      expect((permit.freeNow(paid), ParkingTexts.price(paid)), (true, 'jetzt kostenlos\nkostenpflichtig Mo–Fr 9–20 Uhr'));
+      expect(
+        (permit.freeNow(paid), ParkingTexts.price(paid)),
+        (true, 'jetzt kostenlos\nkostenpflichtig Mo–Fr 9–20 Uhr'),
+      );
       permit.now = () => DateTime(2026, 6, 24, 17);
       expect((permit.freeNow(paid), ParkingTexts.price(paid)), (false, 'kostenpflichtig Mo–Fr 9–20 Uhr'));
     });
@@ -145,7 +181,10 @@ void main() {
       final mine = of(const ParkingRule(zone: 'A7')), other = of(const ParkingRule(zone: '8'), n: 300);
       final far = street('Weit', at(90000, 0), at(90000, 80), rule: const ParkingRule(zone: 'A7'));
       await permit.set(' a7 ', at(0, 0));
-      expect((permit.use(mine), permit.use(other), permit.use(far)), (ParkingUse.mine, ParkingUse.permit, ParkingUse.permit));
+      expect(
+        (permit.use(mine), permit.use(other), permit.use(far)),
+        (ParkingUse.mine, ParkingUse.permit, ParkingUse.permit),
+      );
       expect(ParkingTexts.rule(mine, ParkingUse.mine), ['Passt zu deinem Ausweis']);
       permit.forget();
       await permit.load();
@@ -157,7 +196,11 @@ void main() {
     });
 
     testWidgets('its zone is typed in the sheet of the map view and removed there', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: PermitRow(me: at(0, 0)))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PermitRow(me: at(0, 0))),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text(ParkingTexts.permitNone), findsOneWidget);
       expect(tester.getSize(find.byType(ListTile)).height, greaterThanOrEqualTo(56));
@@ -243,8 +286,13 @@ void main() {
         final n = b.$1 - a.$1, e = b.$2 - a.$2, long = math.sqrt(n * n + e * e);
         for (var m = 0.0; m < long; m += 10) {
           time = time.add(const Duration(seconds: 1));
-          c.applyPosition(at(a.$1 + n * m / long, a.$2 + e * m / long),
-              speed: 10, heading: (math.atan2(e, n) * 180 / math.pi) % 360, accuracy: 5, time: time);
+          c.applyPosition(
+            at(a.$1 + n * m / long, a.$2 + e * m / long),
+            speed: 10,
+            heading: (math.atan2(e, n) * 180 / math.pi) % 360,
+            accuracy: 5,
+            time: time,
+          );
           await Future<void>.delayed(Duration.zero);
           while (c.parkWays.searching) {
             await Future<void>.delayed(const Duration(milliseconds: 1));
@@ -296,7 +344,9 @@ void main() {
     });
 
     test('beside spaces for a permit it is said that one needs it', () async {
-      StreetParkingFile.override = streetParkingBytes([street('Gartenweg', at(2600, 100), at(2600, 220), rule: const ParkingRule(zone: '7'))]);
+      StreetParkingFile.override = streetParkingBytes([
+        street('Gartenweg', at(2600, 100), at(2600, 220), rule: const ParkingRule(zone: '7')),
+      ]);
       await start();
       await go([(2450, 0), (2600, 0), (2600, 150)]);
       expect(voice.said, contains('Ab hier brauchst du zum Parken einen Ausweis.'));
@@ -344,7 +394,8 @@ void main() {
       c.session
         ..halt()
         ..arrive(const Duration(milliseconds: 500), () => ended = true);
-      for (var n = 2993; n < 3000; n++) { // still on the blue route
+      for (var n = 2993; n < 3000; n++) {
+        // still on the blue route
         await go([(n, 0), (n + 1, 0)]);
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
@@ -396,8 +447,12 @@ void main() {
       testWidgets('the screen $size x$scale dark $dark', (tester) async {
         StreetParkingFile.override = streetParkingBytes([
           ..._streets,
-          street('Am Markt', at(2700, 0), at(2780, 0),
-              rule: const ParkingRule(zone: '7', hours: WeekHours([(31, 28, 40), (31, 64, 88)]))),
+          street(
+            'Am Markt',
+            at(2700, 0),
+            at(2780, 0),
+            rule: const ParkingRule(zone: '7', hours: WeekHours([(31, 28, 40), (31, 64, 88)])),
+          ),
         ]);
         final shots = Platform.environment['NAVI_SHOTS'];
         final channels = tester.binding.defaultBinaryMessenger;
@@ -406,7 +461,9 @@ void main() {
           channels.setMockMethodCallHandler(MethodChannel('$sensors$name'), (_) async => null);
         }
         channels.setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/path_provider'), (_) async => Directory.systemTemp.path);
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => Directory.systemTemp.path,
+        );
         await tester.runAsync(() async {
           final dir = '${Platform.environment['HOME']}/.local/share/flutter/bin/cache/artifacts/material_fonts';
           for (final (f, n) in [('Roboto', 'Roboto-Regular.ttf'), ('MaterialIcons', 'MaterialIcons-Regular.otf')]) {
@@ -426,19 +483,32 @@ void main() {
           expect(tester.takeException(), isNull);
           if (shots == null) return;
           await tester.runAsync(() async {
-            final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(Offset.zero & size);
+            final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(
+              Offset.zero & size,
+            );
             final b = await image.toByteData(format: ui.ImageByteFormat.png);
-            File('$shots/wege_${size.width.toInt()}_${scale}_${dark}_$name.png').writeAsBytesSync(b!.buffer.asUint8List());
+            File('$shots/wege_${size.width.toInt()}_${scale}_${dark}_$name.png')
+                .writeAsBytesSync(b!.buffer.asUint8List());
           });
         }
 
-        await tester.pumpWidget(MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: routeBlue, brightness: dark ? Brightness.dark : Brightness.light), fontFamily: 'Roboto'),
-          builder: (context, child) =>
-              MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-          home: MapScreen(controller: c),
-        ));
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: routeBlue,
+                brightness: dark ? Brightness.dark : Brightness.light,
+              ),
+              fontFamily: 'Roboto',
+            ),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: MapScreen(controller: c),
+          ),
+        );
         await settle();
         await tester.runAsync(() async {
           c.applyPosition(at(0, 0));
@@ -458,7 +528,11 @@ void main() {
         await settle(20);
         expect(c.parkWays.ways, hasLength(4));
         expect(c.follow, isTrue);
-        expect(tester.getCenter(find.byType(UserMarker)), within<Offset>(distance: 1, from: car), reason: 'the car stays where it was');
+        expect(
+          tester.getCenter(find.byType(UserMarker)),
+          within<Offset>(distance: 1, from: car),
+          reason: 'the car stays where it was',
+        );
         expect(find.byType(ParkingSign), findsNothing, reason: 'small dots only');
         expect(find.byType(ParkingDot), findsAtLeastNWidgets(2));
         expect(tester.getSize(find.byType(ParkingDot).first), const Size.square(18));
@@ -470,7 +544,11 @@ void main() {
         expect(c.parkWays.asked, zone);
         await shot('2_karte');
         expect(tester.getSize(find.byType(FilledButton)).height, greaterThanOrEqualTo(56));
-        expect(tester.getRect(find.byType(FilledButton)).bottom, lessThanOrEqualTo(size.height), reason: 'seen without scrolling');
+        expect(
+          tester.getRect(find.byType(FilledButton)).bottom,
+          lessThanOrEqualTo(size.height),
+          reason: 'seen without scrolling',
+        );
         await tester.runAsync(() async {
           await tester.ensureVisible(find.text(ParkingTexts.myZone));
           await tester.tap(find.text(ParkingTexts.myZone));

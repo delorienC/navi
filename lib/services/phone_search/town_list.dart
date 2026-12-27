@@ -16,11 +16,11 @@ class Town {
 
   /// How far (m) its streets reach from its middle.
   double get reach => switch (kind) {
-        PlaceKind.city => 14000,
-        PlaceKind.town => 7000,
-        PlaceKind.village || PlaceKind.suburb => 3500,
-        PlaceKind.hamlet => 1500,
-      };
+    PlaceKind.city => 14000,
+    PlaceKind.town => 7000,
+    PlaceKind.village || PlaceKind.suburb => 3500,
+    PlaceKind.hamlet => 1500,
+  };
 }
 
 /// The towns of the states on the phone. The maps hold them spread over
@@ -46,7 +46,8 @@ class TownList {
       final stat = land.statSync(), stamp = '${stat.size} ${stat.modified.millisecondsSinceEpoch}';
       if (kept.existsSync()) {
         final lines = const LineSplitter().convert(kept.readAsStringSync());
-        if (lines.isNotEmpty && lines.first == stamp && lines.last == _end) return [for (final l in lines.getRange(1, lines.length - 1)) _read(l)];
+        if (lines.isNotEmpty && lines.first == stamp && lines.last == _end)
+          return [for (final l in lines.getRange(1, lines.length - 1)) _read(l)];
       }
       final towns = _pick(path);
       try {
@@ -57,7 +58,8 @@ class TownList {
         // No room: it is picked out again next time.
       }
       return towns;
-    } catch (_) { // without the list the search goes on without towns
+    } catch (_) {
+      // without the list the search goes on without towns
       return const [];
     }
   }
@@ -81,8 +83,17 @@ class TownList {
           final n = math.pi * (1 - 2 * (y + p.y / LandPack.extent) / tiles);
           final name = p.name.replaceAll(RegExp(r'\s'), ' '), key = SavedPlaces.normalize(name);
           if (key.isEmpty) continue;
-          out.add(Town(p.kind, name, key, LatLng(math.atan((math.exp(n) - math.exp(-n)) / 2) * 180 / math.pi,
-              (x + p.x / LandPack.extent) / tiles * 360 - 180)));
+          out.add(
+            Town(
+              p.kind,
+              name,
+              key,
+              LatLng(
+                math.atan((math.exp(n) - math.exp(-n)) / 2) * 180 / math.pi,
+                (x + p.x / LandPack.extent) / tiles * 360 - 180,
+              ),
+            ),
+          );
         }
       }
       return out;

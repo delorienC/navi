@@ -12,7 +12,9 @@ void main() {
       gps.positions.add(fix(50, 10));
       await settle();
       tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-          const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+        const TapPosition(Offset.zero, Offset.zero),
+        const LatLng(50.01, 10),
+      );
       await settle();
       for (final size in const [Size(923, 411), Size(411, 923)]) {
         tester.view.physicalSize = size;

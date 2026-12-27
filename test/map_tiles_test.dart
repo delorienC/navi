@@ -35,11 +35,7 @@ class _Cache implements MapCachingProvider {
   }
 
   @override
-  Future<void> putTile({
-    required String url,
-    required CachedMapTileMetadata metadata,
-    Uint8List? bytes,
-  }) async {}
+  Future<void> putTile({required String url, required CachedMapTileMetadata metadata, Uint8List? bytes}) async {}
 }
 
 /// A 256 x 256 picture with four colours: red top left, green top right,
@@ -60,10 +56,7 @@ Future<Uint8List> _quarters() async {
 Future<int> _pixel(ui.Image image, int x, int y) async {
   final data = (await image.toByteData())!;
   final i = (y * image.width + x) * 4;
-  return (data.getUint8(i + 3) << 24) |
-      (data.getUint8(i) << 16) |
-      (data.getUint8(i + 1) << 8) |
-      data.getUint8(i + 2);
+  return (data.getUint8(i + 3) << 24) | (data.getUint8(i) << 16) | (data.getUint8(i + 1) << 8) | data.getUint8(i + 2);
 }
 
 void main() {
@@ -88,29 +81,30 @@ void main() {
   });
 
   CoarseTileProvider provider({OwnTile? own, bool night = false}) => CoarseTileProvider(
-        own: own,
-        night: night,
-        cache: cache,
-        inner: NetworkTileProvider(
-          cachingProvider: cache,
-          httpClient: MockClient((r) async {
-            await answer?.future;
-            if (!online) throw const SocketException('no network');
-            return http.Response.bytes(networkTile, 200);
-          }),
-        ),
-        onFailed: (_, {required drawn}) {
-          failed++;
-          wasDrawn = drawn;
-        },
-        onLoaded: () => loaded++,
-      );
+    own: own,
+    night: night,
+    cache: cache,
+    inner: NetworkTileProvider(
+      cachingProvider: cache,
+      httpClient: MockClient((r) async {
+        await answer?.future;
+        if (!online) throw const SocketException('no network');
+        return http.Response.bytes(networkTile, 200);
+      }),
+    ),
+    onFailed: (_, {required drawn}) {
+      failed++;
+      wasDrawn = drawn;
+    },
+    onLoaded: () => loaded++,
+  );
 
   Future<ui.Image> tile(CoarseTileProvider p, int z, int x, int y) async {
     final stream = p.getImage(TileCoordinates(x, y, z), layer).resolve(ImageConfiguration.empty);
     final done = Completer<ui.Image>();
-    stream.addListener(ImageStreamListener((info, _) => done.complete(info.image),
-        onError: (e, s) => done.completeError(e, s)));
+    stream.addListener(
+      ImageStreamListener((info, _) => done.complete(info.image), onError: (e, s) => done.completeError(e, s)),
+    );
     return done.future;
   }
 
@@ -146,7 +140,11 @@ void main() {
       cache.tiles[url(3, 2, 2)] = networkTile;
       expect(await _pixel(await tile(provider(night: true), 4, 4, 4), 20, 20), night, reason: 'a coarse one too');
       final own = await tile(
-          provider(night: true, own: (_, _, _) async => await decodeImageFromList(networkTile)), 5, 1, 1);
+        provider(night: true, own: (_, _, _) async => await decodeImageFromList(networkTile)),
+        5,
+        1,
+        1,
+      );
       expect(await _pixel(own, 20, 20), 0xFFFF0000);
     });
   });
@@ -206,10 +204,12 @@ void main() {
     await t.runAsync(() async {
       cache.tiles[url(3, 1, 0)] = await _quarters();
       final asked = <(int, int, int)>[];
-      final p = provider(own: (z, x, y) {
-        asked.add((z, x, y));
-        return grey();
-      });
+      final p = provider(
+        own: (z, x, y) {
+          asked.add((z, x, y));
+          return grey();
+        },
+      );
       expect(await _pixel(await tile(p, 4, 3, 1), 20, 20), 0xFF808080);
       expect(asked, [(4, 3, 1)]);
       expect(wasDrawn, isTrue);
@@ -232,11 +232,13 @@ void main() {
       provider(own: (_, _, _) => grey())
           .getImage(const TileCoordinates(3, 1, 4), layer)
           .resolve(ImageConfiguration.empty)
-          .addListener(ImageStreamListener((info, _) async {
-        seen.add(await _pixel(info.image, 20, 20));
-        if (seen.length == 1) answer!.complete();
-        if (seen.length == 2) both.complete();
-      }));
+          .addListener(
+            ImageStreamListener((info, _) async {
+              seen.add(await _pixel(info.image, 20, 20));
+              if (seen.length == 1) answer!.complete();
+              if (seen.length == 2) both.complete();
+            }),
+          );
       await both.future.timeout(const Duration(seconds: 5));
       expect(seen, [0xFF808080, 0xFFFF0000]);
       expect((failed, loaded), (0, 1));
@@ -279,23 +281,26 @@ void main() {
 
   group('failed tiles are asked for again by themselves', () {
     testWidgets('slowly: after 15, 30, then every 60 seconds, and only while they fail', (t) async {
-      final tiles = MapTiles(
-        cache: _Cache(),
-        waits: const [Duration(milliseconds: 20), Duration(milliseconds: 40)],
-      );
+      final tiles = MapTiles(cache: _Cache(), waits: const [Duration(milliseconds: 20), Duration(milliseconds: 40)]);
       addTearDown(tiles.dispose);
       var resets = 0;
       tiles.reset.listen((_) => resets++);
       await t.runAsync(() async {
         (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'), drawn: false);
-        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'), drawn: false); // one wait, not two
+        (tiles.provider as CoarseTileProvider).onFailed(
+          const SocketException('no network'),
+          drawn: false,
+        ); // one wait, not two
         expect(tiles.retrying, isTrue);
         await Future<void>.delayed(const Duration(milliseconds: 30));
         expect(resets, 1);
         expect(tiles.retrying, isFalse); // nothing failed since: stays quiet
         await Future<void>.delayed(const Duration(milliseconds: 60));
         expect(resets, 1);
-        (tiles.provider as CoarseTileProvider).onFailed(const SocketException('no network'), drawn: false); // fails again: the longer wait
+        (tiles.provider as CoarseTileProvider).onFailed(
+          const SocketException('no network'),
+          drawn: false,
+        ); // fails again: the longer wait
         await Future<void>.delayed(const Duration(milliseconds: 25));
         expect(resets, 1);
         await Future<void>.delayed(const Duration(milliseconds: 30));

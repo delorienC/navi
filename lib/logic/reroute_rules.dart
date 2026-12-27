@@ -35,8 +35,13 @@ class RerouteRules {
   /// More of a route than this (m) back along the way driven is too much.
   static const mostBack = 400.0;
 
-  const RerouteRules(
-      {required this.old, required this.leaveAlong, required this.heading, this.driven, this.wish = RouteWish.fastest});
+  const RerouteRules({
+    required this.old,
+    required this.leaveAlong,
+    required this.heading,
+    this.driven,
+    this.wish = RouteWish.fastest,
+  });
 
   /// True if [r] is fine to follow.
   bool accepts(RouteResult r) => !_turnsRound(r) && !_leadsBack(r) && (driven?.backOn(r) ?? 0) <= mostBack;

@@ -24,24 +24,54 @@ int _zig(int v) => v >= 0 ? v * 2 : -v * 2 - 1;
 
 /// One road in the cell 5000_600 (going south-west), one empty cell beside it.
 List<int> _pack() {
-  final head = zlib.encode(utf8.encode(jsonEncode({
-    'date': '2026-12-22',
-    'tags': [{'highway': 'primary', 'maxspeed': '70'}],
-    'names': ['', 'Teststraße', 'B 1'],
-  })));
+  final head = zlib.encode(
+    utf8.encode(
+      jsonEncode({
+        'date': '2026-12-22',
+        'tags': [
+          {'highway': 'primary', 'maxspeed': '70'},
+        ],
+        'names': ['', 'Teststraße', 'B 1'],
+      }),
+    ),
+  );
   final cell = zlib.encode([
     ..._var(1),
-    ..._var(4711), ..._var(0), ..._var(1), ..._var(2), ..._var(2),
-    ..._var(_zig(5000500)), ..._var(_zig(900500)), ..._var(_zig(-100)), ..._var(_zig(-200)),
-    ..._var(1), ..._var(4711), ..._var(4712), ..._var(1), ..._var(5000400), ..._var(900300),
-    ..._var(1), ..._var(5000450), ..._var(900400),
+    ..._var(4711),
+    ..._var(0),
+    ..._var(1),
+    ..._var(2),
+    ..._var(2),
+    ..._var(_zig(5000500)),
+    ..._var(_zig(900500)),
+    ..._var(_zig(-100)),
+    ..._var(_zig(-200)),
+    ..._var(1),
+    ..._var(4711),
+    ..._var(4712),
+    ..._var(1),
+    ..._var(5000400),
+    ..._var(900300),
+    ..._var(1),
+    ..._var(5000450),
+    ..._var(900400),
   ]);
   final empty = zlib.encode([0, 0, 0]);
   return [
-    ...ascii.encode('NAVIRD02'), ..._u32(head.length), ...head, ..._u32(2),
-    ..._i32(5000), ..._i32(600), ..._u32(0), ..._u32(cell.length),
-    ..._i32(5000), ..._i32(601), ..._u32(cell.length), ..._u32(empty.length),
-    ...cell, ...empty,
+    ...ascii.encode('NAVIRD02'),
+    ..._u32(head.length),
+    ...head,
+    ..._u32(2),
+    ..._i32(5000),
+    ..._i32(600),
+    ..._u32(0),
+    ..._u32(cell.length),
+    ..._i32(5000),
+    ..._i32(601),
+    ..._u32(cell.length),
+    ..._u32(empty.length),
+    ...cell,
+    ...empty,
   ];
 }
 

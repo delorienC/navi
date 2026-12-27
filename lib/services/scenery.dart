@@ -40,7 +40,8 @@ class Scenery {
     try {
       final data = await rootBundle.load(asset);
       return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-    } catch (_) { // an app without the file offers no sights
+    } catch (_) {
+      // an app without the file offers no sights
       return null;
     }
   }
@@ -65,9 +66,15 @@ class Scenery {
       if (lat >= south && lat <= north && lon >= west && lon <= east) {
         final from = d.getUint16(i + 9, Endian.little), to = d.getUint16(i + 11, Endian.little);
         final known = from != 65535;
-        (_sights[_key(lat, lon)] ??= []).add(Sight(SightKind.values[_b[i]], LatLng(lat, lon),
+        (_sights[_key(lat, lon)] ??= []).add(
+          Sight(
+            SightKind.values[_b[i]],
+            LatLng(lat, lon),
             utf8.decode(Uint8List.sublistView(_b, i + 14, i + 14 + length), allowMalformed: true),
-            known ? from : null, known ? to : null));
+            known ? from : null,
+            known ? to : null,
+          ),
+        );
       }
       i += 14 + length;
     }

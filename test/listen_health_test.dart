@@ -85,8 +85,18 @@ void main() {
     final speech = FakeSpeech();
     final mic = VoiceControl(listener: speech, actions: DriveActions(c), say: (_) {});
     await mic.enable();
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: Column(children: [MicStatus(mic: mic), MicPills(mic: mic)]))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              MicStatus(mic: mic),
+              MicPills(mic: mic),
+            ],
+          ),
+        ),
+      ),
+    );
     expect(find.bySemanticsLabel('Mikrofon hört zu'), findsOneWidget);
     speech.onTrouble!(MicTrouble.noAnswer, 'error_busy');
     await tester.pumpAndSettle();

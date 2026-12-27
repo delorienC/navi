@@ -21,8 +21,10 @@ void main() {
   });
 
   test('sentences of the drives that were not understood', () {
-    expect(severalCommands('Tempo 60 Überholverbot'),
-        const [SetLimit(60), ReportSigns([SignKind.noOvertaking])]);
+    expect(severalCommands('Tempo 60 Überholverbot'), const [
+      SetLimit(60),
+      ReportSigns([SignKind.noOvertaking]),
+    ]);
     for (final s in ['Schild Überholverbot aufgehoben', 'Überholverbot aufgehoben', 'Überholverbot zu Ende']) {
       expect(p(s), const ReportSigns([SignKind.noOvertakingEnd]), reason: s);
     }
@@ -31,8 +33,15 @@ void main() {
   });
 
   test('a stretch in metres and kilometres', () {
-    for (final s in ['Tempo 30 für 50 Meter', 'Tempo 30 für 50 m', 'Tempo 30 auf 50m', 'Tempo 30, 50 Meter',
-      'Tempo 30 noch 50 Meter', 'Tempo 30 auf den nächsten 50 Metern', 'Tempo 30 50 Meter lang']) {
+    for (final s in [
+      'Tempo 30 für 50 Meter',
+      'Tempo 30 für 50 m',
+      'Tempo 30 auf 50m',
+      'Tempo 30, 50 Meter',
+      'Tempo 30 noch 50 Meter',
+      'Tempo 30 auf den nächsten 50 Metern',
+      'Tempo 30 50 Meter lang',
+    ]) {
       expect(p(s), const Lasting(SetLimit(30), 50), reason: s);
     }
     expect(p('Überholverbot 2 km'), const Lasting(ReportSigns([SignKind.noOvertaking]), 2000));

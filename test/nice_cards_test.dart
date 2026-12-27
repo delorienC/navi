@@ -34,11 +34,22 @@ class _Phone extends WishPhone {
   _Phone(super.file);
 
   @override
-  Future<List<RouteResult>> wished(LatLng from, LatLng to, List<RouteWish> wishes,
-      {double? heading, List<LatLng> avoid = const [], List<List<LatLng>> refused = const [], List<LatLng> back = const [], List<List<LatLng>> closed = const [], List<LatLng> keep = const []}) async {
+  Future<List<RouteResult>> wished(
+    LatLng from,
+    LatLng to,
+    List<RouteWish> wishes, {
+    double? heading,
+    List<LatLng> avoid = const [],
+    List<List<LatLng>> refused = const [],
+    List<LatLng> back = const [],
+    List<List<LatLng>> closed = const [],
+    List<LatLng> keep = const [],
+  }) async {
     final answer = answers[wishes.first];
     if (answer == null) return super.wished(from, to, wishes);
-    return [?(await answer.future)?.copyWith(wishes: {wishes.first})];
+    return [
+      ?(await answer.future)?.copyWith(wishes: {wishes.first}),
+    ];
   }
 }
 
@@ -63,18 +74,28 @@ void main() {
       TestWay(3, [(0, 0), (0, -900), (3000, -900), (3000, 0)], tags: {'highway': 'secondary'}),
     ]);
     phone = _Phone(file);
-    RouteResult over(double e) => (OfflineRouter.calculate([file], [at(0, 0), at(1500, e), at(3000, 0)], null, 60)).route!;
+    RouteResult over(double e) =>
+        (OfflineRouter.calculate([file], [at(0, 0), at(1500, e), at(3000, 0)], null, 60)).route!;
     scenic = over(600).copyWith(
-        scenes: RouteScenes(country: true, lands: const {NiceLand.forest}, sights: [
-      _sight(SightKind.castle, 'Burg Eppstein', 1000, SightStop.pass),
-      _sight(SightKind.view, 'Rossert', 2000, SightStop.halt),
-    ]));
+      scenes: RouteScenes(
+        country: true,
+        lands: const {NiceLand.forest},
+        sights: [
+          _sight(SightKind.castle, 'Burg Eppstein', 1000, SightStop.pass),
+          _sight(SightKind.view, 'Rossert', 2000, SightStop.halt),
+        ],
+      ),
+    );
     outing = over(-900).copyWith(
-        scenes: RouteScenes(lands: const {NiceLand.forest, NiceLand.vineyards, NiceLand.water}, sights: [
-      for (final n in [500.0, 900.0, 1500.0]) _sight(SightKind.castle, 'Burg $n', n, SightStop.walk),
-      _sight(SightKind.view, 'Blick', 2000, SightStop.walk),
-      _sight(SightKind.town, 'Königstein', 2500, SightStop.walk),
-    ]));
+      scenes: RouteScenes(
+        lands: const {NiceLand.forest, NiceLand.vineyards, NiceLand.water},
+        sights: [
+          for (final n in [500.0, 900.0, 1500.0]) _sight(SightKind.castle, 'Burg $n', n, SightStop.walk),
+          _sight(SightKind.view, 'Blick', 2000, SightStop.walk),
+          _sight(SightKind.town, 'Königstein', 2500, SightStop.walk),
+        ],
+      ),
+    );
     final off = MockClient((_) async => throw const SocketException('no network'));
     c = NaviController(
       location: TestLocation(),
@@ -116,18 +137,30 @@ void main() {
       listenable: c,
       builder: (_, _) => DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}),
     );
-    await tester.pumpWidget(MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light, fontFamily: shots == null ? null : 'Roboto'),
-      home: MediaQuery(
-        data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
-        child: Scaffold(
-          body: size.width > size.height
-              ? Align(alignment: Alignment.centerLeft, child: SizedBox(width: 340, height: size.height, child: Material(child: sheet)))
-              : Align(alignment: Alignment.bottomCenter, child: sheet),
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          brightness: dark ? Brightness.dark : Brightness.light,
+          fontFamily: shots == null ? null : 'Roboto',
+        ),
+        home: MediaQuery(
+          data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+          child: Scaffold(
+            body: size.width > size.height
+                ? Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: 340,
+                      height: size.height,
+                      child: Material(child: sheet),
+                    ),
+                  )
+                : Align(alignment: Alignment.bottomCenter, child: sheet),
+          ),
         ),
       ),
-    ));
+    );
     await tester.pump();
   }
 
@@ -184,8 +217,11 @@ void main() {
       expect(cards, findsNWidgets(2));
       expect(c.route!.wishes, {RouteWish.scenic});
       expect(find.text('1 Aussichtspunkt · 1 Burg · Wald'), findsOneWidget);
-      expect(tester.getTopLeft(find.text(ScenicTexts.list)).dy, greaterThan(tester.getBottomLeft(cards.last).dy),
-          reason: 'below both, so no card moves away');
+      expect(
+        tester.getTopLeft(find.text(ScenicTexts.list)).dy,
+        greaterThan(tester.getBottomLeft(cards.last).dy),
+        reason: 'below both, so no card moves away',
+      );
       expect(tester.getRect(find.text('Starten')).bottom, lessThan(size.height));
       await shot(tester, '${name}_2beide');
     });
@@ -203,7 +239,11 @@ void main() {
     testWidgets('$name: where nothing was found a line is enough, once both are done', (tester) async {
       await show(tester, size, scale, dark);
       await answer(tester, RouteWish.scenic, null);
-      expect(tester.getSize(place('Keine schönere Strecke gefunden')).height, greaterThanOrEqualTo(80), reason: 'nothing jumps');
+      expect(
+        tester.getSize(place('Keine schönere Strecke gefunden')).height,
+        greaterThanOrEqualTo(80),
+        reason: 'nothing jumps',
+      );
       await answer(tester, RouteWish.outing, outing);
       expect(cards, findsOneWidget);
       if (scale == 1) expect(tester.getSize(place('Keine schönere Strecke gefunden')).height, lessThan(80));
@@ -229,8 +269,14 @@ void main() {
   });
 
   test('what is said when there is none, by day and in the dark', () {
-    ({String shown, String spoken}) of(List<RouteWish> w, bool dark) => ScenicTexts.place(w, searching: false, dark: dark);
-    expect([for (final w in RouteWish.nice) of([w], true).shown], ['Zu dunkel für eine schöne Strecke', 'Im Dunkeln kein Ausflug']);
+    ({String shown, String spoken}) of(List<RouteWish> w, bool dark) =>
+        ScenicTexts.place(w, searching: false, dark: dark);
+    expect(
+      [
+        for (final w in RouteWish.nice) of([w], true).shown,
+      ],
+      ['Zu dunkel für eine schöne Strecke', 'Im Dunkeln kein Ausflug'],
+    );
     expect(of(RouteWish.nice, true).shown, 'Zu dunkel für Aussicht und Ausflug');
     expect(of(RouteWish.nice, false).spoken, 'Schönste Route und Ausflug: Diesmal nichts gefunden.');
   });

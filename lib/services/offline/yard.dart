@@ -9,7 +9,13 @@ import 'roads.dart';
   if (open.isEmpty) {
     final key = g.keyOfNode(node);
     bool here(Road r) => Iterable<int>.generate(r.length).any((i) => pointKey(r.lat[i], r.lon[i]) == key);
-    return ({for (final r in g.set.roads) if (here(r)) r}, 0);
+    return (
+      {
+        for (final r in g.set.roads)
+          if (here(r)) r,
+      },
+      0,
+    );
   }
   while (open.isNotEmpty) {
     for (final next in g.after(open.removeLast())) {

@@ -35,8 +35,7 @@ void main() {
       voice: TestVoice(),
       speech: speech,
       keepAwake: TestKeepAwake(),
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -44,21 +43,23 @@ void main() {
   tearDown(() => c.dispose());
 
   Widget app() => MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Column(children: [
-              MicStatus(mic: c.mic),
-              MicPills(mic: c.mic),
-              MicBanner(mic: c.mic),
-              TextButton(
-                key: const ValueKey('switch'),
-                onPressed: () => toggleMic(context, c),
-                child: const Text('switch'),
-              ),
-            ]),
-          ),
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => Column(
+          children: [
+            MicStatus(mic: c.mic),
+            MicPills(mic: c.mic),
+            MicBanner(mic: c.mic),
+            TextButton(
+              key: const ValueKey('switch'),
+              onPressed: () => toggleMic(context, c),
+              child: const Text('switch'),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   testWidgets('nothing shows while the microphone is off', (tester) async {
     await tester.pumpWidget(app());
@@ -124,26 +125,35 @@ void main() {
     expect(c.mic.on, isFalse);
   });
 
-  testWidgets('long banners wrap inside the screen at 360 dp and text 1.3, "2 km" stays together',
-      (tester) async {
+  testWidgets('long banners wrap inside the screen at 360 dp and text 1.3, "2 km" stays together', (tester) async {
     tester.view.physicalSize = const Size(360, 760);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!),
-      home: Scaffold(
-        body: Stack(children: [
-          Positioned(
-              left: 12,
-              top: 8,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const SizedBox(width: 56, height: 56),
-                SizedBox(width: 280, child: MicBanner(mic: c.mic)),
-              ])),
-        ]),
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Stack(
+            children: [
+              Positioned(
+                left: 12,
+                top: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(width: 56, height: 56),
+                    SizedBox(width: 280, child: MicBanner(mic: c.mic)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-    ));
+    );
     await c.mic.enable();
     await tester.pump();
     for (final say in ['Baustelle in 2 Kilometern', 'Tempo 70']) {

@@ -54,18 +54,18 @@ class ReturnRoutes {
 
   /// Sets [kept] from the files, once. A half written one counts, too.
   Future<void> look() => _looked ??= _inTurn(() async {
-        final dir = _dir;
-        if (dir == null) return;
-        for (final name in _names) {
-          try {
-            if (await dir.read(name) != null) kept.value = true;
-          } on FileSystemException {
-            kept.value = true; // there, but unreadable
-          } catch (_) {
-            // no storage at all: nothing to offer for deleting
-          }
-        }
-      });
+    final dir = _dir;
+    if (dir == null) return;
+    for (final name in _names) {
+      try {
+        if (await dir.read(name) != null) kept.value = true;
+      } on FileSystemException {
+        kept.value = true; // there, but unreadable
+      } catch (_) {
+        // no storage at all: nothing to offer for deleting
+      }
+    }
+  });
 
   static const _names = [_file, '$_file.tmp'];
 
@@ -100,8 +100,7 @@ class ReturnRoutes {
   Future<void> saveBack(RoutingService router, RouteResult navigated, TravelMode mode) async {
     final before = _cleared;
     try {
-      final back =
-          await router.route(navigated.points.last, navigated.points.first, mode: mode, alternatives: false);
+      final back = await router.route(navigated.points.last, navigated.points.first, mode: mode, alternatives: false);
       // A route of the phone can be calculated again; keep a saved one.
       if (before == _cleared && !back.first.offline) await save(back.first);
     } catch (_) {
@@ -127,20 +126,20 @@ class ReturnRoutes {
   }
 
   Future<RouteResult?> _read() => _inTurn(() async {
-        if (_loaded) return _route;
-        _loaded = true;
-        final dir = _dir;
-        if (dir == null) return null;
-        final before = _cleared;
-        try {
-          final text = await dir.read(_file);
-          if (text == null || before != _cleared) return null;
-          _route = RouteResult.fromJson((jsonDecode(text) as Map).cast<String, dynamic>());
-        } catch (_) {
-          _route = null; // a broken file counts as none
-        }
-        return _route;
-      });
+    if (_loaded) return _route;
+    _loaded = true;
+    final dir = _dir;
+    if (dir == null) return null;
+    final before = _cleared;
+    try {
+      final text = await dir.read(_file);
+      if (text == null || before != _cleared) return null;
+      _route = RouteResult.fromJson((jsonDecode(text) as Map).cast<String, dynamic>());
+    } catch (_) {
+      _route = null; // a broken file counts as none
+    }
+    return _route;
+  });
 
   /// The saved way as a route from [me] to [target], or null if there is none
   /// that fits: same travel [mode], the car on it, the target near it and

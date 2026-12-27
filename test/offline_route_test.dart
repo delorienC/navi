@@ -40,15 +40,15 @@ Map<String, dynamic> _straight(LatLng from, LatLng to) {
   final len = (to.latitude - from.latitude).abs() / _metre;
   final mid = LatLng((from.latitude + to.latitude) / 2, 10.0);
   Map<String, Object> step(String type, LatLng at, double d, [String? mod]) => {
-        'distance': d,
-        'duration': d / 14,
-        'name': north ? 'Hinweg' : 'Rückweg',
-        'maneuver': {
-          'type': type,
-          'modifier': ?mod,
-          'location': [at.longitude, at.latitude],
-        },
-      };
+    'distance': d,
+    'duration': d / 14,
+    'name': north ? 'Hinweg' : 'Rückweg',
+    'maneuver': {
+      'type': type,
+      'modifier': ?mod,
+      'location': [at.longitude, at.latitude],
+    },
+  };
   return {
     'code': 'Ok',
     'routes': [
@@ -60,18 +60,14 @@ Map<String, dynamic> _straight(LatLng from, LatLng to) {
             [from.longitude, from.latitude],
             [mid.longitude, mid.latitude],
             [to.longitude, to.latitude],
-          ]
+          ],
         },
         'legs': [
           {
-            'steps': [
-              step('depart', from, len / 2),
-              step('turn', mid, len / 2, 'left'),
-              step('arrive', to, 0),
-            ]
-          }
+            'steps': [step('depart', from, len / 2), step('turn', mid, len / 2, 'left'), step('arrive', to, 0)],
+          },
         ],
-      }
+      },
     ],
   };
 }
@@ -82,8 +78,7 @@ class _NoCache implements MapCachingProvider {
   @override
   Future<CachedMapTile?> getTile(String url) async => null;
   @override
-  Future<void> putTile(
-      {required String url, required CachedMapTileMetadata metadata, Uint8List? bytes}) async {}
+  Future<void> putTile({required String url, required CachedMapTileMetadata metadata, Uint8List? bytes}) async {}
 }
 
 void main() {
@@ -100,26 +95,25 @@ void main() {
   }
 
   http.Client client() => MockClient((r) async {
-        if (r.url.host.contains('photon') || r.url.host.contains('nominatim')) {
-          return jsonResponse({'features': []});
-        }
-        routeRequests.add(r.url);
-        if (!online) throw const SocketException('no network');
-        final coords = r.url.pathSegments.last.split(';');
-        return jsonResponse(_straight(coordOf(coords.first), coordOf(coords.last)));
-      });
+    if (r.url.host.contains('photon') || r.url.host.contains('nominatim')) {
+      return jsonResponse({'features': []});
+    }
+    routeRequests.add(r.url);
+    if (!online) throw const SocketException('no network');
+    final coords = r.url.pathSegments.last.split(';');
+    return jsonResponse(_straight(coordOf(coords.first), coordOf(coords.last)));
+  });
 
   NaviController build() => NaviController(
-        location: TestLocation(),
-        geocoder: GeocodingService(client: client()),
-        router: RoutingService(client: client()),
-        storage: StorageService(),
-        voice: voice,
-        keepAwake: TestKeepAwake(),
-        overpass: OverpassService(
-            client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
-        traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
-      );
+    location: TestLocation(),
+    geocoder: GeocodingService(client: client()),
+    router: RoutingService(client: client()),
+    storage: StorageService(),
+    voice: voice,
+    keepAwake: TestKeepAwake(),
+    overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+    traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
+  );
 
   Future<void> idle([int ms = 30]) => Future<void>.delayed(Duration(milliseconds: ms));
 
@@ -308,12 +302,10 @@ void main() {
   group('what the driver sees', () {
     // Tiles come from a fake, so no real request and no timer is left over.
     final tilePng = base64Decode(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    );
     setUp(() {
-      MapTiles.shared = MapTiles(
-        cache: _NoCache(),
-        client: MockClient((_) async => http.Response.bytes(tilePng, 200)),
-      );
+      MapTiles.shared = MapTiles(cache: _NoCache(), client: MockClient((_) async => http.Response.bytes(tilePng, 200)));
     });
     tearDown(() {
       MapTiles.shared.dispose();
@@ -321,7 +313,11 @@ void main() {
     });
 
     Future<void> pump(WidgetTester t, Widget child) async {
-      await t.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child))));
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: child)),
+        ),
+      );
     }
 
     Future<void> startSaved(WidgetTester t) async {
@@ -381,20 +377,23 @@ void main() {
         c.startNavigation();
         await idle();
       });
-      int lines() => t.widgetList<PolylineLayer>(find.byType(PolylineLayer)).fold(
-          0, (n, l) => n + l.polylines.where((p) => p.color == routeBlue).length);
+      int lines() => t
+          .widgetList<PolylineLayer>(find.byType(PolylineLayer))
+          .fold(0, (n, l) => n + l.polylines.where((p) => p.color == routeBlue).length);
       Future<void> map() => pump(
-          t,
-          SizedBox(
-              height: 400,
-              child: NaviMap(
-                controller: c,
-                mapController: MapController(),
-                onReady: () {},
-                onMoved: (_, _) {},
-                onTap: () {},
-                onTrafficTap: (_) {},
-              )));
+        t,
+        SizedBox(
+          height: 400,
+          child: NaviMap(
+            controller: c,
+            mapController: MapController(),
+            onReady: () {},
+            onMoved: (_, _) {},
+            onTap: () {},
+            onTrafficTap: (_) {},
+          ),
+        ),
+      );
       await map();
       expect(lines(), 1);
       online = false;
@@ -412,24 +411,28 @@ void main() {
 
     testWidgets('the map asks the tile provider that has coarse tiles to fall back on', (t) async {
       await pump(
-          t,
-          SizedBox(
-              height: 400,
-              child: NaviMap(
-                controller: c,
-                mapController: MapController(),
-                onReady: () {},
-                onMoved: (_, _) {},
-                onTap: () {},
-                onTrafficTap: (_) {},
-              )));
+        t,
+        SizedBox(
+          height: 400,
+          child: NaviMap(
+            controller: c,
+            mapController: MapController(),
+            onReady: () {},
+            onMoved: (_, _) {},
+            onTap: () {},
+            onTrafficTap: (_) {},
+          ),
+        ),
+      );
       expect(t.widget<TileLayer>(find.byType(TileLayer)).tileProvider, isA<CoarseTileProvider>());
       await close(t);
     });
 
     testWidgets('the preview says "Kein Netz" while waiting, and marks a saved route', (t) async {
       Widget sheet() => SizedBox(
-          height: 600, child: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}));
+        height: 600,
+        child: DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}),
+      );
       await t.runAsync(() async {
         online = false;
         c.applyPosition(_start);
@@ -464,25 +467,27 @@ void main() {
     /// Two answers: the first turns round after 100 m, the second goes on.
     Map<String, dynamic> twoRoutes(LatLng from, LatLng to) {
       Map<String, dynamic> route(List<LatLng> pts, List<Map<String, dynamic>> steps) => {
-            'distance': 3000.0,
-            'duration': 200.0,
-            'geometry': {
-              'coordinates': [for (final p in pts) [p.longitude, p.latitude]]
-            },
-            'legs': [
-              {'steps': steps}
-            ],
-          };
+        'distance': 3000.0,
+        'duration': 200.0,
+        'geometry': {
+          'coordinates': [
+            for (final p in pts) [p.longitude, p.latitude],
+          ],
+        },
+        'legs': [
+          {'steps': steps},
+        ],
+      };
       Map<String, dynamic> step(String type, LatLng at, {String? modifier}) => {
-            'distance': 1500.0,
-            'duration': 100.0,
-            'name': 'Weg',
-            'maneuver': {
-              'type': type,
-              'modifier': ?modifier,
-              'location': [at.longitude, at.latitude],
-            },
-          };
+        'distance': 1500.0,
+        'duration': 100.0,
+        'name': 'Weg',
+        'maneuver': {
+          'type': type,
+          'modifier': ?modifier,
+          'location': [at.longitude, at.latitude],
+        },
+      };
       final back = LatLng(from.latitude - 200 * _metre, from.longitude);
       return {
         'code': 'Ok',
@@ -517,8 +522,7 @@ void main() {
         storage: StorageService(),
         voice: voice,
         keepAwake: TestKeepAwake(),
-        overpass: OverpassService(
-            client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+        overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
         traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
       );
     });
@@ -543,9 +547,10 @@ void main() {
       expect(c.rerouteFailed, isFalse);
       expect(voice.said, contains(OfflineTexts.reroutingSpoken));
       expect(voice.said, contains(OfflineTexts.reroutedSpoken));
-      expect(voice.said.where((t) => t.toLowerCase().contains('wenden') || t.toLowerCase().contains('zurück')),
-          isEmpty);
+      expect(
+        voice.said.where((t) => t.toLowerCase().contains('wenden') || t.toLowerCase().contains('zurück')),
+        isEmpty,
+      );
     });
   });
 }
-

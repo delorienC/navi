@@ -20,7 +20,14 @@ LatLng _at(double metres, {double east = 0}) => LatLng(50 + metres * _m, 10 + ea
 
 RouteResult _route(List<LatLng> points) {
   final c = cumulativeDistances(points);
-  return RouteResult(points: points, steps: const [], distance: c.last, duration: 300, mode: TravelMode.car, cumulative: c);
+  return RouteResult(
+    points: points,
+    steps: const [],
+    distance: c.last,
+    duration: 300,
+    mode: TravelMode.car,
+    cumulative: c,
+  );
 }
 
 RouteResult _straight() => _route([_at(0), _at(6000)]);
@@ -31,12 +38,15 @@ class _Router extends RoutingService {
   final asked = <({LatLng to, Completer<List<RouteResult>> answer})>[];
 
   @override
-  Future<List<RouteResult>> route(LatLng from, LatLng to,
-      {TravelMode mode = TravelMode.car,
-      bool alternatives = true,
-      double? startBearing,
-      List<LatLng> via = const [],
-      List<LatLng> avoid = const []}) {
+  Future<List<RouteResult>> route(
+    LatLng from,
+    LatLng to, {
+    TravelMode mode = TravelMode.car,
+    bool alternatives = true,
+    double? startBearing,
+    List<LatLng> via = const [],
+    List<LatLng> avoid = const [],
+  }) {
     final answer = Completer<List<RouteResult>>();
     asked.add((to: to, answer: answer));
     return answer.future;
@@ -70,10 +80,24 @@ class _Host implements ReporterHost {
 }
 
 RouteTrafficEvent _accident() => RouteTrafficEvent(
-    event: TrafficEvent(
-        id: 'acc', road: 'A8', kind: TrafficKind.jam, title: 'A8', subtitle: '', description: '',
-        position: _at(2000), geometry: [_at(2000), _at(3000)], blocked: false, future: false, accident: true),
-    alongStart: 2000, alongEnd: 3000, offset: 0, blocksRoute: false);
+  event: TrafficEvent(
+    id: 'acc',
+    road: 'A8',
+    kind: TrafficKind.jam,
+    title: 'A8',
+    subtitle: '',
+    description: '',
+    position: _at(2000),
+    geometry: [_at(2000), _at(3000)],
+    blocked: false,
+    future: false,
+    accident: true,
+  ),
+  alongStart: 2000,
+  alongEnd: 3000,
+  offset: 0,
+  blocksRoute: false,
+);
 
 Future<void> _settle() async {
   for (var i = 0; i < 20; i++) {
@@ -91,7 +115,12 @@ void main() {
     router = _Router();
     host = _Host();
     reporter = RoadReporter(
-        routing: router, storage: StorageService(), now: () => DateTime(2026), onChange: () {}, navigation: host);
+      routing: router,
+      storage: StorageService(),
+      now: () => DateTime(2026),
+      onChange: () {},
+      navigation: host,
+    );
   });
 
   test('a closure is asked for again when the route changed before the answer', () async {

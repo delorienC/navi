@@ -29,14 +29,16 @@ List<LatLng> simplifyLine(List<LatLng> pts, {double tolerance = 15}) {
       stack.add((worstIndex, b));
     }
   }
-  return [for (var i = 0; i < pts.length; i++) if (keep[i]) pts[i]];
+  return [
+    for (var i = 0; i < pts.length; i++)
+      if (keep[i]) pts[i],
+  ];
 }
 
 /// Splits a line into pieces of at most [maxPoints] points and [maxMeters]
 /// length. Neighbouring pieces share one point so no stretch is left out.
 /// A single long step (a straight motorway after simplifying) is cut up first.
-List<List<LatLng>> chunkLine(List<LatLng> line,
-    {int maxPoints = 80, double maxMeters = 40000}) {
+List<List<LatLng>> chunkLine(List<LatLng> line, {int maxPoints = 80, double maxMeters = 40000}) {
   if (line.length < 2) return line.isEmpty ? [] : [List.of(line)];
   final pts = _cutLongSteps(line, maxMeters / 2);
   final chunks = <List<LatLng>>[];
@@ -63,8 +65,7 @@ List<LatLng> _cutLongSteps(List<LatLng> pts, double maxStep) {
     final parts = (distanceMeters(a, b) / maxStep).ceil();
     for (var k = 1; k < parts; k++) {
       final t = k / parts;
-      out.add(LatLng(a.latitude + t * (b.latitude - a.latitude),
-          a.longitude + t * (b.longitude - a.longitude)));
+      out.add(LatLng(a.latitude + t * (b.latitude - a.latitude), a.longitude + t * (b.longitude - a.longitude)));
     }
     out.add(b);
   }

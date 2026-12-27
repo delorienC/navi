@@ -46,8 +46,7 @@ void main() {
       speech: speech,
       keepAwake: TestKeepAwake(),
       now: () => now,
-      overpass: OverpassService(
-          client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      overpass: OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -286,10 +285,27 @@ void main() {
       await drive();
       await say('Spielemodus');
       final said = voice.said.length;
-      for (final t in ['Tempo 70', 'Tempo 80 Uhrzeit 6 bis 22', 'Tempo 60 für 2 Kilometer', 'Tempo 60 für 90 Kilometer',
-        'Tempo 80 minus 20 Meter', 'Tempolimit Ende', 'Tempolimit 55', 'Tempolimit fümpf', 'Ortschaft', 'Ortschaft Ende', 'Baustelle 70',
-        'Baustelle Ende', 'Baustelle weg', 'Baustelle in 20 Kilometern', 'Schild Stopp', 'Stoppschild weg',
-        'Schild Stopp minus 900 Meter', 'Kreisverkehr', 'zurück']) {
+      for (final t in [
+        'Tempo 70',
+        'Tempo 80 Uhrzeit 6 bis 22',
+        'Tempo 60 für 2 Kilometer',
+        'Tempo 60 für 90 Kilometer',
+        'Tempo 80 minus 20 Meter',
+        'Tempolimit Ende',
+        'Tempolimit 55',
+        'Tempolimit fümpf',
+        'Ortschaft',
+        'Ortschaft Ende',
+        'Baustelle 70',
+        'Baustelle Ende',
+        'Baustelle weg',
+        'Baustelle in 20 Kilometern',
+        'Schild Stopp',
+        'Stoppschild weg',
+        'Schild Stopp minus 900 Meter',
+        'Kreisverkehr',
+        'zurück',
+      ]) {
         await say('hallo'); // no command: keeps the banner
         await say(t);
         await Future<void>.delayed(const Duration(milliseconds: 5));
@@ -316,7 +332,12 @@ void main() {
     test('talk is ignored: no change, no sound, no banner', () async {
       await drive();
       final said = voice.said.length;
-      for (final t in ['hallo wie geht es dir', 'da vorne ist ein Stau', 'das Tempo ist heute hoch', 'ich fuhr Tempo 40 heute']) {
+      for (final t in [
+        'hallo wie geht es dir',
+        'da vorne ist ein Stau',
+        'das Tempo ist heute hoch',
+        'ich fuhr Tempo 40 heute',
+      ]) {
         await say(t);
       }
       expect(c.limits.own.active, isFalse);

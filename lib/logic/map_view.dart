@@ -24,10 +24,10 @@ enum Appearance { light, dark, system }
 /// True when the app should be dark, given the choice, the phone's own mode and
 /// whether the map is dark: white panels beside a dark map would dazzle.
 bool isDarkAppearance(Appearance choice, Brightness system, {bool darkMap = false}) => switch (choice) {
-      Appearance.light => false,
-      Appearance.dark => true,
-      Appearance.system => darkMap || system == Brightness.dark,
-    };
+  Appearance.light => false,
+  Appearance.dark => true,
+  Appearance.system => darkMap || system == Brightness.dark,
+};
 
 /// The map view the driver chose; kept on the phone.
 class MapViewSettings {
@@ -49,25 +49,30 @@ class MapViewSettings {
     this.showFine = true,
   });
 
-  MapViewSettings copyWith(
-          {MapZoom? zoom, MapOrientation? orientation, MapStyle? style, NightMap? night, Appearance? appearance, bool? showFine}) =>
-      MapViewSettings(
-        zoom: zoom ?? this.zoom,
-        orientation: orientation ?? this.orientation,
-        style: style ?? this.style,
-        night: night ?? this.night,
-        appearance: appearance ?? this.appearance,
-        showFine: showFine ?? this.showFine,
-      );
+  MapViewSettings copyWith({
+    MapZoom? zoom,
+    MapOrientation? orientation,
+    MapStyle? style,
+    NightMap? night,
+    Appearance? appearance,
+    bool? showFine,
+  }) => MapViewSettings(
+    zoom: zoom ?? this.zoom,
+    orientation: orientation ?? this.orientation,
+    style: style ?? this.style,
+    night: night ?? this.night,
+    appearance: appearance ?? this.appearance,
+    showFine: showFine ?? this.showFine,
+  );
 
   String encode() => jsonEncode({
-        'zoom': zoom.name,
-        'orientation': orientation.name,
-        'style': style.name,
-        'night': night.name,
-        'appearance': appearance.name,
-        'showFine': showFine,
-      });
+    'zoom': zoom.name,
+    'orientation': orientation.name,
+    'style': style.name,
+    'night': night.name,
+    'appearance': appearance.name,
+    'showFine': showFine,
+  });
 
   /// Reads saved settings; anything unknown falls back to the default.
   static MapViewSettings decode(String? text) {
@@ -94,7 +99,11 @@ class MapViewSettings {
 /// The zoom while navigating: by car the faster, the farther away, smoothly
 /// from 17.5 at 30 km/h to 14.5 at 130 km/h; near and far shift it by one.
 double navZoom({required TravelMode mode, required double kmh, required MapZoom choice}) {
-  final shift = switch (choice) { MapZoom.near => 1.0, MapZoom.normal => 0.0, MapZoom.far => -1.0 };
+  final shift = switch (choice) {
+    MapZoom.near => 1.0,
+    MapZoom.normal => 0.0,
+    MapZoom.far => -1.0,
+  };
   final base = switch (mode) {
     TravelMode.foot => 18.0,
     TravelMode.bike => 17.5,
@@ -121,14 +130,13 @@ double? driveBearing({double? heading, double? routeBearing, required bool onRou
     onRoute && routeBearing != null ? routeBearing : heading;
 
 /// The map rotation in degrees for the chosen orientation.
-double mapBearing(MapOrientation o, double? heading) =>
-    o == MapOrientation.north ? 0 : (heading ?? 0);
+double mapBearing(MapOrientation o, double? heading) => o == MapOrientation.north ? 0 : (heading ?? 0);
 
 /// The colour filter for the map tiles by day; null for the plain map.
 List<double>? mapStyleMatrix(MapStyle style) => switch (style) {
-      MapStyle.pale => paleMapMatrix,
-      MapStyle.normal => null,
-    };
+  MapStyle.pale => paleMapMatrix,
+  MapStyle.normal => null,
+};
 
 /// Greys the map tiles a little and lightens them, so the motorways are no
 /// longer red and the route and the reports stand out. Saturation 0.4, then

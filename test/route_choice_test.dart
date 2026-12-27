@@ -47,11 +47,17 @@ void main() {
       TestWay(3, [(0, 0), (1500, -30), (3000, 0)], tags: {'highway': 'residential'}),
       TestWay(4, [(0, 0), (0, -300), (3000, -300), (3000, 0)], tags: {'highway': 'secondary'}),
     ]);
-    phone = WishPhone('${tmp.path}/a.pack', lights: [
-      for (final (n, e) in lights) ...[(at(n, e).latitude * 1e5).round(), (at(n, e).longitude * 1e5).round()]
-    ], scenery: sceneryBytes(land: landAlong(at(0, -300), at(3000, -300), Land.water), sights: [
-      view(at(700, -300)), view(at(1500, -300)), Sight(SightKind.castle, at(2000, -350), 'Burg Test'),
-    ]), start: DateTime.utc(2026, 6, 21, 11));
+    phone = WishPhone(
+      '${tmp.path}/a.pack',
+      lights: [
+        for (final (n, e) in lights) ...[(at(n, e).latitude * 1e5).round(), (at(n, e).longitude * 1e5).round()],
+      ],
+      scenery: sceneryBytes(
+        land: landAlong(at(0, -300), at(3000, -300), Land.water),
+        sights: [view(at(700, -300)), view(at(1500, -300)), Sight(SightKind.castle, at(2000, -350), 'Burg Test')],
+      ),
+      start: DateTime.utc(2026, 6, 21, 11),
+    );
     final off = MockClient((_) async => throw const SocketException('no network'));
     c = NaviController(
       location: TestLocation(),
@@ -81,7 +87,11 @@ void main() {
     expect({for (final r in c.routes) ...r.wishes}, RouteWish.values.toSet());
     expect([for (final w in RouteWish.nice) c.plan.nice(w)], [ScenicSearch.found, ScenicSearch.found]);
     expect(c.routes.last.wishes, RouteWish.nice.toSet(), reason: 'the same way');
-    expect(phone.asked, [RouteWish.plain, [RouteWish.scenic], [RouteWish.outing]]);
+    expect(phone.asked, [
+      RouteWish.plain,
+      [RouteWish.scenic],
+      [RouteWish.outing],
+    ]);
     expect(c.selected, 0);
     expect(c.route!.wishes, contains(RouteWish.fastest));
     final easy = c.routes.indexWhere((r) => r.wishes.contains(RouteWish.easy));
@@ -110,9 +120,17 @@ void main() {
         c.applyPosition(at(n, -300), speed: 15, heading: 0, time: DateTime(2026, 1, 1, 12, 0, i));
       }
     });
-    c.session.infos..seen('offline')..seen('stored');
+    c.session.infos
+      ..seen('offline')
+      ..seen('stored');
     await tester.pump(const Duration(seconds: 9));
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: StatusStrips(controller: c, onOpen: (_) {}))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatusStrips(controller: c, onOpen: (_) {}),
+        ),
+      ),
+    );
     expect(find.text('Burg Test'), findsOneWidget);
     expect(find.text('links · im Vorbeifahren zu sehen'), findsOneWidget);
     await tester.pump(const Duration(seconds: 9));
@@ -125,10 +143,16 @@ void main() {
   testWidgets('before the drive a tap on a sign of the map tells what it is', (tester) async {
     await tester.runAsync(choose);
     c.selectRoute(c.routes.length - 1);
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(
+      MaterialApp(
         home: Scaffold(
-            body: FlutterMap(
-                options: MapOptions(initialCenter: at(2000, -350), initialZoom: 15), children: [SightsLayer(controller: c)]))));
+          body: FlutterMap(
+            options: MapOptions(initialCenter: at(2000, -350), initialZoom: 15),
+            children: [SightsLayer(controller: c)],
+          ),
+        ),
+      ),
+    );
     await tester.pump();
     await tester.tapAt(tester.getCenter(find.byType(FlutterMap)));
     await tester.pumpAndSettle();
@@ -159,11 +183,22 @@ void main() {
   test('texts: names, lights, read aloud', () {
     expect(RouteChoiceTexts.name({RouteWish.easy, RouteWish.fastest}), 'Schnellste · Bequemste');
     expect(RouteChoiceTexts.name(RouteWish.plain.toSet()), 'Alle vier');
-    expect([for (final n in [0, 1, 7]) RouteChoiceTexts.lights(n)], ['ohne Ampeln', '1 Ampel', '7 Ampeln']);
     expect(
-        RouteChoiceTexts.semantics({RouteWish.fastest, RouteWish.shortest},
-            seconds: 3660, metres: 18400, lights: 1, chosen: true),
-        'Schnellste und kürzeste Route, 1 Stunde 1 Minute, 18 Kilometer, 1 Ampel. Ausgewählt.');
+      [
+        for (final n in [0, 1, 7]) RouteChoiceTexts.lights(n),
+      ],
+      ['ohne Ampeln', '1 Ampel', '7 Ampeln'],
+    );
+    expect(
+      RouteChoiceTexts.semantics(
+        {RouteWish.fastest, RouteWish.shortest},
+        seconds: 3660,
+        metres: 18400,
+        lights: 1,
+        chosen: true,
+      ),
+      'Schnellste und kürzeste Route, 1 Stunde 1 Minute, 18 Kilometer, 1 Ampel. Ausgewählt.',
+    );
   });
 
   for (final (size, scale, dark) in [
@@ -187,22 +222,27 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.runAsync(choose);
-      await tester.pumpWidget(MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light, fontFamily: shots == null ? null : 'Roboto'),
-        home: MediaQuery(
-          data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
-          child: Scaffold(
-            body: Align(
-              alignment: Alignment.bottomCenter,
-              child: ListenableBuilder(
-                listenable: c,
-                builder: (_, _) => DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}),
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            brightness: dark ? Brightness.dark : Brightness.light,
+            fontFamily: shots == null ? null : 'Roboto',
+          ),
+          home: MediaQuery(
+            data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: ListenableBuilder(
+                  listenable: c,
+                  builder: (_, _) => DestinationSheet(controller: c, onSaved: (_) {}, onShowStep: (_) {}),
+                ),
               ),
             ),
           ),
         ),
-      ));
+      );
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(tester.getRect(find.text('Starten')).bottom, lessThan(size.height));

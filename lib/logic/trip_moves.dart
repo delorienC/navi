@@ -17,7 +17,8 @@ OwnTrail movedStart(OwnTrail t, LatLng to) {
   for (var i = 1; i < t.path.length; i++) {
     if (distanceMeters(t.path[i], to) < distanceMeters(t.path[best], to)) best = i;
   }
-  final behind = best == 0 &&
+  final behind =
+      best == 0 &&
       (t.path.length < 2 ||
           angleBetween(bearingDegrees(t.path.first, to), bearingDegrees(t.path.first, t.path[1])) > 90);
   return t.copyWith(from: to, path: [to, ...t.path.skip(behind ? 0 : best + 1)]);

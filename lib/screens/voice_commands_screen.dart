@@ -28,17 +28,16 @@ class VoiceCommandsScreen extends StatelessWidget {
               children: [
                 const Text(CommandTexts.intro, style: TextStyle(fontSize: 16)),
                 const SizedBox(height: 12),
-                if (mic != null) ...[
-                  TestCallPanel(mic: mic!),
-                  const SizedBox(height: 12),
-                ],
+                if (mic != null) ...[TestCallPanel(mic: mic!), const SizedBox(height: 12)],
                 for (var i = 0; i < CommandTexts.entries.length; i++)
                   _CommandCard(CommandTexts.entries[i], highlighted: i == 0),
                 const SizedBox(height: 4),
                 Semantics(
                   header: true,
-                  child: const Text(CommandTexts.tipsTitle,
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+                  child: const Text(
+                    CommandTexts.tipsTitle,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  ),
                 ),
                 for (final tip in CommandTexts.tips)
                   Padding(
@@ -82,25 +81,33 @@ class _CommandCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: highlighted ? Border.all(color: routeBlue, width: 2) : null,
             ),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: 44, child: Align(alignment: Alignment.topLeft, child: _symbol(entry.result))),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(entry.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  Text(CommandTexts.sayLabel, style: soft),
-                  Text('„${entry.say}“', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                  if (entry.alsoSay.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text('${CommandTexts.alsoLabel}: ${entry.alsoSay.map((s) => '„$s“').join(', ')}',
-                        style: soft),
-                  ],
-                  const SizedBox(height: 8),
-                  Text(CommandTexts.effectLabel, style: soft),
-                  Text(entry.effect, style: const TextStyle(fontSize: 16)),
-                ]),
-              ),
-            ]),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 44,
+                  child: Align(alignment: Alignment.topLeft, child: _symbol(entry.result)),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(entry.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 8),
+                      Text(CommandTexts.sayLabel, style: soft),
+                      Text('„${entry.say}“', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                      if (entry.alsoSay.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text('${CommandTexts.alsoLabel}: ${entry.alsoSay.map((s) => '„$s“').join(', ')}', style: soft),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(CommandTexts.effectLabel, style: soft),
+                      Text(entry.effect, style: const TextStyle(fontSize: 16)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -108,25 +115,25 @@ class _CommandCard extends StatelessWidget {
   }
 
   Widget _symbol(VoiceCommand c) => switch (c) {
-        UndoLast() => const Icon(Icons.undo),
-        StartTown() => const TownSign(width: 36),
-        RemoveTown(:final end) => TownSign(width: 36, ended: end),
-        EndTown() => const TownSign(width: 36, ended: true),
-        TestCall() => const Icon(Icons.campaign),
-        SetGame() => const Icon(Icons.emoji_events),
-        Advance() => const Icon(Icons.arrow_upward),
-        ReportSigns() || RemoveSign() => const Icon(Icons.signpost),
-        StartRoadworks() || EndRoadworks() => const TrafficSymbol(kind: TrafficKind.roadworks, size: 32),
-        ReportClosure() => const TrafficSymbol(kind: TrafficKind.closure, size: 32),
-        ReportJam() => const TrafficSymbol(kind: TrafficKind.jam, size: 32),
-        _ => Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: hazardRed, width: 4),
-            ),
-          ),
-      };
+    UndoLast() => const Icon(Icons.undo),
+    StartTown() => const TownSign(width: 36),
+    RemoveTown(:final end) => TownSign(width: 36, ended: end),
+    EndTown() => const TownSign(width: 36, ended: true),
+    TestCall() => const Icon(Icons.campaign),
+    SetGame() => const Icon(Icons.emoji_events),
+    Advance() => const Icon(Icons.arrow_upward),
+    ReportSigns() || RemoveSign() => const Icon(Icons.signpost),
+    StartRoadworks() || EndRoadworks() => const TrafficSymbol(kind: TrafficKind.roadworks, size: 32),
+    ReportClosure() => const TrafficSymbol(kind: TrafficKind.closure, size: 32),
+    ReportJam() => const TrafficSymbol(kind: TrafficKind.jam, size: 32),
+    _ => Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: hazardRed, width: 4),
+      ),
+    ),
+  };
 }

@@ -19,10 +19,15 @@ class SignGlow extends StatefulWidget {
 }
 
 class _SignGlowState extends State<SignGlow> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 500), value: 1);
-  late final Animation<double> _opacity =
-      Tween(begin: SignGlow._low, end: 1.0).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 500),
+    value: 1,
+  );
+  late final Animation<double> _opacity = Tween(
+    begin: SignGlow._low,
+    end: 1.0,
+  ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
 
   @override
   void didChangeDependencies() {
@@ -42,25 +47,28 @@ class _SignGlowState extends State<SignGlow> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-        dimension: widget.size,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(
-            left: -SignGlow.reach,
-            top: -SignGlow.reach,
-            right: -SignGlow.reach,
-            bottom: -SignGlow.reach,
-            child: FadeTransition(
-              opacity: _opacity,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: warnAmber,
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: const [BoxShadow(color: warnAmber, blurRadius: 8)],
-                ),
+    dimension: widget.size,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          left: -SignGlow.reach,
+          top: -SignGlow.reach,
+          right: -SignGlow.reach,
+          bottom: -SignGlow.reach,
+          child: FadeTransition(
+            opacity: _opacity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: warnAmber,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: const [BoxShadow(color: warnAmber, blurRadius: 8)],
               ),
             ),
           ),
-          widget.child,
-        ]),
-      );
+        ),
+        widget.child,
+      ],
+    ),
+  );
 }

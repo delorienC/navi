@@ -25,9 +25,9 @@ class _Memory implements TestLogStore {
   Future<void> delete(String file) async => texts.remove(file);
 
   List<Map<String, dynamic>> get lines => [
-        for (final t in texts.values)
-          for (final l in const LineSplitter().convert(t)) jsonDecode(l) as Map<String, dynamic>,
-      ];
+    for (final t in texts.values)
+      for (final l in const LineSplitter().convert(t)) jsonDecode(l) as Map<String, dynamic>,
+  ];
 }
 
 void main() {
@@ -70,7 +70,12 @@ void main() {
     final log = TestLog(store);
     final speech = FakeSpeech();
     final c = NaviController(
-        location: TestLocation(), storage: StorageService(), voice: TestVoice(), speech: speech, keepAwake: TestKeepAwake());
+      location: TestLocation(),
+      storage: StorageService(),
+      voice: TestVoice(),
+      speech: speech,
+      keepAwake: TestKeepAwake(),
+    );
     addTearDown(c.dispose);
     TestLogFeed(c, log);
     await log.setOn(true);
@@ -99,11 +104,18 @@ void main() {
     final log = TestLog(store);
     await log.load();
     late BuildContext at;
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: Builder(builder: (c) {
-      at = c;
-      return TestLogPill(log: log);
-    }))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (c) {
+              at = c;
+              return TestLogPill(log: log);
+            },
+          ),
+        ),
+      ),
+    );
     expect(find.text('TEST'), findsNothing);
     expect(testLogMenuEntries(at, log), hasLength(1));
     testLogMenuEntries(at, log).first.onTap();

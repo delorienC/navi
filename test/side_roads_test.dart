@@ -21,46 +21,84 @@ void main() {
   final street = _way([for (var n = 0.0; n <= 2000; n += 100) (n, 0)]);
 
   List<SideRoad> find(List<RawWay> ways, {double from = 50, double to = 1900}) => SideRoads.find(
-      set: RoadSet()..addRaw([street, ...ways], SideRoads.passable),
-      route: route,
-      cumulative: cumulative,
-      from: from,
-      to: to);
+    set: RoadSet()..addRaw([street, ...ways], SideRoads.passable),
+    route: route,
+    cumulative: cumulative,
+    from: from,
+    to: to,
+  );
 
   const round = [(200.0, 0.0), (200.0, 150.0), (600.0, 150.0), (600.0, 0.0)];
 
   test('a road that meets the route again farther on is another way, a dead end is none', () {
-    final found = find([_way(round), _way([(400, 0), (400, -120), (450, -200)])]);
+    final found = find([
+      _way(round),
+      _way([(400, 0), (400, -120), (450, -200)]),
+    ]);
     expect(found, hasLength(1));
     expect(found.single.along, closeTo(200, 2));
     expect(cumulativeDistances(found.single.line).last, closeTo(SideRoads.drawn, 1));
   });
 
   test('a long dead end is none, however far it leads away', () {
-    expect(find([_way([(400, 0), (400, 300), (400, 3000)])]), isEmpty);
-    expect(find([
-      _way([(400, 0), (400, 900), (900, 900), (900, 1500), (400, 1500), (400, 900)]), // an estate with one way in
-    ]), isEmpty);
+    expect(
+      find([
+        _way([(400, 0), (400, 300), (400, 3000)]),
+      ]),
+      isEmpty,
+    );
+    expect(
+      find([
+        _way([(400, 0), (400, 900), (900, 900), (900, 1500), (400, 1500), (400, 900)]), // an estate with one way in
+      ]),
+      isEmpty,
+    );
   });
 
   test('a road that only leads back behind the junction, or round the block, is none', () {
-    expect(find([_way([(800, 0), (800, 150), (300, 150), (300, 0)])], from: 700), isEmpty);
-    expect(find([_way([(800, 0), (800, 100), (900, 100), (900, 0)])]), isEmpty);
+    expect(
+      find([
+        _way([(800, 0), (800, 150), (300, 150), (300, 0)]),
+      ], from: 700),
+      isEmpty,
+    );
+    expect(
+      find([
+        _way([(800, 0), (800, 100), (900, 100), (900, 0)]),
+      ]),
+      isEmpty,
+    );
   });
 
   test('a one-way street that is the only way on is none', () {
     expect(
-        find([
-          _way([(200, 0), (200, 150)]),
-          _way([(600, 0), (600, 150), (200, 150)], {'oneway': 'yes'}), // comes towards the car
-        ]),
-        isEmpty);
-    expect(find([_way(round, {'oneway': 'yes'})]).map((s) => s.along.round()), [200]);
-    expect(find([_way(round, {'oneway': '-1'})]), isEmpty);
+      find([
+        _way([(200, 0), (200, 150)]),
+        _way([(600, 0), (600, 150), (200, 150)], {'oneway': 'yes'}), // comes towards the car
+      ]),
+      isEmpty,
+    );
+    expect(
+      find([
+        _way(round, {'oneway': 'yes'}),
+      ]).map((s) => s.along.round()),
+      [200],
+    );
+    expect(
+      find([
+        _way(round, {'oneway': '-1'}),
+      ]),
+      isEmpty,
+    );
   });
 
   test('a detour far longer than the way it replaces is none', () {
-    expect(find([_way([(200, 0), (200, 900), (600, 900), (600, 0)])]), isEmpty);
+    expect(
+      find([
+        _way([(200, 0), (200, 900), (600, 900), (600, 0)]),
+      ]),
+      isEmpty,
+    );
   });
 
   test('a road from which going back to the junction is the faster way on is none', () {
@@ -73,20 +111,31 @@ void main() {
 
   test('turning round onto the other carriageway is none', () {
     expect(
-        find([
-          _way([(800, 0), (800, -20)]),
-          _way([(1500, -20), (800, -20), (650, -20)], {'oneway': 'yes'}),
-          _way([(650, -20), (650, -150), (1800, -150), (1800, 0)]),
-        ], from: 700),
-        isEmpty);
+      find([
+        _way([(800, 0), (800, -20)]),
+        _way([(1500, -20), (800, -20), (650, -20)], {'oneway': 'yes'}),
+        _way([(650, -20), (650, -150), (1800, -150), (1800, 0)]),
+      ], from: 700),
+      isEmpty,
+    );
   });
 
   test('a way that reaches the destination from another side counts', () {
-    expect(find([_way([(1500, 0), (1500, 200), (2000, 200), (2000, 10)])]), hasLength(1));
+    expect(
+      find([
+        _way([(1500, 0), (1500, 200), (2000, 200), (2000, 10)]),
+      ]),
+      hasLength(1),
+    );
   });
 
   test('the lane beside the route is no other way', () {
-    expect(find([_way([(200, 0), (220, 15), (780, 15), (800, 0)])]), isEmpty);
+    expect(
+      find([
+        _way([(200, 0), (220, 15), (780, 15), (800, 0)]),
+      ]),
+      isEmpty,
+    );
   });
 
   test('no line into a yard, a track, a private road or one for residents only', () {
@@ -107,17 +156,27 @@ void main() {
     final set = RoadSet()..addRaw([street, way], SideRoads.passable);
     final at = _p(200, 0);
     set.rules[pointKey((at.latitude * 1e5).round(), (at.longitude * 1e5).round())] = [
-      (from: street.id, to: way.id, only: false)
+      (from: street.id, to: way.id, only: false),
     ];
     expect(SideRoads.find(set: set, route: route, cumulative: cumulative, from: 50, to: 1900), isEmpty);
   });
 
   test('a bridge over the route is no junction', () {
-    expect(find([_way([(300, -900), (300, -100), (300, 1), (300, 100), (300, 900)])]), isEmpty);
+    expect(
+      find([
+        _way([(300, -900), (300, -100), (300, 1), (300, 100), (300, 900)]),
+      ]),
+      isEmpty,
+    );
   });
 
   test('where the known roads end there is no line: never a guess', () {
-    expect(find([_way([(800, 0), (800, 1200)])]), isEmpty);
+    expect(
+      find([
+        _way([(800, 0), (800, 1200)]),
+      ]),
+      isEmpty,
+    );
   });
 
   test('only what lies between the car and the reach', () {

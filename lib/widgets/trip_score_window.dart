@@ -31,17 +31,16 @@ class TripScoreWindow extends StatefulWidget {
   static const standingFor = Duration(seconds: 5);
   static const keptFor = Duration(minutes: 10);
 
-  const TripScoreWindow(
-      {super.key, required this.game, required this.drive, required this.state, this.blocked});
+  const TripScoreWindow({super.key, required this.game, required this.drive, required this.state, this.blocked});
 
   /// True while the inputs are checked first: the points wait.
   final bool Function()? blocked;
 
   TripScoreWindow.of(NaviController c, {super.key})
-      : game = c.game,
-        drive = c,
-        state = (() => (navigating: c.navigating, free: c.free.active, speed: c.speed)),
-        blocked = (() => c.tripInputs.asking);
+    : game = c.game,
+      drive = c,
+      state = (() => (navigating: c.navigating, free: c.free.active, speed: c.speed)),
+      blocked = (() => c.tripInputs.asking);
 
   @override
   State<TripScoreWindow> createState() => _TripScoreWindowState();
@@ -130,8 +129,7 @@ class _TripScoreWindowState extends State<TripScoreWindow> {
     final score = widget.game.tripScore;
     if (!mounted || score == null) return;
     _stopTimers();
-    final route = _route =
-        DialogRoute<void>(context: context, builder: (context) => _dialog(context, score));
+    final route = _route = DialogRoute<void>(context: context, builder: (context) => _dialog(context, score));
     _timer = Timer(TripScoreWindow.shownFor, widget.game.dismissTripScore);
     Navigator.of(context, rootNavigator: true).push(route).then((_) {
       // Closed by the button, the barrier or "back".
@@ -158,21 +156,27 @@ class _TripScoreWindowState extends State<TripScoreWindow> {
       title: Semantics(
         label: GameTexts.endSpoken(score.today),
         excludeSemantics: true,
-        child: Column(children: [
-          const Text(GameTexts.today, style: TextStyle(fontSize: 16)),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(GameTexts.points(score.today),
-                style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w800)),
-          ),
-        ]),
+        child: Column(
+          children: [
+            const Text(GameTexts.today, style: TextStyle(fontSize: 16)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                GameTexts.points(score.today),
+                style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
       ),
       content: detail == null
           ? null
-          : Text(detail,
+          : Text(
+              detail,
               semanticsLabel: GameTexts.tripDetailRead(score.signs, score.corrections),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16)),
+              style: const TextStyle(fontSize: 16),
+            ),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
         FilledButton(
@@ -186,6 +190,5 @@ class _TripScoreWindowState extends State<TripScoreWindow> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      const Positioned(left: 0, top: 0, child: SizedBox.shrink());
+  Widget build(BuildContext context) => const Positioned(left: 0, top: 0, child: SizedBox.shrink());
 }

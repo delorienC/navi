@@ -63,9 +63,7 @@ class TrafficService {
       roads: roads,
       events: reportsOnRoute(events, route),
       failedRoads: roads.where(failed.contains).toList(),
-      updated: times.isEmpty
-          ? null
-          : times.reduce((a, b) => a.isBefore(b) ? a : b),
+      updated: times.isEmpty ? null : times.reduce((a, b) => a.isBefore(b) ? a : b),
       warningsAt: {
         for (final o in outcomes)
           if (o.feed == TrafficFeed.warning && o.fetched != null) o.road: o.fetched!,
@@ -81,9 +79,7 @@ class TrafficService {
     }
     final failure = _failures[key];
     if (failure != null && _now().isBefore(failure.retryAt)) {
-      return Future.value(
-        _Outcome(road, feed, cached?.events ?? const [], cached?.fetched, true),
-      );
+      return Future.value(_Outcome(road, feed, cached?.events ?? const [], cached?.fetched, true));
     }
     return _running.putIfAbsent(key, () async {
       try {
@@ -98,10 +94,7 @@ class TrafficService {
     await _acquire();
     try {
       final res = await _client
-          .get(
-            Uri.parse('$baseUrl/$road/services/${feed.name}'),
-            headers: {'User-Agent': ApiConfig.userAgent},
-          )
+          .get(Uri.parse('$baseUrl/$road/services/${feed.name}'), headers: {'User-Agent': ApiConfig.userAgent})
           .timeout(timeout);
       if (res.statusCode != 200) {
         throw http.ClientException('Status ${res.statusCode}');
@@ -111,13 +104,11 @@ class TrafficService {
       _cache[key] = _Cached(events, now);
       _failures.remove(key);
       return _Outcome(road, feed, events, now, false);
-    } catch (_) { // noted as failed: older events are shown and requests pause
+    } catch (_) {
+      // noted as failed: older events are shown and requests pause
       final count = (_failures[key]?.count ?? 0) + 1;
       final pause = _firstBackoff * math.pow(2, count - 1).toInt();
-      _failures[key] = _Failure(
-        count,
-        _now().add(pause > _maxBackoff ? _maxBackoff : pause),
-      );
+      _failures[key] = _Failure(count, _now().add(pause > _maxBackoff ? _maxBackoff : pause));
       final old = _cache[key];
       return _Outcome(road, feed, old?.events ?? const [], old?.fetched, true);
     } finally {

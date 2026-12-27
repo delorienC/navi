@@ -137,8 +137,15 @@ class BlockNotice {
 
   bool get accident => accidentText != null;
 
-  const BlockNotice(this.outcome, this.kind,
-      {this.reportId, this.exit, this.exitDistance, this.accidentText, this.undo});
+  const BlockNotice(
+    this.outcome,
+    this.kind, {
+    this.reportId,
+    this.exit,
+    this.exitDistance,
+    this.accidentText,
+    this.undo,
+  });
 }
 
 /// News about a jam on the route.
@@ -152,5 +159,5 @@ class JamNotice extends BlockNotice {
   final String detail;
 
   const JamNotice(this.news, this.title, this.detail, {super.undo})
-      : super(news == JamNews.detour ? BlockOutcome.rerouted : BlockOutcome.noDetour, ReportKind.jam);
+    : super(news == JamNews.detour ? BlockOutcome.rerouted : BlockOutcome.noDetour, ReportKind.jam);
 }

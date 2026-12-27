@@ -10,8 +10,7 @@ const _here = SignKind.trafficLightHere;
 const _warn = SignKind.trafficLight;
 
 void main() {
-  void reads(String heard, List<SignKind> kinds) =>
-      expect(parseVoiceCommand(heard), ReportSigns(kinds), reason: heard);
+  void reads(String heard, List<SignKind> kinds) => expect(parseVoiceCommand(heard), ReportSigns(kinds), reason: heard);
 
   test('"Ampel" is the lights, "Schild Ampel" the warning sign', () {
     reads('Ampel', [_here]);
@@ -37,8 +36,10 @@ void main() {
     reads('Ampel Vorfahrt Straße', [_here, SignKind.priorityRoad]);
     reads('Ampel und Vorfahrt achten', [_here, SignKind.giveWay]);
     reads('Vorfahrtsstraße Ampel', [SignKind.priorityRoad, _here]);
-    expect(parseVoiceCommand('Ampel Vorfahrtsstraße minus 50m'),
-        const SetBack(ReportSigns([_here, SignKind.priorityRoad]), 50));
+    expect(
+      parseVoiceCommand('Ampel Vorfahrtsstraße minus 50m'),
+      const SetBack(ReportSigns([_here, SignKind.priorityRoad]), 50),
+    );
     for (final heard in ['da ist eine Ampel Vorfahrtsstraße', 'Ampel vor der Kurve']) {
       expect(parseVoiceCommand(heard), isNull, reason: heard);
     }

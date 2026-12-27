@@ -8,11 +8,13 @@ import '../texts.dart';
 void showNoteScheduled(BuildContext context, NaviController c, DriveNote note) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: const Text(Texts.osmPendingHint),
-      duration: const Duration(seconds: 6),
-      behavior: SnackBarBehavior.floating,
-      margin: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.of(context).size.height * 0.25),
-      action: SnackBarAction(label: Texts.detourUndo, onPressed: () => c.noteCenter.undo(note.id)),
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: const Text(Texts.osmPendingHint),
+        duration: const Duration(seconds: 6),
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.of(context).size.height * 0.25),
+        action: SnackBarAction(label: Texts.detourUndo, onPressed: () => c.noteCenter.undo(note.id)),
+      ),
+    );
 }

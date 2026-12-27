@@ -60,13 +60,15 @@ class DriveMotion {
 
   /// One sensor sample: acceleration with gravity (m/s2) and turn rate (rad/s)
   /// in the phone's axes. Returns true if a hint changed.
-  bool sample(Duration t,
-      {required double ax,
-      required double ay,
-      required double az,
-      required double gx,
-      required double gy,
-      required double gz}) {
+  bool sample(
+    Duration t, {
+    required double ax,
+    required double ay,
+    required double az,
+    required double gx,
+    required double gy,
+    required double gz,
+  }) {
     final before = (_curve, brakeHint);
     _now = t;
     final last = _last;
@@ -114,8 +116,7 @@ class DriveMotion {
     _now = t;
     _courses.add((t, degrees));
     _courses.removeWhere((e) => t - e.$1 > const Duration(milliseconds: 2500));
-    final older = _courses.lastWhere((e) => t - e.$1 >= const Duration(milliseconds: 900),
-        orElse: () => (t, degrees));
+    final older = _courses.lastWhere((e) => t - e.$1 >= const Duration(milliseconds: 900), orElse: () => (t, degrees));
     final dt = (t - older.$1).inMicroseconds / 1e6;
     final turn = ((degrees - older.$2 + 540) % 360) - 180;
     _courseYaw = dt <= 0 ? 0 : turn * math.pi / 180 / dt;

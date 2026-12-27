@@ -63,9 +63,7 @@ const int townLimitMax = 50;
 /// km/h over the limit after the tolerance of a real measurement: 3 km/h up to
 /// 100 km/h, above it 3 percent (rounded up). 0 or less means no offence.
 int overBy(double measuredKmh, int limit) {
-  final tolerance = measuredKmh <= 100
-      ? 3.0
-      : (measuredKmh * 0.03).ceilToDouble();
+  final tolerance = measuredKmh <= 100 ? 3.0 : (measuredKmh * 0.03).ceilToDouble();
   return (measuredKmh - tolerance).floor() - limit;
 }
 
@@ -96,9 +94,7 @@ class FineTracker {
     if (t != null && next != t) {
       final upper = t < fineStepEnds.length ? fineStepEnds[t] : null;
       final lower = t > 0 ? fineStepEnds[t - 1] + 1 : 1;
-      final stays =
-          (upper == null || over <= upper + 1) &&
-          over >= math.max(1, lower - 1);
+      final stays = (upper == null || over <= upper + 1) && over >= math.max(1, lower - 1);
       if (stays) next = t;
     }
     _tier = next;

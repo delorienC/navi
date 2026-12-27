@@ -6,12 +6,10 @@ class ReviewTexts {
   static String menuLine(int open) => '$open noch ungeprüft';
 
   // Mini window after the drive
-  static String finished(int n) =>
-      n == 1 ? 'Fahrt beendet. 1 Eintrag prüfen.' : 'Fahrt beendet. $n Einträge prüfen.';
+  static String finished(int n) => n == 1 ? 'Fahrt beendet. 1 Eintrag prüfen.' : 'Fahrt beendet. $n Einträge prüfen.';
   static const check = 'Prüfen';
   static const later = 'Später';
-  static const keptHint =
-      'Prüfen bleibt gespeichert. Im Stand tippst du auf den runden Knopf „Schilder prüfen“.';
+  static const keptHint = 'Prüfen bleibt gespeichert. Im Stand tippst du auf den runden Knopf „Schilder prüfen“.';
   static const standOnly = 'Prüfen geht nur im Stand.';
 
   // Bar
@@ -39,11 +37,9 @@ class ReviewTexts {
   static const rightSemantics = 'Stimmt. Der Eintrag bleibt.';
   static const deleteSemantics = 'Eintrag löschen.';
   static const moveSemantics = 'Eintrag auf der Karte verschieben.';
-  static const wrongSemantics =
-      'Falsch verstanden. Du wählst das richtige Schild oder die richtige Zahl.';
+  static const wrongSemantics = 'Falsch verstanden. Du wählst das richtige Schild oder die richtige Zahl.';
   static String allRight(int n) => 'Alle stimmen ($n)';
-  static String entrySemantics(String name, bool isChecked) =>
-      '$name. ${isChecked ? '$checked.' : '$unchecked.'}';
+  static String entrySemantics(String name, bool isChecked) => '$name. ${isChecked ? '$checked.' : '$unchecked.'}';
 
   // Roadworks not confirmed for four weeks
   static const staleHeader = 'Länger nicht bestätigt';

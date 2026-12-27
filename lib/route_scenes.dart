@@ -18,9 +18,15 @@ class SightOnWay {
 
   /// What one can do there; null if the map does not tell.
   final SightStop? stop;
-  const SightOnWay(
-      {required this.kind, required this.name, required this.at, required this.along,
-      this.across = false, this.right, this.stop});
+  const SightOnWay({
+    required this.kind,
+    required this.name,
+    required this.at,
+    required this.along,
+    this.across = false,
+    this.right,
+    this.stop,
+  });
 }
 
 /// Seen while driving by; a car park right at it; park and walk there.
@@ -49,20 +55,33 @@ class RouteScenes {
 
   /// Most of the way is on country roads outside the towns.
   final bool country;
-  const RouteScenes({this.country = false, this.sun, this.sights = const [], this.lands = const {}, this.night = false, this.moonlit = false});
+  const RouteScenes({
+    this.country = false,
+    this.sun,
+    this.sights = const [],
+    this.lands = const {},
+    this.night = false,
+    this.moonlit = false,
+  });
 
   bool get isEmpty => sun == null && sights.isEmpty && lands.isEmpty && !country;
   int count(SightKind kind) => sights.where((s) => s.kind == kind).length;
 
   /// The sights one can say something about: a name, or how to stop there.
-  List<SightOnWay> get toList => [for (final s in sights) if (s.name.isNotEmpty || s.stop != null) s];
+  List<SightOnWay> get toList => [
+    for (final s in sights)
+      if (s.name.isNotEmpty || s.stop != null) s,
+  ];
 
   /// Up to [max] sights for the map from [from] metres on, spread over the
   /// way: the sun's, and one out of each of [max] equal parts of it. Known
   /// monuments go first, then places with a name.
   List<SightOnWay> forMap({int max = 5, double from = 0}) {
     final sunAt = sun?.view;
-    final rest = [for (final s in sights) if (s.at != sunAt?.at && s.along >= from) s];
+    final rest = [
+      for (final s in sights)
+        if (s.at != sunAt?.at && s.along >= from) s,
+    ];
     final out = [if (sunAt != null && sunAt.along >= from) sunAt];
     if (rest.isEmpty) return out;
     int rank(SightOnWay s) => s.name.isEmpty ? 2 : (s.kind == SightKind.monument ? 0 : 1);
@@ -76,7 +95,12 @@ class RouteScenes {
     }
     // The best of every part, then the second best, until there are enough.
     for (var i = 0; out.length < max && parts.any((p) => p.length > i); i++) {
-      out.addAll([for (final p in parts) if (p.length > i) p[i]].take(max - out.length));
+      out.addAll(
+        [
+          for (final p in parts)
+            if (p.length > i) p[i],
+        ].take(max - out.length),
+      );
     }
     return out;
   }

@@ -7,7 +7,8 @@ class TestLogTexts {
       'Testmodus, ${on ? 'an' : 'aus'}. Navi schreibt mit, was es hört und versteht.';
 
   /// Shown once after switching on.
-  static const onBanner = 'Testmodus an. Schreibt mit, was Navi hört und versteht, samt Ort. '
+  static const onBanner =
+      'Testmodus an. Schreibt mit, was Navi hört und versteht, samt Ort. '
       'Bleibt auf dem Handy, kein Ton. Auch Worte von Mitfahrern können im Protokoll landen.';
   static const offBanner = 'Testmodus aus';
   static const chip = 'TEST';

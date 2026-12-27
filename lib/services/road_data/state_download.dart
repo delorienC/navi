@@ -53,8 +53,15 @@ RemoteFile? _file(Map entry, String name) {
 /// Loads [file] into [folder]. A broken off download goes on where it stopped.
 /// Unfinished others of the state are dropped: one file is loaded at a time.
 /// An older file of that name stays until the new one is complete and checked.
-Future<void> downloadFile(http.Client client, Uri url, RemoteFile file, Directory folder, String userAgent,
-    {void Function(int bytes)? onProgress, bool Function()? cancelled}) async {
+Future<void> downloadFile(
+  http.Client client,
+  Uri url,
+  RemoteFile file,
+  Directory folder,
+  String userAgent, {
+  void Function(int bytes)? onProgress,
+  bool Function()? cancelled,
+}) async {
   // The checksum in the name: a newer file never continues an older one.
   final id = file.name.split('.').first;
   final part = File('${folder.path}/$id.${file.sha256.substring(0, 12)}.part');
@@ -95,14 +102,14 @@ Future<void> downloadFile(http.Client client, Uri url, RemoteFile file, Director
 
 // In its own isolate: hundreds of megabytes must not stop the screen.
 Future<bool> _checked(String path, RemoteFile file) => ErrorTrace.isolate(() async {
-      final digest = await sha256.bind(File(path).openRead()).first;
-      if (digest.toString() != file.sha256) return false;
-      if (file.name.endsWith('.land')) {
-        final land = LandPack.open(path);
-        land?.close();
-        return land != null;
-      }
-      final pack = RoadPack.open(path);
-      pack?.close();
-      return pack != null && pack.sound;
-    });
+  final digest = await sha256.bind(File(path).openRead()).first;
+  if (digest.toString() != file.sha256) return false;
+  if (file.name.endsWith('.land')) {
+    final land = LandPack.open(path);
+    land?.close();
+    return land != null;
+  }
+  final pack = RoadPack.open(path);
+  pack?.close();
+  return pack != null && pack.sound;
+});

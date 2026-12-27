@@ -13,13 +13,11 @@ import 'palette.dart';
 /// Height of one button in portrait by screen height: 56 dp under 700,
 /// 60 dp up to 840, 64 dp above. The four buttons stand in one row, each
 /// 80 dp wide on 360 dp (8 dp margin and gaps).
-double actionButtonHeight(double screenHeight) =>
-    screenHeight < 700 ? 56 : (screenHeight <= 840 ? 60 : 64);
+double actionButtonHeight(double screenHeight) => screenHeight < 700 ? 56 : (screenHeight <= 840 ? 60 : 64);
 
 /// Height of the whole bar: one row of buttons in portrait and landscape
 /// (side by side in portrait too, so the map gets the room).
-double actionBarHeight(bool landscape, double screenHeight) =>
-    landscape ? 64 : actionButtonHeight(screenHeight);
+double actionBarHeight(bool landscape, double screenHeight) => landscape ? 64 : actionButtonHeight(screenHeight);
 
 /// The four buttons at the bottom left: speed limit, roadworks (a limit and a
 /// mark on the map), closure and jam (a mark on the route and a new route that
@@ -31,8 +29,7 @@ class DriveActionBar extends StatefulWidget {
   /// Microphone mode: the buttons only show what to say and cannot be tapped.
   final bool voiceMode;
 
-  const DriveActionBar(
-      {super.key, required this.controller, required this.landscape, this.voiceMode = false});
+  const DriveActionBar({super.key, required this.controller, required this.landscape, this.voiceMode = false});
 
   @override
   State<DriveActionBar> createState() => _DriveActionBarState();
@@ -50,16 +47,16 @@ class _DriveActionBarState extends State<DriveActionBar> {
       controller: _c,
       roadworks: roadworks,
       roadworksRunning: running,
-      onPick: (sign) => widget.controller.tripInputs
-          .tappedIn(() => roadworks ? _actions.setRoadworks(sign) : _actions.setLimit(sign)),
+      onPick: (sign) => widget.controller.tripInputs.tappedIn(
+        () => roadworks ? _actions.setRoadworks(sign) : _actions.setLimit(sign),
+      ),
       onEnd: running ? _endRoadworks : null,
     );
   }
 
   void _endRoadworks() {
     if (!_actions.endRoadworks()) return;
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(const SnackBar(content: Text(Texts.roadworksEndDone)));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text(Texts.roadworksEndDone)));
   }
 
   void _roadworks() => _openPicker(roadworks: true);
@@ -73,8 +70,7 @@ class _DriveActionBarState extends State<DriveActionBar> {
     }
   }
 
-  String _semantics(String text, bool active) =>
-      active ? '$text ${Texts.actionActiveSuffix}' : text;
+  String _semantics(String text, bool active) => active ? '$text ${Texts.actionActiveSuffix}' : text;
 
   @override
   Widget build(BuildContext context) {
@@ -100,15 +96,45 @@ class _DriveActionBarState extends State<DriveActionBar> {
             () => _openPicker(roadworks: false),
             MicTexts.hintLimitShort,
           ),
-          _button(const ValueKey('action-roadworks'), Icons.construction, Texts.actionRoadworks,
-              works ? Texts.actionRoadworksRunningSemantics : Texts.actionRoadworksSemantics, warnAmber,
-              ink, ink, works, works ? shown : null, _roadworks, MicTexts.hintRoadworks),
-          _button(const ValueKey('action-closure'), Icons.block, Texts.actionClosure,
-              _semantics(Texts.actionClosureSemantics, closure), hazardRed, Colors.white, Colors.white, closure,
-              null, () => _block(ReportKind.closure), MicTexts.hintClosure),
-          _button(const ValueKey('action-jam'), Icons.traffic, Texts.actionJam,
-              _semantics(Texts.actionJamSemantics, jam), hazardRedDark, Colors.white, Colors.white, jam, null,
-              () => _block(ReportKind.jam), MicTexts.hintJam),
+          _button(
+            const ValueKey('action-roadworks'),
+            Icons.construction,
+            Texts.actionRoadworks,
+            works ? Texts.actionRoadworksRunningSemantics : Texts.actionRoadworksSemantics,
+            warnAmber,
+            ink,
+            ink,
+            works,
+            works ? shown : null,
+            _roadworks,
+            MicTexts.hintRoadworks,
+          ),
+          _button(
+            const ValueKey('action-closure'),
+            Icons.block,
+            Texts.actionClosure,
+            _semantics(Texts.actionClosureSemantics, closure),
+            hazardRed,
+            Colors.white,
+            Colors.white,
+            closure,
+            null,
+            () => _block(ReportKind.closure),
+            MicTexts.hintClosure,
+          ),
+          _button(
+            const ValueKey('action-jam'),
+            Icons.traffic,
+            Texts.actionJam,
+            _semantics(Texts.actionJamSemantics, jam),
+            hazardRedDark,
+            Colors.white,
+            Colors.white,
+            jam,
+            null,
+            () => _block(ReportKind.jam),
+            MicTexts.hintJam,
+          ),
         ];
         return Semantics(
           container: true,
@@ -124,14 +150,22 @@ class _DriveActionBarState extends State<DriveActionBar> {
 
   /// The buttons side by side, each as wide as the others, 8 dp apart.
   List<Widget> _spaced(List<Widget> buttons) => [
-        for (var i = 0; i < buttons.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(child: buttons[i]),
-        ],
-      ];
+    for (var i = 0; i < buttons.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: buttons[i])],
+  ];
 
-  Widget _button(Key key, IconData icon, String label, String semantics, Color fill, Color iconColor,
-      Color textColor, bool active, String? badge, VoidCallback onTap, [String? hint]) {
+  Widget _button(
+    Key key,
+    IconData icon,
+    String label,
+    String semantics,
+    Color fill,
+    Color iconColor,
+    Color textColor,
+    bool active,
+    String? badge,
+    VoidCallback onTap, [
+    String? hint,
+  ]) {
     return ActionButton(
       key: key,
       icon: icon,

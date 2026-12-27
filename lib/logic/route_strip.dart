@@ -53,8 +53,7 @@ class RouteStrip {
   }
 
   /// Squared distance (m) of a place from a line, and where on it (0 to 1).
-  static (double, double) _toSegment(
-      double ay, double ax, double by, double bx, double y, double x, double lonMetres) {
+  static (double, double) _toSegment(double ay, double ax, double by, double bx, double y, double x, double lonMetres) {
     final py = (ay - y) * unitMetres, px = (ax - x) * lonMetres;
     final dy = (by - ay) * unitMetres, dx = (bx - ax) * lonMetres;
     final len2 = dy * dy + dx * dx;
@@ -72,8 +71,15 @@ class RouteStrip {
       final h = before;
       before = i;
       if (h == null) continue;
-      final (d2, _) = _toSegment(r.lat[h] * 1.0, r.lon[h] * 1.0, r.lat[i] * 1.0, r.lon[i] * 1.0, lat * 1.0, lon * 1.0,
-          g.lonMetres);
+      final (d2, _) = _toSegment(
+        r.lat[h] * 1.0,
+        r.lon[h] * 1.0,
+        r.lat[i] * 1.0,
+        r.lon[i] * 1.0,
+        lat * 1.0,
+        lon * 1.0,
+        g.lonMetres,
+      );
       if (d2 >= best) continue;
       best = d2;
       course = math.atan2((r.lon[i] - r.lon[h]) * g.lonMetres, (r.lat[i] - r.lat[h]) * unitMetres) * 180 / math.pi;

@@ -17,33 +17,33 @@ import 'package:navi/widgets/speed_widgets.dart';
 import 'support/harness.dart';
 
 Position _at(int second) => Position(
-      latitude: 50.0 + second * 0.00012,
-      longitude: 10.0,
-      timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
-      accuracy: 5,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 0,
-      headingAccuracy: 0,
-      speed: 14,
-      speedAccuracy: 0,
-    );
+  latitude: 50.0 + second * 0.00012,
+  longitude: 10.0,
+  timestamp: DateTime(2026, 12, 22, 10).add(Duration(seconds: second)),
+  accuracy: 5,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: 14,
+  speedAccuracy: 0,
+);
 
 Map<String, Object> _stored() => {
-      'note_settings': '{"ask":false,"send":false}',
-      'sign_game': jsonEncode({
-        'version': 2,
-        'on': true,
-        'signs': [
-          for (final (i, (kind, lat)) in const [
-            ('stop', 50.0026),
-            ('priorityRoad', 50.0034),
-            ('trafficLight', 50.0042),
-          ].indexed)
-            jsonEncode({'id': i, 'kind': kind, 'lat': lat, 'lon': 10.0, 'bearing': 0}),
-        ],
-      }),
-    };
+  'note_settings': '{"ask":false,"send":false}',
+  'sign_game': jsonEncode({
+    'version': 2,
+    'on': true,
+    'signs': [
+      for (final (i, (kind, lat)) in const [
+        ('stop', 50.0026),
+        ('priorityRoad', 50.0034),
+        ('trafficLight', 50.0042),
+      ].indexed)
+        jsonEncode({'id': i, 'kind': kind, 'lat': lat, 'lon': 10.0, 'bearing': 0}),
+    ],
+  }),
+};
 
 final _inList = find.descendant(of: find.byType(SignColumn), matching: find.byType(SignIcon));
 final _menu = find.byKey(const ValueKey('map-menu-toggle'));
@@ -64,7 +64,9 @@ void main() {
           await settle();
           if (navigating) {
             tester.widget<FlutterMap>(find.byType(FlutterMap)).options.onLongPress!(
-                const TapPosition(Offset.zero, Offset.zero), const LatLng(50.01, 10));
+              const TapPosition(Offset.zero, Offset.zero),
+              const LatLng(50.01, 10),
+            );
             await settle();
             await tester.ensureVisible(find.text('Starten'));
             await tester.tap(find.text('Starten'));
@@ -112,8 +114,9 @@ void main() {
           }
           // The open menu ends above the end button.
           await openMenu(tester, settle);
-          final entries = tester.getRect(find.descendant(
-              of: find.byType(MapMenu), matching: find.byType(SingleChildScrollView)));
+          final entries = tester.getRect(
+            find.descendant(of: find.byType(MapMenu), matching: find.byType(SingleChildScrollView)),
+          );
           final end = navigating ? find.byType(EndButton) : find.byTooltip('Freie Fahrt beenden');
           expect(entries.overlaps(tester.getRect(end)), isFalse);
         });

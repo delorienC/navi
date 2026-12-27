@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
+
 import '../logic/voice_level.dart';
+
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,10 +77,8 @@ class StorageService {
 
   Future<void> setTravelMode(TravelMode m) async => (await _p).setInt(_modeKey, m.index);
 
-  Future<MapViewSettings> mapView() async =>
-      MapViewSettings.decode((await _p).getString(_mapViewKey));
-  Future<void> setMapView(MapViewSettings v) async =>
-      (await _p).setString(_mapViewKey, v.encode());
+  Future<MapViewSettings> mapView() async => MapViewSettings.decode((await _p).getString(_mapViewKey));
+  Future<void> setMapView(MapViewSettings v) async => (await _p).setString(_mapViewKey, v.encode());
 
   /// The saved sound level; an old on/off choice becomes on/off.
   Future<VoiceLevel> voiceLevel() async {
@@ -100,7 +100,10 @@ class StorageService {
 
   Future<void> setPermit(String zone, LatLng? town) async => zone.isEmpty
       ? (await _p).remove(_permitKey)
-      : (await _p).setStringList(_permitKey, [zone, if (town != null) ...['${town.latitude}', '${town.longitude}']]);
+      : (await _p).setStringList(_permitKey, [
+          zone,
+          if (town != null) ...['${town.latitude}', '${town.longitude}'],
+        ]);
 
   Future<bool> headUpHintSeen() async => (await _p).getBool(_headUpHintKey) ?? false;
   Future<void> setHeadUpHintSeen() async => (await _p).setBool(_headUpHintKey, true);
@@ -140,8 +143,8 @@ class StorageService {
     return (sign: sign, length: length, driven: driven, at: LatLng(lat, lon));
   }
 
-  Future<void> setLimitLength(int sign, int length, double driven, LatLng at) async => (await _p).setStringList(
-      _limitLengthKey, ['$sign', '$length', '$driven', '${at.latitude}', '${at.longitude}']);
+  Future<void> setLimitLength(int sign, int length, double driven, LatLng at) async =>
+      (await _p).setStringList(_limitLengthKey, ['$sign', '$length', '$driven', '${at.latitude}', '${at.longitude}']);
 
   Future<void> clearLimitLength() async => (await _p).remove(_limitLengthKey);
 
@@ -158,11 +161,16 @@ class StorageService {
   /// Adds a stretch, replacing the same stretch saved before, and keeps only
   /// the last [maxOwnTrails].
   Future<void> addOwnTrail(OwnTrail trail) => _changeTrails(() async {
-        final kept = [for (final t in await ownTrails()) if (!sameStretch(t, trail)) t.encode()];
-        final raw = [...kept, trail.encode()];
-        await (await _p).setStringList(_ownTrailsKey,
-            raw.length > maxOwnTrails ? raw.sublist(raw.length - maxOwnTrails) : raw);
-      });
+    final kept = [
+      for (final t in await ownTrails())
+        if (!sameStretch(t, trail)) t.encode(),
+    ];
+    final raw = [...kept, trail.encode()];
+    await (await _p).setStringList(
+      _ownTrailsKey,
+      raw.length > maxOwnTrails ? raw.sublist(raw.length - maxOwnTrails) : raw,
+    );
+  });
 
   /// Changes of the stretches one after the other, so none is lost. A failed
   /// one is reported to its caller and does not hold up the next.
@@ -176,15 +184,21 @@ class StorageService {
 
   /// Forgets exactly this stretch and no other that lies about the same place.
   Future<void> dropOwnTrail(OwnTrail trail) => _changeTrails(() async {
-        final kept = [for (final t in await ownTrails()) if (t.encode() != trail.encode()) t.encode()];
-        await (await _p).setStringList(_ownTrailsKey, kept);
-      });
+    final kept = [
+      for (final t in await ownTrails())
+        if (t.encode() != trail.encode()) t.encode(),
+    ];
+    await (await _p).setStringList(_ownTrailsKey, kept);
+  });
 
   /// Forgets a stretch, e.g. when the driver switched its limit off.
   Future<void> removeOwnTrail(OwnTrail trail) => _changeTrails(() async {
-        final kept = [for (final t in await ownTrails()) if (!sameStretch(t, trail)) t.encode()];
-        await (await _p).setStringList(_ownTrailsKey, kept);
-      });
+    final kept = [
+      for (final t in await ownTrails())
+        if (!sameStretch(t, trail)) t.encode(),
+    ];
+    await (await _p).setStringList(_ownTrailsKey, kept);
+  });
 
   /// The town borders the driver marked; on the way back the town begins and
   /// ends there by itself. Oldest first.
@@ -199,19 +213,23 @@ class StorageService {
 
   /// Takes [removed] out of the saved borders and adds [added]. All others
   /// stay, also those the caller has not read yet or that cannot be read.
-  Future<void> changeTownGates({required List<TownGate> removed, required List<TownGate> added}) =>
-      _gateChanges = _gateChanges.then((_) async {
+  Future<void> changeTownGates({
+    required List<TownGate> removed,
+    required List<TownGate> added,
+  }) => _gateChanges = _gateChanges
+      .then((_) async {
         final gone = {for (final g in removed) g.encode()};
         final kept = [
           for (final r in (await _p).getStringList(_townGatesKey) ?? const <String>[])
-            if (TownGate.decode(r) case final g?) ...[
-              if (!gone.contains(g.encode()) && !added.any(g.sameAs)) r,
-            ] else
-              r,
+            if (TownGate.decode(r) case final g?) ...[if (!gone.contains(g.encode()) && !added.any(g.sameAs)) r] else r,
         ];
         final all = [...kept, for (final g in added) g.encode()];
-        await (await _p).setStringList(_townGatesKey, all.length > maxTownGates ? all.sublist(all.length - maxTownGates) : all);
-      }).catchError((Object _) {});
+        await (await _p).setStringList(
+          _townGatesKey,
+          all.length > maxTownGates ? all.sublist(all.length - maxTownGates) : all,
+        );
+      })
+      .catchError((Object _) {});
 
   /// One change after the other; one that fails does not stop the next.
   Future<void> _gateChanges = Future.value();
@@ -219,24 +237,19 @@ class StorageService {
   /// The reports of the driver (roadworks, closure, jam) as they were saved.
   Future<List<String>> roadReportsRaw() async => (await _p).getStringList(_roadReportsKey) ?? const [];
 
-  Future<void> setRoadReports(List<String> encoded) async =>
-      (await _p).setStringList(_roadReportsKey, encoded);
+  Future<void> setRoadReports(List<String> encoded) async => (await _p).setStringList(_roadReportsKey, encoded);
 
   /// Whether the notes of a drive go to OpenStreetMap, and whether to ask.
-  Future<NoteSettings> noteSettings() async =>
-      NoteSettings.decode((await _p).getString(_noteSettingsKey));
-  Future<void> setNoteSettings(NoteSettings s) async =>
-      (await _p).setString(_noteSettingsKey, s.encode());
+  Future<NoteSettings> noteSettings() async => NoteSettings.decode((await _p).getString(_noteSettingsKey));
+  Future<void> setNoteSettings(NoteSettings s) async => (await _p).setString(_noteSettingsKey, s.encode());
 
   /// The notes that could not be sent yet, as saved by the queue.
   Future<List<String>> noteQueue() async => (await _p).getStringList(_noteQueueKey) ?? const [];
-  Future<void> setNoteQueue(List<String> encoded) async =>
-      (await _p).setStringList(_noteQueueKey, encoded);
+  Future<void> setNoteQueue(List<String> encoded) async => (await _p).setStringList(_noteQueueKey, encoded);
 
   /// The inputs of a drive that are not checked yet.
   Future<List<String>> tripInputs() async => (await _p).getStringList(_tripInputsKey) ?? const [];
-  Future<void> setTripInputs(List<String> encoded) async =>
-      (await _p).setStringList(_tripInputsKey, encoded);
+  Future<void> setTripInputs(List<String> encoded) async => (await _p).setStringList(_tripInputsKey, encoded);
 
   /// The game mode: on or off, the signs, the counted inputs and the points of [day].
   /// Before version 2 "Schild Ampel" was the only way to note the lights, so
@@ -258,20 +271,14 @@ class StorageService {
 
   static String _oldLight(String sign) => sign.replaceFirst('"kind":"trafficLight"', '"kind":"trafficLightHere"');
 
-  Future<void> setGame(
-          {required bool on,
-          required List<String> signs,
-          required List<String> counted,
-          required String day,
-          required int points}) async =>
-      (await _p).setString(
-          _gameKey,
-          jsonEncode({
-            'version': _gameVersion,
-            'on': on,
-            'signs': signs,
-            'counted': counted,
-            'day': day,
-            'points': points,
-          }));
+  Future<void> setGame({
+    required bool on,
+    required List<String> signs,
+    required List<String> counted,
+    required String day,
+    required int points,
+  }) async => (await _p).setString(
+    _gameKey,
+    jsonEncode({'version': _gameVersion, 'on': on, 'signs': signs, 'counted': counted, 'day': day, 'points': points}),
+  );
 }

@@ -68,12 +68,18 @@ void main() {
         'id': 1,
         'tags': {'highway': 'primary', 'maxspeed': '100'},
         'geometry': [
-          for (var i = 0; i <= 10; i++) {'lat': 50.0 + i * 0.0018, 'lon': 10.0}
+          for (var i = 0; i <= 10; i++) {'lat': 50.0 + i * 0.0018, 'lon': 10.0},
         ],
       };
       final watch = SpeedWatch(
         OverpassService(
-            client: MockClient((_) async => jsonResponse({'elements': [way]})), wait: (_) async {}),
+          client: MockClient(
+            (_) async => jsonResponse({
+              'elements': [way],
+            }),
+          ),
+          wait: (_) async {},
+        ),
         storage: StorageService(),
         onOwnSet: (at, own, map, win) => notes.addOwnLimit(at, own, map, _t, win),
       );
@@ -102,8 +108,7 @@ void main() {
     });
 
     test('reports from before the drive are left out', () {
-      notes.syncReports([_report('1', ReportKind.closure, _a, at0: _t.subtract(const Duration(hours: 2)))],
-          since: _t);
+      notes.syncReports([_report('1', ReportKind.closure, _a, at0: _t.subtract(const Duration(hours: 2)))], since: _t);
       expect(notes.isEmpty, isTrue);
     });
 
@@ -119,8 +124,7 @@ void main() {
   group('one place counts once', () {
     test('same kind under 50 m is one entry, the newest', () {
       notes.syncReports([_report('1', ReportKind.closure, _a)], since: _t);
-      notes.syncReports([_report('2', ReportKind.closure, _near, at0: _t.add(const Duration(minutes: 1)))],
-          since: _t);
+      notes.syncReports([_report('2', ReportKind.closure, _near, at0: _t.add(const Duration(minutes: 1)))], since: _t);
       expect(notes.list.single.id, 'r2');
     });
 
@@ -135,8 +139,8 @@ void main() {
   });
 
   group('text', () {
-    DriveNote note(NoteKind k, {int? own, int? map, int? kmh, bool ended = false}) => DriveNote(
-        id: 'x', kind: k, position: _a, time: _t, ownKmh: own, mapKmh: map, kmh: kmh, ended: ended);
+    DriveNote note(NoteKind k, {int? own, int? map, int? kmh, bool ended = false}) =>
+        DriveNote(id: 'x', kind: k, position: _a, time: _t, ownKmh: own, mapKmh: map, kmh: kmh, ended: ended);
 
     test('the note says what the driver entered, with time, source and both languages', () {
       final text = noteBody(note(NoteKind.speed, own: 80, map: 100));

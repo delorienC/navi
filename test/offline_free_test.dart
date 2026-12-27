@@ -24,21 +24,24 @@ final _goal = Place(name: 'Ziel', subtitle: '', location: _at(4000));
 final _home = Place(name: 'Zuhause', subtitle: '', location: _at(80));
 
 Map<String, dynamic> _way(int id, double lon, String speed) => {
-      'type': 'way',
-      'id': id,
-      'tags': {'highway': 'primary', 'maxspeed': speed},
-      'geometry': [
-        for (var i = 0; i <= 40; i++) {'lat': 50.0 + 0.04 * i / 40, 'lon': lon}
-      ],
-    };
+  'type': 'way',
+  'id': id,
+  'tags': {'highway': 'primary', 'maxspeed': speed},
+  'geometry': [
+    for (var i = 0; i <= 40; i++) {'lat': 50.0 + 0.04 * i / 40, 'lon': lon},
+  ],
+};
 
 Map<String, dynamic> _straight(LatLng from, LatLng to) {
   Map<String, Object> step(String type, LatLng at, double d) => {
-        'distance': d,
-        'duration': d / 14,
-        'name': 'Weg',
-        'maneuver': {'type': type, 'location': [at.longitude, at.latitude]},
-      };
+    'distance': d,
+    'duration': d / 14,
+    'name': 'Weg',
+    'maneuver': {
+      'type': type,
+      'location': [at.longitude, at.latitude],
+    },
+  };
   final len = (to.latitude - from.latitude).abs() / _metre;
   return {
     'code': 'Ok',
@@ -49,13 +52,15 @@ Map<String, dynamic> _straight(LatLng from, LatLng to) {
         'geometry': {
           'coordinates': [
             [from.longitude, from.latitude],
-            [to.longitude, to.latitude]
-          ]
+            [to.longitude, to.latitude],
+          ],
         },
         'legs': [
-          {'steps': [step('depart', from, len), step('arrive', to, 0)]}
+          {
+            'steps': [step('depart', from, len), step('arrive', to, 0)],
+          },
         ],
-      }
+      },
     ],
   };
 }
@@ -101,13 +106,14 @@ void main() {
       keepAwake: TestKeepAwake(),
       now: () => now,
       overpass: OverpassService(
-          client: MockClient((_) async {
-            roadRequests++;
-            return jsonResponse({
-              'elements': [_way(1, 10.0, '70'), _way(2, 10.01, '30')]
-            });
-          }),
-          wait: (_) async {}),
+        client: MockClient((_) async {
+          roadRequests++;
+          return jsonResponse({
+            'elements': [_way(1, 10.0, '70'), _way(2, 10.01, '30')],
+          });
+        }),
+        wait: (_) async {},
+      ),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
   });
@@ -123,8 +129,13 @@ void main() {
   Future<void> drive(double m, int seconds, {double east = 0, double heading = 0}) async {
     for (var i = 0; i < seconds; i++) {
       now = now.add(const Duration(seconds: 1));
-      c.applyPosition(_at(m + i * 14, east: east),
-          speed: 14, accuracy: 5, heading: heading, time: now);
+      c.applyPosition(
+        _at(m + i * 14, east: east),
+        speed: 14,
+        accuracy: 5,
+        heading: heading,
+        time: now,
+      );
     }
     await idle();
   }
@@ -144,18 +155,25 @@ void main() {
     // turn off to the east onto the road with limit 30, over three fixes and more
     for (var i = 1; i <= 8; i++) {
       now = now.add(const Duration(seconds: 1));
-      c.applyPosition(LatLng(_at(600).latitude + i * 1e-5, 10.0 + 0.0008 * i),
-          speed: 10, accuracy: 5, heading: 90, time: now);
+      c.applyPosition(
+        LatLng(_at(600).latitude + i * 1e-5, 10.0 + 0.0008 * i),
+        speed: 10,
+        accuracy: 5,
+        heading: 90,
+        time: now,
+      );
     }
     await idle(80);
     for (var i = 0; i < 10; i++) {
       now = now.add(const Duration(seconds: 1));
-      c.applyPosition(LatLng(_at(620).latitude + i * 1e-4, 10.01),
-          speed: 10, accuracy: 5, heading: 0, time: now);
+      c.applyPosition(LatLng(_at(620).latitude + i * 1e-4, 10.01), speed: 10, accuracy: 5, heading: 0, time: now);
     }
     await idle(80);
-    expect(asked.where((u) => u.queryParameters.containsKey('bearings')), isNotEmpty,
-        reason: 'the new route is asked for');
+    expect(
+      asked.where((u) => u.queryParameters.containsKey('bearings')),
+      isNotEmpty,
+      reason: 'the new route is asked for',
+    );
     expect(roadRequests, greaterThan(before), reason: 'the roads beside the route are loaded');
     expect(c.nav?.offRoute, isFalse, reason: 'the new route is taken');
   });

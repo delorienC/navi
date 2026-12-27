@@ -54,7 +54,10 @@ class DrivenWay {
   List<LatLng> get back => _way.length > 1 ? _way.reversed.toList() : const [];
   List<List<LatLng>> get refused => _meant.toList();
 
-  Iterable<List<LatLng>> get _meant => [for (final l in _left) if (_odometer - l.at >= meant) l.way];
+  Iterable<List<LatLng>> get _meant => [
+    for (final l in _left)
+      if (_odometer - l.at >= meant) l.way,
+  ];
 
   void clear() {
     _way.clear();

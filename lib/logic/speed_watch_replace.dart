@@ -51,8 +51,16 @@ extension SpeedWatchReplace on SpeedWatch {
     // The same stretch is cut again and again while the car drives along it:
     // only its first form comes back with "zurück", only its last one goes.
     final cut = {for (final a in _cover.added) a.encode()}, gone = {for (final o in removed) o.encode()};
-    _cover.old = [..._cover.old, for (final o in removed) if (!cut.contains(o.encode())) o];
-    _cover.added = [for (final a in _cover.added) if (!gone.contains(a.encode())) a, ...added];
+    _cover.old = [
+      ..._cover.old,
+      for (final o in removed)
+        if (!cut.contains(o.encode())) o,
+    ];
+    _cover.added = [
+      for (final a in _cover.added)
+        if (!gone.contains(a.encode())) a,
+      ...added,
+    ];
     _swapSaved(removed, added);
     if (_cover.told || removed.every((o) => o.kmh == t.kmh)) return;
     _cover.told = true;

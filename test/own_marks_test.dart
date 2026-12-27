@@ -21,13 +21,14 @@ const _m = 1 / 111195.0;
 LatLng _at(double metres) => LatLng(50 + metres * _m, 10);
 
 OwnTrail _trail(LatLng? from, {int kmh = 50}) => OwnTrail(
-    sign: kmh,
-    kmh: kmh,
-    roadClass: RoadClass.urban,
-    from: from,
-    to: _at(2000),
-    startedAt: DateTime(2026, 12, 20),
-    endedAt: DateTime(2026, 12, 20));
+  sign: kmh,
+  kmh: kmh,
+  roadClass: RoadClass.urban,
+  from: from,
+  to: _at(2000),
+  startedAt: DateTime(2026, 12, 20),
+  endedAt: DateTime(2026, 12, 20),
+);
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
@@ -43,8 +44,7 @@ void main() {
     });
 
     test('the same limit at the same place shows once, the one in force wins', () {
-      final marks = ownMarks([_trail(_at(100)), _trail(_at(110))],
-          currentFrom: _at(105), currentKmh: 50);
+      final marks = ownMarks([_trail(_at(100)), _trail(_at(110))], currentFrom: _at(105), currentKmh: 50);
       expect(marks, hasLength(1));
       expect(marks.single.current, isTrue);
     });
@@ -64,8 +64,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       storage = StorageService();
       changes = 0;
-      watch = SpeedWatch(OverpassService(),
-          storage: storage, onChange: () => changes++);
+      watch = SpeedWatch(OverpassService(), storage: storage, onChange: () => changes++);
     });
 
     test('saved stretches are shown without a navigation', () async {
@@ -104,10 +103,15 @@ void main() {
 
   group('on the map', () {
     Future<void> pump(WidgetTester t, List<OwnMark> marks, {double zoom = 15}) => t.pumpWidget(
-        MaterialApp(
-            home: FlutterMap(
-                options: MapOptions(initialCenter: _at(100), initialZoom: zoom),
-                children: [SignGroupsLayer(signs: [for (final m in marks) limitSign(m)])])));
+      MaterialApp(
+        home: FlutterMap(
+          options: MapOptions(initialCenter: _at(100), initialZoom: zoom),
+          children: [
+            SignGroupsLayer(signs: [for (final m in marks) limitSign(m)]),
+          ],
+        ),
+      ),
+    );
 
     testWidgets('a limit shows as a blue-ringed sign, a lifted one as the lifting sign', (t) async {
       await pump(t, [OwnMark(_at(100), 50), OwnMark(_at(160), -1)], zoom: 17);

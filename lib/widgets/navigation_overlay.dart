@@ -65,7 +65,6 @@ class NavigationOverlay extends StatelessWidget {
   /// The drive hint from the motion sensors, null if none.
   final DriveHint? driveHint;
 
-
   /// The buttons for direction and centring on the map.
   final CornerBuilder corner;
 
@@ -119,71 +118,79 @@ class NavigationOverlay extends StatelessWidget {
       parking: c.parkWays.followed?.place.kind,
     );
     // Portrait: 8 dp above the speedometer.
-    final columnBottom = rowBottom +
-        barHeight +
-        12 +
-        portraitTachoHeight(MediaQuery.sizeOf(context), pad, barHeight) +
-        8;
+    final columnBottom =
+        rowBottom + barHeight + 12 + portraitTachoHeight(MediaQuery.sizeOf(context), pad, barHeight) + 8;
     final roomBelow = height - topInset - columnBottom;
     final places = rowSlots(roomBelow), tight = roomBelow < roomForMessages;
     // Portrait: the open menu ends above the speedometer.
     // In landscape the menu ends above the end button and the map notice.
-    final menuRoom = math.max(2 * MapMenu.size,
-        landscape ? height - pad.top - 8 - MapMenu.size - rowBottom - EndButton.size - 8 : height - topInset - columnBottom);
-    final menuButton = MapMenu(state: menu, mirrored: true, maxHeight: menuRoom, entries: [
-      if (c.canSwitchNotes)
+    final menuRoom = math.max(
+      2 * MapMenu.size,
+      landscape
+          ? height - pad.top - 8 - MapMenu.size - rowBottom - EndButton.size - 8
+          : height - topInset - columnBottom,
+    );
+    final menuButton = MapMenu(
+      state: menu,
+      mirrored: true,
+      maxHeight: menuRoom,
+      entries: [
+        if (c.canSwitchNotes)
+          MapMenuEntry(
+            icon: c.sendingNotes ? Icons.cloud_upload : Icons.cloud_off,
+            tooltip: Texts.sendNotesSwitchTitle,
+            note: Texts.sendNotesSwitchNote,
+            semantics: Texts.sendNotesSwitchSemantics(c.sendingNotes),
+            on: c.sendingNotes,
+            keepOpen: true,
+            onTap: () {
+              final on = !c.sendingNotes;
+              c.setSendingNotes(on);
+              ScaffoldMessenger.maybeOf(context)
+                ?..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(on ? Texts.sendNotesOnToast : Texts.sendNotesOffToast),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+            },
+          ),
+        micMenuEntry(context, c),
+        gameMenuEntry(c),
+        ...reviewMenuEntries(c),
+        voiceCommandsMenuEntry(context, c.mic),
+        ...testLogMenuEntries(context),
+        soundMenuEntry(context, c),
+        MapMenuEntry(icon: Icons.alt_route, tooltip: ScreenTexts.overview, onTap: onOverview),
         MapMenuEntry(
-          icon: c.sendingNotes ? Icons.cloud_upload : Icons.cloud_off,
-          tooltip: Texts.sendNotesSwitchTitle,
-          note: Texts.sendNotesSwitchNote,
-          semantics: Texts.sendNotesSwitchSemantics(c.sendingNotes),
-          on: c.sendingNotes,
-          keepOpen: true,
-          onTap: () {
-            final on = !c.sendingNotes;
-            c.setSendingNotes(on);
-            ScaffoldMessenger.maybeOf(context)
-              ?..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(
-                  content: Text(on ? Texts.sendNotesOnToast : Texts.sendNotesOffToast),
-                  duration: const Duration(seconds: 2)));
-          },
-        ),
-      micMenuEntry(context, c),
-      gameMenuEntry(c),
-      ...reviewMenuEntries(c),
-      voiceCommandsMenuEntry(context, c.mic),
-      ...testLogMenuEntries(context),
-      soundMenuEntry(context, c),
-      MapMenuEntry(icon: Icons.alt_route, tooltip: ScreenTexts.overview, onTap: onOverview),
-      MapMenuEntry(icon: Icons.flip, tooltip: Texts.menuHeadUp,
+          icon: Icons.flip,
+          tooltip: Texts.menuHeadUp,
           semantics: Texts.menuHeadUpSemantics,
-          onTap: c.openHeadUp),
-      if (onMapView != null)
-        MapMenuEntry(
+          onTap: c.openHeadUp,
+        ),
+        if (onMapView != null)
+          MapMenuEntry(
             icon: Icons.tune,
             tooltip: Texts.menuMapView,
             semantics: Texts.mapViewSemantics,
-            onTap: onMapView!),
-      ...roadDataMenuEntries(context),
-    ]);
-    Widget speedometer({bool portrait = false, double width = 330, double gap = 200}) => Speedometer(
-          speed: c.speed,
-          limit: c.limits.shownLimit,
-          over: c.limits.over,
-          hint: driveHint,
-          portrait: portrait,
-          maxHeight: tachoMaxHeight(height, barHeight),
-          width: width,
-          gap: gap,
-          showFine: showFine,
-        );
-    final bar = NavigationBottomBar(
-      nav: c.nav,
-      route: route,
-      simulating: c.simulating,
-      column: landscape,
+            onTap: onMapView!,
+          ),
+        ...roadDataMenuEntries(context),
+      ],
     );
+    Widget speedometer({bool portrait = false, double width = 330, double gap = 200}) => Speedometer(
+      speed: c.speed,
+      limit: c.limits.shownLimit,
+      over: c.limits.over,
+      hint: driveHint,
+      portrait: portrait,
+      maxHeight: tachoMaxHeight(height, barHeight),
+      width: width,
+      gap: gap,
+      showFine: showFine,
+    );
+    final bar = NavigationBottomBar(nav: c.nav, route: route, simulating: c.simulating, column: landscape);
     final actions = DriveActionBar(controller: c, landscape: landscape, voiceMode: c.mic.on);
     final signSize = listSignSizeFor(MediaQuery.sizeOf(context), pad, scaler);
     final limitSign = MapLimitSign(
@@ -200,159 +207,188 @@ class NavigationOverlay extends StatelessWidget {
     );
     // The signs stand under the limit, above [bottom] and under [top].
     SignColumn signColumn(double top, double bottom, int max) => SignColumn(
-        controller: c,
-        limit: limitSign,
-        size: signSize,
-        slots: signSlots(height - top - bottom, scaler, signSize, max,
-            twoBoards: c.limits.shownWindow != null && c.limits.limitLeft != null));
+      controller: c,
+      limit: limitSign,
+      size: signSize,
+      slots: signSlots(
+        height - top - bottom,
+        scaler,
+        signSize,
+        max,
+        twoBoards: c.limits.shownWindow != null && c.limits.limitLeft != null,
+      ),
+    );
     final rightPad = 12 + pad.right;
     final column = signColumn(pad.top + 8, pad.bottom + 32, maxSlotsLandscape); // landscape
-    return Stack(children: [
-      if (landscape)
-        Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: left,
-          child: Material(
-            elevation: 8,
-            color: context.panelColor,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                  10 + pad.left, pad.top + 8, 10, math.max(8, pad.bottom)),
-              // Banner on top, the speedometer in the gap, below it the
-              // arrival line and the action bar, which are fixed.
-              child: Column(children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (_, box) => Column(children: [
-                      banner(box.maxHeight),
-                      Expanded(
-                        child: LayoutBuilder(builder: (_, gap) {
-                          return Center(
-                            child: speedometer(width: gap.maxWidth, gap: gap.maxHeight),
-                          );
-                        }),
+    return Stack(
+      children: [
+        if (landscape)
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: left,
+            child: Material(
+              elevation: 8,
+              color: context.panelColor,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(10 + pad.left, pad.top + 8, 10, math.max(8, pad.bottom)),
+                // Banner on top, the speedometer in the gap, below it the
+                // arrival line and the action bar, which are fixed.
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (_, box) => Column(
+                          children: [
+                            banner(box.maxHeight),
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (_, gap) {
+                                  return Center(
+                                    child: speedometer(width: gap.maxWidth, gap: gap.maxHeight),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ]),
-                  ),
+                    ),
+                    bar,
+                    const SizedBox(height: 8),
+                    actions,
+                  ],
                 ),
-                bar,
-                const SizedBox(height: 8),
-                actions,
-              ]),
+              ),
             ),
           ),
-        ),
         // Under what stands at the top right: nothing there may be covered.
-      if (landscape)
-        Positioned(
+        if (landscape)
+          Positioned(
             left: left + 12 + 72 + 8,
             right: 0,
             top: 0,
             bottom: 0,
             child: CornerAboveEnd(
-                menu: menu,
-                corner: corner,
-                topInset: topInset,
-                mapWidth: width - left,
-                right: rightPad,
-                bottom: rowBottom,
-                park: ParkButton.shown(c) ? ParkButton(controller: c) : null)),
-      if (landscape)
-        Positioned(
-          left: left + 12 + 72 + 8,
-          right: 8 + pad.right,
-          top: pad.top + 8,
-          child: TopRight(
-            onHeight: (h) => reportTop(pad.top + 8 + h),
-            messages: c.mic,
-            mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
-            menu: menuButton,
-            below: [
-              StatusStrips(controller: c, onOpen: onTraffic, capsule: true, listSlots: column.slots),
-              DetourNotice(controller: c),
-              MicPills(mic: c.mic, align: CrossAxisAlignment.end),
-            ],
+              menu: menu,
+              corner: corner,
+              topInset: topInset,
+              mapWidth: width - left,
+              right: rightPad,
+              bottom: rowBottom,
+              park: ParkButton.shown(c) ? ParkButton(controller: c) : null,
+            ),
           ),
-        ),
-      if (!landscape) ...[
-        Positioned(
-          left: 12,
-          bottom: rowBottom + barHeight + 12,
-          child: speedometer(portrait: true, width: width - 12 - rightPad),
-        ),
-        Positioned(
-          left: 8,
-          right: 8,
-          bottom: rowBottom,
-          child: actions,
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: MeasureHeight(onHeight: onPanelHeight, child: bar),
-        ),
-        Positioned(
-          // Not even room for one below the menu: between that and the end button.
-          left: roomBelow < MapCorner.one ? 12 + EndButton.compactSize + 8 : 12,
-          right: rightPad + (roomBelow < MapCorner.one ? MapMenu.size + 4 : 0),
-          bottom: columnBottom,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            if (ParkButton.shown(c)) ParkButton(controller: c),
-            Expanded(child: Align(alignment: Alignment.bottomRight, child: HiddenUnderMenu(menu: menu, child: corner(narrow: roomBelow < MapCorner.both)))),
-          ]),
-        ),
-        // Last: the open menu lies over the LED display and the buttons.
-        Positioned(
-          top: pad.top + 8,
-          left: 10,
-          right: 10,
-          child: MeasureHeight(
-            onHeight: (h) => onTopInset?.call(pad.top + 8 + h),
-            child: Column(children: [
-              MeasureHeight(
-                // Banner, strips and the row of the menu under them.
-                onHeight: (h) => reportTop(pad.top + 8 + h + 8 + MapMenu.size),
-                child: Column(children: [
-                  banner(),
-                  StatusStrips(controller: c, onOpen: onTraffic, listSlots: places),
-                  DetourNotice(controller: c),
-                ]),
-              ),
-              TopCorners(
-                messages: c.mic,
-                leading: EndButton(onEnd: c.stopNavigation, diameter: EndButton.compactSize),
-                leadingWidth: EndButton.compactSize,
-                mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
-                pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
-                menu: menuButton,
-                tight: tight,
-                signs: HiddenUnderMenu(
-                    menu: menu,
-                    child: SignColumn(
+        if (landscape)
+          Positioned(
+            left: left + 12 + 72 + 8,
+            right: 8 + pad.right,
+            top: pad.top + 8,
+            child: TopRight(
+              onHeight: (h) => reportTop(pad.top + 8 + h),
+              messages: c.mic,
+              mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
+              menu: menuButton,
+              below: [
+                StatusStrips(controller: c, onOpen: onTraffic, capsule: true, listSlots: column.slots),
+                DetourNotice(controller: c),
+                MicPills(mic: c.mic, align: CrossAxisAlignment.end),
+              ],
+            ),
+          ),
+        if (!landscape) ...[
+          Positioned(
+            left: 12,
+            bottom: rowBottom + barHeight + 12,
+            child: speedometer(portrait: true, width: width - 12 - rightPad),
+          ),
+          Positioned(left: 8, right: 8, bottom: rowBottom, child: actions),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: MeasureHeight(onHeight: onPanelHeight, child: bar),
+          ),
+          Positioned(
+            // Not even room for one below the menu: between that and the end button.
+            left: roomBelow < MapCorner.one ? 12 + EndButton.compactSize + 8 : 12,
+            right: rightPad + (roomBelow < MapCorner.one ? MapMenu.size + 4 : 0),
+            bottom: columnBottom,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (ParkButton.shown(c)) ParkButton(controller: c),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: HiddenUnderMenu(
+                      menu: menu,
+                      child: corner(narrow: roomBelow < MapCorner.both),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Last: the open menu lies over the LED display and the buttons.
+          Positioned(
+            top: pad.top + 8,
+            left: 10,
+            right: 10,
+            child: MeasureHeight(
+              onHeight: (h) => onTopInset?.call(pad.top + 8 + h),
+              child: Column(
+                children: [
+                  MeasureHeight(
+                    // Banner, strips and the row of the menu under them.
+                    onHeight: (h) => reportTop(pad.top + 8 + h + 8 + MapMenu.size),
+                    child: Column(
+                      children: [
+                        banner(),
+                        StatusStrips(controller: c, onOpen: onTraffic, listSlots: places),
+                        DetourNotice(controller: c),
+                      ],
+                    ),
+                  ),
+                  TopCorners(
+                    messages: c.mic,
+                    leading: EndButton(onEnd: c.stopNavigation, diameter: EndButton.compactSize),
+                    leadingWidth: EndButton.compactSize,
+                    mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
+                    pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
+                    menu: menuButton,
+                    tight: tight,
+                    signs: HiddenUnderMenu(
+                      menu: menu,
+                      child: SignColumn(
                         controller: c,
                         limit: limitSign,
                         size: signSize,
                         slots: places,
                         tight: tight,
-                        row: true)),
+                        row: true,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ]),
+            ),
           ),
+        ],
+        if (landscape) ...[
+          Positioned(
+            right: rightPad,
+            bottom: rowBottom,
+            child: EndButton(onEnd: c.stopNavigation),
+          ),
+          Positioned(left: left + 12, top: pad.top + 8, child: column),
+        ],
+        // Last: the sign of an understood voice command lies over everything.
+        Positioned.fill(
+          child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0),
         ),
       ],
-      if (landscape) ...[
-        Positioned(right: rightPad, bottom: rowBottom, child: EndButton(onEnd: c.stopNavigation)),
-        Positioned(
-          left: left + 12,
-          top: pad.top + 8,
-          child: column,
-        ),
-      ],
-      // Last: the sign of an understood voice command lies over everything.
-      Positioned.fill(child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0)),
-    ]);
+    );
   }
 }

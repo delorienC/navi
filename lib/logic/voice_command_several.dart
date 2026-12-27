@@ -15,7 +15,8 @@ List<VoiceCommand>? severalCommands(String heard) {
   if (parts == null) return null;
   final ranks = {for (final p in parts) _rank(p)};
   // "Ortschaft", said again with its place in one breath: one border.
-  if (ranks.length == 1 && ranks.first == 0 && parts.length > 1 && _townOf(parts.first) == _townOf(parts.last)) return [parts.last];
+  if (ranks.length == 1 && ranks.first == 0 && parts.length > 1 && _townOf(parts.first) == _townOf(parts.last))
+    return [parts.last];
   if (ranks.length < 2) return null;
   final last = parts.last;
   final back = last is SetBack && parts.take(parts.length - 1).every((p) => p is! SetBack) ? last.meters : null;
@@ -27,12 +28,12 @@ const _mostWords = 16;
 
 /// Order of work: town, limit, signs; null for what stands alone only.
 int? _rank(VoiceCommand? c) => switch (c) {
-      StartTown() || EndTown() => 0,
-      SetLimit() || LiftLimit() => 1,
-      ReportSigns() => 2,
-      SetBack(:final sign) || Lasting(:final sign) => sign == null ? null : _rank(sign),
-      _ => null,
-    };
+  StartTown() || EndTown() => 0,
+  SetLimit() || LiftLimit() => 1,
+  ReportSigns() => 2,
+  SetBack(:final sign) || Lasting(:final sign) => sign == null ? null : _rank(sign),
+  _ => null,
+};
 
 /// [words] from [from] on as parts that are all commands, the longest first.
 /// [dead] holds the places from which it does not work.

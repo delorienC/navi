@@ -21,20 +21,18 @@ void main() {
   late RouteResult route;
 
   SpeedWatch build() => SpeedWatch(
-        OverpassService(
-            client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})),
-            wait: (_) async {}),
-        storage: storage,
-      );
+    OverpassService(client: MockClient((_) async => jsonResponse({'remark': 'runtime error'})), wait: (_) async {}),
+    storage: storage,
+  );
 
   Map<String, dynamic> way(int id, double lon, String speed) => {
-        'type': 'way',
-        'id': id,
-        'tags': {'highway': 'primary', 'maxspeed': speed},
-        'geometry': [
-          for (var i = 0; i <= 10; i++) {'lat': 50.0 + 0.02 * i / 10, 'lon': lon}
-        ],
-      };
+    'type': 'way',
+    'id': id,
+    'tags': {'highway': 'primary', 'maxspeed': speed},
+    'geometry': [
+      for (var i = 0; i <= 10; i++) {'lat': 50.0 + 0.02 * i / 10, 'lon': lon},
+    ],
+  };
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -89,11 +87,16 @@ void main() {
   group('beside the route the roads around the car are loaded', () {
     test('a road that is not on the route gives its limit after leaving the route', () async {
       watch = SpeedWatch(
-          OverpassService(
-              client: MockClient((_) async =>
-                  jsonResponse({'elements': [way(1, 10.0, '100'), way(2, 10.01, '30')]})),
-              wait: (_) async {}),
-          storage: storage);
+        OverpassService(
+          client: MockClient(
+            (_) async => jsonResponse({
+              'elements': [way(1, 10.0, '100'), way(2, 10.01, '30')],
+            }),
+          ),
+          wait: (_) async {},
+        ),
+        storage: storage,
+      );
       watch.start(route);
       await _settle();
       for (var i = 0; i < 3; i++) {
@@ -113,13 +116,17 @@ void main() {
     test('on the route nothing extra is loaded', () async {
       var requests = 0;
       watch = SpeedWatch(
-          OverpassService(
-              client: MockClient((_) async {
-                requests++;
-                return jsonResponse({'elements': [way(1, 10.0, '100')]});
-              }),
-              wait: (_) async {}),
-          storage: storage);
+        OverpassService(
+          client: MockClient((_) async {
+            requests++;
+            return jsonResponse({
+              'elements': [way(1, 10.0, '100')],
+            });
+          }),
+          wait: (_) async {},
+        ),
+        storage: storage,
+      );
       watch.start(route);
       await _settle();
       final before = requests;
@@ -155,9 +162,34 @@ void main() {
       final json = osrmNorth();
       final legs = ((json['routes'] as List).first as Map)['legs'] as List;
       (legs.first as Map)['steps'] = [
-        {'distance': 500.0, 'duration': 30.0, 'name': 'A', 'maneuver': {'type': 'depart', 'location': [10.0, 50.0]}},
-        {'distance': 500.0, 'duration': 30.0, 'name': 'B', 'maneuver': {'type': 'turn', 'modifier': 'left', 'location': [10.0, _at(500).latitude]}},
-        {'distance': 0.0, 'duration': 0.0, 'name': '', 'maneuver': {'type': 'arrive', 'location': [10.0, 50.018]}},
+        {
+          'distance': 500.0,
+          'duration': 30.0,
+          'name': 'A',
+          'maneuver': {
+            'type': 'depart',
+            'location': [10.0, 50.0],
+          },
+        },
+        {
+          'distance': 500.0,
+          'duration': 30.0,
+          'name': 'B',
+          'maneuver': {
+            'type': 'turn',
+            'modifier': 'left',
+            'location': [10.0, _at(500).latitude],
+          },
+        },
+        {
+          'distance': 0.0,
+          'duration': 0.0,
+          'name': '',
+          'maneuver': {
+            'type': 'arrive',
+            'location': [10.0, 50.018],
+          },
+        },
       ];
       watch.start(RoutingService.parseOsrm(json, TravelMode.car).first);
       watch.update(_at(100), 0, 14, along: 100);

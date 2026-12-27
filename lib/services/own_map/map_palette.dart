@@ -37,12 +37,12 @@ class MapPalette {
   });
 
   Color letters(LabelKind kind) => switch (kind) {
-        LabelKind.city || LabelKind.town || LabelKind.village => place,
-        LabelKind.suburb => suburb,
-        LabelKind.water => water,
-        LabelKind.street => street,
-        LabelKind.ref => signLetters ?? street,
-      };
+    LabelKind.city || LabelKind.town || LabelKind.village => place,
+    LabelKind.suburb => suburb,
+    LabelKind.water => water,
+    LabelKind.street => street,
+    LabelKind.ref => signLetters ?? street,
+  };
 
   /// The colours of the OpenStreetMap picture, so the own map and pictures
   /// from the network can stand side by side; the pale style lies over both.

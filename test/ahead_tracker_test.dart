@@ -4,8 +4,7 @@ import 'package:navi/logic/echo_guard.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/texts_ahead.dart';
 
-AheadSpot limit(double along, {int kmh = 50, String key = 'a'}) =>
-    AheadSpot(key, AheadKind.limit, along, kmh: kmh);
+AheadSpot limit(double along, {int kmh = 50, String key = 'a'}) => AheadSpot(key, AheadKind.limit, along, kmh: kmh);
 
 double ms(double kmh) => kmh / 3.6;
 
@@ -125,8 +124,11 @@ void main() {
           texts.add(AheadTexts.speakLimit(kmh, m));
           texts.add(AheadTexts.speakRoadworksLimit(kmh, m));
         }
-        texts..add(AheadTexts.speakLimitEnds(m))..add(AheadTexts.speakRoadworks(m))
-          ..add(AheadTexts.speakClosure(m))..add(AheadTexts.speakJam(m));
+        texts
+          ..add(AheadTexts.speakLimitEnds(m))
+          ..add(AheadTexts.speakRoadworks(m))
+          ..add(AheadTexts.speakClosure(m))
+          ..add(AheadTexts.speakJam(m));
       }
       for (final t in texts) {
         // The driver may say "Baustelle voraus in 90 m", too: then the guard

@@ -26,11 +26,7 @@ RouteResult sliceRoute(RouteResult route, double from, double to) {
   }
   final kept = [
     for (final s in route.steps)
-      if (s.alongRoute > a + 5 &&
-          s.alongRoute < b - 5 &&
-          s.maneuver.type != 'depart' &&
-          s.maneuver.type != 'arrive')
-        s,
+      if (s.alongRoute > a + 5 && s.alongRoute < b - 5 && s.maneuver.type != 'depart' && s.maneuver.type != 'arrive') s,
   ];
 
   final steps = <RouteStep>[
@@ -43,14 +39,8 @@ RouteResult sliceRoute(RouteResult route, double from, double to) {
       duration: 0,
     )..alongRoute = 0,
     for (final s in kept)
-      RouteStep(
-        maneuver: s.maneuver,
-        name: s.name,
-        ref: s.ref,
-        destinations: s.destinations,
-        distance: 0,
-        duration: 0,
-      )..alongRoute = s.alongRoute - a,
+      RouteStep(maneuver: s.maneuver, name: s.name, ref: s.ref, destinations: s.destinations, distance: 0, duration: 0)
+        ..alongRoute = s.alongRoute - a,
     RouteStep(
       maneuver: Maneuver(type: 'arrive', location: pts.last),
       name: '',
@@ -64,15 +54,17 @@ RouteResult sliceRoute(RouteResult route, double from, double to) {
   for (var i = 0; i < steps.length; i++) {
     final s = steps[i];
     final d = i + 1 < steps.length ? steps[i + 1].alongRoute - s.alongRoute : 0.0;
-    withLengths.add(RouteStep(
-      maneuver: s.maneuver,
-      name: s.name,
-      ref: s.ref,
-      destinations: s.destinations,
-      distance: d,
-      duration: length <= 0 ? 0 : duration * d / length,
-      alongRoute: s.alongRoute,
-    ));
+    withLengths.add(
+      RouteStep(
+        maneuver: s.maneuver,
+        name: s.name,
+        ref: s.ref,
+        destinations: s.destinations,
+        distance: d,
+        duration: length <= 0 ? 0 : duration * d / length,
+        alongRoute: s.alongRoute,
+      ),
+    );
   }
   return RouteResult(
     points: pts,
