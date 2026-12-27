@@ -54,11 +54,18 @@ const _exceptions = <String, Set<String>>{
   'services/own_map/land_pack.dart': {'no land pack', 'cut off'},
   'services/own_map/own_map.dart': {'own map'},
   'services/parking.dart': {'no parking'},
-  'services/road_pack.dart': {'no road pack'},
+  'services/bounded_client.dart': {'answer too large'},
+  'services/road_pack.dart': {'no road pack', 'index cut off', 'road file head', 'road file'},
   'services/scenery.dart': {'no scenery'},
   'services/speech_listener.dart': {'mic error'},
   'services/speed_limit.dart': {'§ km/h§', 'no limit'},
   'services/street_parking.dart': {'no street parking'},
+  // Places of an error, written into the test log.
+  'services/in_isolate.dart': {'calculation in the background'},
+  'services/road_data/road_library.dart': {'road file list'},
+  'services/offline_router.dart': {
+    'own trails', 'route without network', 'wished routes without network', 'routes to choose without network', //
+  },
   // The name of a font.
   'services/own_map/scene_painter.dart': {'Roboto'},
 };

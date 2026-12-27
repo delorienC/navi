@@ -151,7 +151,7 @@ Notizen an OpenStreetMap (api.openstreetmap.org) sind im Code vorbereitet, aber 
 Navi hat keinen eigenen Server, kein Konto und keine Werbung. Favoriten und letzte Ziele
 speichert die App auf dem Gerät. Beim Start einer Navigation speichert sie außerdem den Rückweg (er
 enthält Start und Ziel) für Funklöcher; „Verlauf löschen“ entfernt die letzten Ziele und den Rückweg. Android-Sicherungen
-sind ausgeschaltet. Auf dem iPhone können die Daten in der iCloud- oder Geräte-Sicherung landen.
+in die Cloud sind ausgeschaltet; beim direkten Umzug auf ein neues Handy kann Android sie mitnehmen. Auf dem iPhone können die Daten in der iCloud- oder Geräte-Sicherung landen.
 
 Damit Karte, Suche, Route, Tempolimits und Verkehrsmeldungen funktionieren, gehen Daten an die Dienste oben:
 
