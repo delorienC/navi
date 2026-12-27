@@ -171,7 +171,7 @@ Jeder Dienst sieht dabei auch deine IP-Adresse. Die Datenschutzerklärungen der 
 
 ## Wer hat das gemacht?
 
-Idee, Anforderungen und Entscheidungen stammen von [delorienC](https://github.com/delorienC).
+Idee und Projektleitung: [delorienC](https://github.com/delorienC), mit Anforderungen, Prioritäten, Testfahrten und dem Ablauf für Prüfung und Freigabe.
 Code, Tests und Texte hat Claude geschrieben. Ob rein von KI geschriebener Code
 urheberrechtlich geschützt ist, ist offen; die Lizenz unten gilt, soweit Schutz besteht.
 
