@@ -38,7 +38,8 @@ extension SpeedWatchFree on SpeedWatch {
     if (!_free) return;
     _freeTrails = [
       for (final t in trails.reversed)
-        if (t.from != null && !_isTownStretch(t, gates)) t,
+        // Without a route nobody knows whether the car takes the exit again.
+        if (t.from != null && !_isTownStretch(t, gates) && !saidForTurn(t, trails)) t,
     ];
   }
 
@@ -114,11 +115,10 @@ extension SpeedWatchFree on SpeedWatch {
     final gates = await _storage.townGates();
     if (_route != route) return;
     // The town's 50 and its end are the border's business, not a stretch.
-    final kept = [
-      for (final t in trails)
-        if (!_isTownStretch(t, gates)) t,
+    _remembered = [
+      for (final s in rememberedStretches(route.points, route.cumulative, trails, steps: route.steps))
+        if (!_isTownStretch(s.trail, gates)) s,
     ];
-    _remembered = rememberedStretches(route.points, route.cumulative, kept);
   }
 
   /// Sets the limit of a remembered stretch when it begins and takes it away
@@ -147,6 +147,13 @@ extension SpeedWatchFree on SpeedWatch {
       return true;
     }
     return false;
+  }
+
+  /// True while a remembered limit holds and the car follows the way driven
+  /// then: that way led through the turn.
+  bool _followsMemory(LatLng pos) {
+    final m = _freeActive;
+    return m != null && _trail == null && m.length == null && m.path.length >= 2 && _onTrail(m, pos);
   }
 
   /// Without a route (free drive, or beside the old route) the own limit ends
