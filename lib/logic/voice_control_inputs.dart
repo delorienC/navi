@@ -3,6 +3,9 @@ part of 'voice_control.dart';
 /// Inputs that take more than a line: the hours of a limit and a sign that
 /// stood some metres back.
 extension VoiceControlInputs on VoiceControl {
+  /// True while a Bluetooth headset is the microphone.
+  ValueListenable<bool> get headset => _listener.headset;
+
   /// "Tempo 70, Schild Überholverbot": one after the other, shown together.
   Future<void> _runSeveral(List<VoiceCommand> commands, String sentence) async {
     _stopWait();

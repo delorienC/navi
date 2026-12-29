@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
@@ -12,6 +13,7 @@ import '../logic/sentence_collector.dart';
 import '../logic/test_log.dart';
 import '../logic/voice_command.dart';
 import 'beep_guard.dart';
+import 'headset_mic.dart';
 import 'voice_service.dart';
 
 /// How starting to listen ended.
@@ -38,6 +40,9 @@ abstract class SpeechListener {
   /// Told when the microphone turns out to be deaf although it is on, with the
   /// error of the phone, and null when it hears again.
   abstract void Function(MicTrouble? trouble, String error)? onTrouble;
+
+  /// True while a Bluetooth headset is the microphone.
+  ValueListenable<bool> get headset;
 }
 
 /// The speech recognition of Android and iOS through the speech_to_text
@@ -52,6 +57,9 @@ class PlatformSpeechListener implements SpeechListener {
   final HearingGate _gate = HearingGate();
   Timer? _settle;
   final BeepGuard _beep;
+  final HeadsetMic _headset;
+  @override
+  ValueListenable<bool> get headset => _headset.used;
   bool _active = false;
   bool _hearing = false;
   final ListenChoice _choice = ListenChoice();
@@ -70,10 +78,18 @@ class PlatformSpeechListener implements SpeechListener {
   void Function()? _onFailure;
 
   /// [voice]: listening never starts while it speaks.
-  PlatformSpeechListener({VoiceService? voice, BeepMuter? muter, SpeechToText? recogniser, DateTime Function()? now})
-    : _stt = recogniser ?? SpeechToText(),
-      _turn = ListenTurn(now: now),
-      _beep = BeepGuard(muter ?? PlatformBeepMuter(), () => voice?.speaking ?? false);
+  PlatformSpeechListener({
+    VoiceService? voice,
+    BeepMuter? muter,
+    HeadsetMic? headset,
+    SpeechToText? recogniser,
+    DateTime Function()? now,
+  }) : _headset = headset ?? PlatformHeadsetMic(),
+       _stt = recogniser ?? SpeechToText(),
+       _turn = ListenTurn(now: now),
+       _beep = BeepGuard(muter ?? PlatformBeepMuter(), () => voice?.speaking ?? false) {
+    _headset.used.addListener(() => _trace('headset', {'used': _headset.used.value}));
+  }
 
   @override
   Future<bool> hasPermission() async {
@@ -106,6 +122,7 @@ class PlatformSpeechListener implements SpeechListener {
     }
     _active = true;
     _beep.open();
+    unawaited(_headset.use());
     _backoff.reset();
     _choice.reset();
     _health.worked();
@@ -251,6 +268,7 @@ class PlatformSpeechListener implements SpeechListener {
       _active = false;
       _setHearing(false);
       _beep.close();
+      _headset.release();
       _onFailure?.call();
       return;
     }
@@ -283,5 +301,6 @@ class PlatformSpeechListener implements SpeechListener {
     try {
       await _stt.cancel();
     } catch (_) {} // closing down: nothing left to do
+    await _headset.release();
   }
 }

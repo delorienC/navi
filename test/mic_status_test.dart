@@ -12,6 +12,7 @@ import 'package:navi/services/speech_listener.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/services/traffic_service.dart';
 import 'package:navi/texts_mic.dart';
+import 'package:navi/texts_screen.dart';
 import 'package:navi/widgets/mic_banner.dart';
 import 'package:navi/widgets/mic_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,6 +65,24 @@ void main() {
   testWidgets('nothing shows while the microphone is off', (tester) async {
     await tester.pumpWidget(app());
     expect(find.byKey(const ValueKey('mic-indicator')), findsNothing);
+  });
+
+  testWidgets('shows a headset exactly while the headset is the microphone', (tester) async {
+    await tester.runAsync(c.mic.enable);
+    await tester.pumpWidget(app());
+    expect(find.byIcon(Icons.mic), findsOneWidget);
+    speech.headset.value = true;
+    await tester.pump();
+    expect(find.byIcon(Icons.headset_mic), findsOneWidget);
+    expect(find.bySemanticsLabel(ScreenTexts.headsetListens), findsOneWidget);
+    speech.headset.value = false;
+    await tester.pump();
+    expect(find.byIcon(Icons.mic), findsOneWidget);
+    speech.headset.value = true;
+    speech.fail();
+    await tester.pump();
+    expect(find.byIcon(Icons.mic_off), findsWidgets, reason: 'a problem goes first');
+    expect(find.byIcon(Icons.headset_mic), findsNothing);
   });
 
   testWidgets('on: a round indicator of 40 dp, then the pill after a command', (tester) async {
