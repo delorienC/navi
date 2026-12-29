@@ -193,9 +193,17 @@ List<String> _words(String heard) {
 const maxBackMeters = 500;
 const _meterWords = {'meter', 'metern', 'meters', 'm'};
 
-/// The recogniser also writes "80 - 20 m" for "80 minus 20 m".
-String _spellMinus(String heard) =>
-    heard.replaceAll(RegExp(r'(^|\s)[-–−]\s*(?=\d)|(?<=\d)\s*[-–−]\s*(?=\d)'), ' minus ');
+/// Names with a number of their own: the dash in "Tempo-50" is no "minus".
+const _numberedNames = {..._limitWords, 'zone', 'parkscheibe'};
+
+/// The recogniser also writes "80 - 20 m" for "80 minus 20 m", and
+/// "rollsplitt-30" for "Rollsplitt minus 30".
+String _spellMinus(String heard) => heard
+    .replaceAllMapped(
+      RegExp(r'([a-zäöüß]+)[-–−]\s*(?=\d)', caseSensitive: false),
+      (m) => _numberedNames.contains(foldSpelling(m[1]!.toLowerCase())) ? m[0]! : '${m[1]} minus ',
+    )
+    .replaceAll(RegExp(r'(^|\s)[-–−]\s*(?=\d)|(?<=\d)\s*[-–−]\s*(?=\d)'), ' minus ');
 
 /// "... minus 20 Meter".
 VoiceCommand? _setBack(String heard) {
