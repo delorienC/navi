@@ -180,23 +180,26 @@ class _Compared extends StatelessWidget {
       label: perHour == null ? '$name: ${BatteryTexts.tooLittle}' : BatteryTexts.perHourSpoken(name, _number(perHour)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: const TextStyle(fontSize: 16)),
-                  if (large) value,
-                  if (part.seconds > 0)
-                    Text(formatDuration(part.seconds), style: TextStyle(color: context.softTextColor)),
-                ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: const TextStyle(fontSize: 16)),
+                    if (large) value,
+                    if (part.seconds > 0)
+                      Text(formatDuration(part.seconds), style: TextStyle(color: context.softTextColor)),
+                  ],
+                ),
               ),
-            ),
-            if (!large) ...[const SizedBox(width: 12), Expanded(flex: 3, child: value)],
-          ],
+              if (!large) ...[const SizedBox(width: 12), Expanded(flex: 3, child: value)],
+            ],
+          ),
         ),
       ),
     );

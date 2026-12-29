@@ -39,6 +39,9 @@ class DriveUse {
   /// The full battery in microampere hours, estimated at the first reading.
   double? _full;
 
+  /// No phone has less: such a counter tells something else and is not used.
+  static const _smallest = 500000;
+
   DriveUse(this.start, {Map<UseState, UsePart>? parts, this.pluggedSeconds = 0}) : parts = parts ?? {};
 
   UsePart get total => parts.values.fold(UsePart.none, (a, b) => a + b);
@@ -52,7 +55,10 @@ class DriveUse {
     _last = r;
     _lastAt = at;
     final charge = r.chargeUah;
-    if (charge != null && r.percent > 0) _full ??= charge * 100 / r.percent;
+    if (charge != null && r.percent > 0) {
+      final full = charge * 100 / r.percent;
+      if (full >= _smallest) _full ??= full;
+    }
     if (last == null || lastAt == null) return;
     final seconds = at.difference(lastAt).inMilliseconds / 1000;
     if (seconds <= 0) return; // the clock was set back

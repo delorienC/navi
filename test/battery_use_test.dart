@@ -52,6 +52,13 @@ void main() {
       expect(d.total.perHour, closeTo(6, 0.001));
     });
 
+    test('a counter that cannot be true is not used', () {
+      final d = DriveUse(_start)
+        ..add(const BatteryReading(percent: 100, chargeUah: 10000), _start, _map)
+        ..add(const BatteryReading(percent: 97, chargeUah: 10000), _at(30), _map);
+      expect(d.total.percent, 3);
+    });
+
     test('time on a cable is not measured, also where it begins or ends', () {
       final d = DriveUse(_start)
         ..add(const BatteryReading(percent: 80), _start, _map)
