@@ -25,7 +25,7 @@ class BatteryWatch extends ChangeNotifier {
   NaviController? _c;
   AppLifecycleListener? _lifecycle;
   bool _hidden = false;
-  Timer? _timer;
+  DateTime? _taken;
   UseState _state = (view: UseView.map, mic: false);
   Future<void> _work = Future.value();
   int _readings = 0;
@@ -50,6 +50,7 @@ class BatteryWatch extends ChangeNotifier {
   void attach(NaviController c) {
     _c?.removeListener(_feed);
     _lifecycle?.dispose();
+    current = null;
     _c = c..addListener(_feed);
     _lifecycle = AppLifecycleListener(onHide: () => _setHidden(true), onShow: () => _setHidden(false));
     _queue(() async {
@@ -66,13 +67,7 @@ class BatteryWatch extends ChangeNotifier {
 
   void _feed() {
     final c = _c;
-    if (c == null) return;
-    if (c.isDisposed) {
-      _lifecycle?.dispose();
-      _lifecycle = null;
-      _c = null; // a disposed controller has no listeners any more
-      return _end();
-    }
+    if (c == null || c.isDisposed) return;
     if ((c.navigating || c.free.active) && !c.simulating) {
       final state = (
         view: _hidden
@@ -83,7 +78,8 @@ class BatteryWatch extends ChangeNotifier {
         mic: c.mic.on,
       );
       if (current == null) return _begin(state);
-      if (state == _state) return;
+      // The fixes of the GPS come every second: no timer of its own is needed.
+      if (state == _state && _now().difference(_taken!).abs() < every) return;
       _take(); // up to now the old state held
       _state = state;
     } else {
@@ -96,13 +92,11 @@ class BatteryWatch extends ChangeNotifier {
     _readings = 0;
     current = DriveUse(_now());
     _take();
-    _timer = Timer.periodic(every, (_) => _take());
   }
 
   void _end() {
     final drive = current;
     if (drive == null) return;
-    _timer?.cancel();
     _take();
     current = null;
     _queue(() async {
@@ -115,6 +109,7 @@ class BatteryWatch extends ChangeNotifier {
   /// Reads the battery for the drive and the state of this moment.
   void _take() {
     final drive = current!, state = _state;
+    _taken = _now();
     _queue(() async {
       final r = await _battery.read();
       unknown = r == null;
@@ -153,7 +148,6 @@ class BatteryWatch extends ChangeNotifier {
 
   @override
   void dispose() {
-    _timer?.cancel();
     _lifecycle?.dispose();
     _c?.removeListener(_feed);
     super.dispose();
