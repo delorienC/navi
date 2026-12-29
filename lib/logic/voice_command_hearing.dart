@@ -7,6 +7,7 @@ const _heardForms = {
   'tempolimit': {'tempolimmit', 'tempolimitt', 'tempolimet'},
   'ortschaft': {'ortschafft', 'ortschaften', 'ortschaf'},
   'rollsplitt': {'rollsplit', 'goldsplitt', 'goldsplit'},
+  'navi': {'navy', 'navie', 'nawi'},
   'voraus': {'vorraus', 'voraus.', 'vorauss', 'vor aus'},
   'meter': {'metter', 'metar', 'meta'},
   'metern': {'mettern', 'metarn'},

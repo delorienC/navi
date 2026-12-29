@@ -183,10 +183,18 @@ List<String> _words(String heard) {
   // "50m", "2km" as the recogniser writes them.
   text = text.replaceAllMapped(RegExp(r'(\d)(k?m)\b'), (m) => '${m[1]} ${m[2]}');
   text = text.replaceAll(RegExp(r'\bvor ?fahrts? ?stra(ß|ss)e'), 'vorfahrtsstraße');
-  return [
+  return _withoutName([
     for (final w in text.split(RegExp(r'\s+')))
       if (w.isNotEmpty) _heardAs(foldSpelling(w)),
-  ];
+  ]);
+}
+
+const _greetings = {'hallo', 'hey', 'he', 'ok', 'okay'};
+
+/// "Navi, Tempo 60": the name may stand before every command.
+List<String> _withoutName(List<String> words) {
+  final at = words.isNotEmpty && _greetings.contains(words.first) ? 1 : 0;
+  return words.length > at + 1 && words[at] == 'navi' ? words.sublist(at + 1) : words;
 }
 
 /// The most metres "minus ..." takes.
