@@ -9,6 +9,7 @@ import '../logic/road_data.dart';
 import '../services/format.dart';
 import '../texts.dart';
 import '../texts_battery.dart';
+import '../texts_caution.dart';
 import '../texts_road_data.dart';
 import 'app_theme.dart';
 import 'battery_page.dart';
@@ -228,6 +229,18 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     ),
                   ),
                   _note(Texts.fineSwitchNote),
+                  Semantics(
+                    label: CautionTexts.switchSemantics,
+                    excludeSemantics: true,
+                    container: true,
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(CautionTexts.switchTitle),
+                      value: _s.caution,
+                      onChanged: (v) => _set(_s.copyWith(caution: v)),
+                    ),
+                  ),
+                  _note(CautionTexts.switchNote),
                   if (widget.onNotes != null && NoteCenter.enabled)
                     NoteSettingsGroup(
                       settings: _n,

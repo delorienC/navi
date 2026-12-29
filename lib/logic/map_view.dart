@@ -40,6 +40,9 @@ class MapViewSettings {
   /// Show what being too fast would cost (the "fine" lines of the LED display).
   final bool showFine;
 
+  /// Warn before places with many accidents and where the limit falls a lot.
+  final bool caution;
+
   const MapViewSettings({
     this.zoom = MapZoom.normal,
     this.orientation = MapOrientation.heading,
@@ -47,6 +50,7 @@ class MapViewSettings {
     this.night = NightMap.automatic,
     this.appearance = Appearance.system,
     this.showFine = true,
+    this.caution = true,
   });
 
   MapViewSettings copyWith({
@@ -56,6 +60,7 @@ class MapViewSettings {
     NightMap? night,
     Appearance? appearance,
     bool? showFine,
+    bool? caution,
   }) => MapViewSettings(
     zoom: zoom ?? this.zoom,
     orientation: orientation ?? this.orientation,
@@ -63,6 +68,7 @@ class MapViewSettings {
     night: night ?? this.night,
     appearance: appearance ?? this.appearance,
     showFine: showFine ?? this.showFine,
+    caution: caution ?? this.caution,
   );
 
   String encode() => jsonEncode({
@@ -72,6 +78,7 @@ class MapViewSettings {
     'night': night.name,
     'appearance': appearance.name,
     'showFine': showFine,
+    'caution': caution,
   });
 
   /// Reads saved settings; anything unknown falls back to the default.
@@ -92,6 +99,7 @@ class MapViewSettings {
       night: pick(NightMap.values, m['night'], NightMap.automatic),
       appearance: pick(Appearance.values, m['appearance'], Appearance.system),
       showFine: m['showFine'] is bool ? m['showFine'] as bool : true,
+      caution: m['caution'] is bool ? m['caution'] as bool : true,
     );
   }
 }

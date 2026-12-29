@@ -306,6 +306,7 @@ class NaviController extends ChangeNotifier {
     }
 
     way.feed(this);
+    ahead.feedCaution(this);
     game.drive(this);
     _changed();
     if (first && !navigating) {

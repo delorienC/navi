@@ -209,7 +209,7 @@ extension SpeedWatchFree on SpeedWatch {
       if (t.kmh < 0) {
         if (current != null) out.add(AheadSpot(key, AheadKind.limitEnds, d, own: true));
       } else if (higher || current == null || t.kmh < current) {
-        out.add(AheadSpot(key, AheadKind.limit, d, kmh: t.kmh, own: true));
+        out.add(AheadSpot(key, AheadKind.limit, d, kmh: t.kmh, own: true, from: current));
       }
     }
     for (final g in _gates) {
@@ -220,7 +220,7 @@ extension SpeedWatchFree on SpeedWatch {
       if (!_reliablyAhead(pos, heading, g.at, there, horizon)) continue;
       final d = distanceMeters(pos, g.at);
       if (into && !_town && (higher || current == null || 50 < current)) {
-        out.add(AheadSpot('gate:${g.key}', AheadKind.limit, d, kmh: 50, own: true));
+        out.add(AheadSpot('gate:${g.key}', AheadKind.limit, d, kmh: 50, own: true, from: current));
       } else if (out_ && _town) {
         out.add(AheadSpot('gate:${g.key}', AheadKind.limitEnds, d, own: true));
       }

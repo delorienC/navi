@@ -71,11 +71,11 @@ class AheadScan {
       if (_limitAt(limits, route, k + 1) != v) continue;
       // Without a known limit now the first one found is only the baseline:
       // at the start of a drive it would say a limit the car already drives.
-      final lower = prev != null && (higher || v < prev);
+      final lower = prev != null && (higher || v < prev), from = prev;
       prev = v;
       if (!lower || k * step - along < minAhead) continue;
       final at = pointAlong(route.points, route.cumulative, k * step);
-      out.add(AheadSpot(_key('limit', at), AheadKind.limit, k * step, kmh: v));
+      out.add(AheadSpot(_key('limit', at), AheadKind.limit, k * step, kmh: v, from: from));
     }
     return out;
   }
@@ -91,7 +91,7 @@ class AheadScan {
       if (kmh < 0) {
         if (current != null) out.add(AheadSpot(_key('own', at), AheadKind.limitEnds, s.start, own: true));
       } else if (higher || current == null || kmh < current) {
-        out.add(AheadSpot(_key('own', at), AheadKind.limit, s.start, kmh: kmh, own: true));
+        out.add(AheadSpot(_key('own', at), AheadKind.limit, s.start, kmh: kmh, own: true, from: current));
       }
     }
     return out;
@@ -139,7 +139,7 @@ class AheadScan {
       final out_ = angleBetween(course, (g.inward + 180) % 360) <= 60;
       final key = 'gate:${g.key}';
       if (into && !inTown && (higher || current == null || 50 < current)) {
-        out.add(AheadSpot(key, AheadKind.limit, p.along, kmh: 50, own: true));
+        out.add(AheadSpot(key, AheadKind.limit, p.along, kmh: 50, own: true, from: current));
       } else if (out_ && inTown) {
         out.add(AheadSpot(key, AheadKind.limitEnds, p.along, own: true));
       }

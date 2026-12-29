@@ -69,6 +69,7 @@ Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von u
 - Tempolimit aus den OpenStreetMap-Daten, getrennt von deinem eigenen Tempo, und auf Wunsch, was zu schnelles Fahren kosten würde
 - Meldungen zu Stau, Baustellen und Sperrungen auf Autobahnen (Autobahn GmbH des Bundes), mit Umleitung
 - freie Fahrt ohne Ziel, mit Limits und Hinweisen
+- Vorsicht-Hinweise vor Stellen mit vielen Unfällen und wenn das Limit voraus um 40 km/h oder mehr sinkt und du zu schnell bist, abschaltbar. Selten: höchstens alle drei Minuten einer je Art. Die Unfallstellen kommen aus dem amtlichen Unfallatlas, nie von Blitzern
 - Parkplatzsuche: Wege zu Parkplätzen in der Nähe, auch ohne Ziel. Ob ein Platz frei ist, weiß Navi nicht
 - Head-up-Anzeige: zeigt Pfeil, Entfernung und Tempo gespiegelt für die Windschutzscheibe
 - Warnung „Kein GPS“, wenn keine Position mehr kommt
@@ -186,7 +187,7 @@ Navi steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md). Kurz ge
 
 Required Notice: Copyright (c) 2026 delorienC (https://github.com/delorienC)
 
-Die Kartendaten, auch die in `assets/roads/states.json` (Umrisse von Geofabrik) und `test/fixtures/`, stammen von OpenStreetMap (© OpenStreetMap-Mitwirkende, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)). Die Verkehrsmeldungen, auch die in `test/fixtures/`, stammen von der Autobahn GmbH des Bundes. Beide fallen nicht unter diese Lizenz.
+Die Kartendaten, auch die in `assets/roads/states.json` (Umrisse von Geofabrik) und `test/fixtures/`, stammen von OpenStreetMap (© OpenStreetMap-Mitwirkende, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)). Die Verkehrsmeldungen, auch die in `test/fixtures/`, stammen von der Autobahn GmbH des Bundes. Die Unfallstellen stammen aus dem [Unfallatlas](https://unfallatlas.statistikportal.de/) 2023 bis 2025, © Statistische Ämter des Bundes und der Länder, [Datenlizenz Deutschland Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0), Daten verändert (nur Stellen mit vielen Unfällen); die Datei liegt nicht in diesem Repository. Alle drei fallen nicht unter diese Lizenz.
 
 Es gilt die gesetzliche Haftung.
 

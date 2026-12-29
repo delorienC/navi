@@ -5,6 +5,7 @@ import '../models.dart';
 import 'ahead_plans.dart';
 import 'ahead_scan.dart';
 import 'ahead_tracker.dart';
+import 'caution_watch.dart';
 import 'game/road_sign.dart';
 import 'hazard_watch.dart';
 import 'listed_limit.dart';
@@ -22,6 +23,9 @@ class AheadWatch {
   final AheadScan _scan = AheadScan();
   final AheadTracker _tracker = AheadTracker();
   final _hazards = HazardWatch();
+
+  /// The hint to be especially careful.
+  final caution = CautionWatch();
   bool _spoke = false;
   final EchoGuard echo;
   final void Function(String text) _say;
@@ -73,6 +77,7 @@ class AheadWatch {
   void reset() {
     _tracker.reset();
     _hazards.reset();
+    caution.reset();
     _hints = const [];
     _listed = null;
   }
@@ -126,6 +131,15 @@ class AheadWatch {
     if (!_level().saysWarnings) return;
     final text = _hazards.feed(c, busy: _spoke || _busy());
     if (text != null) warn(text);
+  }
+
+  /// A place with many accidents ahead: shown at every sound level, said last.
+  /// After [NaviController.way] has seen the fix, so the distance is that of now.
+  void feedCaution(NaviController c) {
+    if (c.nav?.arrived ?? false) return;
+    final mute = !_level().saysWarnings;
+    final text = caution.feed(c, busy: !mute && (_spoke || _busy()));
+    if (text != null && !mute) warn(text);
   }
 
   /// One fix on the route.
@@ -197,8 +211,9 @@ class AheadWatch {
       busy: _busy(),
     );
     _hints = u.shown;
+    caution.noteLimits(u.shown, speedMs, limits.clock);
     final say = u.say;
-    if (say != null) warn(say.spoken);
+    if (say != null) warn(caution.spoken(say));
   }
 
   /// One fix in a free drive: only what lies reliably ahead (limits of the
@@ -228,8 +243,9 @@ class AheadWatch {
       busy: _busy(),
     );
     _hints = u.shown;
+    caution.noteLimits(u.shown, c.speed, c.limits.clock);
     final say = u.say;
-    if (say != null) warn(say.spoken);
+    if (say != null) warn(caution.spoken(say));
     _sayHazard(c);
   }
 
