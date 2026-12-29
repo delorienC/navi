@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 
+import '../logic/battery_use.dart';
 import '../logic/voice_level.dart';
 
 import 'dart:convert';
@@ -34,6 +35,7 @@ class StorageService {
   static const _noteQueueKey = 'note_queue';
   static const _gameKey = 'sign_game';
   static const _absentKey = 'absent_points';
+  static const _batteryKey = 'battery_drives';
   static const _tripInputsKey = 'trip_inputs';
   static const maxOwnTrails = 500, maxTownGates = 500;
 
@@ -42,6 +44,14 @@ class StorageService {
   /// Signs of OpenStreetMap that do not exist, as the driver said.
   Future<List<String>> absentPoints() async => (await _p).getStringList(_absentKey) ?? const [];
   Future<void> setAbsentPoints(List<String> v) async => (await _p).setStringList(_absentKey, v);
+
+  /// What the battery lost on the last drives, the newest first.
+  Future<List<DriveUse>> batteryDrives() async => [
+    for (final s in (await _p).getStringList(_batteryKey) ?? const <String>[])
+      DriveUse.fromJson(jsonDecode(s) as Map<String, dynamic>),
+  ];
+  Future<void> setBatteryDrives(List<DriveUse> drives) async =>
+      (await _p).setStringList(_batteryKey, [for (final d in drives) jsonEncode(d.toJson())]);
 
   Future<List<Place>> recent() async {
     final raw = (await _p).getStringList(_recentKey) ?? const [];
