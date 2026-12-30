@@ -18,7 +18,7 @@ struct Planes {
 
 /// One value for 4 x 4 pixels.
 Planes planes(const Frame &f, const Arch &arch) {
-    const Area &a = arch.outer, &g = arch.gap;
+    const Area &a = arch.outer;
     const int w = a.width() / 4, h = a.height() / 4;
     Planes p;
     for (Plane *q : {&p.red, &p.yellow, &p.blue, &p.light}) q->w = w, q->h = h, q->of.resize(size_t(w) * h);
@@ -28,10 +28,10 @@ Planes planes(const Frame &f, const Arch &arch) {
         const uint8_t *u0 = f.u + py / 2 * f.uvStride, *u1 = u0 + f.uvStride;
         const uint8_t *v0 = f.v + py / 2 * f.uvStride, *v1 = v0 + f.uvStride;
         const uint8_t *l0 = f.y + py * f.yStride, *l1 = l0 + 2 * f.yStride;
-        const bool gap = py >= g.top && py < g.bottom;
+        const Arch::Span free = arch.free(py);
         for (int x = 0; x < w; x++) {
             const int px = a.left + x * 4, c = px / 2 * s, to = y * w + x;
-            if (gap && px >= g.left && px < g.right) continue;
+            if (px >= free.left && px < free.right) continue;
             const int u = ((u0[c] + u0[c + s] + u1[c] + u1[c + s]) >> 2) - 128;
             const int v = ((v0[c] + v0[c + s] + v1[c] + v1[c + s]) >> 2) - 128;
             const int l = (l0[px] + l0[px + 2] + l1[px] + l1[px + 2]) >> 2;

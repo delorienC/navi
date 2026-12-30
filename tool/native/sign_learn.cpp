@@ -13,7 +13,7 @@ __attribute__((visibility("default"))) int32_t navi_places(const uint8_t *y, con
                                                            int32_t width, int32_t height, int32_t shapes, float *out,
                                                            int32_t most) {
     const Frame f{y, u, v, width, height, yStride, uvStride, uvStep, 0};
-    const Arch whole{{0, 0, width / 8 * 8, height / 8 * 8}, {}};
+    const Arch whole{{0, 0, width / 8 * 8, height / 8 * 8}, {}, 0};
     if (whole.outer.width() < 96 || whole.outer.height() < 96) return 0;
     int n = 0;
     for (const Place &p : shapes ? findShapes(f, whole) : findRings(redness(f, whole), whole.outer)) {

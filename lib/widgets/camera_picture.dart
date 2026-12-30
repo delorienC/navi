@@ -74,7 +74,7 @@ class CameraPicture extends StatelessWidget {
 }
 
 /// Shades all but the arch in which signs are looked for, and draws the edge of the
-/// free middle, which is round at the top.
+/// free middle, which is round at the top, and a dash where the road shall end.
 class SignArchPainter extends CustomPainter {
   /// In shares of the upright picture.
   final ({Rect outer, Rect gap}) arch;
@@ -115,7 +115,15 @@ class SignArchPainter extends CustomPainter {
       )
       ..drawPath(edge, CameraMarksPainter._pen(Colors.black, 4))
       ..drawPath(edge, CameraMarksPainter._pen(Colors.white, 2));
+    final end = roadEnd(size);
+    canvas
+      ..drawRect(end.inflate(1), Paint()..color = Colors.black)
+      ..drawRect(end, Paint()..color = Colors.white);
   }
+
+  /// The dash: 24 x 2.
+  static Rect roadEnd(Size size) =>
+      Rect.fromCenter(center: Offset(size.width / 2, size.height * SignArch.roadEnd), width: 24, height: 2);
 
   @override
   bool shouldRepaint(SignArchPainter old) => old.arch != arch;

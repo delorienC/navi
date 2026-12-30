@@ -1,6 +1,8 @@
 // The reader of road signs: finds places that may be a sign and tells what they show.
 // Nothing is kept from one picture to the next.
 #pragma once
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -24,9 +26,29 @@ struct Area {
     int height() const { return bottom - top; }
 };
 
-/// Where to look: in [outer], but not in [gap].
+/// Where to look: in [outer], but not in [gap], the free middle. That is round at the
+/// top of the upright picture; [rotation] as in [Frame].
 struct Arch {
     Area outer, gap;
+    int rotation = 0;
+
+    /// What of the row [y] is free, in pixels: from [left] up to [right].
+    struct Span {
+        int left, right;
+    };
+    Span free(int y) const {
+        if (y < gap.top || y >= gap.bottom) return {0, 0};
+        const bool lies = rotation == 90 || rotation == 270;
+        const float round = (lies ? gap.height() : gap.width()) / 2.f;
+        // How far the row is from where the free middle is widest, or for a picture that
+        // lies on its side from the line through the middle.
+        const float off = lies              ? std::abs(y + .5f - (gap.top + gap.bottom) / 2.f)
+                          : rotation == 180 ? y + .5f - (gap.bottom - round)
+                                            : gap.top + round - y - .5f;
+        const int cut = off <= 0 ? 0 : int(round - std::sqrt(std::max(0.f, round * round - off * off)));
+        if (lies) return {gap.left + (rotation == 90 ? cut : 0), gap.right - (rotation == 270 ? cut : 0)};
+        return {gap.left + cut, gap.right - cut};
+    }
 };
 
 /// A place that may be a sign, in pixels of the y plane.

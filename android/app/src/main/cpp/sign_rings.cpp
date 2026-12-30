@@ -134,18 +134,18 @@ Plane half(const Plane &p) {
 }
 
 Plane redness(const Frame &f, const Arch &arch) {
-    const Area &a = arch.outer, &g = arch.gap;
+    const Area &a = arch.outer;
     Plane out{{}, a.width() / 2, a.height() / 2};
     out.of.resize(size_t(out.w) * out.h);
     for (int y = 0; y < out.h; y++) {
         const int py = a.top / 2 + y;
         const uint8_t *u = f.u + py * f.uvStride, *v = f.v + py * f.uvStride, *l = f.y + py * 2 * f.yStride;
         uint8_t *to = out.of.data() + y * out.w;
-        const bool gap = py * 2 >= g.top && py * 2 < g.bottom;
+        const Arch::Span free = arch.free(py * 2);
         for (int x = 0; x < out.w; x++) {
             const int px = a.left / 2 + x;
-            if (gap && px * 2 >= g.left && px * 2 < g.right) {
-                x = g.right / 2 - a.left / 2 - 1;
+            if (px * 2 >= free.left && px * 2 < free.right) {
+                x = (free.right + 1) / 2 - a.left / 2 - 1;
                 continue;
             }
             const int red = v[px * f.uvStep] - 128;

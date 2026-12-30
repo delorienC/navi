@@ -17,11 +17,14 @@ void main() {
         return [for (final l in readLimits(frame, arch: SignArch.numbers)) l.kmh];
       }
 
-      const side = SignArch.side * w, top = h / 2 - SignArch.up * w;
-      expect(at(w / 2 + side - 60, 230), [70], reason: 'on the right');
-      expect(at(w / 2 - side + 60, 230), [70], reason: 'on the left');
-      expect(at(320, top + 34), [70], reason: 'above the road');
+      expect(at(w - 60, 230), [70], reason: 'at the right edge');
+      expect(at(60, 230), [70], reason: 'at the left edge');
+      expect(at(320, 40), [70], reason: 'above the road');
       expect(at(320, 250), isEmpty, reason: 'on the lorry ahead');
+      expect(at(320, 90), isEmpty, reason: 'just under the top of the free middle');
+      expect(at(320 - 72, 75), [70], reason: 'beside its round top');
+      expect(at(320 - 60, 230), isEmpty, reason: 'on the road, left');
+      expect(at(320 + 60, 230), isEmpty, reason: 'on the road, right');
       expect(at(320, 440), isEmpty, reason: 'on the bonnet');
     });
 

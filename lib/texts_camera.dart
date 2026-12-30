@@ -31,7 +31,7 @@ class CameraTexts {
   static const wrongSemantics = 'Falsch erkannt. Du wählst das richtige Schild oder die richtige Zahl.';
 
   static const align = 'Kamera ausrichten';
-  static const alignHint = 'Schilder in den hellen Bogen. Tippe auf die Straße, dann wird sie scharf.';
+  static const alignHint = 'Handy drehen, bis die Straße am Strich endet. Antippen stellt sie scharf.';
 
   /// In the place of the hint while the camera sees poorly.
   static const poorDark = 'Zu dunkel. Schilder können fehlen.';
@@ -59,7 +59,7 @@ class CameraTexts {
   static const waiting = 'Warte auf das Kamerabild …';
   static const previewSemantics =
       'Vorschaubild der Kamera. Geprüft wird nur der Bogen links, oben und rechts. '
-      'Die Straße gehört in die Mitte. Doppeltippen stellt in der Mitte scharf.';
+      'Die Straße gehört in die Mitte, ihr Ende auf den Strich. Doppeltippen stellt in der Mitte scharf.';
   static const onlyStanding = 'Geht nur im Stand.';
   static const denied =
       'Ohne Kamerazugriff läuft die Schilder-Kamera nicht. Erlaube ihn in den Einstellungen deines Handys.';
