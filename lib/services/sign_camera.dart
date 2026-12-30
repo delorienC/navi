@@ -2,11 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'sign_reader/camera_frame.dart';
+import 'sign_reader/sign_arch.dart';
+import 'sign_reader/sign_reader.dart';
+import 'sign_reader/sign_view.dart';
 
 /// How starting the camera ended.
 enum CameraStart { on, denied, failed }
 
-/// Pictures of the back camera for the camera test.
+/// The back camera, for reading road signs.
 abstract class SignCamera {
   /// True if this phone can be asked for pictures at all.
   bool get available;
@@ -21,12 +24,16 @@ abstract class SignCamera {
   /// The newest picture, null if there is none; with every [step]-th pixel only.
   Future<CameraFrame?> frame({int step = 1});
 
+  /// Reads the signs in the newest picture, in the arch over the road: the limits or
+  /// [all]. Null if there is no picture.
+  Future<SignView?> look({required bool all});
+
+  /// How the next pictures shall be taken; what is null the camera decides by itself.
+  Future<void> tune({int? nanos, int? iso, double? focus});
+
   /// Makes the place ([x], [y]), in shares of the picture, sharp and keeps the lens
   /// there. Gives its distance, null if that did not work.
   Future<double?> focusAt(double x, double y);
-
-  /// The camera focuses by itself again.
-  Future<void> focusBySelf();
 }
 
 /// Android only (CameraFrames.kt); the iPhone has no camera part yet.
@@ -78,11 +85,42 @@ class PlatformSignCamera implements SignCamera {
   }
 
   @override
-  Future<void> focusBySelf() async {
+  Future<SignView?> look({required bool all}) async {
+    if (!_android) return null;
+    try {
+      final arch = Float64List.fromList(SignArch.numbers);
+      return _view(await _channel.invokeMethod<Map<Object?, Object?>>('look', {'arch': arch, 'all': all}));
+    } catch (_) {
+      return null; // a missed picture: the next one comes soon
+    }
+  }
+
+  @override
+  Future<void> tune({int? nanos, int? iso, double? focus}) async {
     if (!_android) return;
     try {
-      await _channel.invokeMethod<void>('focus', <String, Object>{});
-    } catch (_) {} // the next start sets it anyway
+      await _channel.invokeMethod<void>('tune', {'nanos': nanos, 'iso': iso, 'focus': focus});
+    } catch (_) {} // the pictures stay as they are
+  }
+
+  static SignView? _view(Map<Object?, Object?>? m) {
+    if (m == null) return null;
+    final looks = m['looks'], width = m['width'], height = m['height'], rotation = m['rotation'];
+    final light = m['light'], sharp = m['sharp'], ms = m['ms'], nanos = m['nanos'], iso = m['iso'], lens = m['lens'];
+    if (looks is! Float32List || width is! int || height is! int || rotation is! int || light is! double) return null;
+    if (width <= 0 || height <= 0) return null;
+    return SignView(
+      looksFrom(looks),
+      width: width,
+      height: height,
+      rotation: rotation,
+      light: light,
+      sharp: sharp is double && sharp >= 0 ? sharp : null,
+      ms: ms is int ? ms : 0,
+      nanos: nanos is int ? nanos : null,
+      iso: iso is int ? iso : null,
+      lens: lens is double ? lens : null,
+    );
   }
 
   /// Null for a picture whose planes are too short for its size.

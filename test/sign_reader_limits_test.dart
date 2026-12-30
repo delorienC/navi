@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/services/sign_reader/camera_frame.dart';
-import 'package:navi/services/sign_reader/sign_reader.dart';
 
 import 'support/drawn_signs.dart';
+import 'support/read_signs.dart';
 
 /// Reads every limit and counts: none may be read as another value.
 void _readAll(String what, CameraFrame Function(Face face) scene, {double atLeast = 1}) {

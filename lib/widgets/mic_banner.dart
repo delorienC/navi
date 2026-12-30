@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/seen_signs.dart';
 import '../logic/voice_control.dart';
+import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../texts_camera.dart';
+import 'camera_badges.dart';
+import 'cue_sign.dart';
 import 'palette.dart';
 
 /// What the microphone understood (green) or did not (amber), at the top of
@@ -20,12 +24,15 @@ class MicBanner extends StatelessWidget {
       final text = mic.banner;
       if (text == null) return const SizedBox.shrink();
       final unclear = mic.bannerUnclear;
+      final asks = mic.bannerAsks;
       return TweenAnimationBuilder<double>(
         key: ValueKey(text),
         tween: Tween(begin: 0.3, end: 1),
         duration: const Duration(milliseconds: 200),
         builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
-        child: mic.bannerSeen
+        child: asks != null
+            ? _asks(text, asks)
+            : mic.bannerSeen
             ? _seen(text)
             : MicPill(
                 icon: unclear ? Icons.help_outline : Icons.check,
@@ -37,6 +44,64 @@ class MicBanner extends StatelessWidget {
               ),
       );
     },
+  );
+
+  /// A sign that may only be for those who turn off: its picture, the question and a
+  /// button that puts it in.
+  Widget _asks(String text, Seen what) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: MicPill.maxWidth, minHeight: 56),
+    child: Material(
+      key: const ValueKey('camera-question'),
+      color: warnAmber,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 8, right: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: SizedBox.square(dimension: 40, child: CueSign(cueOfSeen(what), 40))),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Semantics(
+                      liveRegion: true,
+                      label: CameraTexts.unsureSemantics(seenName(what)),
+                      excludeSemantics: true,
+                      child: Text(text, style: _words(ink)),
+                    ),
+                  ),
+                  _button(CameraTexts.accept, CameraTexts.acceptSemantics(seenName(what)), ink, mic.acceptSeen),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  TextStyle _words(Color color) => TextStyle(color: color, fontSize: fontSize, fontWeight: FontWeight.bold);
+
+  Widget _button(String text, String semantics, Color color, VoidCallback onPressed) => TextButton(
+    style: TextButton.styleFrom(foregroundColor: color, minimumSize: const Size(64, 56)),
+    onPressed: onPressed,
+    child: Text(
+      text,
+      semanticsLabel: semantics,
+      style: TextStyle(
+        fontSize: fontSize,
+        fontWeight: FontWeight.bold,
+        decoration: TextDecoration.underline,
+        decorationColor: color,
+      ),
+    ),
   );
 
   /// What the camera put in, with a button that takes it back. The button stands below
@@ -60,26 +125,10 @@ class MicBanner extends StatelessWidget {
                 liveRegion: true,
                 label: text,
                 excludeSemantics: true,
-                child: Text(
-                  text,
-                  style: TextStyle(color: Colors.white, fontSize: fontSize, fontWeight: FontWeight.bold),
-                ),
+                child: Text(text, style: _words(Colors.white)),
               ),
             ),
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(64, 56)),
-              onPressed: mic.rejectSeen,
-              child: Text(
-                CameraTexts.reject,
-                semanticsLabel: CameraTexts.rejectSemantics,
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.bold,
-                  decoration: TextDecoration.underline,
-                  decorationColor: Colors.white,
-                ),
-              ),
-            ),
+            _button(CameraTexts.reject, CameraTexts.rejectSemantics, Colors.white, mic.rejectSeen),
           ],
         ),
       ),

@@ -1,8 +1,15 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navi/texts_camera.dart';
 import 'package:navi/texts_offline.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/game/sign_kind.dart';
+import 'package:navi/logic/camera_sight.dart';
 import 'package:navi/logic/voice_cue.dart';
 import 'package:navi/models.dart';
 import 'package:navi/widgets/maneuver_icon.dart';
@@ -10,6 +17,21 @@ import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/services/navigation_engine.dart';
 import 'package:navi/services/screen_service.dart';
 import 'package:navi/widgets/head_up_view.dart';
+
+import 'support/flutter_fonts.dart';
+
+final String? _shots = Platform.environment['NAVI_SHOTS'];
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  if (_shots == null) return;
+  await tester.runAsync(() async {
+    final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(
+      Offset.zero & tester.view.physicalSize,
+    );
+    final b = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_shots/$name.png').writeAsBytesSync(b!.buffer.asUint8List());
+  });
+}
 
 class _RecordingScreen implements ScreenService {
   final calls = <String>[];
@@ -39,6 +61,20 @@ NavState _state({bool arrived = false, bool offRoute = false}) => NavState(
 void main() {
   late _RecordingScreen screen;
   late int closed;
+  setUpAll(() async {
+    if (_shots == null) return;
+    Future<void> load(String family, List<String> files) async {
+      final loader = FontLoader(family);
+      for (final f in files) {
+        loader.addFont(Future.value(ByteData.view(File('$flutterFonts/$f').readAsBytesSync().buffer)));
+      }
+      await loader.load();
+    }
+
+    await load('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf']);
+    await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+  });
+
   setUp(() {
     screen = _RecordingScreen();
     closed = 0;
@@ -53,6 +89,8 @@ void main() {
     VoiceCue? seen,
     bool agrees = false,
     int? limit,
+    VoiceCue? asked,
+    CameraState? camera,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -63,6 +101,8 @@ void main() {
           limit: limit,
           seen: seen,
           agrees: agrees,
+          asked: asked,
+          camera: camera,
           gpsLost: gpsLost,
           rerouting: rerouting,
           showHint: hint,
@@ -160,6 +200,55 @@ void main() {
       }
       expect(tester.getRect(find.text('50 km/h')).height, closeTo(speed.height, 1), reason: 'the speed stays as large');
       expect(find.byKey(const ValueKey('head-up-agrees')), findsOneWidget);
+    });
+  }
+
+  for (final size in const [Size(360, 640), Size(915, 412), Size(760, 360)]) {
+    testWidgets('the camera: its sign top left, mirrored with the view, a "?" on a sign it asks about $size', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final badge = find.byKey(const ValueKey('camera-indicator'));
+      await show(tester, nav: _state(), limit: 70);
+      expect(badge, findsNothing, reason: 'no camera runs');
+      for (final state in CameraState.values) {
+        await show(tester, nav: _state(), limit: 70, camera: state);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.getSize(badge), const Size.square(32), reason: state.name);
+        await _shot(tester, 'headup-${state.name}-${size.width.toInt()}x${size.height.toInt()}');
+      }
+      expect(find.bySemanticsLabel(CameraTexts.runs), findsOneWidget);
+      expect(find.ancestor(of: badge, matching: find.byKey(const ValueKey('head-up-content'))), findsOneWidget);
+      expect(find.ancestor(of: badge, matching: find.byType(GestureDetector)), findsNothing);
+      await show(
+        tester,
+        nav: _state(),
+        limit: 70,
+        camera: CameraState.unread,
+        asked: const VoiceCue(0, CueKind.limit, 30),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('head-up-asks')), findsOneWidget);
+      await _shot(tester, 'headup-frage-${size.width.toInt()}x${size.height.toInt()}');
+      final sign = tester.getRect(find.byKey(const ValueKey('head-up-seen')));
+      for (final other in [find.byType(ManeuverIcon), find.text('50 km/h'), badge]) {
+        expect(tester.getRect(other).overlaps(sign), isFalse, reason: '$other');
+      }
+      expect(tester.getRect(badge).overlaps(tester.getRect(find.byType(ManeuverIcon))), isFalse);
+      for (final button in [Icons.close, Icons.swap_vert]) {
+        final box = find.ancestor(of: find.byIcon(button), matching: find.byType(IconButton));
+        expect(tester.getRect(box).overlaps(tester.getRect(badge)), isFalse, reason: 'mirrored, $button');
+      }
+      await tester.tap(find.byTooltip('Normal anzeigen'));
+      await tester.pump();
+      expect(tester.getRect(badge).center.dy, lessThan(size.height / 3), reason: 'top once not mirrored');
+      expect(tester.getRect(badge).center.dx, lessThan(size.width / 3));
+      await tester.pumpWidget(const SizedBox());
+      handle.dispose();
     });
   }
 }

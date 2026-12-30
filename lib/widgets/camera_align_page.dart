@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/camera_sight.dart';
 import '../logic/camera_watch.dart';
 import '../texts_camera.dart';
 import 'app_theme.dart';
@@ -130,7 +131,7 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
                       child: SingleChildScrollView(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [_hint, const SizedBox(height: 12), ..._status()],
+                          children: [_hint(), const SizedBox(height: 12), ..._status()],
                         ),
                       ),
                     ),
@@ -139,7 +140,7 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _hint,
+                    _hint(),
                     const SizedBox(height: 12),
                     Expanded(child: _view()),
                     const SizedBox(height: 12),
@@ -151,7 +152,28 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     ),
   );
 
-  static const _hint = Text(CameraTexts.alignHint, style: TextStyle(fontSize: 16));
+  /// What to do, or why the camera sees poorly. As high as the longest of them, so
+  /// that the picture does not jump.
+  Widget _hint() {
+    final poor = _watch.poor;
+    return Semantics(
+      liveRegion: poor != null,
+      child: IndexedStack(
+        index: poor == null ? 0 : poor.index + 1,
+        children: [
+          const Text(CameraTexts.alignHint, style: TextStyle(fontSize: 16)),
+          for (final reason in PoorSight.values)
+            Text(_reason(reason), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  static String _reason(PoorSight poor) => switch (poor) {
+    PoorSight.dark => CameraTexts.poorDark,
+    PoorSight.blurred => CameraTexts.poorBlurred,
+    PoorSight.slow => CameraTexts.poorSlow,
+  };
 
   Widget _view() {
     final image = _image, trouble = _watch.trouble, note = _watch.note;
@@ -170,7 +192,7 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
             builder: (context, marks, _) =>
                 CameraPicture(image: image, turns: _turns, marks: marks, focus: _focus, onTap: _sharpen),
           ),
-        if (note != null) Positioned(bottom: 12, child: IgnorePointer(child: SeenCard(note))),
+        if (note != null) Positioned(top: 12, child: IgnorePointer(child: SeenCard(note))),
       ],
     );
   }

@@ -22,6 +22,9 @@ class SignSighting {
 
   int pictures = 0;
 
+  /// How far (m) it stood to the right of where the camera looks; less than 0: left.
+  double aside = 0;
+
   /// How much speaks for each sign: a sure picture counts more than two poor ones.
   final _for = <Seen, double>{};
   final _times = <Seen, int>{};
@@ -85,14 +88,17 @@ class SignSightings {
 
   void clear() => _open.clear();
 
-  /// Takes the rings of one picture. [noticed]: seen in a second picture;
-  /// [read]: it is known now what it shows; [gone]: read, and the car has passed it.
-  ({List<SignSighting> noticed, List<SignSighting> read, List<SignSighting> gone}) add(
+  /// Takes the looks of one picture. [noticed]: seen in a second picture;
+  /// [read]: it is known now what it shows; [gone]: read, and the car has passed it;
+  /// [lost]: gone without being read. [aside]: see [SignSighting.aside].
+  ({List<SignSighting> noticed, List<SignSighting> read, List<SignSighting> gone, List<SignSighting> lost}) add(
     List<SignLook> looks,
     DateTime now, {
     LatLng? place,
     double? heading,
+    double Function(SignLook look)? aside,
   }) {
+    final lost = <SignSighting>[];
     final noticed = <SignSighting>[], read = <SignSighting>[], passed = <SignSighting>[];
     final free = _open.toSet();
     for (final look in looks.where((l) => l.chance >= .5)) {
@@ -100,7 +106,7 @@ class SignSightings {
         return a == null || _apart(b.last, look) < _apart(a.last, look) ? b : a;
       });
       if (same == null) {
-        _open.add(SignSighting(look, now, place, heading));
+        _open.add(SignSighting(look, now, place, heading)..aside = aside?.call(look) ?? 0);
         continue;
       }
       free.remove(same);
@@ -108,7 +114,8 @@ class SignSightings {
         .._count(look)
         ..seenAt = now
         ..place = place
-        ..heading = heading;
+        ..heading = heading
+        ..aside = aside?.call(look) ?? 0;
       if (same.pictures == 2) noticed.add(same);
     }
     for (final s in _open.toList()) {
@@ -119,9 +126,9 @@ class SignSightings {
       }
       if (!past) continue;
       _open.remove(s);
-      if (s.what != null) passed.add(s);
+      (s.what != null ? passed : lost).add(s);
     }
-    return (noticed: noticed, read: read, gone: passed);
+    return (noticed: noticed, read: read, gone: passed, lost: lost);
   }
 
   static double _apart(SignLook a, SignLook b) => max((a.ring.x - b.ring.x).abs(), (a.ring.y - b.ring.y).abs());

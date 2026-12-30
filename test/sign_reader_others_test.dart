@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/services/sign_reader/camera_frame.dart';
-import 'package:navi/services/sign_reader/sign_reader.dart';
 
 import 'support/drawn_signs.dart';
+import 'support/read_signs.dart';
 
 /// Other things with red in them: none of them is a limit.
 void _nothing(String what, Face face) {

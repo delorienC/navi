@@ -1,50 +1,44 @@
-import 'camera_frame.dart';
-import 'red_rings.dart';
+import 'dart:typed_data';
+
 import 'seen_sign.dart';
-import 'sign_net.dart';
-import 'sign_patch.dart';
-import 'sign_shape_net.dart';
 
-/// A speed limit sign in a picture: its value, how sure the reader is (0 to 1)
-/// and the width of the red ring in pixels.
-typedef SeenLimit = ({int kmh, double score, int diameter});
+/// A place in a picture, in pixels of the y plane as the sensor gave it.
+class SignSpot {
+  final double x, y;
 
-/// The values the reader knows.
-const signLimits = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130};
+  /// Half the width of the outer edge.
+  final double radius;
+  const SignSpot(this.x, this.y, this.radius);
 
-/// Surer than this: a limit.
-const _enough = .9;
-
-/// What one red ring may be: the likeliest limit, how sure that is, and how likely
-/// it is a limit at all (0 to 1).
-typedef RingLook = ({RedRing ring, int kmh, double sure, double chance});
-
-/// Looks at every red ring in [frame]. A pure function, so it can run in an isolate.
-List<RingLook> lookAtRings(CameraFrame frame) => [
-  for (final ring in findRedRings(frame))
-    if (readPatch(signPatch(frame, ring)) case (:final kmh, :final sure, :final chance))
-      (ring: ring, kmh: kmh, sure: sure, chance: chance),
-];
+  int get diameter => (radius * 2).round();
+}
 
 /// What a sign says: a limit or one of the others.
 typedef Seen = ({int? kmh, SeenSign? sign});
 
 /// A place in a picture, what it most likely is, how sure that is, and how likely it is
-/// a sign Navi knows at all (0 to 1).
-typedef SignLook = ({RedRing ring, Seen what, double sure, double chance});
+/// a sign Navi knows at all (0 to 1). [wide]: its width for its height, less than 1 for a
+/// sign that is turned away.
+typedef SignLook = ({SignSpot ring, Seen what, double sure, double chance, double wide});
 
-/// The limits in [frame] and, if [all], the other signs too, which takes much longer.
-List<SignLook> lookAtSigns(CameraFrame frame, {required bool all}) => [
-  for (final l in lookAtRings(frame)) (ring: l.ring, what: (kmh: l.kmh, sign: null), sure: l.sure, chance: l.chance),
-  if (all)
-    for (final l in lookAtShapes(frame)) (ring: l.at, what: (kmh: null, sign: l.sign), sure: l.sure, chance: l.chance),
+/// Numbers per look, see android/app/src/main/cpp/sign_reader.h, where signs are read.
+const _perLook = 7;
+
+/// The looks as the reader gives them.
+List<SignLook> looksFrom(Float32List numbers) => [
+  for (var i = 0; i + _perLook <= numbers.length; i += _perLook)
+    if (_what(numbers[i + 3].round()) case final what?)
+      (
+        ring: SignSpot(numbers[i], numbers[i + 1], numbers[i + 2]),
+        what: what,
+        sure: numbers[i + 4],
+        chance: numbers[i + 5],
+        wide: numbers[i + 6],
+      ),
 ];
 
-/// The speed limit signs in [frame], the widest first. What is not clearly a limit
-/// is left out: a wrong limit is worse than none.
-List<SeenLimit> readLimits(CameraFrame frame) => limitsOf(lookAtRings(frame));
-
-List<SeenLimit> limitsOf(List<RingLook> looks) => [
-  for (final l in looks)
-    if (l.sure >= _enough) (kmh: l.kmh, score: l.sure, diameter: l.ring.diameter),
-]..sort((a, b) => b.diameter.compareTo(a.diameter));
+Seen? _what(int sign) => switch (sign) {
+  >= 1 && <= 13 => (kmh: sign * 10, sign: null),
+  >= 100 when sign - 100 < SeenSign.values.length => (kmh: null, sign: SeenSign.values[sign - 100]),
+  _ => null,
+};

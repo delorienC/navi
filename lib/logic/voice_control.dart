@@ -346,15 +346,17 @@ class VoiceControl extends ChangeNotifier {
 
   /// What the camera has just put in, else null, and how to take it back.
   Future<void> Function()? _seenBack;
+  Seen? _asked;
   bool _seeing = false;
 
   void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign, _seeing);
 
   void _confirm(String what) => _show(MicTexts.heardBanner(what));
 
-  void _show(String text, {bool unclear = false, Duration? stays, Future<void> Function()? back}) {
+  void _show(String text, {bool unclear = false, Duration? stays, Future<void> Function()? back, Seen? asks}) {
     if (_seeing) return; // the camera has its own words
     _seenBack = back;
+    _asked = asks;
     _bannerUnclear = unclear;
     _banner = _joining && _joined != null ? MicTexts.joined(_joined!, text) : text;
     if (_joining) _joined = _banner;

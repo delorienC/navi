@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/camera_notes.dart';
+import '../logic/camera_sight.dart';
 import '../logic/camera_watch.dart';
 import '../logic/seen_signs.dart';
+import '../logic/voice_cue.dart';
+import '../services/sign_reader/seen_sign.dart';
+import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../texts_camera.dart';
 import 'app_theme.dart';
+import 'camera_align_page.dart';
 import 'mic_banner.dart';
 import 'mic_status.dart';
 import 'palette.dart';
@@ -20,38 +27,154 @@ class DriveBadges extends StatelessWidget {
       const Row(mainAxisSize: MainAxisSize.min, children: [TestLogPill(), CameraSign()]);
 }
 
-/// As large as the microphone sign: the camera is running. Green with a tick for a moment
-/// when it saw what holds already. Nothing while it is off.
-class CameraSign extends StatelessWidget {
+/// The sign of the camera on the drive: it looks as large as the microphone sign and
+/// takes a tap on [target] dp. A tap aligns the camera, but only while the car stands.
+class CameraSign extends StatefulWidget {
   const CameraSign({super.key});
+
+  /// Width and height that take the tap.
+  static const target = 56.0;
+
+  /// How long it says that aligning waits until the car stands.
+  static const laterFor = Duration(seconds: 3);
+
+  @override
+  State<CameraSign> createState() => _CameraSignState();
+}
+
+class _CameraSignState extends State<CameraSign> {
+  final _later = OverlayPortalController();
+  final _anchor = LayerLink();
+  Timer? _gone;
+
+  @override
+  void dispose() {
+    _gone?.cancel();
+    super.dispose();
+  }
+
+  void _tap() {
+    if (CameraWatch.instance.standing) {
+      CameraAlignPage.open(context);
+      return;
+    }
+    _later.show();
+    _gone?.cancel();
+    _gone = Timer(CameraSign.laterFor, _later.hide);
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: CameraWatch.instance,
     builder: (context, _) {
-      if (!CameraWatch.instance.running) return const SizedBox.shrink();
-      final agrees = CameraWatch.instance.agrees;
-      return Semantics(
-        liveRegion: agrees != null,
-        label: agrees == null ? CameraTexts.runs : CameraTexts.agrees('${agrees.kmh ?? seenName(agrees)}'),
-        excludeSemantics: true,
-        child: AnimatedContainer(
-          key: const ValueKey('camera-indicator'),
-          duration: const Duration(milliseconds: 200),
-          width: MicStatus.size,
-          height: MicStatus.size,
-          margin: const EdgeInsets.only(right: 8),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: agrees == null ? stopButton : navGreen,
-            border: Border.all(color: Colors.white, width: 3),
+      final watch = CameraWatch.instance;
+      if (!watch.running) return const SizedBox.shrink();
+      final state = watch.state;
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: CompositedTransformTarget(
+          link: _anchor,
+          child: OverlayPortal(
+            controller: _later,
+            overlayChildBuilder: _pill,
+            child: Semantics(
+              button: true,
+              liveRegion: state != CameraState.runs && state != CameraState.reading,
+              label: CameraTexts.signSemantics(cameraStateText(state, watch.agrees)),
+              onTap: _tap,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _tap,
+                child: SizedBox.square(
+                  dimension: CameraSign.target,
+                  child: Center(child: CameraBadge(state, size: MicStatus.size)),
+                ),
+              ),
+            ),
           ),
-          child: Icon(agrees == null ? Icons.photo_camera : Icons.check, color: Colors.white, size: 22),
         ),
       );
     },
   );
+
+  Widget _pill(BuildContext context) => Positioned(
+    top: 0,
+    left: 0,
+    child: CompositedTransformFollower(
+      link: _anchor,
+      targetAnchor: Alignment.bottomRight,
+      followerAnchor: Alignment.topRight,
+      child: const MicPill(icon: Icons.photo_camera, text: CameraTexts.alignLater, color: stopButton),
+    ),
+  );
 }
+
+/// What a screen reader is told about the camera in [state]; [agrees]: what it saw again.
+String cameraStateText(CameraState state, Seen? agrees) => switch (state) {
+  CameraState.agrees => CameraTexts.agrees(agrees == null ? '' : '${agrees.kmh ?? seenName(agrees)}'),
+  CameraState.reading => CameraTexts.checking,
+  CameraState.unread => CameraTexts.unread,
+  CameraState.poor => CameraTexts.poor,
+  CameraState.runs => CameraTexts.runs,
+};
+
+/// The round picture of a [state] of the camera. It changes softly and never blinks.
+class CameraBadge extends StatelessWidget {
+  final CameraState state;
+  final double size;
+  const CameraBadge(this.state, {super.key, required this.size});
+
+  static const _soft = Duration(milliseconds: 200);
+
+  @override
+  Widget build(BuildContext context) {
+    final (fill, ring, width) = switch (state) {
+      CameraState.agrees => (navGreen, Colors.white, 3.0),
+      CameraState.unread => (warnAmber, warnAmber, 3.0),
+      CameraState.poor => (stopButton, warnAmber, 4.0),
+      CameraState.reading || CameraState.runs => (stopButton, Colors.white, 3.0),
+    };
+    final icon = size * .55;
+    return AnimatedContainer(
+      key: const ValueKey('camera-indicator'),
+      duration: _soft,
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: fill,
+        border: Border.all(color: ring, width: width),
+      ),
+      child: AnimatedSwitcher(
+        duration: _soft,
+        child: KeyedSubtree(
+          key: ValueKey(state),
+          child: switch (state) {
+            CameraState.unread => Text(
+              '?',
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(color: Colors.black, fontSize: icon, height: 1, fontWeight: FontWeight.w900),
+            ),
+            CameraState.agrees => Icon(Icons.check, color: Colors.white, size: icon),
+            CameraState.reading => Icon(Icons.hourglass_top, color: Colors.white, size: icon),
+            CameraState.poor => Icon(Icons.visibility_off, color: Colors.white, size: icon),
+            CameraState.runs => Icon(Icons.photo_camera, color: Colors.white, size: icon),
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// The picture of a sign the camera saw, as that of an input.
+VoiceCue cueOfSeen(Seen what) => switch (what) {
+  (kmh: final kmh?, sign: _) => VoiceCue(0, CueKind.limit, kmh),
+  (kmh: _, sign: SeenSign.roadworks) => const VoiceCue(0, CueKind.roadworks),
+  (kmh: _, sign: final sign?) when kindOf(sign) != null => VoiceCue(0, CueKind.sign, null, kindOf(sign)),
+  _ => const VoiceCue(0, CueKind.liftLimit),
+};
 
 /// Why the camera does not run, in red under the microphone.
 class CameraPill extends StatelessWidget {
@@ -62,7 +185,8 @@ class CameraPill extends StatelessWidget {
     listenable: CameraWatch.instance,
     builder: (context, _) {
       final trouble = CameraWatch.instance.shownTrouble;
-      if (trouble == null) return const SizedBox.shrink();
+      // A phone without the camera test hears nothing of it.
+      if (trouble == null || !CameraWatch.instance.available) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(top: 8),
         child: MicPill(

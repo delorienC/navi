@@ -13,6 +13,7 @@ import android.hardware.camera2.TotalCaptureResult
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Range
 import android.util.Size
 import androidx.annotation.OptIn
@@ -62,6 +63,10 @@ private const val UPPER = 0.6
 /// Longer than this no camera needs to focus.
 private const val FOCUS_WAIT_S = 3L
 
+/// Numbers per sign, see sign_reader.h.
+private const val PER_LOOK = 7
+private const val NANOS = 1_000_000_000L
+
 /// A picture that does not come within this time is answered with nothing.
 private const val FRAME_WAIT_MS = 500L
 
@@ -93,8 +98,12 @@ class CameraFrames :
     @Volatile private var turned = 0 // the rotation when a picture was asked for
     private var focusing = 0 // grows with every tap, so that an older answer is dropped
 
-    /// Where the lens is now, written on a camera thread.
+    /// How long and at which sensitivity each picture is exposed; null: the camera decides.
+    private var exposure: Exposure? = null
+
+    /// Where the lens is and how the last picture was exposed, written on a camera thread.
     @Volatile private var lens: Float? = null
+    @Volatile private var exposed: Exposure? = null
 
     private var wanted = false
     private var visible = false
@@ -103,8 +112,16 @@ class CameraFrames :
     private val waiting = AtomicReference<Asked?>(null)
     private val giveUp = Runnable { answerFrame(null) }
 
-    /// Dart waits for a picture with every [step]-th pixel.
-    private class Asked(val result: MethodChannel.Result, val step: Int)
+    /// Dart waits for a picture with every [step]-th pixel, or with [arch] for the signs in
+    /// one, the limits or [all].
+    private class Asked(
+        val result: MethodChannel.Result,
+        val step: Int = 1,
+        val arch: DoubleArray? = null,
+        val all: Boolean = false,
+    )
+
+    private class Exposure(val nanos: Long, val iso: Int)
 
     override val lifecycle: Lifecycle get() = registry
 
@@ -148,14 +165,17 @@ class CameraFrames :
         when (call.method) {
             "start" -> {
                 focus = call.argument<Double>("focus")?.toFloat()
+                exposure = null
                 start(result, call.argument<Boolean>("ask") == true)
             }
             "stop" -> {
                 stop()
                 result.success(null)
             }
-            "frame" -> frame(result, call.argument<Int>("step") ?: 1)
-            "focus" -> focusAt(call.argument<Double>("x"), call.argument<Double>("y"), result)
+            "frame" -> ask(Asked(result, (call.argument<Int>("step") ?: 1).coerceIn(1, 8)))
+            "look" -> ask(Asked(result, 1, call.argument<DoubleArray>("arch"), call.argument<Boolean>("all") == true))
+            "tune" -> tune(call, result)
+            "focus" -> focusAt(call.argument<Double>("x")!!, call.argument<Double>("y")!!, result)
             else -> result.notImplemented()
         }
     }
@@ -167,7 +187,7 @@ class CameraFrames :
     private fun start(result: MethodChannel.Result, ask: Boolean) {
         val activity = binding?.activity ?: return result.success("failed")
         if (analysis != null) {
-            keepFocus()
+            keep()
             return result.success(true)
         }
         if (!ask && !allowed(activity)) return result.success("denied")
@@ -233,6 +253,9 @@ class CameraFrames :
                     result: TotalCaptureResult,
                 ) {
                     lens = result.get(CaptureResult.LENS_FOCUS_DISTANCE)
+                    val nanos = result.get(CaptureResult.SENSOR_EXPOSURE_TIME)
+                    val iso = result.get(CaptureResult.SENSOR_SENSITIVITY)
+                    exposed = if (nanos == null || iso == null) null else Exposure(nanos, iso)
                 }
             },
         )
@@ -248,7 +271,7 @@ class CameraFrames :
         val config = session.build()
         bound = config
         camera = cameras.bindToLifecycle(this, selector, config)
-        keepFocus()
+        keep()
         update()
     }
 
@@ -256,21 +279,45 @@ class CameraFrames :
     private fun frameRate(camera: CameraInfo): Range<Int>? =
         camera.supportedFrameRateRanges.minByOrNull { abs(it.upper - FRAME_RATE) * 100 + it.upper - it.lower }
 
-    /// Keeps the lens at [focus], or lets the camera focus by itself.
+    /// Keeps the lens at [focus] and the light as [exposure] says; what is null the camera
+    /// decides by itself.
     @OptIn(ExperimentalCamera2Interop::class)
-    private fun keepFocus() {
+    private fun keep() {
         val control = Camera2CameraControl.from(camera?.cameraControl ?: return)
-        val distance = focus
-        if (distance == null) {
-            control.clearCaptureRequestOptions()
-            return
+        val options = CaptureRequestOptions.Builder()
+        focus?.takeIf { canKeep(camera!!) }?.let {
+            options.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
+            options.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, it)
         }
-        control.setCaptureRequestOptions(
-            CaptureRequestOptions.Builder()
-                .setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
-                .setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, distance)
-                .build(),
-        )
+        exposure?.let {
+            options.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+            options.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, it.nanos)
+            options.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, it.iso)
+            options.setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, NANOS / FRAME_RATE)
+        }
+        control.setCaptureRequestOptions(options.build())
+    }
+
+    /// Dart has seen how bright and sharp the pictures are: "nanos" and "iso" for the
+    /// light, "focus" for the lens; what is missing the camera decides by itself.
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun tune(call: MethodCall, result: MethodChannel.Result) {
+        val camera = camera ?: return result.success(null)
+        val about = Camera2CameraInfo.from(camera.cameraInfo)
+        val nanos = call.argument<Number>("nanos")?.toLong()
+        val iso = call.argument<Int>("iso")
+        val times = about.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+        val isos = about.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+        val can = about.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+            ?.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
+        exposure = if (nanos == null || iso == null || times == null || isos == null || !can) {
+            null
+        } else {
+            Exposure(times.clamp(nanos), isos.clamp(iso))
+        }
+        focus = call.argument<Double>("focus")?.toFloat()?.takeIf { canKeep(camera) }
+        keep()
+        result.success(null)
     }
 
     /// Whether this camera can keep its lens at a distance.
@@ -283,18 +330,13 @@ class CameraFrames :
     }
 
     /// Focuses on the place [x], [y] (shares of the picture Dart gets) and keeps the
-    /// lens there. Answers with its distance, null if it did not get sharp. Without
-    /// a place the camera focuses by itself again.
-    private fun focusAt(x: Double?, y: Double?, result: MethodChannel.Result) {
+    /// lens there. Answers with its distance, null if it did not get sharp.
+    private fun focusAt(x: Double, y: Double, result: MethodChannel.Result) {
         val mine = ++focusing
         val camera = camera ?: return result.success(null)
         val size = analysis?.resolutionInfo?.resolution ?: return result.success(null)
         focus = null
-        keepFocus()
-        if (x == null || y == null) {
-            camera.cameraControl.cancelFocusAndMetering()
-            return result.success(null)
-        }
+        keep()
         if (!canKeep(camera)) return result.success(null)
         val cut = upper(size.width, size.height, rotation())
         val point = SurfaceOrientedMeteringPointFactory(size.width.toFloat(), size.height.toFloat(), analysis!!)
@@ -314,7 +356,7 @@ class CameraFrames :
                 result.success(null)
             } else {
                 focus = distance
-                keepFocus()
+                keep()
                 result.success(distance.toDouble())
             }
         }, ContextCompat.getMainExecutor(binding!!.activity))
@@ -335,6 +377,7 @@ class CameraFrames :
         analysis = null
         camera = null
         lens = null
+        exposed = null
         wanted = false
     }
 
@@ -351,15 +394,15 @@ class CameraFrames :
     }
 
     /// Answers with the next picture of the camera, which is the newest one.
-    private fun frame(result: MethodChannel.Result, step: Int) {
-        if (analysis == null || !visible) return result.success(null)
+    private fun ask(asked: Asked) {
+        if (analysis == null || !visible) return asked.result.success(null)
         answerFrame(null) // an older question that is still open
         turned = rotation()
-        waiting.set(Asked(result, step.coerceIn(1, 8)))
+        waiting.set(asked)
         main.postDelayed(giveUp, FRAME_WAIT_MS)
     }
 
-    private fun answerFrame(picture: Map<String, Any>?) {
+    private fun answerFrame(picture: Map<String, Any?>?) {
         main.removeCallbacks(giveUp)
         waiting.getAndSet(null)?.result?.success(picture)
     }
@@ -370,7 +413,13 @@ class CameraFrames :
             val asked = waiting.get() ?: return
             val turn = turned
             val picture = try {
-                copy(it, asked.step, turn)
+                if (asked.arch == null) {
+                    copy(it, asked.step, turn)
+                } else {
+                    // Reading takes its time; a newer question keeps its limit.
+                    main.post { if (waiting.get() === asked) main.removeCallbacks(giveUp) }
+                    look(it, asked.arch, asked.all, turn)
+                }
             } catch (_: RuntimeException) {
                 null
             }
@@ -390,6 +439,31 @@ class CameraFrames :
             270 -> Part(width - wide, 0, wide, height)
             else -> Part(0, 0, width, high)
         }
+    }
+
+    /// The signs in the picture, and how it was taken. Their places are those in the part
+    /// that [copy] gives.
+    private fun look(image: ImageProxy, arch: DoubleArray, all: Boolean, rotation: Int): Map<String, Any?>? {
+        val began = SystemClock.elapsedRealtime()
+        val numbers = SignReader.look(image, rotation, arch, all) ?: return null
+        val cut = upper(image.width, image.height, rotation)
+        val looks = numbers.copyOfRange(2, numbers.size)
+        for (i in looks.indices step PER_LOOK) {
+            looks[i] -= cut.x
+            looks[i + 1] -= cut.y
+        }
+        return mapOf(
+            "looks" to looks,
+            "light" to numbers[0].toDouble(),
+            "sharp" to numbers[1].toDouble(),
+            "width" to cut.width,
+            "height" to cut.height,
+            "rotation" to rotation,
+            "ms" to (SystemClock.elapsedRealtime() - began).toInt(),
+            "nanos" to exposed?.nanos,
+            "iso" to exposed?.iso,
+            "lens" to lens?.toDouble(),
+        )
     }
 
     private fun copy(image: ImageProxy, step: Int, rotation: Int): Map<String, Any> {

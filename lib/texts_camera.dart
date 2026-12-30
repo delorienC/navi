@@ -15,6 +15,13 @@ class CameraTexts {
   static const reject = 'Weg';
   static const rejectSemantics = 'Eintrag der Kamera löschen';
 
+  /// It may only be for those who turn off: "Für Abbieger? Tempo 60". Not put in.
+  static String unsure(String name) => 'Für Abbieger? $name';
+  static String unsureSemantics(String name) =>
+      '$name gilt vielleicht nur zum Abbiegen oder für die Ausfahrt. Nicht eingetragen.';
+  static const accept = 'Gilt';
+  static String acceptSemantics(String name) => '$name eintragen';
+
   /// Read at the green camera sign: it saw what holds already.
   static String agrees(String name) => 'Die Kamera erkennt auch $name.';
 
@@ -24,21 +31,35 @@ class CameraTexts {
   static const wrongSemantics = 'Falsch erkannt. Du wählst das richtige Schild oder die richtige Zahl.';
 
   static const align = 'Kamera ausrichten';
-  static const alignHint =
-      'Der rechte Straßenrand soll im Bild sein, ungefähr reicht. '
-      'Tippe weit vorn auf die Straße, dann wird sie scharf.';
+  static const alignHint = 'Schilder in den hellen Bogen. Tippe auf die Straße, dann wird sie scharf.';
+
+  /// In the place of the hint while the camera sees poorly.
+  static const poorDark = 'Zu dunkel. Schilder können fehlen.';
+  static const poorBlurred = 'Bild unscharf. Tippe auf die Straße.';
+  static const poorSlow = 'Das Handy kommt nicht nach. Schilder können fehlen.';
   static const sharp = 'Scharfgestellt. Bleibt so für alle Fahrten.';
   static const notSharp = 'Nicht scharf geworden. Tippe noch einmal.';
-  static const focusFree = 'Schärfe: automatisch';
-  static const focusBySelf = 'Automatisch scharfstellen';
-  static const runs = 'Schilder-Kamera läuft';
+  static const focusFree = 'Schärfe: auf die Ferne';
+  static const focusBySelf = 'Auf die Ferne stellen';
+
+  /// What the sign of the camera says to a screen reader, one per state.
+  static const runs = 'Schilder-Kamera läuft.';
+  static const checking = 'Die Kamera prüft ein Schild.';
+  static const unread = 'Schild gesehen, aber nicht gelesen.';
+  static const poor = 'Die Kamera sieht schlecht. Schilder können fehlen.';
+
+  /// The sign of the camera can be tapped.
+  static String signSemantics(String state) => '$state $align.';
+  static const alignLater = 'Ausrichten nur im Stand';
   static const reading = 'Kamera prüft ein Schild …';
   static const readingSemantics = 'Ausrichten: Ein Schild wird geprüft.';
   static String saw(String name) => 'Kamera sah: $name';
   static String sawSemantics(String name) => 'Ausrichten: $name erkannt. Nichts wird eingetragen.';
   static const failed = 'Schilder-Kamera: kein Bild';
   static const waiting = 'Warte auf das Kamerabild …';
-  static const previewSemantics = 'Vorschaubild der Kamera. Doppeltippen stellt in der Mitte scharf.';
+  static const previewSemantics =
+      'Vorschaubild der Kamera. Geprüft wird nur der Bogen links, oben und rechts. '
+      'Die Straße gehört in die Mitte. Doppeltippen stellt in der Mitte scharf.';
   static const onlyStanding = 'Geht nur im Stand.';
   static const denied =
       'Ohne Kamerazugriff läuft die Schilder-Kamera nicht. Erlaube ihn in den Einstellungen deines Handys.';

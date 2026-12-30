@@ -9,6 +9,23 @@ extension VoiceControlCamera on VoiceControl {
   /// The banner tells what the camera put in.
   bool get bannerSeen => _banner != null && _seenBack != null;
 
+  /// The sign the banner asks about: it may only be for those who turn off. Else null.
+  Seen? get bannerAsks => _banner == null ? null : _asked;
+
+  /// Tells of the sign [what] without putting it in. A sign that was put in goes first.
+  void askSeen(Seen what) {
+    if (!bannerSeen) _show(CameraTexts.unsure(seenName(what)), stays: seenFor, asks: what);
+  }
+
+  /// "Gilt" in the banner: the sign holds.
+  Future<void> acceptSeen() async {
+    final what = bannerAsks;
+    if (what == null) return;
+    _clearBanner();
+    _changed();
+    await enterSeen(what);
+  }
+
   /// Puts in what stands on the sign [what] at the car. False if it is there already.
   Future<bool> enterSeen(Seen what) async {
     final before = _actions.inputs, game = _actions.game;

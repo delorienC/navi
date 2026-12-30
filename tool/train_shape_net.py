@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Teaches the net that tells the other signs apart and writes sign_shape_weights.dart.
+"""Teaches the net that tells the other signs apart and writes shape_weights.inc.
 
     dart run tool/dump_shape_patches.dart <GTSDB folder> <GTSRB Images folder> <work folder>
     python3 tool/train_shape_net.py <work folder>
@@ -16,7 +16,7 @@ import torch
 from train_sign_net import learn, load, write
 
 KINDS, PLANES, HIDDEN = 26, 3, 48
-OUT = Path(__file__).resolve().parent.parent / "lib/services/sign_reader/sign_shape_weights.dart"
+OUT = Path(__file__).resolve().parent.parent / "android/app/src/main/cpp/shape_weights.inc"
 
 
 def main():
@@ -48,7 +48,7 @@ def main():
     for kind in range(1, KINDS):
         mine = truth == kind
         print(kind, "n", mine.sum(), "right %.1f %%" % (100 * (said[mine] == kind).mean()))
-    write(model, OUT, "signShapeWeights", "tool/train_shape_net.py", "sign_shape_net.dart")
+    write(model, OUT, "tool/train_shape_net.py")
 
 
 if __name__ == "__main__":

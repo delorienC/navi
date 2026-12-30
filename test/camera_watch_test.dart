@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navi/logic/camera_sight.dart';
+import 'package:navi/logic/camera_tuning.dart';
 import 'package:navi/logic/camera_watch.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/map_view.dart';
@@ -47,12 +49,8 @@ void main() {
     northDrive((c, d, a) {
       final log = TestLog(lines)..setOn(true);
       a.flushMicrotasks();
-      final w = CameraWatch(
-        camera,
-        log: log,
-        read: (_, _) async => (pictures = (pictures ?? 1000000) - 1) < 0 ? [] : road,
-        now: () => a.getClock(DateTime(2026)).now(),
-      )..attach(c);
+      camera.road = () => (pictures = (pictures ?? 1000000) - 1) < 0 ? [] : road;
+      final w = CameraWatch(camera, log: log, now: () => a.getClock(DateTime(2026)).now())..attach(c);
       body(c, d, a, w);
       w.dispose();
       a.flushMicrotasks();
@@ -108,7 +106,7 @@ void main() {
       w.use(true);
       w.align(true);
       a.elapse(const Duration(seconds: 1));
-      expect(camera.startedWith, isNull);
+      expect(camera.startedWith, CameraTuning.far, reason: 'sharp in the distance');
       bool? sharp;
       w.focusAt(const Offset(.4, .7)).then((s) => sharp = s);
       a.elapse(const Duration(seconds: 1));
@@ -116,7 +114,7 @@ void main() {
       w.align(false);
       a.elapse(const Duration(seconds: 1));
 
-      final later = CameraWatch(camera, read: (_, _) async => road)..attach(c);
+      final later = CameraWatch(camera)..attach(c);
       later.use(true);
       d.restart();
       d.to(800);
@@ -135,7 +133,7 @@ void main() {
       a.elapse(const Duration(seconds: 1));
       w.focusBySelf();
       a.elapse(const Duration(seconds: 1));
-      expect((w.focusChosen, camera.bySelf), (false, 1));
+      expect((w.focusChosen, camera.tuned.last.focus), (false, CameraTuning.far));
     });
   });
 
@@ -216,6 +214,42 @@ void main() {
       w.switchTo(true);
       a.flushMicrotasks();
       expect(w.trouble, CameraTrouble.denied);
+    });
+  });
+
+  test('dark pictures are told, on the drive and in the log, and the next ones taken otherwise', () {
+    drive((c, d, a, w) {
+      camera
+        ..light = 5
+        ..nanos = 33000000
+        ..iso = 1600;
+      w.use(true);
+      d.to(700);
+      expect((w.state, w.poor), (CameraState.poor, PoorSight.dark));
+      expect(camera.tuned, isNotEmpty);
+      expect(camera.tuned.every((t) => t.nanos! <= CameraTuning.inTheDark), isTrue);
+      expect(camera.tuned.last.focus, CameraTuning.far);
+      w.use(false);
+      a.flushMicrotasks();
+      final off = lines.of('camera').last;
+      expect(off, allOf(containsPair('light', 5), containsPair('size', '320x180'), containsPair('ms', 60)));
+      expect(off['dark'], off['pictures']);
+    });
+  });
+
+  test('a limit that cannot be read is told', () {
+    drive((c, d, a, w) {
+      w.use(true);
+      d.to(600);
+      road = [sign(80, sure: .3)];
+      d.to(640);
+      expect(w.state, CameraState.reading);
+      road = [];
+      d.to(680);
+      expect(w.state, CameraState.unread);
+      expect(c.limits.shownLimit, isNull);
+      d.to(800);
+      expect(w.state, CameraState.runs);
     });
   });
 

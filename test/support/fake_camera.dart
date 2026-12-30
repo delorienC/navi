@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:navi/services/sign_camera.dart';
 import 'package:navi/services/sign_reader/camera_frame.dart';
+import 'package:navi/services/sign_reader/sign_reader.dart';
+import 'package:navi/services/sign_reader/sign_view.dart';
 
 /// A camera that gives the same small picture; [none]: another app has it.
 class FakeCamera implements SignCamera {
@@ -9,6 +11,18 @@ class FakeCamera implements SignCamera {
 
   /// Shown instead of [picture].
   CameraFrame? show;
+
+  /// What is seen in the next picture; the picture has the size of [picture].
+  List<SignLook> Function() road = () => const [];
+
+  /// How the pictures are.
+  double light = 110;
+  double? sharp = .6;
+  int ms = 60;
+  int? nanos = 2000000, iso = 100;
+
+  /// What the phone was told about the next pictures.
+  final tuned = <({int? nanos, int? iso, double? focus})>[];
   bool none = false, running = false;
   int starts = 0, asked = 0, frames = 0;
 
@@ -21,7 +35,6 @@ class FakeCamera implements SignCamera {
   /// The distance the next tap gets, null: it does not get sharp.
   double? distance = 0.2;
   final taps = <(double, double)>[];
-  int bySelf = 0;
 
   @override
   bool available = true;
@@ -45,12 +58,19 @@ class FakeCamera implements SignCamera {
   }
 
   @override
-  Future<void> focusBySelf() async => bySelf++;
+  Future<void> tune({int? nanos, int? iso, double? focus}) async => tuned.add((nanos: nanos, iso: iso, focus: focus));
+
+  @override
+  Future<SignView?> look({required bool all}) async {
+    asks++;
+    frames++;
+    if (none || !running) return null;
+    return SignView(road(), width: 320, height: 180, light: light, sharp: sharp, ms: ms, nanos: nanos, iso: iso);
+  }
 
   @override
   Future<CameraFrame?> frame({int step = 1}) async {
     asks++;
-    if (step == 1) frames++;
     return none || !running ? null : show ?? picture;
   }
 

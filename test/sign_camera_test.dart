@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/services/sign_camera.dart';
+import 'package:navi/services/sign_reader/seen_sign.dart';
+import 'package:navi/services/sign_reader/sign_arch.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -84,11 +86,9 @@ void main() {
     expect(await c.focusAt(.3, .6), .25);
     distance = null;
     expect(await c.focusAt(.5, .5), isNull);
-    await c.focusBySelf();
     expect(places, [
       {'x': .3, 'y': .6},
       {'x': .5, 'y': .5},
-      <String, Object?>{},
     ]);
   });
 
@@ -127,12 +127,72 @@ void main() {
     expect(await camera().frame(), isNull);
   });
 
+  /// What the phone read in a picture: one limit of 50 and one other sign.
+  Map<String, Object?> view([Map<String, Object?> change = const {}]) => {
+    'looks': Float32List.fromList([
+      ...[100, 50, 20, 5, .97, .99, .9],
+      ...[300, 60, 15, 100, .8, .9, 1],
+    ]),
+    'light': 90.0,
+    'sharp': .5,
+    'width': 640,
+    'height': 480,
+    'rotation': 90,
+    'ms': 55,
+    'nanos': 8000000,
+    'iso': 400,
+    'lens': .1,
+    ...change,
+  };
+
+  test('what was read, and how the picture was taken', () async {
+    Object? sent;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'look');
+      sent = call.arguments;
+      return view();
+    });
+    final v = (await camera().look(all: true))!;
+    expect(sent, {'arch': SignArch.numbers, 'all': true});
+    expect(v.looks.map((l) => l.what), [(kmh: 50, sign: null), (kmh: null, sign: SeenSign.values.first)]);
+    expect((v.looks.first.ring.x, v.looks.first.ring.diameter), (100, 40));
+    expect((v.width, v.height, v.rotation, v.ms), (640, 480, 90, 55));
+    expect((v.light, v.sharp, v.nanos, v.iso, v.lens), (90, .5, 8000000, 400, .1));
+  });
+
+  test('a camera that tells little, and broken answers', () async {
+    answer(() => view({'sharp': -1.0, 'nanos': null, 'iso': null, 'lens': null}));
+    final v = (await camera().look(all: false))!;
+    expect((v.sharp, v.nanos, v.iso, v.lens), (null, null, null, null));
+    for (final broken in [
+      null,
+      view({'looks': null}),
+      view({'width': 0}),
+      view({'light': 'x'}),
+    ]) {
+      answer(() => broken);
+      expect(await camera().look(all: false), isNull, reason: '$broken');
+    }
+  });
+
+  test('how to take the next pictures is passed on', () async {
+    Object? sent;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'tune');
+      sent = call.arguments;
+      return null;
+    });
+    await camera().tune(nanos: 8000000, iso: 800, focus: .1);
+    expect(sent, {'nanos': 8000000, 'iso': 800, 'focus': .1});
+  });
+
   test('without the channel nothing breaks', () async {
     final c = camera();
     expect(await c.start(), CameraStart.failed);
     expect(await c.frame(), isNull);
     expect(await c.focusAt(.5, .5), isNull);
-    await c.focusBySelf();
+    expect(await c.look(all: true), isNull);
+    await c.tune(iso: 100);
     await c.stop();
   });
 

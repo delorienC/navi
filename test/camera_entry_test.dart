@@ -1,5 +1,6 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
 import 'package:navi/logic/camera_watch.dart';
 import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/navi_controller.dart';
@@ -10,18 +11,21 @@ import 'package:navi/logic/trip_inputs.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/logic/voice_control.dart';
 import 'package:navi/services/geo_math.dart';
+import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 import 'package:navi/texts_camera.dart';
 
 import 'support/fake_camera.dart';
+import 'support/fakes.dart';
 import 'support/north_drive.dart';
+import 'support/read_signs.dart' show signLimits;
 import 'support/sign_looks.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late List<SignLook> road;
+  late List<SignLook> seen;
 
   /// A drive with the camera on; [see] drives past what it is given, from 40 m before
   /// on, and 80 m further.
@@ -29,26 +33,27 @@ void main() {
     void Function(NaviController c, NorthDrive d, FakeAsync a, CameraWatch w, void Function(double at, SignLook) see)
     body, {
     bool game = false,
+    OverpassService? roads,
   }) {
-    final camera = FakeCamera();
-    road = [];
+    final camera = FakeCamera()..road = () => seen;
+    seen = [];
     northDrive((c, d, a) {
       c.game.setOn(game);
-      final w = CameraWatch(camera, read: (_, _) async => road, now: () => a.getClock(DateTime(2026)).now())..attach(c);
+      final w = CameraWatch(camera, now: () => a.getClock(DateTime(2026)).now())..attach(c);
       w.use(true);
       c.game.seeing = true;
       a.flushMicrotasks();
       body(c, d, a, w, (at, look) {
         d.to(at - 40);
-        road = [look];
+        seen = [look];
         d.to(at);
-        road = [];
+        seen = [];
         d.to(at + 80);
         a.flushMicrotasks();
       });
       w.dispose();
       a.flushMicrotasks();
-    });
+    }, overpass: roads);
   }
 
   test('a limit the camera reads holds as if it had been said, "Weg" brings back what held before', () {
@@ -60,7 +65,7 @@ void main() {
       expect(c.mic.bannerSeen, isTrue);
       expect(c.mic.cue!.seen, isTrue);
       expect(c.tripInputs.entries.single.heard, CameraTexts.heard);
-      expect(distanceMeters(c.limits.ownStart!, NorthDrive.at(715)), lessThan(15), reason: 'where the sign stands');
+      expect(distanceMeters(c.limits.ownStart!, NorthDrive.at(728)), lessThan(15), reason: 'where the sign stands');
       a.elapse(const Duration(seconds: 9));
       expect(c.mic.banner, isNull);
 
@@ -78,9 +83,9 @@ void main() {
       c.limits.tapSign(80);
       final inputs = c.tripInputs.entries.length;
       d.to(660);
-      road = [sign(80)];
+      seen = [sign(80)];
       d.to(700);
-      road = [];
+      seen = [];
       while (w.agrees == null && d.c.me!.latitude < NorthDrive.at(800).latitude) {
         d.to((d.c.me!.latitude - 50) * 111195 + 20);
         a.flushMicrotasks();
@@ -99,7 +104,7 @@ void main() {
       expect(c.mic.banner, 'Kamera: Überholverbot');
       final saved = c.game.signs.single;
       expect(saved.kind, SignKind.noOvertaking);
-      expect(distanceMeters(saved.at, NorthDrive.at(715)), lessThan(15));
+      expect(distanceMeters(saved.at, NorthDrive.at(728)), lessThan(15));
       expect(c.game.spotsNear(NorthDrive.at(650), 0), hasLength(1));
       expect(c.game.points, 0);
       c.mic.rejectSeen();
@@ -151,9 +156,9 @@ void main() {
 
   test('a sticker on the lorry ahead is not put in', () {
     drive((c, d, a, w, see) {
-      road = [sign(80)];
+      seen = [sign(80)];
       d.to(1000);
-      road = [];
+      seen = [];
       d.to(1100);
       expect(c.limits.shownLimit, isNull);
       expect(c.mic.banner, isNull);
@@ -163,9 +168,9 @@ void main() {
   test('the same sign on both sides of the road goes in once', () {
     drive((c, d, a, w, see) {
       d.to(660);
-      road = [shape(SeenSign.allEnd, x: 60), shape(SeenSign.allEnd, x: 700)];
+      seen = [shape(SeenSign.allEnd, x: 60), shape(SeenSign.allEnd, x: 700)];
       d.to(700);
-      road = [];
+      seen = [];
       d.to(780);
       a.flushMicrotasks();
       expect(c.game.signs, hasLength(1));
@@ -173,13 +178,95 @@ void main() {
     });
   });
 
+  group('beside an exit', () {
+    Map<String, Object> way(int id, String kind, List<(double, double)> line) => {
+      'type': 'way',
+      'id': id,
+      'nodes': [for (var i = 0; i < line.length; i++) id * 10 + i],
+      'geometry': [
+        for (final (north, east) in line) {'lat': 50 + north / 111195, 'lon': 10 + east / 71475},
+      ],
+      'tags': {'highway': kind, 'maxspeed': kind == 'motorway' ? '120' : '60', 'oneway': 'yes'},
+    };
+    final roads = OverpassService(
+      client: MockClient(
+        (_) async => jsonResponse({
+          'elements': [
+            way(1, 'motorway', [(-500, 0), (3000, 0)]),
+            way(2, 'motorway_link', [(700, 0), (800, 15), (900, 60)]),
+          ],
+        }),
+      ),
+    );
+
+    test('a sign on the right is only asked about, "Gilt" puts it in', () {
+      drive(roads: roads, (c, d, a, w, see) {
+        final before = c.limits.shownLimit;
+        see(720, sign(70, x: 260));
+        expect(c.mic.bannerAsks, (kmh: 70, sign: null));
+        expect(c.limits.shownLimit, before);
+        expect(c.tripInputs.entries, isEmpty);
+        c.mic.acceptSeen();
+        a.flushMicrotasks();
+        expect(c.limits.shownLimit, 70);
+      });
+    });
+
+    test('without an answer nothing is put in', () {
+      drive(roads: roads, (c, d, a, w, see) {
+        see(720, sign(70, x: 260));
+        a.elapse(const Duration(seconds: 20));
+        expect(c.mic.banner, isNull);
+        expect(c.tripInputs.entries, isEmpty);
+      });
+    });
+
+    test('the car that takes the exit gets the limit without an answer', () {
+      final straight = OverpassService(
+        client: MockClient(
+          (_) async => jsonResponse({
+            'elements': [
+              way(1, 'motorway', [(-500, 0), (700, 0), (800, -15), (900, -60), (1500, -400)]),
+              way(2, 'motorway_link', [(700, 0), (3000, 0)]),
+            ],
+          }),
+        ),
+      );
+      drive(roads: straight, (c, d, a, w, see) {
+        see(720, sign(70, x: 260));
+        d.to(1000);
+        a.flushMicrotasks();
+        expect(c.limits.shownLimit, 70);
+        expect(c.tripInputs.entries, hasLength(1));
+      });
+    });
+
+    test('on the left, on both sides and far from the exit it goes in at once', () {
+      drive(roads: roads, (c, d, a, w, see) {
+        see(720, sign(70, x: 60));
+        expect(c.limits.shownLimit, 70);
+        see(1300, sign(80, x: 260));
+        expect(c.limits.shownLimit, 80);
+      });
+      drive(roads: roads, (c, d, a, w, see) {
+        d.to(680);
+        seen = [sign(70, x: 20), sign(70, x: 300)];
+        d.to(720);
+        seen = [];
+        d.to(800);
+        a.flushMicrotasks();
+        expect(c.limits.shownLimit, 70);
+      });
+    });
+  });
+
   test('aligned standing, nothing is put in', () {
     drive((c, d, a, w, see) {
       d.park();
       w.align(true);
-      road = [sign(70)];
+      seen = [sign(70)];
       a.elapse(const Duration(seconds: 3));
-      road = [];
+      seen = [];
       a.elapse(const Duration(seconds: 3));
       expect(c.limits.shownLimit, isNull);
       expect(c.tripInputs.entries, isEmpty);

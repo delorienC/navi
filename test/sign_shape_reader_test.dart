@@ -2,10 +2,9 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
-import 'package:navi/services/sign_reader/sign_reader.dart';
-import 'package:navi/services/sign_reader/sign_shape_net.dart';
 
 import 'support/drawn_signs.dart';
+import 'support/read_signs.dart';
 
 const Rgb _yellow = (240, 190, 20);
 
@@ -49,7 +48,7 @@ void main() {
     for (final kmh in ['30', '50', '70', '100']) {
       final frame = picture([Placed(limitSign(kmh), 161, 121, 60)], noise: 6, blur: 1);
       expect(lookAtShapes(frame).where((l) => l.sure >= .8), isEmpty, reason: kmh);
-      final seen = lookAtSigns(frame, all: true).where((l) => l.sure >= .8).map((l) => l.what);
+      final seen = reader.look(frame).where((l) => l.sure >= .8).map((l) => l.what);
       expect(seen.toSet(), {(kmh: int.parse(kmh), sign: null)});
     }
     expect(lookAtShapes(picture(const [], noise: 8)).where((l) => l.sure >= .8), isEmpty);

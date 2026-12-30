@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/camera_watch.dart';
 import '../services/sign_reader/camera_frame.dart';
+import '../services/sign_reader/sign_arch.dart';
 import '../texts_camera.dart';
 import 'palette.dart';
 
@@ -39,23 +41,84 @@ class CameraPicture extends StatelessWidget {
     image: true,
     onTap: () => onTap(const Offset(.5, .5)),
     excludeSemantics: true,
-    child: RotatedBox(
-      quarterTurns: turns,
-      child: AspectRatio(
-        aspectRatio: image.width / image.height,
-        child: LayoutBuilder(
-          builder: (context, room) => GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (d) => onTap(Offset(d.localPosition.dx / room.maxWidth, d.localPosition.dy / room.maxHeight)),
-            child: CustomPaint(
-              foregroundPainter: CameraMarksPainter(marks, focus),
-              child: RawImage(image: image, fit: BoxFit.fill),
+    child: AspectRatio(
+      aspectRatio: _upright.aspectRatio,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          RotatedBox(
+            quarterTurns: turns,
+            child: RawImage(image: image, fit: BoxFit.fill),
+          ),
+          // Under the frames and the corners: they stay as bright as they are.
+          CustomPaint(painter: SignArchPainter(SignArch.of(_upright.width, _upright.height))),
+          RotatedBox(
+            quarterTurns: turns,
+            child: LayoutBuilder(
+              builder: (context, room) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) => onTap(Offset(d.localPosition.dx / room.maxWidth, d.localPosition.dy / room.maxHeight)),
+                child: CustomPaint(foregroundPainter: CameraMarksPainter(marks, focus), child: const SizedBox.expand()),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     ),
   );
+
+  /// Width and height of the picture as it stands on the screen.
+  Size get _upright => turns.isOdd
+      ? Size(image.height.toDouble(), image.width.toDouble())
+      : Size(image.width.toDouble(), image.height.toDouble());
+}
+
+/// Shades all but the arch in which signs are looked for, and draws the edge of the
+/// free middle, which is round at the top.
+class SignArchPainter extends CustomPainter {
+  /// In shares of the upright picture.
+  final ({Rect outer, Rect gap}) arch;
+  const SignArchPainter(this.arch);
+
+  static const shade = Color(0x8C000000); // 55 %
+
+  static Rect _on(Rect share, Size size) => Rect.fromLTRB(
+    share.left * size.width,
+    share.top * size.height,
+    share.right * size.width,
+    share.bottom * size.height,
+  );
+
+  /// The edge of the free middle, open at the bottom.
+  static Path middleEdge(Rect gap) {
+    final round = Radius.elliptical(gap.width / 2, math.min(gap.width / 2, gap.height));
+    return Path()
+      ..moveTo(gap.left, gap.bottom)
+      ..lineTo(gap.left, gap.top + round.y)
+      ..arcToPoint(Offset(gap.center.dx, gap.top), radius: round)
+      ..arcToPoint(Offset(gap.right, gap.top + round.y), radius: round)
+      ..lineTo(gap.right, gap.bottom);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final edge = middleEdge(_on(arch.gap, size));
+    final lit = Path.combine(
+      PathOperation.difference,
+      Path()..addRect(_on(arch.outer, size)),
+      Path.from(edge)..close(),
+    );
+    canvas
+      ..drawPath(
+        Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & size), lit),
+        Paint()..color = shade,
+      )
+      ..drawPath(edge, CameraMarksPainter._pen(Colors.black, 4))
+      ..drawPath(edge, CameraMarksPainter._pen(Colors.white, 2));
+  }
+
+  @override
+  bool shouldRepaint(SignArchPainter old) => old.arch != arch;
 }
 
 class CameraMarksPainter extends CustomPainter {

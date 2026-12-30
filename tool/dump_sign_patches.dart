@@ -10,46 +10,54 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:navi/services/sign_reader/camera_frame.dart';
-import 'package:navi/services/sign_reader/red_rings.dart';
-import 'package:navi/services/sign_reader/sign_patch.dart';
+import 'package:navi/services/sign_reader/sign_reader.dart';
 
+import 'native_reader.dart';
 import 'sign_photos.dart';
 
 /// Radius of the red ring as a share of the marked width of a sign.
 const _ringShare = .47;
 
-void _write(BytesBuilder to, CameraFrame f, RedRing ring, int kind, int track) => to
+void _write(NativeReader reader, BytesBuilder to, CameraFrame f, SignSpot ring, int kind, int track) => to
   ..add([kind, min(255, ring.diameter), track & 255, track >> 8])
-  ..add(signPatch(f, ring));
+  ..add(reader.patch(f, ring, shape: false));
 
-RedRing _shaken(double x, double y, double radius, Random random) {
+SignSpot _shaken(double x, double y, double radius, Random random) {
   double shake(double by) => (random.nextDouble() * 2 - 1) * by * radius;
-  return RedRing(x + shake(.1), y + shake(.1), radius + shake(.1), 1);
+  return SignSpot(x + shake(.1), y + shake(.1), radius + shake(.1));
 }
 
 void main(List<String> args) async {
   final [photos, crops, out] = args;
+  buildReader();
   const workers = 10;
   final truth = photoSigns(photos);
   // Photos 600 to 899 are only for measuring.
   final a = await Future.wait([
     for (var k = 0; k < workers; k++)
       Isolate.run(() {
-        final to = BytesBuilder(), random = Random(k);
+        final reader = NativeReader(), to = BytesBuilder(), random = Random(k);
         for (var i = k; i < 600; i += workers) {
           final f = loadPhoto(File('$photos/${'$i'.padLeft(5, '0')}.ppm').readAsBytesSync());
           final signs = truth[i] ?? const <PhotoSign>[];
-          bool near(RedRing r, PhotoSign s, double by) =>
+          bool near(SignSpot r, PhotoSign s, double by) =>
               max((r.x - s.x).abs(), (r.y - s.y).abs()) < s.size * by && (r.radius / s.size - _ringShare).abs() < by;
-          for (final ring in findRedRings(f)) {
+          for (final ring in reader.places(f, shapes: false)) {
             final sign = signs.where((s) => photoLimits.containsKey(s.cls) && near(ring, s, .12)).firstOrNull;
             // Neither clearly the sign nor clearly beside it: nothing to learn from.
             if (sign == null && signs.any((s) => photoLimits.containsKey(s.cls) && near(ring, s, .5))) continue;
-            _write(to, f, ring, sign == null ? 0 : photoLimits[sign.cls]! ~/ 10, 60000 + i);
+            _write(reader, to, f, ring, sign == null ? 0 : photoLimits[sign.cls]! ~/ 10, 60000 + i);
           }
           for (final s in signs.where((s) => s.size >= 20)) {
             for (var n = 0; n < 6; n++) {
-              _write(to, f, _shaken(s.x, s.y, s.size * _ringShare, random), (photoLimits[s.cls] ?? 0) ~/ 10, 60000 + i);
+              _write(
+                reader,
+                to,
+                f,
+                _shaken(s.x, s.y, s.size * _ringShare, random),
+                (photoLimits[s.cls] ?? 0) ~/ 10,
+                60000 + i,
+              );
             }
           }
         }
@@ -61,7 +69,7 @@ void main(List<String> args) async {
   final b = await Future.wait([
     for (var k = 0; k < workers; k++)
       Isolate.run(() {
-        final to = BytesBuilder(), random = Random(k);
+        final reader = NativeReader(), to = BytesBuilder(), random = Random(k);
         for (var n = k; n < folders.length; n += workers) {
           final cls = int.parse(folders[n].split('/').last);
           final kind = (photoLimits[cls] ?? 0) ~/ 10;
@@ -73,7 +81,7 @@ void main(List<String> args) async {
             final f = loadPhoto(File('${folders[n]}/${p[0]}').readAsBytesSync());
             final track = cls * 100 + int.parse(p[0].split('_').first) % 100;
             for (var again = 0; again < (kind > 0 ? 2 : 1); again++) {
-              _write(to, f, _shaken((l + r) / 2, (t + b) / 2, (r - l) * _ringShare, random), kind, track);
+              _write(reader, to, f, _shaken((l + r) / 2, (t + b) / 2, (r - l) * _ringShare, random), kind, track);
             }
           }
         }

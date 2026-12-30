@@ -2,20 +2,22 @@ import 'package:latlong2/latlong.dart';
 
 import '../services/geo_math.dart';
 import '../services/sign_reader/sign_reader.dart' show Seen;
+import '../services/speed_way.dart';
+import 'camera_side.dart';
 import 'navi_controller.dart';
 import 'sign_sightings.dart';
 import 'voice_control.dart';
 
 /// What became of a sign that was read, for the test log.
-enum SeenAs { entered, known, follows, turned }
+enum SeenAs { entered, known, follows, turned, asked }
 
 /// Puts in the signs the camera has read where they stand: as if the driver had said
 /// them when passing.
 class CameraEntry {
-  /// A sign of the usual size this many pixels wide is one metre away, see
-  /// [SignSighting]: 60 cm seen by a back camera with 3264 pixels per row.
-  static const _pixelMetres = 850.0;
-  static const _farthest = 40.0;
+  /// A sign of the usual size this many pixels wide is one metre away: 60 cm seen by a
+  /// back camera with 3264 pixels per row (4.81 mm before a sensor of 6.55 mm).
+  static const _pixelMetres = 1400.0;
+  static const _farthest = 60.0;
 
   /// Turned by more than this (degrees) before it, the car did not pass the sign.
   static const _turned = 50.0;
@@ -30,10 +32,17 @@ class CameraEntry {
   static const _twice = Duration(seconds: 8);
   final _entered = <Seen, DateTime>{};
 
+  /// Signs that may be for those who turn off, and until when the car may still do so.
+  static const _mayTurnOff = Duration(seconds: 20);
+  ({Seen what, DateTime at})? _asked;
+
   final _waiting = <({SignSighting sign, LatLng at, double ahead})>[];
   Future<void> _running = Future.value();
 
-  void clear() => _waiting.clear();
+  void clear() {
+    _waiting.clear();
+    _asked = null;
+  }
 
   /// [sign] is read and out of view; it goes in as soon as the car is beside it.
   void add(SignSighting sign) {
@@ -48,6 +57,13 @@ class CameraEntry {
   void drive(NaviController c) {
     final me = c.me;
     if (me == null) return;
+    final asked = _asked;
+    if (asked != null && c.limits.clock.difference(asked.at) > _mayTurnOff) {
+      _asked = null;
+    } else if (asked != null && c.limits.routeLimits?.onSlipRoad == true) {
+      _asked = null; // the car took the exit: the sign was for it
+      _running = _running.then((_) => c.mic.enterSeen(asked.what)).then<void>((_) {}).catchError((Object _) {});
+    }
     for (final w in _waiting.toList()) {
       final from = w.sign.heading, to = c.heading;
       if (from != null && to != null && angleBetween(from, to) > _turned) {
@@ -55,15 +71,30 @@ class CameraEntry {
         _done(w.sign, SeenAs.turned);
       } else if (distanceMeters(w.at, me) >= w.ahead) {
         _waiting.remove(w);
+        final others = _forOthers(c, w.sign, me);
         // One after the other: each knows what the one before has changed.
-        _running = _running.then((_) => _enter(c, w.sign)).catchError((Object _) {});
+        _running = _running.then((_) => _enter(c, w.sign, others)).catchError((Object _) {});
       }
     }
   }
 
-  Future<void> _enter(NaviController c, SignSighting sign) async {
+  /// It may be only for those who turn off. The same sign on the left goes in anyway.
+  bool _forOthers(NaviController c, SignSighting sign, LatLng at) {
+    final heading = c.heading ?? sign.heading, limits = c.limits.routeLimits;
+    if (heading == null || (limits?.onSlipRoad ?? false)) return false;
+    final ways = limits?.ways ?? const <SpeedWay>[];
+    return CameraSide.maybeForOthers(sign, at: at, heading: heading, ways: ways, route: c.engine?.route.points);
+  }
+
+  Future<void> _enter(NaviController c, SignSighting sign, bool others) async {
     if (c.isDisposed) return;
     final what = sign.what!;
+    if (others && what.kmh != c.limits.shownLimit) {
+      _asked = (what: what, at: c.limits.clock);
+      c.mic.askSeen(what);
+      return _done(sign, SeenAs.asked);
+    }
+    if (what.kmh != null) _asked = null; // a newer limit: the question is old
     final last = _entered[what], now = c.limits.clock;
     final known =
         (last != null && now.difference(last) < _twice) ||

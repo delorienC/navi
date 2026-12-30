@@ -7,11 +7,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/camera_sight.dart';
+import 'package:navi/logic/camera_tuning.dart';
 import 'package:navi/logic/camera_watch.dart';
 import 'package:navi/logic/map_view.dart';
+import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/voice_control.dart';
 import 'package:navi/services/sign_camera.dart';
+import 'package:navi/services/sign_reader/sign_arch.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
+import 'package:navi/services/storage_service.dart';
 import 'package:navi/texts.dart';
 import 'package:navi/texts_camera.dart';
 import 'package:navi/texts_caution.dart';
@@ -19,13 +25,44 @@ import 'package:navi/widgets/camera_align_page.dart';
 import 'package:navi/widgets/camera_badges.dart';
 import 'package:navi/widgets/camera_picture.dart';
 import 'package:navi/widgets/map_view_sheet.dart';
+import 'package:navi/widgets/mic_banner.dart';
+import 'package:navi/widgets/mic_status.dart';
+import 'package:navi/widgets/palette.dart';
 import 'package:navi/widgets/speed_widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/drawn_signs.dart';
 import 'support/fake_camera.dart';
+import 'support/fake_speech.dart';
+import 'support/fakes.dart';
 import 'support/flutter_fonts.dart';
 import 'support/harness.dart';
 import 'support/sign_looks.dart';
+
+/// A camera in the state the test chooses.
+class _Stated extends CameraWatch {
+  _Stated(super.camera);
+  CameraState shown = CameraState.runs;
+  PoorSight? sight;
+  Seen? again;
+  bool stands = true;
+
+  void change(VoidCallback how) {
+    how();
+    notifyListeners();
+  }
+
+  @override
+  bool get running => true;
+  @override
+  CameraState get state => shown;
+  @override
+  PoorSight? get poor => sight;
+  @override
+  Seen? get agrees => again;
+  @override
+  bool get standing => stands;
+}
 
 /// Set NAVI_SHOTS to a folder to get pictures of the screens.
 final String? _shots = Platform.environment['NAVI_SHOTS'];
@@ -81,14 +118,10 @@ void main() {
       messenger.setMockMethodCallHandler(paths, null);
       cache.deleteSync(recursive: true);
     });
-    camera = FakeCamera();
+    camera = FakeCamera()..road = () => road;
     road = [];
     final before = CameraWatch.instance;
-    CameraWatch.instance = CameraWatch(
-      camera,
-      read: (_, _) async => road,
-      now: () => TestWidgetsFlutterBinding.instance.clock.now(),
-    );
+    CameraWatch.instance = CameraWatch(camera, now: () => TestWidgetsFlutterBinding.instance.clock.now());
     addTearDown(() => CameraWatch.instance = before);
   });
 
@@ -176,7 +209,7 @@ void main() {
         }
         if (round == 0) await go(6);
       }
-      expect(find.bySemanticsLabel(CameraTexts.agrees('50')), findsOneWidget);
+      expect(find.bySemanticsLabel(CameraTexts.signSemantics(CameraTexts.agrees('50'))), findsOneWidget);
       await _shot(tester, 'kamera-haken');
       watch.use(false);
     });
@@ -301,8 +334,19 @@ void main() {
         background: (x, y) => y < 80 ? sky : ((x - 120).abs() < (y - 80) * 1.2 ? (95, 95, 100) : (70, 120, 60)),
         rotation: rotation,
       );
-      road = lookAtSigns(camera.show!, all: false);
-      expect(road.first.what.kmh, 30);
+      // Where that is in the picture of the sensor, which is what the reader answers with.
+      final f = camera.show!;
+      final (x, y) = (wide ? 280.0 : 200.0, 70.0);
+      final (sx, sy) = switch (rotation) {
+        90 => (y, f.height - x),
+        180 => (f.width - x, f.height - y),
+        _ => (x, y),
+      };
+      // The fake camera says it read a picture of 320 x 180.
+      final (kx, ky) = (320 / f.width, 180 / f.height);
+      road = [
+        (ring: SignSpot(sx * kx, sy * ky, 17 * kx), what: (kmh: 30, sign: null), sure: .97, chance: .99, wide: 1),
+      ];
       final handle = tester.ensureSemantics();
       await runNavi(tester, size, FakeServers(), prefs: prefs(look: look), (gps, settle) async {
         gps.positions.add(_at(0, speed: 0));
@@ -330,6 +374,17 @@ void main() {
             .whereType<CameraMarksPainter>()
             .single;
         expect(painter.marks, hasLength(1));
+        final arch = tester
+            .widgetList<CustomPaint>(
+              find.descendant(of: find.byType(CameraPicture), matching: find.byType(CustomPaint)),
+            )
+            .map((p) => p.painter)
+            .whereType<SignArchPainter>()
+            .single;
+        // Shares of the picture as it stands, not as the sensor gave it.
+        final (w, h) = (wide ? 360.0 : 240.0, wide ? 162.0 : 192.0);
+        expect(arch.arch, SignArch.of(w, h));
+        expect(find.text(CameraTexts.alignHint), findsOneWidget);
         expect(find.text(CameraTexts.saw('Tempo 30')), findsOneWidget);
         expect(find.text(CameraTexts.focusFree), findsOneWidget);
         // Upright on the screen the sign is on the right, in the upper part.
@@ -372,13 +427,144 @@ void main() {
         await tester.tap(find.text(CameraTexts.focusBySelf));
         await settle();
         expect(find.text(CameraTexts.focusFree), findsOneWidget);
-        expect(camera.bySelf, 1);
+        expect(camera.tuned.last.focus, CameraTuning.far);
         expect(tester.takeException(), isNull);
         CameraWatch.instance.use(false);
       });
       handle.dispose();
     });
   }
+
+  Widget corner(Widget child, {double scale = 1, Brightness look = Brightness.light}) => MaterialApp(
+    theme: ThemeData(brightness: look),
+    home: MediaQuery(
+      data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+      child: Scaffold(
+        body: Align(alignment: Alignment.topRight, child: child),
+      ),
+    ),
+  );
+
+  testWidgets('the sign of the camera shows each state and reads it out', (tester) async {
+    final handle = tester.ensureSemantics();
+    final watch = _Stated(camera);
+    CameraWatch.instance = watch;
+    await tester.pumpWidget(corner(const DriveBadges()));
+    expect(tester.getSize(find.byType(CameraSign)), const Size(CameraSign.target + 8, CameraSign.target));
+    final badge = find.byKey(const ValueKey('camera-indicator'));
+    expect(tester.getSize(badge), const Size.square(MicStatus.size));
+    for (final (state, words, icon) in [
+      (CameraState.runs, CameraTexts.runs, Icons.photo_camera),
+      (CameraState.reading, CameraTexts.checking, Icons.hourglass_top),
+      (CameraState.unread, CameraTexts.unread, null),
+      (CameraState.poor, CameraTexts.poor, Icons.visibility_off),
+      (CameraState.agrees, CameraTexts.agrees('50'), Icons.check),
+    ]) {
+      watch.change(() {
+        watch.shown = state;
+        watch.again = state == CameraState.agrees ? (kmh: 50, sign: null) : null;
+      });
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(CameraTexts.signSemantics(words)), findsOneWidget, reason: state.name);
+      expect(icon == null ? find.text('?') : find.byIcon(icon), findsOneWidget, reason: state.name);
+      final look = tester.widget<AnimatedContainer>(badge).decoration! as BoxDecoration;
+      expect(look.color, switch (state) {
+        CameraState.agrees => navGreen,
+        CameraState.unread => warnAmber,
+        _ => stopButton,
+      }, reason: state.name);
+      expect((look.border! as Border).top.width, state == CameraState.poor ? 4 : 3);
+      await _shot(tester, 'zeichen-${state.name}');
+    }
+    handle.dispose();
+  });
+
+  testWidgets('a tap on the sign: standing it aligns, driving it says why not for 3 s', (tester) async {
+    final watch = _Stated(camera)..stands = false;
+    CameraWatch.instance = watch;
+    await tester.pumpWidget(corner(const DriveBadges()));
+    await tester.tap(find.byType(CameraSign));
+    await tester.pump();
+    expect(find.text(CameraTexts.alignLater), findsOneWidget);
+    expect(find.byType(CameraAlignPage), findsNothing);
+    expect(
+      tester.getRect(find.text(CameraTexts.alignLater)).top,
+      greaterThanOrEqualTo(tester.getRect(find.byType(CameraSign)).bottom),
+    );
+    await _shot(tester, 'zeichen-fahrt-tippen');
+    await tester.pump(CameraSign.laterFor);
+    await tester.pump();
+    expect(find.text(CameraTexts.alignLater), findsNothing);
+
+    watch.change(() => watch.stands = true);
+    await tester.tap(find.byType(CameraSign));
+    await tester.pumpAndSettle();
+    expect(find.byType(CameraAlignPage), findsOneWidget);
+    // Why the camera sees poorly stands in the place of the hint.
+    for (final (poor, words) in [
+      (PoorSight.dark, CameraTexts.poorDark),
+      (PoorSight.blurred, CameraTexts.poorBlurred),
+      (PoorSight.slow, CameraTexts.poorSlow),
+    ]) {
+      watch.change(() => watch.sight = poor);
+      await tester.pump();
+      expect(find.text(words), findsOneWidget);
+      expect(find.text(CameraTexts.alignHint), findsNothing);
+    }
+    await _shot(tester, 'ausrichten-schlecht');
+  });
+
+  for (final (width, scale, look) in [(360.0, 1.0, Brightness.light), (240.0, 2.0, Brightness.dark)]) {
+    testWidgets('the banner asks about a sign and "Gilt" puts it in: $width x$scale', (tester) async {
+      final handle = tester.ensureSemantics();
+      SharedPreferences.setMockInitialValues({});
+      final c = NaviController(
+        location: TestLocation(),
+        storage: StorageService(),
+        voice: TestVoice(),
+        speech: FakeSpeech(),
+        keepAwake: TestKeepAwake(),
+      );
+      addTearDown(c.dispose);
+      final mic = c.mic;
+      await tester.pumpWidget(
+        corner(
+          SizedBox(
+            width: width,
+            child: Align(heightFactor: 1, child: MicBanner(mic: mic)),
+          ),
+          scale: scale,
+          look: look,
+        ),
+      );
+      mic.askSeen((kmh: 60, sign: null));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(CameraTexts.unsure('Tempo 60')), findsOneWidget);
+      expect(find.bySemanticsLabel(CameraTexts.unsureSemantics('Tempo 60')), findsOneWidget);
+      final sign = tester.getRect(find.byType(SpeedLimitSign));
+      final button = tester.getRect(find.widgetWithText(TextButton, CameraTexts.accept));
+      final banner = tester.getRect(find.byKey(const ValueKey('camera-question')));
+      expect(sign.width, lessThanOrEqualTo(40));
+      expect(button.width, greaterThanOrEqualTo(64));
+      expect(button.height, greaterThanOrEqualTo(56));
+      expect(banner.right - button.right, closeTo(12, .1));
+      expect(button.overlaps(tester.getRect(find.text(CameraTexts.unsure('Tempo 60')))), isFalse);
+      await _shot(tester, 'banner-frage-${width.toInt()}-$scale');
+      await tester.tap(find.bySemanticsLabel(CameraTexts.acceptSemantics('Tempo 60')));
+      await tester.pump();
+      expect(mic.bannerAsks, isNull, reason: 'answered');
+      await tester.pump(const Duration(seconds: 30));
+      handle.dispose();
+    });
+  }
+
+  test('each sign the camera can ask about has a picture', () {
+    for (final sign in SeenSign.values) {
+      expect(cueOfSeen((kmh: null, sign: sign)), isNotNull, reason: sign.name);
+    }
+    expect(cueOfSeen((kmh: 30, sign: null)).kmh, 30);
+  });
 
   test('the choice is saved', () {
     expect(jsonDecode(const MapViewSettings(cameraTest: true).encode()), containsPair('cameraTest', true));
