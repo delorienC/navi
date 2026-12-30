@@ -68,6 +68,11 @@ class NavigationEngine {
   /// itself a different course is an error of the GPS.
   static const _besideFrom = 8.0;
 
+  /// Once beside the route the car stays so until its course fits the road
+  /// again (degrees): else the arrow swings between the two while it crawls.
+  static const _besideUntil = 30.0;
+  bool _beside = false;
+
   RouteResult route;
   final void Function(String text)? onAnnounce;
 
@@ -112,6 +117,7 @@ class NavigationEngine {
     _stillSince = null;
     _departAnnounced = true; // no "Fahren Sie los" on a new route
     _quietUTurn = true;
+    _beside = false;
   }
 
   /// After turning off the old route nothing says "wenden" for the first two
@@ -146,12 +152,19 @@ class NavigationEngine {
         heading != null &&
         speed > _divergeSpeed &&
         proj.segment + 1 < pts.length &&
-        angleBetween(heading, bearingDegrees(pts[proj.segment], pts[proj.segment + 1])) > _divergeAngle;
+        angleBetween(heading, _bearingAt(proj)) > _divergeAngle;
     final onRoute = proj.offset <= (diverging ? limit * _divergeShare : limit) && proj.along >= _along - 50;
     if (onRoute) {
       _along = math.max(proj.along, _along - 5);
       _segment = proj.segment;
     }
+
+    _beside = switch (heading) {
+      _ when !onRoute || (diverging && proj.offset > _besideFrom) => true,
+      // Standing: nothing new is known.
+      null => _beside,
+      final h => _beside && proj.offset > _besideFrom && angleBetween(h, _bearingAt(proj)) > _besideUntil,
+    };
 
     _offRouteCount = onRoute ? 0 : _offRouteCount + (diverging ? _confirmations - 1 : 1);
     final offRoute = _offRouteCount >= _confirmations;
@@ -193,12 +206,17 @@ class NavigationEngine {
       snappedPosition: onRoute ? proj.point : position,
       routeBearing: bearing,
       offRoute: offRoute,
-      beside: !onRoute || (diverging && proj.offset > _besideFrom),
+      beside: _beside,
       arrived: _arrived,
       quietNext: _isQuiet(next),
       quietAfter: _isQuiet(after),
       speed: speed,
     );
+  }
+
+  double _bearingAt(LineProjection at) {
+    final pts = route.points, i = math.min(at.segment, pts.length - 2);
+    return i < 0 ? 0 : bearingDegrees(pts[i], pts[i + 1]);
   }
 
   /// Within this distance of the goal, standing still counts as arrived.

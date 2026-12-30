@@ -34,6 +34,14 @@ class SignNames {
   static const parkingDisc = 'Parkscheibe';
   static const parkingDisc2h = 'Parkscheibe 2 Stunden';
 
+  // Sign 282
+  static const allEnd = 'Ende aller Streckenverbote';
+  static const allEndTitle = 'Alle Streckenverbote zu Ende';
+  static const allEndAlso = ['Ende aller Verbote', 'alle Verbote aufgehoben', 'alles aufgehoben'];
+  static const allEndEffect =
+      'Navi merkt sich: Hier enden Tempolimit und Überholverbot. Das ist das weiße Schild mit den grauen Strichen. '
+      'Dein Limit verschwindet. Dafür gibt es 1 Punkt.';
+
   // Limit for the exit only
   static String exitBanner(int kmh) => 'Verstanden: $kmh in der Ausfahrt';
   static const exitTitle = 'Limit nur für die Ausfahrt';
@@ -45,7 +53,7 @@ class SignNames {
   // Deleting a limit
   static const limitRemoveTitle = 'Tempolimit löschen';
   static const limitRemoveSay = 'Tempolimit löschen';
-  static const limitRemoveAlso = ['Tempolimit weg', 'Tempolimit entfernen', 'Tempo 50 löschen'];
+  static const limitRemoveAlso = ['Tempolimit weg', 'Tempolimit entfernen', 'Tempo 50 löschen', 'kein Tempo 50'];
   static const limitRemoveEffect =
       'Navi löscht das alte gemerkte Limit, an dem du gerade bist oder eben '
       'vorbeigefahren bist. Eben Gesagtes nimmst du mit „Zurück“ weg. Für das Aufhebungsschild sag „Tempolimit Ende“.';

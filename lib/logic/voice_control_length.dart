@@ -42,6 +42,10 @@ extension VoiceControlLength on VoiceControl {
       }
     }
     _lastSigns = meters == null ? (kinds: kinds, at: at, said: now) : null;
+    if (command.kinds.contains(SignKind.allEnd)) {
+      _actions.setLimit(liftSign);
+      if (!_actions.game.on) _confirm(SignNames.allEnd);
+    }
     final set = await _game.report(command, meters: meters, spokenAt: at, length: length);
     if (set != null) _lengthTarget = (at: _now(), limit: false, set: set);
   }

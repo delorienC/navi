@@ -9,6 +9,7 @@ import '../services/navigation_engine.dart';
 import '../texts.dart';
 import '../texts_offline.dart';
 import 'destination_planner.dart';
+import 'detour.dart';
 import 'driven_way.dart';
 import 'info_clock.dart';
 import 'reroute_rules.dart';
@@ -151,6 +152,22 @@ class NavigationSession {
     if (driven == null) return;
     driven.stop(); // a drive that is only tried takes the new way as well
     simulate(route, driven.onPosition);
+  }
+
+  /// The car turned into a side road that is another way to the destination: the
+  /// navigation goes on along [route] at once. False if something reported
+  /// lies on it; then a new route is asked for as usual.
+  bool takeSideWay(RouteResult route, {double? until}) {
+    final here = engine, me = _where().me;
+    if (here == null || me == null || _reports().blockedPoints.any((p) => passesNear(route, p))) return false;
+    driven.left(here.route, along, until: until);
+    final chosen = _chosen;
+    _plan.routes = [route];
+    _plan.selected = 0;
+    rerouting = false;
+    adopt(route, me);
+    _chosen = chosen;
+    return true;
   }
 
   /// Off the route: asks for a new one, if the wait since the last try is over.

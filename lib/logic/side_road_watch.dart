@@ -11,6 +11,7 @@ import '../services/way_store.dart';
 import 'navi_controller.dart';
 import 'side_road_region.dart';
 import 'side_roads.dart';
+import 'side_way.dart';
 
 typedef SideRoadJob = List<SideRoad> Function();
 
@@ -33,6 +34,7 @@ class SideRoadWatch {
   int _doneWays = -1;
   bool _busy = false;
   List<SideRoad> _found = const [];
+  final _taken = SideWayTaken();
 
   final Future<List<String>> Function() _files;
 
@@ -58,11 +60,18 @@ class SideRoadWatch {
     _route = null;
     _doneAt = null;
     _found = const [];
+    _taken.reset();
   }
 
-  /// One fix of [c]; only by car, on the route and before the arrival.
-  void drive(NaviController c) {
+  /// One fix of [c]; only by car, on the route and before the arrival. [course]
+  /// as the GPS says it. A car that turned into one of the side roads goes on
+  /// along it at once.
+  void drive(NaviController c, double? course) {
     final route = c.engine?.route, st = c.nav, me = c.me, roads = c.limits.routeLimits;
+    if (route != null && me != null && !(st?.arrived ?? true) && identical(route, _route)) {
+      final side = _taken.feed(_found, route, c.along, me, course, accuracy: c.accuracy);
+      if (side != null && c.session.takeSideWay(sideWayOf(side, route), until: side.back)) return clear();
+    }
     if (route == null || st == null || me == null || roads == null || st.offRoute || st.arrived) return;
     feed(route, c.along, me, road: c.limits.roadClass, loadedWays: roads.loadedWays);
   }
@@ -99,7 +108,12 @@ class SideRoadWatch {
         ),
       );
       if (!identical(route, _route)) return;
-      _found = found;
+      // The junctions just passed stay: the car may be turning there.
+      _found = [
+        for (final s in _found)
+          if (s.along < along && s.along > along - SideWayTaken.around) s,
+        ...found,
+      ];
       _changed();
     } catch (_) {
       // Without them the map is as it was before.

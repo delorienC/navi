@@ -89,9 +89,12 @@ extension VoiceControlAdvance on VoiceControl {
         ? AheadVoiceTexts.bannerGuess(name, dist)
         : AheadVoiceTexts.banner(name, dist);
     if (what is ReportSigns) {
+      if (what.kinds.contains(SignKind.allEnd)) {
+        _actions.planAhead(PlanKind.liftLimit, meters, spokenAt: spokenAt, heard: name, when: _now());
+      }
       final game = _actions.game;
       await game.load();
-      if (!game.on) return;
+      if (!game.on) return what.kinds.contains(SignKind.allEnd) ? _show(understood) : null;
       final at = _actions.routePointAhead(meters, spokenAt: spokenAt);
       if (at != null) {
         final added = await game.add(what.kinds, at.at, at.bearing);

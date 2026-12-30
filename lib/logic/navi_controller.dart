@@ -292,7 +292,7 @@ class NaviController extends ChangeNotifier {
       limits.onRouteState(offRoute: st.offRoute);
       limits.update(pos, heading, speed, along: along);
       if (!st.arrived) ahead.feed(this);
-      sideRoads.drive(this);
+      sideRoads.drive(this, heading);
       reporter.dropPassed(engine.route, along);
       if (!parkWays.drive(st, heading)) {
         if (engine.needsReroute) session.reroute();

@@ -96,6 +96,7 @@ class SignIconPainter extends CustomPainter {
     SignKind.noOvertakingEnd: (c) => paintOvertaking(c, ended: true),
     SignKind.noOvertakingTrucks: (c) => paintOvertaking(c, ended: false, truck: true),
     SignKind.noOvertakingTrucksEnd: (c) => paintOvertaking(c, ended: true, truck: true),
+    SignKind.allEnd: paintAllEnd,
     SignKind.oneWay: paintOneWay,
     SignKind.noEntry: paintNoEntry,
     SignKind.motorway: (c) => paintMotorway(c, ended: false),

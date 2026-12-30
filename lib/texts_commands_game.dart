@@ -3,6 +3,7 @@ import 'logic/voice_command.dart';
 import 'texts_commands.dart';
 import 'texts_game.dart';
 import 'texts_length.dart';
+import 'texts_signs.dart';
 
 /// The cards of the game mode on the voice command page.
 const gameCommandEntries = <CommandEntry>[
@@ -40,6 +41,13 @@ const gameCommandEntries = <CommandEntry>[
     alsoSay: GameTexts.pageTrucksAlso,
     effect: GameTexts.pageSavedEffect,
     result: ReportSigns([SignKind.noOvertakingTrucks]),
+  ),
+  CommandEntry(
+    title: SignNames.allEndTitle,
+    say: SignNames.allEnd,
+    alsoSay: SignNames.allEndAlso,
+    effect: SignNames.allEndEffect,
+    result: ReportSigns([SignKind.allEnd]),
   ),
   CommandEntry(
     title: GameTexts.digitalSign,

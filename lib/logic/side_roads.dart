@@ -2,15 +2,19 @@ import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
+import '../models.dart';
 import '../services/geo_math.dart';
 import '../services/offline/graph.dart';
 import '../services/offline/roads.dart';
+import '../services/offline/route_builder.dart';
 import '../services/offline/search.dart';
 import 'route_strip.dart';
 
 /// A road that leaves the route and is another way to the destination: [line]
-/// is its beginning, [along] the metres on the route where it leaves.
-typedef SideRoad = ({List<LatLng> line, double along});
+/// is its beginning, [along] the metres on the route where it leaves. [way] is
+/// all of it and a piece of the route behind it, which it comes back to at the
+/// metres [back]; null: it goes to the destination itself.
+typedef SideRoad = ({List<LatLng> line, double along, RouteResult way, double? back});
 
 /// Finds the roads at the next junctions over which the car also gets to the
 /// destination: each is followed until it meets the route again well ahead of
@@ -88,7 +92,15 @@ class SideRoads {
           if (e == (into ^ 1) || routeEdges.contains(e) || !g.road(e).type.through || !tried.add(e)) continue;
           if (g.turn(into, e).abs() > 150) continue; // back beside the route
           final way = _wayRound(g, e, on[j]!, on, clock, routeEdges, goals, cumulative.last, strip);
-          if (way != null) here.add((line: _cut(_line(g, way)), along: on[j]!));
+          if (way == null) continue;
+          final join = way.join;
+          here.add((
+            line: _cut(_line(g, way.path)),
+            along: on[j]!,
+            // With the first piece of the route, for the turn back onto it.
+            way: buildRoute(g, [...way.path, ?join], route.last),
+            back: join == null ? null : on[g.tail(join)],
+          ));
         }
       }
       out.addAll(here.take(mostAtOne));
@@ -132,8 +144,9 @@ class SideRoads {
   }
 
   /// The fastest way over the edge [first] that gets back to the route or to
-  /// the destination, as edges; null if there is none worth it.
-  static List<int>? _wayRound(
+  /// the destination, as edges; null if there is none worth it. [join]: the
+  /// edge of the route it goes on along.
+  static ({List<int> path, int? join})? _wayRound(
     Graph g,
     int first,
     double along,
@@ -165,7 +178,7 @@ class SideRoads {
         continue;
       }
       if (goals.contains(e) && worth(way, end - along)) {
-        return time - (clock(end) - start) <= goingBack ? path(e) : null;
+        return time - (clock(end) - start) <= goingBack ? (path: path(e), join: null) : null;
       }
       final next = g.after(e);
       final back = on[g.head(e)];
@@ -175,7 +188,7 @@ class SideRoads {
         // On the route again: well ahead and able to drive on along it?
         if (gap >= backAfter && worth(way, gap) && lost <= goingBack && next.any(routeEdges.contains)) {
           final p = path(e);
-          if (_farFrom(g, p, strip)) return p;
+          if (_farFrom(g, p, strip)) return (path: p, join: next.firstWhere(routeEdges.contains));
         }
         continue; // never along the route or across it: that is no other way
       }

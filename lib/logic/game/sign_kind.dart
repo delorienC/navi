@@ -31,6 +31,15 @@ enum SignKind {
     'ende überholverbot',
     'überholverbot ende',
   ], spoken: GameTexts.noOvertakingEndRead),
+
+  /// Sign 282: lifts the speed limit and the ban on overtaking.
+  allEnd(SignNames.allEnd, [
+    'ende aller streckenverbote',
+    'ende aller verbote',
+    'alle streckenverbote ende',
+    'alle verbote ende',
+    'alles ende',
+  ]),
   oneWay(GameTexts.oneWay, ['einbahnstraße', 'einbahn']),
   noEntry(GameTexts.noEntry, ['einfahrt verboten', 'durchfahrt verboten']),
   children(GameTexts.children, ['kinder', 'achtung kinder'], spoken: GameTexts.childrenRead),
@@ -199,6 +208,14 @@ enum SignKind {
     fuel,
     greenArrow,
   }.contains(this);
+
+  /// The bans that end here.
+  Set<SignKind> get ends => switch (this) {
+    allEnd => const {noOvertaking, noOvertakingTrucks},
+    noOvertakingEnd => const {noOvertaking},
+    noOvertakingTrucksEnd => const {noOvertakingTrucks},
+    _ => const {},
+  };
 
   /// Name for screen readers.
   String get semantics => _spoken ?? label;
