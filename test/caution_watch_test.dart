@@ -53,6 +53,30 @@ void main() {
     });
   });
 
+  test('one fix off the road ends neither the hint nor its words; more do', () {
+    drive([NorthDrive.at(1500)], (c, d, said) {
+      void aside() => c.applyPosition(
+        LatLng(NorthDrive.at(1340).latitude, 10.002),
+        speed: 20,
+        accuracy: 5,
+        heading: 90,
+        time: d.now = d.now.add(const Duration(seconds: 1)),
+      );
+      d.to(1340);
+      expect(c.ahead.caution.hint, isNotNull);
+      aside();
+      expect(c.way.ahead(NorthDrive.at(1500), null), isNull, reason: 'the way is not known now');
+      expect(c.ahead.caution.hint, isNotNull);
+      d.to(1380);
+      expect(c.ahead.caution.hint!.shownMeters, 120);
+      for (var i = 0; i <= CautionWatch.patience; i++) {
+        aside();
+      }
+      expect(c.ahead.caution.hint, isNull);
+      expect(said(), hasLength(1));
+    });
+  });
+
   test('a place beside the road is none', () {
     drive([LatLng(NorthDrive.at(1500).latitude, 10.001)], (c, d, said) {
       d.to(1700);

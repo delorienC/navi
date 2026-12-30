@@ -43,6 +43,10 @@ class MapViewSettings {
   /// Warn before places with many accidents and where the limit falls a lot.
   final bool caution;
 
+  /// Hear through a connected Bluetooth headset or hands-free kit. Off at
+  /// first: a car may show a call and silence its music all the time.
+  final bool bluetoothMic;
+
   const MapViewSettings({
     this.zoom = MapZoom.normal,
     this.orientation = MapOrientation.heading,
@@ -51,6 +55,7 @@ class MapViewSettings {
     this.appearance = Appearance.system,
     this.showFine = true,
     this.caution = true,
+    this.bluetoothMic = false,
   });
 
   MapViewSettings copyWith({
@@ -61,6 +66,7 @@ class MapViewSettings {
     Appearance? appearance,
     bool? showFine,
     bool? caution,
+    bool? bluetoothMic,
   }) => MapViewSettings(
     zoom: zoom ?? this.zoom,
     orientation: orientation ?? this.orientation,
@@ -69,6 +75,7 @@ class MapViewSettings {
     appearance: appearance ?? this.appearance,
     showFine: showFine ?? this.showFine,
     caution: caution ?? this.caution,
+    bluetoothMic: bluetoothMic ?? this.bluetoothMic,
   );
 
   String encode() => jsonEncode({
@@ -79,6 +86,7 @@ class MapViewSettings {
     'appearance': appearance.name,
     'showFine': showFine,
     'caution': caution,
+    'bluetoothMic': bluetoothMic,
   });
 
   /// Reads saved settings; anything unknown falls back to the default.
@@ -100,6 +108,7 @@ class MapViewSettings {
       appearance: pick(Appearance.values, m['appearance'], Appearance.system),
       showFine: m['showFine'] is bool ? m['showFine'] as bool : true,
       caution: m['caution'] is bool ? m['caution'] as bool : true,
+      bluetoothMic: m['bluetoothMic'] == true,
     );
   }
 }

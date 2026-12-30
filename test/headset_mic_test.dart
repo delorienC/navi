@@ -55,6 +55,7 @@ void main() {
         recogniser: SpeechToText.withMethodChannel(),
         now: () => DateTime(2026).add(async.elapsed),
       );
+      listener.headsetAllowed = true;
       expect(headset.calls, isEmpty, reason: 'the microphone is off');
       listener.start(onSentence: (_, {alternates = const []}) {}, onHearing: (_) {}, onFailure: () {});
       async.elapse(const Duration(seconds: 1));
@@ -109,6 +110,43 @@ void main() {
     expect(mic.used.value, isFalse);
     await mic.release();
     expect(calls, ['use', 'release']);
+  });
+
+  test('the switch: off at first, and it works at once while the microphone is on', () {
+    messenger.setMockMethodCallHandler(speech, (_) async => true);
+    fakeAsync((async) {
+      final headset = _Headset();
+      final listener = PlatformSpeechListener(
+        muter: _NoBeep(),
+        headset: headset,
+        recogniser: SpeechToText.withMethodChannel(),
+        now: () => DateTime(2026).add(async.elapsed),
+      );
+      listener.start(onSentence: (_, {alternates = const []}) {}, onHearing: (_) {}, onFailure: () {});
+      async.elapse(const Duration(seconds: 1));
+      expect(headset.calls, isEmpty, reason: 'nobody allowed it');
+      listener.headsetAllowed = true;
+      expect(headset.calls, ['use']);
+      listener.headsetAllowed = false;
+      expect(headset.calls, ['use', 'release']);
+      listener.stop();
+      async.elapse(const Duration(seconds: 1));
+      listener.headsetAllowed = true;
+      expect(headset.calls, ['use', 'release', 'release'], reason: 'the microphone is off');
+    });
+  });
+
+  test('only Android 12 and later can switch to a headset', () async {
+    const device = MethodChannel('navi/device');
+    addTearDown(() => messenger.setMockMethodCallHandler(device, null));
+    var sdk = 30;
+    messenger.setMockMethodCallHandler(device, (_) async => sdk);
+    expect(await PlatformHeadsetMic.supported(), isFalse);
+    sdk = 31;
+    expect(await PlatformHeadsetMic.supported(), isTrue);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(await PlatformHeadsetMic.supported(), isFalse);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   test('without the channel nothing breaks', () async {

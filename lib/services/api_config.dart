@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// The free services the app uses, in one place.
 ///
 /// All are built on OpenStreetMap and free for private use with few requests.
@@ -32,6 +34,11 @@ class ApiConfig {
   static const osmApiBase = 'https://api.openstreetmap.org';
 
   /// Where the road files of the states lie (index.json and *.roads). Empty:
-  /// loading them is off. For tries: --dart-define=ROAD_DATA_BASE=http://…
-  static const roadDataBase = String.fromEnvironment('ROAD_DATA_BASE');
+  /// loading them is off. --dart-define=ROAD_DATA_BASE=https://…
+  static final roadDataBase = safeBase(const String.fromEnvironment('ROAD_DATA_BASE'), release: kReleaseMode);
+
+  /// [base], but in a release only with https: over http any device with the
+  /// same address in a strange Wi-Fi could hand out wrong roads and limits.
+  static String safeBase(String base, {required bool release}) =>
+      !release || base.toLowerCase().startsWith('https://') ? base : '';
 }

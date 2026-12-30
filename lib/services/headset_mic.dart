@@ -19,6 +19,19 @@ class PlatformHeadsetMic implements HeadsetMic {
   final bool _android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   final _used = ValueNotifier(false);
 
+  /// The first Android version that lets an app choose the headset.
+  static const _since = 31;
+
+  /// True if this phone can hear through a headset because Navi asks for it.
+  static Future<bool> supported() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return (await const MethodChannel('navi/device').invokeMethod<int>('sdk') ?? 0) >= _since;
+    } catch (_) {
+      return false; // unknown counts as old
+    }
+  }
+
   @override
   ValueListenable<bool> get used => _used;
 

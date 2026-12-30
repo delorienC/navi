@@ -92,6 +92,7 @@ extension SpeedWatchMarks on SpeedWatch {
       window: t.window,
       length: t.length ?? old.length,
       exit: t.exit && old.exit,
+      turned: t.turned,
     );
   }
 }

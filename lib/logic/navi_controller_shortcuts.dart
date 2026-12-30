@@ -5,9 +5,11 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/navigation_engine.dart';
+import 'map_view.dart';
 import 'note_center.dart';
 import 'note_settings.dart';
 import 'navi_controller.dart';
+import 'voice_control.dart';
 import 'voice_level.dart';
 
 /// Plain hand-throughs of the controller to its parts (planner, search,
@@ -92,5 +94,11 @@ extension NaviControllerShortcuts on NaviController {
   /// waiting notes were dropped.
   int setSendingNotes(bool on) {
     return noteCenter.setSending(on, canSwitch: canSwitchNotes);
+  }
+
+  /// What of the driver's settings concerns the drive and not the map.
+  void useView(MapViewSettings v) {
+    ahead.caution.on = v.caution;
+    mic.headsetAllowed = v.bluetoothMic;
   }
 }

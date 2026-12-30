@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/map_view.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/texts.dart';
+import 'package:navi/texts_mic.dart';
 import 'package:navi/widgets/map_view_sheet.dart';
 import 'package:navi/widgets/navi_map.dart';
 
@@ -33,6 +35,42 @@ void main() {
     for (final b in tester.widgetList(find.byWidgetPredicate((w) => w is SegmentedButton))) {
       expect(tester.getSize(find.byWidget(b)).height, greaterThanOrEqualTo(48));
     }
+  });
+
+  testWidgets('the Bluetooth switch: only where it works, off at first, usable with a screen reader', (tester) async {
+    const device = MethodChannel('navi/device');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    addTearDown(() => messenger.setMockMethodCallHandler(device, null));
+    final seen = <MapViewSettings>[];
+    Future<void> open(int sdk) async {
+      messenger.setMockMethodCallHandler(device, (_) async => sdk);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MapViewPanel(key: ValueKey(sdk), settings: const MapViewSettings(), onChanged: seen.add),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open(30);
+    expect(find.text(MicTexts.bluetoothTitle), findsNothing);
+    expect(find.text(MicTexts.bluetoothNote), findsNothing);
+    await open(31);
+    final handle = tester.ensureSemantics();
+    await tester.ensureVisible(find.text(MicTexts.bluetoothTitle));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.widgetWithText(SwitchListTile, MicTexts.bluetoothTitle)),
+      isSemantics(label: MicTexts.bluetoothSemantics, hasToggledState: true, isToggled: false, hasTapAction: true),
+    );
+    await tester.tap(find.text(MicTexts.bluetoothTitle));
+    await tester.pump();
+    expect(seen.last.bluetoothMic, isTrue);
+    expect(MapViewSettings.decode(seen.last.encode()).bluetoothMic, isTrue);
+    expect(MapViewSettings.decode('{}').bluetoothMic, isFalse);
+    handle.dispose();
   });
 
   testWidgets('while driving the fourth button opens the map view and the style is kept', (tester) async {

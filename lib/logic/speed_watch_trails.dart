@@ -22,8 +22,8 @@ extension SpeedWatchTrails on SpeedWatch {
     _cover.reset();
   }
 
-  /// Saves the stretch that ends at [at] on the device.
-  void _closeTrail(LatLng? at) {
+  /// Saves the stretch that ends at [at] on the device; [turned]: a turn ended it.
+  void _closeTrail(LatLng? at, {bool turned = false}) {
     final t = _trail;
     _trail = null;
     if (t == null) return;
@@ -40,6 +40,7 @@ extension SpeedWatchTrails on SpeedWatch {
       window: t.window,
       length: t.length,
       exit: t.exit,
+      turned: turned,
     );
     // The same value said again: a confirmation, not a second stretch.
     if (known != null) {
@@ -59,9 +60,9 @@ extension SpeedWatchTrails on SpeedWatch {
   }
 
   /// The own limit is off: close its stretch and forget the saved value.
-  void _ended(LatLng? at) {
+  void _ended(LatLng? at, {bool turned = false}) {
     _since = null;
-    _closeTrail(at);
+    _closeTrail(at, turned: turned);
     _length = null;
     unawaited(_storage.clearOwnLimit());
   }

@@ -7,7 +7,8 @@ scripts in `tool/`. Apart from `states.json` none of them is in git.
 ## Files of the states, loaded by the app
 
 The app comes without them: it loads those of the states, one or all, from the
-address given by `--dart-define=ROAD_DATA_BASE=…`. That address serves
+address given by `--dart-define=ROAD_DATA_BASE=…`. A release build takes only an
+address with https. That address serves
 `index.json`, `<state>.roads` (the roads) and `<state>.land` (what the map drawn
 on the phone needs besides the roads). A file `hessen.roads` put in this folder
 is used as well, but does not count as a state.

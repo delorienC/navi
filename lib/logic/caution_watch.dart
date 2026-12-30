@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/accident_spots.dart';
+import '../services/geo_math.dart';
 import '../texts_caution.dart';
 import 'ahead_tracker.dart';
 import 'hazard_watch.dart';
@@ -25,6 +26,10 @@ class CautionWatch {
   /// After a hint this long none of the same kind.
   static const rest = Duration(minutes: 3);
 
+  /// The way ahead may be unknown for this many fixes before the hint goes:
+  /// one bad fix does not end it.
+  static const patience = 4;
+
   /// The limit falls a lot from this difference on (km/h).
   static const strongDrop = 40;
 
@@ -36,6 +41,8 @@ class CautionWatch {
 
   CautionHint? _hint;
   bool _unsaid = false;
+  int _lost = 0; // fixes in a row without the way to the place
+  LatLng? _last;
   final _told = <LatLng>{};
   DateTime? _lastSpot, _lastDrop;
 
@@ -47,6 +54,8 @@ class CautionWatch {
 
   void reset() {
     _hint = null;
+    _last = null;
+    _lost = 0;
     _unsaid = false;
     _told.clear();
     _drops.clear();
@@ -64,16 +73,24 @@ class CautionWatch {
       return null;
     }
     _spots.load();
-    final old = _hint;
-    if (old != null) {
-      final m = c.way.ahead(old.at, null);
-      _hint = m == null || m < -AccidentSpots.radius ? null : CautionHint(old.at, m, old.first);
-    }
+    _follow(c, me);
     if (_hint == null) _find(c, me);
     final h = _hint;
-    if (h == null || !_unsaid || busy) return null;
+    if (h == null || !_unsaid || busy || _lost > 0) return null;
     _unsaid = false;
     return h.meters < HazardWatch.tooLate ? null : CautionTexts.spoken(roundMeters(h.meters, h.meters < 100 ? 10 : 50));
+  }
+
+  /// The hint shown, one fix later. Without a way to its place the metres
+  /// driven are taken off, for a few fixes.
+  void _follow(NaviController c, LatLng me) {
+    final old = _hint, last = _last;
+    _last = me;
+    if (old == null) return;
+    final known = c.way.ahead(old.at, null);
+    _lost = known == null ? _lost + 1 : 0;
+    final m = known ?? old.meters - (last == null ? 0 : distanceMeters(last, me));
+    _hint = _lost > patience || m < -AccidentSpots.radius ? null : CautionHint(old.at, m, old.first);
   }
 
   void _find(NaviController c, LatLng me) {
@@ -85,6 +102,7 @@ class CautionWatch {
       final m = c.way.ahead(at, null);
       if (m == null || m < HazardWatch.tooLate || m > reach || m > (_hint?.meters ?? reach)) continue;
       _hint = CautionHint(at, m, m);
+      _lost = 0;
     }
     final found = _hint;
     if (found == null) return;

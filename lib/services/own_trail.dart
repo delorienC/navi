@@ -34,6 +34,10 @@ class OwnTrail {
   /// Set for an exit ("Tempo 60 rechts"): it does not hold on the road beside.
   final bool exit;
 
+  /// True if a turn or leaving the route ended it, false if anything else did
+  /// (the drive was over); null for stretches saved before this was noted.
+  final bool? turned;
+
   const OwnTrail({
     required this.sign,
     required this.kmh,
@@ -46,6 +50,7 @@ class OwnTrail {
     this.window,
     this.length,
     this.exit = false,
+    this.turned,
   });
 
   /// The same stretch with another start, end or way; a length belongs to the
@@ -61,6 +66,7 @@ class OwnTrail {
     path: path ?? this.path,
     window: window,
     exit: exit,
+    turned: to == null || to == this.to ? turned : false,
   );
 
   /// A 50 on a motorway that nobody drove as one, or that was over at once:
@@ -88,6 +94,7 @@ class OwnTrail {
     if (window != null) 'win': window!.toJson(),
     'len': ?length,
     if (exit) 'exit': true,
+    'turned': ?turned,
   });
 
   /// Reads a saved stretch; null if it is broken.
@@ -106,6 +113,7 @@ class OwnTrail {
         window: TimeWindow.fromJson(j['win']),
         length: j['len'] as int?,
         exit: j['exit'] == true,
+        turned: j['turned'] as bool?,
       );
     } catch (_) {
       // a broken saved entry is left out
