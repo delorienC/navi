@@ -1,7 +1,9 @@
 import 'camera_frame.dart';
 import 'red_rings.dart';
+import 'seen_sign.dart';
 import 'sign_net.dart';
 import 'sign_patch.dart';
+import 'sign_shape_net.dart';
 
 /// A speed limit sign in a picture: its value, how sure the reader is (0 to 1)
 /// and the width of the red ring in pixels.
@@ -22,6 +24,20 @@ List<RingLook> lookAtRings(CameraFrame frame) => [
   for (final ring in findRedRings(frame))
     if (readPatch(signPatch(frame, ring)) case (:final kmh, :final sure, :final chance))
       (ring: ring, kmh: kmh, sure: sure, chance: chance),
+];
+
+/// What a sign says: a limit or one of the others.
+typedef Seen = ({int? kmh, SeenSign? sign});
+
+/// A place in a picture, what it most likely is, how sure that is, and how likely it is
+/// a sign Navi knows at all (0 to 1).
+typedef SignLook = ({RedRing ring, Seen what, double sure, double chance});
+
+/// The limits in [frame] and, if [all], the other signs too, which takes much longer.
+List<SignLook> lookAtSigns(CameraFrame frame, {required bool all}) => [
+  for (final l in lookAtRings(frame)) (ring: l.ring, what: (kmh: l.kmh, sign: null), sure: l.sure, chance: l.chance),
+  if (all)
+    for (final l in lookAtShapes(frame)) (ring: l.at, what: (kmh: null, sign: l.sign), sure: l.sure, chance: l.chance),
 ];
 
 /// The speed limit signs in [frame], the widest first. What is not clearly a limit

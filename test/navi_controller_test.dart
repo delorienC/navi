@@ -257,7 +257,7 @@ void main() {
 
     test('the camera test ends with the arrival, not only when the navigation is ended', () async {
       final camera = FakeCamera();
-      final watch = CameraWatch(camera, read: (_) async => const [])
+      final watch = CameraWatch(camera, read: (_, _) async => const [])
         ..attach(c)
         ..use(true);
       addTearDown(watch.dispose);

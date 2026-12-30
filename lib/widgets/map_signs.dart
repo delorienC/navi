@@ -48,7 +48,7 @@ List<MapSign> mapSigns(NaviController c) {
       if (m.current || c.way.holds(m.at, m.bearing)) m,
   ];
   final own = [
-    if (c.game.on)
+    if (c.game.shows)
       for (final s in c.game.signs.reversed)
         if (c.way.holds(s.at, s.bearing) || fresh(s)) s,
   ];

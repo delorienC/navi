@@ -31,4 +31,14 @@ extension VoiceControlWaits on VoiceControl {
     _show(MicTexts.numberNotHeardBanner);
     return true;
   }
+
+  /// The same sentence with the same meaning came just now.
+  bool _repeated(String command, String sentence) {
+    final key = '$command ${sentence.trim().toLowerCase()}';
+    final at = _now(), before = _lastAt;
+    if (_lastText == key && before != null && at.difference(before) < VoiceControl.sameSentenceWithin) return true;
+    _lastText = key;
+    _lastAt = at;
+    return false;
+  }
 }

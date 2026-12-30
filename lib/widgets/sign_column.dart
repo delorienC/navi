@@ -123,7 +123,7 @@ class _SignColumnState extends State<SignColumn> {
     // The limit ahead is the first place below the limit, also with the game off.
     final ahead = slots > 0 ? c.ahead.listed : null;
     final off = ahead == null ? 0 : 1;
-    final places = c.game.on ? slots : off;
+    final places = c.game.shows ? slots : off;
     var spots = listedSpots(c, places - off);
     // Signs just put behind the car stand in the first free place, the lowest
     // one if all are taken, and not a second time among the others.

@@ -385,9 +385,6 @@ class NavigationOverlay extends StatelessWidget {
           ),
           Positioned(left: left + 12, top: pad.top + 8, child: column),
         ],
-        landscape
-            ? CameraCard(left: left + 12, right: rightPad + EndButton.size + 8, bottom: 4 + pad.bottom + 48 + 4)
-            : CameraCard(left: 76, right: 76, bottom: columnBottom),
         // Last: the sign of an understood voice command lies over everything.
         Positioned.fill(
           child: VoiceCueOverlay(mic: c.mic, leftInset: landscape ? left : 0),

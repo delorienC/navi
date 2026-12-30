@@ -155,6 +155,8 @@ Map<String, String> _sources() => {
       f.path.replaceAll(r'\', '/').substring('lib/'.length): f.readAsStringSync(),
 };
 
+final _packedNumbers = RegExp(r'^services/sign_reader/sign_(net|shape)_weights\.dart$');
+
 void main() {
   test('the scanner finds words, also inside interpolations', () {
     const code = "import 'a b.dart';\n// 'no text'\nf('Ab \${x ? 'Cd ef' : ''} \$y', r'g h');";
@@ -170,8 +172,8 @@ void main() {
       if (_textFile.hasMatch(file)) return;
       for (final t in _literals(source).where(_reads)) {
         if (_protocol.contains(t)) continue;
-        // The numbers of the net that reads signs, packed: no space, no word.
-        if (file == 'services/sign_reader/sign_net_weights.dart' && RegExp(r'^[A-Za-z0-9+/=]+$').hasMatch(t)) continue;
+        // The numbers of the nets that read signs, packed: no space, no word.
+        if (_packedNumbers.hasMatch(file) && RegExp(r'^[A-Za-z0-9+/=]+$').hasMatch(t)) continue;
         if (RegExp(_recognisedWords).hasMatch(file) && !RegExp('[A-ZÄÖÜ][a-zäöüß]+[ .]').hasMatch(t)) continue;
         if (_exceptions[file]?.contains(t) ?? false) {
           used.add('$file: $t');

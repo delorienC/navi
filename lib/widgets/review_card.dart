@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/trip_review.dart';
+import '../texts_camera.dart';
 import '../texts_review.dart';
 import 'app_theme.dart';
 import 'palette.dart';
@@ -34,12 +35,12 @@ class ReviewCard extends StatelessWidget {
     final unclear = item.what.kind == TripKind.unclear;
     final weeks = item.weeks;
     final name = weeks != null ? ReviewTexts.staleQuestion : whatName(item.what, noted: item.noted);
-    final heard = item.entry.heard;
+    final heard = item.entry.heard, seen = heard == CameraTexts.heard;
     final state = deleted ? ReviewTexts.deleted : (item.checked ? ReviewTexts.checked : null);
     final origin = weeks != null
         ? ReviewTexts.lastSeen(weeks)
         : heard != null
-        ? ReviewTexts.heard(heard)
+        ? (seen ? heard : ReviewTexts.heard(heard))
         : (item.entry.tapped ? ReviewTexts.tapped : ReviewTexts.automatic);
     // The entry on top, the buttons at the bottom; both scroll if too high.
     return LayoutBuilder(
@@ -52,7 +53,7 @@ class ReviewCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _head(context, name, origin, state, unclear),
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _buttons(unclear)),
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _buttons(unclear, seen)),
             ],
           ),
         ),
@@ -115,7 +116,7 @@ class ReviewCard extends StatelessWidget {
     ),
   );
 
-  List<Widget> _buttons(bool unclear) => [
+  List<Widget> _buttons(bool unclear, bool seen) => [
     const SizedBox(height: 8),
     if (deleted)
       _quiet(ReviewTexts.undo, ReviewTexts.undo, onUndo)
@@ -140,7 +141,11 @@ class ReviewCard extends StatelessWidget {
           children: [
             Expanded(child: _quiet(ReviewTexts.move, ReviewTexts.moveSemantics, item.movable ? onMove : null)),
             const SizedBox(width: 8),
-            Expanded(child: _quiet(ReviewTexts.wrong, ReviewTexts.wrongSemantics, onWrong)),
+            Expanded(
+              child: seen
+                  ? _quiet(CameraTexts.wrong, CameraTexts.wrongSemantics, onWrong)
+                  : _quiet(ReviewTexts.wrong, ReviewTexts.wrongSemantics, onWrong),
+            ),
           ],
         ),
       ],

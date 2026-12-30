@@ -362,6 +362,20 @@ class DriveActions {
     }
   }
 
+  /// How to take back what was put in since there were [before] inputs, and only that,
+  /// whatever is put in later. Null if it cannot be taken back.
+  Future<void> Function()? undoSince(int before) {
+    final n = inputs - before;
+    if (n <= 0 || n > _undo.length) return null;
+    final mine = _undo.sublist(_undo.length - n);
+    return () async {
+      for (final back in mine.reversed) {
+        if (_undo.remove(back)) await back();
+      }
+      _move = null;
+    };
+  }
+
   /// Takes back the last input; false if there was none.
   Future<bool> undo() async {
     if (_undo.isEmpty) return false;

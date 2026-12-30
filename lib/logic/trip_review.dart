@@ -201,7 +201,7 @@ class TripReview {
         if (s == null) break;
         game.discard(s);
         undo.add(() => game.reinstate(s));
-        if (!keepPoint) {
+        if (!keepPoint && game.scored(s)) {
           game.grant(-1);
           undo.add(game.grant);
         }

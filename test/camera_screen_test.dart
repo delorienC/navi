@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/camera_watch.dart';
 import 'package:navi/logic/map_view.dart';
 import 'package:navi/services/sign_camera.dart';
+import 'package:navi/services/sign_reader/seen_sign.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 import 'package:navi/texts.dart';
 import 'package:navi/texts_camera.dart';
@@ -18,10 +19,7 @@ import 'package:navi/widgets/camera_align_page.dart';
 import 'package:navi/widgets/camera_badges.dart';
 import 'package:navi/widgets/camera_picture.dart';
 import 'package:navi/widgets/map_view_sheet.dart';
-import 'package:navi/widgets/osm_attribution.dart';
-import 'package:navi/widgets/parking_list.dart';
 import 'package:navi/widgets/speed_widgets.dart';
-import 'package:navi/widgets/speedometer.dart';
 
 import 'support/drawn_signs.dart';
 import 'support/fake_camera.dart';
@@ -58,7 +56,7 @@ Position _at(int s, {double speed = 14}) => Position(
 
 void main() {
   late FakeCamera camera;
-  late List<RingLook> road;
+  late List<SignLook> road;
 
   setUpAll(() async {
     Future<void> load(String family, List<String> files) async {
@@ -88,7 +86,7 @@ void main() {
     final before = CameraWatch.instance;
     CameraWatch.instance = CameraWatch(
       camera,
-      read: (_) async => road,
+      read: (_, _) async => road,
       now: () => TestWidgetsFlutterBinding.instance.clock.now(),
     );
     addTearDown(() => CameraWatch.instance = before);
@@ -107,55 +105,83 @@ void main() {
     (const Size(915, 412), 1.0, Appearance.light),
     (const Size(760, 360), 2.0, Appearance.dark),
   ]) {
-    testWidgets('the card on a drive $size x$scale ${look.name}: free of everything else, no sign', (tester) async {
+    testWidgets('what the camera puts in on a drive $size x$scale ${look.name}: banner, button, tick', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final handle = tester.ensureSemantics();
+      final name = '${size.width.toInt()}x${size.height.toInt()}-$scale-${look.name}';
       await runNavi(tester, size, FakeServers(), prefs: prefs(look: look), (gps, settle) async {
-        for (var s = 0; s < 14; s++) {
-          if (s == 11) road = [sign(120, sure: .35)];
-          if (s == 13) {
-            expect(find.text(CameraTexts.reading), findsOneWidget);
-            final reads = tester.getRect(find.byKey(const ValueKey('camera-card')));
-            for (final e in find.byType(ParkButton).evaluate()) {
-              expect(tester.getRect(find.byWidget(e.widget)).overlaps(reads), isFalse, reason: 'the button to park');
-            }
-            expect(find.bySemanticsLabel(CameraTexts.readingSemantics), findsOneWidget);
-            await _shot(tester, 'kamera-prueft-${size.width.toInt()}x${size.height.toInt()}-$scale-${look.name}');
-            road = [sign(120)];
+        var s = 0;
+        Future<void> pass(SignLook what) async {
+          for (final shown in [true, true, false, false, false]) {
+            road = [if (shown) what];
+            gps.positions.add(_at(s++));
+            await settle();
           }
-          gps.positions.add(_at(s));
+        }
+
+        final banner = find.byKey(const ValueKey('camera-banner'));
+        for (; s < 9;) {
+          gps.positions.add(_at(s++));
           await settle();
         }
+        await pass(sign(120));
         expect(tester.takeException(), isNull);
-        final card = tester.getRect(find.byKey(const ValueKey('camera-card')));
-        expect(find.text('Kamera sah: 120'), findsOneWidget);
-        expect(find.bySemanticsLabel(CameraTexts.sawSemantics(120)), findsOneWidget);
-        expect(find.byKey(const ValueKey('camera-indicator')), findsOneWidget);
-        expect((Offset.zero & size).contains(card.topLeft) && (Offset.zero & size).contains(card.bottomRight), isTrue);
-        for (final other in [
-          find.byType(Speedometer),
-          find.byType(ParkButton),
-          find.descendant(of: find.byType(OsmAttribution), matching: find.byType(Container)), // what is seen of it
-          find.byIcon(Icons.close),
-          find.byType(MapLimitSign),
-          find.byKey(const ValueKey('map-menu-toggle')),
-        ]) {
-          for (final e in other.evaluate()) {
-            expect(tester.getRect(find.byWidget(e.widget)).overlaps(card), isFalse, reason: '$other');
-          }
-        }
-        await _shot(tester, 'kamera-karte-${size.width.toInt()}x${size.height.toInt()}-$scale-${look.name}');
-        road = [];
-        for (var i = 0; i < 5; i++) {
+        expect(find.text('Kamera: Tempo 120'), findsOneWidget);
+        final box = tester.getRect(banner), weg = tester.getRect(find.widgetWithText(TextButton, CameraTexts.reject));
+        expect((Offset.zero & size).contains(box.topLeft) && (Offset.zero & size).contains(box.bottomRight), isTrue);
+        expect(weg.height, greaterThanOrEqualTo(56));
+        expect(find.bySemanticsLabel(CameraTexts.rejectSemantics), findsOneWidget);
+        expect(tester.getRect(find.byKey(const ValueKey('map-menu-toggle'))).overlaps(box), isFalse);
+        await _shot(tester, 'kamera-banner-$name');
+        await tester.tap(find.text(CameraTexts.reject));
+        await settle();
+        expect(banner, findsNothing);
+        expect(find.byWidgetPredicate((w) => w is SpeedLimitSign && w.kmh == 120), findsNothing);
+
+        for (var i = 0; i < 6; i++) {
+          gps.positions.add(_at(s++));
           await settle();
         }
+        await pass(shape(SeenSign.noOvertakingTrucksEnd));
+        expect(find.textContaining('Kamera: Ende'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await _shot(tester, 'kamera-schild-$name');
         expect(find.byType(SeenCard), findsNothing);
         CameraWatch.instance.use(false);
       });
       handle.dispose();
     });
   }
+
+  testWidgets('what holds already: the camera sign turns green for two seconds', (tester) async {
+    final handle = tester.ensureSemantics();
+    final watch = CameraWatch.instance;
+    await runNavi(tester, const Size(412, 915), FakeServers(), prefs: prefs(), (gps, settle) async {
+      var s = 0;
+      Future<void> go(int n) async {
+        for (var i = 0; i < n; i++) {
+          gps.positions.add(_at(s++));
+          await settle();
+        }
+      }
+
+      await go(9);
+      for (var round = 0; round < 2; round++) {
+        road = [sign(50)];
+        await go(2);
+        road = [];
+        for (var i = 0; i < 6 && watch.agrees == null; i++) {
+          await go(1);
+        }
+        if (round == 0) await go(6);
+      }
+      expect(find.bySemanticsLabel(CameraTexts.agrees('50')), findsOneWidget);
+      await _shot(tester, 'kamera-haken');
+      watch.use(false);
+    });
+    handle.dispose();
+  });
 
   testWidgets('without the permission the reason stands in red, a tap takes it away', (tester) async {
     camera.answer = CameraStart.denied;
@@ -275,8 +301,8 @@ void main() {
         background: (x, y) => y < 80 ? sky : ((x - 120).abs() < (y - 80) * 1.2 ? (95, 95, 100) : (70, 120, 60)),
         rotation: rotation,
       );
-      road = lookAtRings(camera.show!);
-      expect(road.first.kmh, 30);
+      road = lookAtSigns(camera.show!, all: false);
+      expect(road.first.what.kmh, 30);
       final handle = tester.ensureSemantics();
       await runNavi(tester, size, FakeServers(), prefs: prefs(look: look), (gps, settle) async {
         gps.positions.add(_at(0, speed: 0));
@@ -304,7 +330,7 @@ void main() {
             .whereType<CameraMarksPainter>()
             .single;
         expect(painter.marks, hasLength(1));
-        expect(find.text(CameraTexts.saw(30)), findsOneWidget);
+        expect(find.text(CameraTexts.saw('Tempo 30')), findsOneWidget);
         expect(find.text(CameraTexts.focusFree), findsOneWidget);
         // Upright on the screen the sign is on the right, in the upper part.
         final box = tester.renderObject<RenderBox>(find.byType(RawImage));

@@ -15,6 +15,8 @@ import 'sign_run.dart';
 import 'sign_spots.dart';
 import '../way_ahead.dart';
 
+part 'sign_game_points.dart';
+
 /// What a batch of reported signs did.
 typedef Added = ({List<RoadSign> fresh, List<SignKind> known});
 
@@ -62,6 +64,24 @@ class SignGame extends ChangeNotifier {
 
   bool get on => _on;
 
+  /// The camera puts signs in: they are kept and shown with the game off, too.
+  bool _seeing = false;
+  set seeing(bool on) {
+    if (_seeing == on) return;
+    _seeing = on;
+    _changed();
+  }
+
+  /// Signs are put in and shown.
+  bool get shows => _on || _seeing;
+
+  /// False while the camera puts something in: only the driver gets points.
+  bool scores = true;
+  final _unscored = <int>{};
+
+  /// [sign] brought a point when it was put in.
+  bool scored(RoadSign sign) => !_unscored.contains(sign.id);
+
   /// Told of every new sign the driver reported, and of the end of a
   /// trip, whether the game is on or not.
   void Function(List<RoadSign> fresh)? onAdded;
@@ -95,7 +115,7 @@ class SignGame extends ChangeNotifier {
     int max = 2,
     double? before,
     SignOnWay? onWay,
-  }) => _on
+  }) => shows
       ? signSpotsNear(_signs, me, heading, inTown: inTown, max: max, left: _runs.left, showFrom: before, onWay: onWay)
       : const [];
 
@@ -103,7 +123,7 @@ class SignGame extends ChangeNotifier {
   void drive(NaviController c) {
     final pos = c.me;
     _speed = c.speed;
-    if (!_on || pos == null) return;
+    if (!shows || pos == null) return;
     _runs.drive(
       _signs,
       pos,
@@ -179,6 +199,7 @@ class SignGame extends ChangeNotifier {
         _signs.add(sign);
         fresh.add(sign);
         _fresh[sign.id] = _now();
+        if (!scores) _unscored.add(sign.id);
       }
     }
     if (_signs.length > _maxEntries) _signs.removeRange(0, _signs.length - _maxEntries);
@@ -195,7 +216,7 @@ class SignGame extends ChangeNotifier {
     final ids = {for (final s in added) s.id};
     _signs.removeWhere((s) => ids.contains(s.id));
     ids.forEach(_runs.remove);
-    _score(signs: -added.length);
+    _score(signs: -added.where(scored).length);
   }
 
   /// Deletes the nearest old sign of one of [kinds] in this direction; one
@@ -276,42 +297,6 @@ class SignGame extends ChangeNotifier {
     _save();
   }
 
-  /// One point more or less after the trip, from the check page.
-  void grant([int by = 1]) {
-    final today = _day == _today;
-    if ((today ? _points : 0) + by < 0) return;
-    if (!today) {
-      _day = _today;
-      _points = 0;
-    }
-    _points += by;
-    final s = _tripScore;
-    if (s != null) _tripScore = (signs: math.max(0, s.signs + by), corrections: s.corrections, today: _points);
-    _changed();
-    _save();
-  }
-
-  /// Takes the point of the input [key] near [at] away; returns how to give
-  /// it back, null if it had none.
-  void Function()? revokeCounted(String key, LatLng at) {
-    String? best;
-    var nearest = deleteWithin * 3;
-    for (final c in _counted) {
-      final p = c.split('|');
-      if (p.length != 4 || p[0] != key) continue;
-      final d = distanceMeters(LatLng(double.parse(p[1]), double.parse(p[2])), at);
-      if (d <= nearest) (best, nearest) = (c, d);
-    }
-    if (best == null) return null;
-    final entry = best;
-    _counted.remove(entry);
-    grant(-1);
-    return () {
-      _counted.add(entry);
-      grant();
-    };
-  }
-
   /// "minus 20 Meter": [sign] stood elsewhere.
   void move(RoadSign sign, LatLng to, [double? bearing]) {
     final i = _signs.indexWhere((s) => s.id == sign.id);
@@ -322,28 +307,6 @@ class SignGame extends ChangeNotifier {
     _signs[i] = _signs[i].movedTo(to, bearing);
     _changed();
     _save();
-  }
-
-  /// A limit, town or roadworks input ([key], e.g. "limit 50") also gives a
-  /// point, once per place and direction. Returns what to hand to [uncount],
-  /// null if it did not count.
-  Future<String?> count(String key, LatLng at, double? bearing) async {
-    await load();
-    for (final c in _counted) {
-      final p = c.split('|');
-      if (p.length != 4 || p[0] != key) continue;
-      final there = LatLng(double.parse(p[1]), double.parse(p[2]));
-      if (distanceMeters(there, at) <= sameWithin && RoadSign.sameWay(double.tryParse(p[3]), bearing)) return null;
-    }
-    final entry = '$key|${at.latitude}|${at.longitude}|${bearing ?? ''}';
-    _counted.add(entry);
-    if (_counted.length > _maxEntries) _counted.removeAt(0);
-    _score(signs: 1);
-    return entry;
-  }
-
-  void uncount(String entry) {
-    if (_counted.remove(entry)) _score(signs: -1);
   }
 
   /// The driver ended the trip: keeps the score for the window and says it,
@@ -365,10 +328,15 @@ class SignGame extends ChangeNotifier {
       _day = _today;
       _points = _tripSigns = _tripCorrections = 0;
     }
+    if (!scores) return _kept();
     final by = signs + corrections;
     if (_points + by >= 0) _points += by;
     _tripSigns += signs;
     _tripCorrections += corrections;
+    _kept();
+  }
+
+  void _kept() {
     _changed();
     _save();
   }

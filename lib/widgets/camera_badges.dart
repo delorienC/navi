@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/camera_notes.dart';
 import '../logic/camera_watch.dart';
+import '../logic/seen_signs.dart';
 import '../texts_camera.dart';
 import 'app_theme.dart';
 import 'mic_banner.dart';
@@ -19,35 +20,40 @@ class DriveBadges extends StatelessWidget {
       const Row(mainAxisSize: MainAxisSize.min, children: [TestLogPill(), CameraSign()]);
 }
 
-/// As large as the microphone sign: the camera is running. Nothing while it is off.
+/// As large as the microphone sign: the camera is running. Green with a tick for a moment
+/// when it saw what holds already. Nothing while it is off.
 class CameraSign extends StatelessWidget {
   const CameraSign({super.key});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: CameraWatch.instance,
-    builder: (context, _) => !CameraWatch.instance.running
-        ? const SizedBox.shrink()
-        : Semantics(
-            label: CameraTexts.runs,
-            excludeSemantics: true,
-            child: Container(
-              key: const ValueKey('camera-indicator'),
-              width: MicStatus.size,
-              height: MicStatus.size,
-              margin: const EdgeInsets.only(right: 8),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: stopButton,
-                border: Border.all(color: Colors.white, width: 3),
-              ),
-              child: const Icon(Icons.photo_camera, color: Colors.white, size: 22),
-            ),
+    builder: (context, _) {
+      if (!CameraWatch.instance.running) return const SizedBox.shrink();
+      final agrees = CameraWatch.instance.agrees;
+      return Semantics(
+        liveRegion: agrees != null,
+        label: agrees == null ? CameraTexts.runs : CameraTexts.agrees('${agrees.kmh ?? seenName(agrees)}'),
+        excludeSemantics: true,
+        child: AnimatedContainer(
+          key: const ValueKey('camera-indicator'),
+          duration: const Duration(milliseconds: 200),
+          width: MicStatus.size,
+          height: MicStatus.size,
+          margin: const EdgeInsets.only(right: 8),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: agrees == null ? stopButton : navGreen,
+            border: Border.all(color: Colors.white, width: 3),
           ),
+          child: Icon(agrees == null ? Icons.photo_camera : Icons.check, color: Colors.white, size: 22),
+        ),
+      );
+    },
   );
 }
 
-/// Why the camera test does not run, in red under the microphone.
+/// Why the camera does not run, in red under the microphone.
 class CameraPill extends StatelessWidget {
   const CameraPill({super.key});
 
@@ -75,39 +81,16 @@ String cameraTroubleText(CameraTrouble t) => switch (t) {
   CameraTrouble.failed => CameraTexts.failed,
 };
 
-/// What the camera saw, for a few seconds at the bottom of the map. On purpose
-/// no round sign: it must never be taken for the limit in force. It is not
-/// operated and lets taps through. It stands between the round buttons of both sides.
-class CameraCard extends StatelessWidget {
-  final double left, right, bottom;
-  const CameraCard({super.key, required this.left, required this.right, required this.bottom});
-
-  @override
-  Widget build(BuildContext context) => Positioned(
-    left: left,
-    right: right,
-    bottom: bottom,
-    child: IgnorePointer(
-      child: ListenableBuilder(
-        listenable: CameraWatch.instance,
-        builder: (context, _) {
-          final note = CameraWatch.instance.note;
-          return note == null ? const SizedBox.shrink() : Center(heightFactor: 1, child: SeenCard(note));
-        },
-      ),
-    ),
-  );
-}
-
+/// What the camera sees while it is aligned. On purpose no round sign: nothing is put in.
 class SeenCard extends StatelessWidget {
   final CameraNote note;
   const SeenCard(this.note, {super.key});
 
   @override
   Widget build(BuildContext context) {
-    final (:kmh, :behind) = note;
+    final what = note.what;
     return Semantics(
-      label: kmh == null ? CameraTexts.readingSemantics : CameraTexts.sawSemantics(kmh, behind),
+      label: what == null ? CameraTexts.readingSemantics : CameraTexts.sawSemantics(seenName(what)),
       excludeSemantics: true,
       child: Container(
         key: const ValueKey('camera-card'),
@@ -127,10 +110,7 @@ class SeenCard extends StatelessWidget {
               child: MediaQuery.withClampedTextScaling(
                 maxScaleFactor: maxSignTextScale,
                 child: Text(
-                  [
-                    kmh == null ? CameraTexts.reading : CameraTexts.saw(kmh),
-                    if (behind != null) CameraTexts.behind(behind),
-                  ].join('\n'),
+                  what == null ? CameraTexts.reading : CameraTexts.saw(seenName(what)),
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.textColor),

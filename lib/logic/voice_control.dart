@@ -8,7 +8,10 @@ import 'listen_health.dart';
 import 'mic_state.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
+import '../services/sign_reader/sign_reader.dart' show Seen;
+import '../texts_camera.dart';
 import 'game/sign_kind.dart';
+import 'seen_signs.dart';
 import '../texts_mic.dart';
 import '../texts_signs.dart';
 import '../texts_voice_ahead.dart';
@@ -30,6 +33,7 @@ import 'voice_command.dart';
 export 'mic_state.dart';
 
 part 'voice_control_advance.dart';
+part 'voice_control_camera.dart';
 part 'voice_control_inputs.dart';
 part 'voice_control_length.dart';
 part 'voice_control_signs.dart';
@@ -255,28 +259,6 @@ class VoiceControl extends ChangeNotifier {
     _noteFirstPart(sentence, before);
   }
 
-  /// The same sentence with the same meaning came just now.
-  bool _repeated(String command, String sentence) {
-    final key = '$command ${sentence.trim().toLowerCase()}';
-    final at = _now(), before = _lastAt;
-    if (_lastText == key && before != null && at.difference(before) < sameSentenceWithin) return true;
-    _lastText = key;
-    _lastAt = at;
-    return false;
-  }
-
-  /// The button: Navi waits for "Testansage". A switched-off microphone is
-  /// switched on for it and off again after.
-  Future<void> startTestCall() async {
-    if (testRun.waiting) return;
-    _testTurnedOn = false;
-    if (!_on) {
-      if (await enable(announce: false) != MicResult.on) return;
-      _testTurnedOn = true;
-    }
-    testRun.begin(() => _answerTest(clear: false));
-  }
-
   Future<void> _run(VoiceCommand command) async {
     final at = _limitAt;
     _hoursOpen = at != null && _now().difference(at) <= hoursWait;
@@ -362,17 +344,23 @@ class VoiceControl extends ChangeNotifier {
     }
   }
 
-  void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign);
+  /// What the camera has just put in, else null, and how to take it back.
+  Future<void> Function()? _seenBack;
+  bool _seeing = false;
+
+  void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign, _seeing);
 
   void _confirm(String what) => _show(MicTexts.heardBanner(what));
 
-  void _show(String text, {bool unclear = false, Duration? stays}) {
+  void _show(String text, {bool unclear = false, Duration? stays, Future<void> Function()? back}) {
+    if (_seeing) return; // the camera has its own words
+    _seenBack = back;
     _bannerUnclear = unclear;
     _banner = _joining && _joined != null ? MicTexts.joined(_joined!, text) : text;
     if (_joining) _joined = _banner;
     _bannerTimer?.cancel();
     _bannerTimer = Timer(stays ?? (unclear ? VoiceControlAdvance.unclearFor : bannerFor), () {
-      _banner = null;
+      _banner = _seenBack = null;
       _changed();
     });
     _changed();
@@ -380,7 +368,7 @@ class VoiceControl extends ChangeNotifier {
 
   void _clearBanner() {
     _bannerTimer?.cancel();
-    _banner = null;
+    _banner = _seenBack = null;
   }
 
   void _changed() {

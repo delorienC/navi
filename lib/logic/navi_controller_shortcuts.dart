@@ -102,5 +102,6 @@ extension NaviControllerShortcuts on NaviController {
     ahead.caution.on = v.caution;
     mic.headsetAllowed = v.bluetoothMic;
     CameraWatch.instance.use(v.cameraTest);
+    game.seeing = v.cameraTest;
   }
 }

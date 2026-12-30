@@ -33,7 +33,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late FakeCamera camera;
-  late List<RingLook> road;
+  late List<SignLook> road;
 
   /// In how many pictures more [road] is seen; null: in all.
   int? pictures;
@@ -50,7 +50,7 @@ void main() {
       final w = CameraWatch(
         camera,
         log: log,
-        read: (_) async => (pictures = (pictures ?? 1000000) - 1) < 0 ? [] : road,
+        read: (_, _) async => (pictures = (pictures ?? 1000000) - 1) < 0 ? [] : road,
         now: () => a.getClock(DateTime(2026)).now(),
       )..attach(c);
       body(c, d, a, w);
@@ -85,51 +85,6 @@ void main() {
     });
   });
 
-  test('a read limit shows for four seconds, is written down and never becomes the limit', () {
-    drive((c, d, a, w) {
-      w.use(true);
-      c.limits.tapSign(50);
-      d.to(600);
-      road = [sign(80)];
-      d.to(660);
-      expect(w.note, (kmh: 80, behind: null));
-      road = [];
-      d.to(700);
-      expect(w.note?.kmh, 80);
-      d.to(800);
-      expect(w.note, isNull);
-      expect(c.limits.shownLimit, 50);
-      road = [sign(80)];
-      d.to(860);
-      expect(w.note?.kmh, isNull, reason: 'the same value within 30 seconds');
-      road = [];
-      d.to(1500);
-      road = [sign(80)];
-      d.to(1560);
-      expect(w.note?.kmh, 80);
-      a.flushMicrotasks();
-      final noted = lines.of('camera_limit').toList();
-      expect(noted, hasLength(2));
-      expect(noted.first, allOf(containsPair('seen', 80), containsPair('known', 50), containsPair('px', 50)));
-    });
-  });
-
-  test('a sign that is hard to read is noticed first and told when the car is past it', () {
-    drive((c, d, a, w) {
-      w.use(true);
-      d.to(600);
-      road = [sign(80, sure: .76)];
-      pictures = 2;
-      d.to(605);
-      expect(w.note, (kmh: null, behind: null));
-      d.to(645);
-      expect(w.note?.kmh, 80);
-      expect(w.note?.behind, inInclusiveRange(20, 60));
-      a.flushMicrotasks();
-      expect(lines.of('camera_limit').single['late'], greaterThan(800));
-    });
-  });
-
   test('the end of the drive tells what the camera had to do', () {
     drive((c, d, a, w) {
       w.use(true);
@@ -161,7 +116,7 @@ void main() {
       w.align(false);
       a.elapse(const Duration(seconds: 1));
 
-      final later = CameraWatch(camera, read: (_) async => road)..attach(c);
+      final later = CameraWatch(camera, read: (_, _) async => road)..attach(c);
       later.use(true);
       d.restart();
       d.to(800);
@@ -278,7 +233,7 @@ void main() {
       expect(mark.left, closeTo(144 / 320, .001));
       expect(mark.bottom, closeTo(106 / 180, .001));
       a.elapse(const Duration(seconds: 9));
-      expect(w.note?.kmh, 30, reason: 'as long as the sign is in view');
+      expect(w.note?.what?.kmh, 30, reason: 'as long as the sign is in view');
       road = [];
       a.elapse(const Duration(milliseconds: 700));
       expect(w.marks.value, hasLength(1), reason: 'it does not flicker');

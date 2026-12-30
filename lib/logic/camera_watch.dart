@@ -7,22 +7,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/sign_camera.dart';
 import '../services/sign_reader/camera_frame.dart';
 import '../services/sign_reader/sign_reader.dart';
+import 'camera_entry.dart';
 import 'camera_notes.dart';
 import 'navi_controller.dart';
 import 'sign_sightings.dart';
 import 'test_log.dart';
 
-/// Why the camera test does not run although it is switched on.
+/// Why the camera does not run although it is switched on.
 enum CameraTrouble { denied, failed }
 
-typedef ReadRings = Future<List<RingLook>> Function(CameraFrame frame);
+/// Reads a picture; the flag: all signs, not only the limits.
+typedef ReadSigns = Future<List<SignLook>> Function(CameraFrame frame, bool all);
 
 /// A place in the picture that may be a sign, in shares of its width and height.
 typedef SignMark = ({Rect at, DateTime seen});
 
-/// The camera test: while driving it looks for speed limit signs in the pictures
-/// of the back camera and tells what it saw. It is only a test: it reads the
-/// limit in force to compare, and never sets one. No picture is kept.
+/// The camera for signs: while driving it looks for signs in the pictures of the back
+/// camera, and what it has read is put in as if the driver had said it. No picture is kept.
 class CameraWatch extends ChangeNotifier {
   /// The one of the app; the screens read it.
   static CameraWatch instance = CameraWatch(PlatformSignCamera(), log: TestLog.instance);
@@ -30,6 +31,12 @@ class CameraWatch extends ChangeNotifier {
   /// The time from picture to picture; above [fast] (m/s) a sign is soon gone.
   static const slowly = Duration(milliseconds: 250), quickly = Duration(milliseconds: 125);
   static const fast = 14.0;
+
+  /// Limits are looked for in every picture, all other signs so often: that takes longer.
+  static const allEvery = Duration(milliseconds: 350);
+
+  /// How long the camera tells that it saw what holds already.
+  static const agreesFor = Duration(seconds: 2);
 
   /// Below this speed (m/s) the car stands: no new sign comes into view.
   static const moving = 1.4;
@@ -48,7 +55,7 @@ class CameraWatch extends ChangeNotifier {
 
   final SignCamera _camera;
   final TestLog? _log;
-  final ReadRings _read;
+  final ReadSigns _read;
   final DateTime Function() _now;
 
   NaviController? _c;
@@ -58,12 +65,16 @@ class CameraWatch extends ChangeNotifier {
   int _round = 0; // grows with every stop: an old loop ends
   int _missing = 0, _pictures = 0, _readingMs = 0, _rings = 0, _maybe = 0, _signs = 0;
   bool _reading = false;
-  DateTime? _lookedAt;
+  DateTime? _lookedAt, _allAt;
   final _sightings = SignSightings();
   late final _notes = CameraNotes(() => _disposed ? null : notifyListeners(), _now);
-  Timer? _wait;
+  late final _entry = CameraEntry(_noted, _sawAgain);
+  Timer? _wait, _agreed;
 
-  /// What the card shows now, null for no card.
+  /// The camera has just seen what holds already, else null.
+  Seen? agrees;
+
+  /// What the card shows while the camera is aligned, null for no card.
   CameraNote? get note => _notes.note;
 
   /// The distance the lens is kept at, null: the camera focuses by itself.
@@ -79,11 +90,12 @@ class CameraWatch extends ChangeNotifier {
   /// The signs in it.
   final marks = ValueNotifier<List<SignMark>>(const []);
 
-  CameraWatch(this._camera, {this._log, ReadRings? read, DateTime Function()? now})
+  CameraWatch(this._camera, {this._log, ReadSigns? read, DateTime Function()? now})
     : _read = read ?? _inBackground,
       _now = now ?? DateTime.now;
 
-  static Future<List<RingLook>> _inBackground(CameraFrame frame) => Isolate.run(() => lookAtRings(frame));
+  static Future<List<SignLook>> _inBackground(CameraFrame frame, bool all) =>
+      Isolate.run(() => lookAtSigns(frame, all: all));
 
   /// False on a phone without this test.
   bool get available => _camera.available;
@@ -107,8 +119,7 @@ class CameraWatch extends ChangeNotifier {
 
   void _setHidden(bool hidden) {
     _hidden = hidden;
-    _sightings.clear();
-    _notes.clear();
+    _forget();
     _missing = 0;
     notifyListeners();
   }
@@ -142,8 +153,7 @@ class CameraWatch extends ChangeNotifier {
     if (on) trouble = null;
     preview.value = null;
     marks.value = const [];
-    _notes.clear(forget: true);
-    _sightings.clear();
+    _forget();
     _feed();
   }
 
@@ -197,8 +207,9 @@ class CameraWatch extends ChangeNotifier {
       _driving = driving;
       _dismissed = false;
       if (driving) trouble = null; // a new drive, a new try
-      _notes.clear(forget: true);
+      _forget();
     }
+    if (_running && !_aligning && !_hidden) _entry.drive(c);
     if (_aligning) notifyListeners(); // the page looks whether the car stands
     _wanted ? unawaited(_start()) : _stop();
   }
@@ -229,20 +240,28 @@ class CameraWatch extends ChangeNotifier {
     _running = false;
     _round++;
     _wait?.cancel();
-    _notes.clear();
     trouble = why;
-    _sightings.clear();
+    _forget();
     marks.value = const [];
     unawaited(_camera.stop());
     _log?.add('camera', {
       'state': why == null ? 'off' : 'failed',
       'pictures': _pictures,
       if (_pictures > 0) 'ms': (_readingMs / _pictures).round(),
-      'rings': _rings, // red and round
-      'maybe': _maybe, // of them perhaps a limit
+      'rings': _rings, // places looked at
+      'maybe': _maybe, // of them perhaps a sign
       'signs': _signs, // seen in more than one picture
     });
     if (!_disposed) notifyListeners();
+  }
+
+  /// What was seen so far does not count any more.
+  void _forget() {
+    _sightings.clear();
+    _entry.clear();
+    _notes.clear();
+    _agreed?.cancel();
+    agrees = null;
   }
 
   /// One picture after the other, never two at once.
@@ -289,10 +308,12 @@ class CameraWatch extends ChangeNotifier {
 
   Future<void> _search(CameraFrame frame, int round) async {
     _reading = true;
-    final place = _c?.me, watch = Stopwatch()..start();
-    List<RingLook> looks;
+    final place = _c?.me, heading = _c?.heading, watch = Stopwatch()..start();
+    final last = _allAt, all = last == null || _now().difference(last) >= allEvery;
+    if (all) _allAt = _now();
+    List<SignLook> looks;
     try {
-      looks = await _read(frame);
+      looks = await _read(frame, all);
     } catch (_) {
       looks = const []; // one picture that cannot be read: the next one comes
     }
@@ -302,21 +323,25 @@ class CameraWatch extends ChangeNotifier {
     _readingMs += watch.elapsedMilliseconds;
     _rings += looks.length;
     _maybe += looks.where((l) => l.chance >= .5).length;
-    final (:noticed, :read) = _sightings.add(looks, _now(), place: place);
+    final (:noticed, read: _, :gone) = _sightings.add(looks, _now(), place: place, heading: heading);
     _signs += noticed.length;
+    if (!_aligning) {
+      gone.forEach(_entry.add);
+      final c = _c;
+      if (c != null) _entry.drive(c); // the car may be beside it by now
+      return;
+    }
     noticed.forEach(_notes.noticed);
-    read.forEach(_tell);
     _notes.inView(_sightings.open);
-    if (!_aligning) return;
     _mark(frame, looks);
-    final kmh = _sightings.open.map((s) => s.kmh).nonNulls.firstOrNull;
-    if (kmh != null) _notes.hold(kmh);
+    final what = _sightings.open.map((s) => s.what).nonNulls.firstOrNull;
+    if (what != null) _notes.hold(what);
   }
 
-  void _mark(CameraFrame f, List<RingLook> looks) {
+  void _mark(CameraFrame f, List<SignLook> looks) {
     final now = _now();
     final fresh = [
-      for (final (:ring, kmh: _, sure: _, :chance) in looks)
+      for (final (:ring, what: _, sure: _, :chance) in looks)
         if (chance >= .5)
           (
             at: Rect.fromLTRB(
@@ -335,23 +360,32 @@ class CameraWatch extends ChangeNotifier {
     ];
   }
 
-  void _tell(SignSighting sign) {
-    if (!_notes.read(sign, () => _c?.me)) return;
-    _log?.add('camera_limit', {
-      'seen': sign.kmh,
-      'known': _c?.limits.shownLimit,
-      'score': double.parse(sign.score.toStringAsFixed(2)),
-      'px': sign.last.ring.diameter,
-      'pictures': sign.pictures,
-      'late': _now().difference(sign.seenAt).inMilliseconds, // since it was last in view
+  void _noted(SignSighting sign, SeenAs how) => _log?.add('camera_sign', {
+    'seen': sign.what!.kmh ?? sign.what!.sign!.name,
+    'as': how.name,
+    'known': _c?.limits.shownLimit,
+    'score': double.parse(sign.score.toStringAsFixed(2)),
+    'px': sign.last.ring.diameter,
+    'pictures': sign.pictures,
+    'late': _now().difference(sign.seenAt).inMilliseconds, // since it was last in view
+  });
+
+  void _sawAgain(Seen what) {
+    if (_disposed || !_running) return;
+    agrees = what;
+    _agreed?.cancel();
+    _agreed = Timer(agreesFor, () {
+      agrees = null;
+      notifyListeners();
     });
+    notifyListeners();
   }
 
   @override
   void dispose() {
     _disposed = true;
     _stop();
-    _notes.clear();
+    _forget();
     _lifecycle?.dispose();
     _c?.removeListener(_feed);
     preview.dispose();

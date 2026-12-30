@@ -1,0 +1,63 @@
+part of 'voice_control.dart';
+
+/// Signs the camera has read: the same inputs as if the driver had said them, also
+/// while the microphone is off.
+extension VoiceControlCamera on VoiceControl {
+  /// How long the banner stays, with its button to take the input back.
+  static const seenFor = Duration(seconds: 8);
+
+  /// The banner tells what the camera put in.
+  bool get bannerSeen => _banner != null && _seenBack != null;
+
+  /// Puts in what stands on the sign [what] at the car. False if it is there already.
+  Future<bool> enterSeen(Seen what) async {
+    final before = _actions.inputs, game = _actions.game;
+    final spoke = _speechAt, said = _lastSigns;
+    final wasThere = _cue;
+    await game.load();
+    _speechAt = _lastSigns = null; // the sign stands here, not where the driver last spoke
+    _seeing = true;
+    game.scores = false;
+    Future<void> Function()? back;
+    try {
+      final works = commandsFor(what, inRoadworks: _actions.car.reports.openRoadworks != null);
+      for (final c in works) {
+        final end = c is EndRoadworks ? _worksBack() : null;
+        await _actions.car.tripInputs.heardFrom(CameraTexts.heard, () => _run(c));
+        if (end != null) _actions.remember(end);
+      }
+      back = _actions.undoSince(before);
+    } finally {
+      _speechAt = spoke;
+      _lastSigns = said;
+      _seeing = false;
+      game.scores = true;
+    }
+    if (back == null) return false;
+    // A sign that is saved already brings no new picture.
+    if (identical(_cue, wasThere)) _cue = VoiceCue(++_cueCount, CueKind.liftLimit, null, null, true);
+    _show(CameraTexts.entered(seenName(what)), stays: seenFor, back: back);
+    return true;
+  }
+
+  /// "Weg" in the banner: what the camera has just put in goes, and what held before
+  /// comes back.
+  Future<void> rejectSeen() async {
+    final back = _seenBack;
+    if (back == null) return;
+    _clearBanner();
+    _cue = null;
+    _changed();
+    await back();
+    _changed();
+  }
+
+  /// The roadworks as they are now, with their limit.
+  Future<void> Function() _worksBack() {
+    final c = _actions.car, open = c.reports.openRoadworks!, sign = c.limits.own.sign;
+    return () async {
+      c.reports.revert(open);
+      if (sign != null && c.limits.own.sign != sign) c.limits.tapSign(sign);
+    };
+  }
+}

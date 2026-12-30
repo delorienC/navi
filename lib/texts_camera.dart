@@ -1,11 +1,28 @@
-/// Texts of the camera test. Nothing of it is spoken.
+/// Texts of the camera for signs. Nothing of it is spoken.
 class CameraTexts {
-  static const title = 'Kamera-Test';
+  static const title = 'Schilder-Kamera';
   static const note =
-      'Nur ein Test, braucht mehr Akku. Die Bilder bleiben auf dem Handy, '
-      'Navi speichert und sendet sie nicht. Ändert nie dein Limit.';
+      'Ein Versuch: Die Kamera trägt Schilder selbst ein, ändert damit auch dein Limit und kann sich irren. '
+      'Zusätze wie „22–6 Uhr“ oder „bei Nässe“ liest sie nicht. Braucht mehr Akku. '
+      'Navi speichert und sendet keine Bilder.';
   static const semantics =
-      'Kamera-Test. Die Kamera sucht Tempolimit-Schilder. Nur ein Test, dein Limit ändert sich nie.';
+      'Schilder-Kamera. Ein Versuch: Die Kamera trägt Schilder selbst ein, '
+      'ändert auch dein Limit und kann sich irren.';
+
+  /// What it put in on the drive: "Kamera: Tempo 70", with a button that takes it back.
+  static String entered(String name) => 'Kamera: $name';
+  static String limit(int kmh) => 'Tempo $kmh';
+  static const reject = 'Weg';
+  static const rejectSemantics = 'Eintrag der Kamera löschen';
+
+  /// Read at the green camera sign: it saw what holds already.
+  static String agrees(String name) => 'Die Kamera erkennt auch $name.';
+
+  /// In the place of the words that were heard, on the page "Schilder prüfen".
+  static const heard = 'Von der Kamera erkannt';
+  static const wrong = 'Falsch erkannt';
+  static const wrongSemantics = 'Falsch erkannt. Du wählst das richtige Schild oder die richtige Zahl.';
+
   static const align = 'Kamera ausrichten';
   static const alignHint =
       'Der rechte Straßenrand soll im Bild sein, ungefähr reicht. '
@@ -14,17 +31,15 @@ class CameraTexts {
   static const notSharp = 'Nicht scharf geworden. Tippe noch einmal.';
   static const focusFree = 'Schärfe: automatisch';
   static const focusBySelf = 'Automatisch scharfstellen';
-  static const runs = 'Kamera-Test läuft';
+  static const runs = 'Schilder-Kamera läuft';
   static const reading = 'Kamera prüft ein Schild …';
-  static const readingSemantics = 'Kamera-Test: Ein Schild wird geprüft.';
-  static String behind(int metres) => '$metres m hinter dir';
-  static String saw(int kmh) => 'Kamera sah: $kmh';
-  static String sawSemantics(int kmh, [int? metres]) =>
-      'Kamera-Test: $kmh erkannt${metres == null ? '' : ', $metres Meter hinter dir'}. Dein Limit bleibt.';
-  static const failed = 'Kamera-Test: kein Bild von der Kamera';
+  static const readingSemantics = 'Ausrichten: Ein Schild wird geprüft.';
+  static String saw(String name) => 'Kamera sah: $name';
+  static String sawSemantics(String name) => 'Ausrichten: $name erkannt. Nichts wird eingetragen.';
+  static const failed = 'Schilder-Kamera: kein Bild';
   static const waiting = 'Warte auf das Kamerabild …';
   static const previewSemantics = 'Vorschaubild der Kamera. Doppeltippen stellt in der Mitte scharf.';
   static const onlyStanding = 'Geht nur im Stand.';
   static const denied =
-      'Ohne Kamerazugriff läuft der Kamera-Test nicht. Erlaube ihn in den Einstellungen deines Handys.';
+      'Ohne Kamerazugriff läuft die Schilder-Kamera nicht. Erlaube ihn in den Einstellungen deines Handys.';
 }

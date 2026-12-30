@@ -283,11 +283,6 @@ class FreeDriveOverlay extends StatelessWidget {
           ),
           Positioned(right: rightPad, bottom: rowBottom, child: end(EndButton.size)),
           Positioned(left: left + 12, top: pad.top + 8, child: column),
-          CameraCard(
-            left: left + 12,
-            right: rightPad + EndButton.size + (park == null ? 8 : 80),
-            bottom: 4 + pad.bottom + 48 + 4,
-          ),
           Positioned.fill(
             child: VoiceCueOverlay(mic: c.mic, leftInset: left),
           ),
@@ -368,7 +363,6 @@ class FreeDriveOverlay extends StatelessWidget {
             ],
           ),
         ),
-        CameraCard(left: 76, right: 76, bottom: columnBottom + scaler.scale(16) - 16),
         Positioned.fill(child: VoiceCueOverlay(mic: c.mic)),
       ],
     );

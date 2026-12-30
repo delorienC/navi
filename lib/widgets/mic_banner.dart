@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/voice_control.dart';
+import '../texts_camera.dart';
 import 'palette.dart';
 
 /// What the microphone understood (green) or did not (amber), at the top of
@@ -24,16 +25,65 @@ class MicBanner extends StatelessWidget {
         tween: Tween(begin: 0.3, end: 1),
         duration: const Duration(milliseconds: 200),
         builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
-        child: MicPill(
-          icon: unclear ? Icons.help_outline : Icons.check,
-          text: text,
-          color: unclear ? unclearAmber : navGreen,
-          maxLines: unclear ? 4 : null,
-          fontSize: fontSize,
-          minHeight: 44,
-        ),
+        child: mic.bannerSeen
+            ? _seen(text)
+            : MicPill(
+                icon: unclear ? Icons.help_outline : Icons.check,
+                text: text,
+                color: unclear ? unclearAmber : navGreen,
+                maxLines: unclear ? 4 : null,
+                fontSize: fontSize,
+                minHeight: 44,
+              ),
       );
     },
+  );
+
+  /// What the camera put in, with a button that takes it back. The button stands below
+  /// the words where they would get too narrow beside it.
+  Widget _seen(String text) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: MicPill.maxWidth, minHeight: 56),
+    child: Material(
+      key: const ValueKey('camera-banner'),
+      color: navGreen,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
+              child: Semantics(
+                liveRegion: true,
+                label: text,
+                excludeSemantics: true,
+                child: Text(
+                  text,
+                  style: TextStyle(color: Colors.white, fontSize: fontSize, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(64, 56)),
+              onPressed: mic.rejectSeen,
+              child: Text(
+                CameraTexts.reject,
+                semanticsLabel: CameraTexts.rejectSemantics,
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.bold,
+                  decoration: TextDecoration.underline,
+                  decorationColor: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

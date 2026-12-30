@@ -2,7 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/texts_offline.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:navi/logic/game/sign_kind.dart';
+import 'package:navi/logic/voice_cue.dart';
 import 'package:navi/models.dart';
+import 'package:navi/widgets/maneuver_icon.dart';
+import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/services/navigation_engine.dart';
 import 'package:navi/services/screen_service.dart';
 import 'package:navi/widgets/head_up_view.dart';
@@ -46,6 +50,9 @@ void main() {
     bool gpsLost = false,
     bool rerouting = false,
     bool hint = false,
+    VoiceCue? seen,
+    bool agrees = false,
+    int? limit,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -53,6 +60,9 @@ void main() {
           nav: nav,
           mode: TravelMode.car,
           speed: 13.9,
+          limit: limit,
+          seen: seen,
+          agrees: agrees,
           gpsLost: gpsLost,
           rerouting: rerouting,
           showHint: hint,
@@ -125,6 +135,31 @@ void main() {
       await show(tester, nav: _state(), hint: true);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final size in const [Size(360, 640), Size(915, 412), Size(760, 360)]) {
+    testWidgets('a sign the camera put in stands beside the arrow $size, a tick beside the limit', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await show(tester, nav: _state(), limit: 70);
+      final speed = tester.getRect(find.text('50 km/h'));
+      await show(
+        tester,
+        nav: _state(),
+        limit: 70,
+        agrees: true,
+        seen: const VoiceCue(1, CueKind.sign, null, SignKind.stop, true),
+      );
+      expect(tester.takeException(), isNull);
+      final sign = tester.getRect(find.byKey(const ValueKey('head-up-seen')));
+      expect(sign.width, greaterThanOrEqualTo(90));
+      for (final other in [find.byType(ManeuverIcon), find.byType(SpeedLimitSign), find.text('50 km/h')]) {
+        expect(tester.getRect(other).overlaps(sign), isFalse, reason: '$other');
+      }
+      expect(tester.getRect(find.text('50 km/h')).height, closeTo(speed.height, 1), reason: 'the speed stays as large');
+      expect(find.byKey(const ValueKey('head-up-agrees')), findsOneWidget);
     });
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/voice_cue.dart';
 import '../models.dart';
 import '../services/format.dart';
 import '../services/instructions.dart';
@@ -12,6 +13,7 @@ import '../texts_guidance.dart';
 import '../texts_offline.dart';
 import '../texts_screen.dart';
 import 'breathe.dart';
+import 'cue_sign.dart';
 import 'drive_hint_badge.dart';
 import 'maneuver_icon.dart';
 import 'palette.dart';
@@ -35,6 +37,12 @@ class HeadUpView extends StatefulWidget {
   final int? limit;
   final bool over;
 
+  /// The sign the camera has just put in, beside the arrow; a limit stands in its own place.
+  final VoiceCue? seen;
+
+  /// The camera has just seen what holds already: a small tick beside the limit.
+  final bool agrees;
+
   /// After full braking: the hazard symbol, red on black.
   final bool brakeHint;
   final bool gpsLost;
@@ -54,6 +62,8 @@ class HeadUpView extends StatefulWidget {
     required this.speed,
     this.limit,
     this.over = false,
+    this.seen,
+    this.agrees = false,
     this.brakeHint = false,
     required this.gpsLost,
     required this.rerouting,
@@ -157,6 +167,8 @@ class _HeadUpViewState extends State<HeadUpView> {
       speed: widget.speed,
       limit: widget.limit,
       over: widget.over,
+      seen: widget.seen,
+      agrees: widget.agrees,
     );
     if (!widget.brakeHint) return guidance;
     return Stack(
@@ -230,6 +242,8 @@ class _Guidance extends StatelessWidget {
   final double speed;
   final int? limit;
   final bool over;
+  final VoiceCue? seen;
+  final bool agrees;
 
   const _Guidance({
     required this.nav,
@@ -237,6 +251,8 @@ class _Guidance extends StatelessWidget {
     required this.speed,
     required this.limit,
     required this.over,
+    required this.seen,
+    required this.agrees,
   });
 
   @override
@@ -245,7 +261,22 @@ class _Guidance extends StatelessWidget {
     final eta = DateTime.now().add(Duration(seconds: nav.remainingDuration.round()));
     final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
 
-    final arrow = FittedBox(child: ManeuverIcon(nav.quietNext ? null : step?.maneuver, size: 48, color: _bright));
+    final way = FittedBox(child: ManeuverIcon(nav.quietNext ? null : step?.maneuver, size: 48, color: _bright));
+    final seen = this.seen;
+    final arrow = seen == null
+        ? way
+        : Row(
+            children: [
+              Expanded(child: SizedBox.expand(child: way)),
+              const SizedBox(width: 12),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: CueSign(seen, 96, key: const ValueKey('head-up-seen')),
+                ),
+              ),
+            ],
+          );
     final lines = [
       Expanded(
         flex: 20,
@@ -282,7 +313,23 @@ class _Guidance extends StatelessWidget {
               const SizedBox(width: 16),
               Flexible(
                 child: FittedBox(
-                  child: SpeedLimitSign(kmh: limit!, size: landscape ? 64 : 72),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      SpeedLimitSign(kmh: limit!, size: landscape ? 64 : 72),
+                      if (agrees)
+                        const Positioned(
+                          right: -10,
+                          top: -10,
+                          child: CircleAvatar(
+                            key: ValueKey('head-up-agrees'),
+                            radius: 14,
+                            backgroundColor: Colors.black,
+                            child: Icon(Icons.check, color: _bright, size: 26),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ],

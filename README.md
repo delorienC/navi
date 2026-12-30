@@ -79,8 +79,8 @@ Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von u
 - Tempolimits, Baustellen und Schilder per Sprache merken, zum Beispiel „Tempolimit 50“; eigene Angaben gehen vor denen der Karte und bleiben auf dem Handy
 - Mikrofon über Bluetooth (Android ab Version 12, ab Werk aus): Mit „Über Bluetooth hören“ hört Navi über ein verbundenes Headset oder die Freisprechanlage. Solange es darüber hört, klingen Musik und Ansagen dort wie beim Telefonieren; im Auto kann „Anruf“ stehen und die Musik verstummen
 - Testmodus: schreibt mit, was Navi hört, versteht und tut, damit sich eine Fahrt danach auswerten lässt. Aus, bis man ihn einschaltet
-- Akkuverbrauch je Fahrt, auch getrennt nach Ansicht, Mikrofon und Kamera-Test. Gemessen wird das ganze Handy, nicht Navi allein; am Ladekabel wird nicht gemessen. Nur Android
-- Kamera-Test (ein Versuch, ab Werk aus, nur Android): Die Kamera sucht Tempolimit-Schilder und ändert nie dein Limit. Er bemerkt ein Schild, liest es über mehrere Bilder und nennt den Wert notfalls erst, wenn du vorbei bist. Beim Ausrichten umrahmt er gefundene Schilder, ein Tipp ins Bild stellt scharf. Aufhebungsschilder, LED-Anzeigen und 5 km/h erkennt er nicht. Geprüft mit 300 fremden Straßenfotos: 126 von 129 Tempolimits richtig, keins falsch; auf der Straße noch nicht
+- Akkuverbrauch je Fahrt, auch getrennt nach Ansicht, Mikrofon und Schilder-Kamera. Gemessen wird das ganze Handy, nicht Navi allein; am Ladekabel wird nicht gemessen. Nur Android
+- Schilder-Kamera (ein Versuch, ab Werk aus, nur Android): Die Kamera erkennt Schilder, trägt sie selbst ein und ändert damit auch dein Limit. Sie kann sich irren, Zusätze wie „22–6 Uhr“ oder „bei Nässe“ liest sie nicht. Sie kennt Tempolimits von 10 bis 130 und 25 weitere Schilder, zum Beispiel Vorfahrt, Stopp, Überholverbot, Baustelle, Kurven und das Ende aller Streckenverbote. Ortsschilder, Zone 30, Autobahnschilder, LED-Anzeigen und 5 km/h kennt sie nicht. Ein Eintrag lässt sich 8 Sekunden lang mit „Weg“ zurücknehmen, danach über „Schilder prüfen“. Beim Ausrichten umrahmt sie gefundene Schilder, ein Tipp ins Bild stellt scharf. Geprüft mit 300 fremden Straßenfotos: 126 von 129 Tempolimits und die meisten der anderen Schilder richtig, keins verwechselt; auf der Straße noch nicht
 
 **Ohne Netz**
 - Karte, Routen und die Suche nach Orten und Straßen, aber ohne Hausnummern
@@ -131,7 +131,7 @@ Aufbau, mit Diagrammen in [docs/AUFBAU.md](docs/AUFBAU.md):
 - `lib/services/offline/` – Routen und Suche auf dem Handy
 - `lib/services/own_map/` – die selbst gezeichnete Karte
 - `lib/texts*.dart` – alle Texte der Oberfläche
-- `tool/` – Skripte (Python), die aus OpenStreetMap-Auszügen die Straßendaten bauen, und die Programme, mit denen der Kamera-Test das Lesen gelernt hat und gemessen wird
+- `tool/` – Skripte (Python), die aus OpenStreetMap-Auszügen die Straßendaten bauen, und die Programme, mit denen die Schilder-Kamera das Lesen gelernt hat und gemessen wird
 - `test/` – rund 1.940 Tests
 
 ## Genutzte Dienste
@@ -169,9 +169,9 @@ Damit Karte, Suche, Route, Tempolimits und Verkehrsmeldungen funktionieren, gehe
 - **Spracheingabe:** Navi nutzt die Spracherkennung des Handys. Sie kann deine Stimme an den Anbieter dieser Erkennung schicken, zum Beispiel Google oder Apple. Navi selbst speichert keinen Ton. Das Mikrofon ist aus, bis du es antippst. Navi hört über das Handy. Ab Android 12 kannst du unter „Kartenansicht“ den Schalter „Über Bluetooth hören“ einschalten, dann hört es über ein verbundenes Headset oder die Freisprechanlage. Auf dem iPhone kann das System selbst ein solches Gerät als Mikrofon wählen. Es kann auch hören, was andere im Auto sagen: Sag ihnen vorher Bescheid.
 - **Autobahn-Meldungen (verkehr.autobahn.de):** welche Autobahnen abgefragt werden; die Antwort enthält Meldungen, keine Daten über dich
 
-**Kamera-Test:** Ab Werk aus. Ist er an, sucht Navi im Kamerabild nach Tempolimits. Die Bilder werden nur auf dem Handy ausgewertet; Navi speichert und sendet sie nicht. Das erkannte Tempo ändert nie dein Limit.
+**Schilder-Kamera:** Ab Werk aus. Ist sie an, sucht Navi im Kamerabild nach Verkehrsschildern und trägt erkannte mit Ort auf dem Handy ein. Die Bilder werden nur auf dem Handy ausgewertet; Navi speichert und sendet sie nicht.
 
-Nur auf dem Handy bleiben deine gemerkten Schilder, Tempolimits und Strecken, dein Parkausweis-Gebiet, der Akkuverbrauch der letzten 20 Fahrten (mit Datum und Dauer, ohne Ort, löschbar) und das Testprotokoll; Navi verschickt sie nicht. Das Protokoll ist aus, bis du es einschaltest. Es enthält Zeiten, Standorte, Tempo, Fahrtrichtung, Akkustand, Routen, angezeigte Schilder, Gemerktes, was der Kamera-Test erkannt hat, und alles, was die Spracherkennung verstanden hat, auch Worte von Mitfahrern, aber keinen Ton. Bis zu 20 Protokolle bleiben, bis du sie löschst. Ab Android 11 kann ein Rechner sie auslesen, dem du das Debugging erlaubt hast, andere Apps kommen nicht heran. Bis Android 10 liegen sie im internen Speicher der App, den weder andere Apps noch so ein Rechner lesen können. Wer sie weitergibt, auch an eine KI zur Auswertung, gibt diese Angaben mit.
+Nur auf dem Handy bleiben deine gemerkten Schilder, Tempolimits und Strecken, dein Parkausweis-Gebiet, der Akkuverbrauch der letzten 20 Fahrten (mit Datum und Dauer, ohne Ort, löschbar) und das Testprotokoll; Navi verschickt sie nicht. Das Protokoll ist aus, bis du es einschaltest. Es enthält Zeiten, Standorte, Tempo, Fahrtrichtung, Akkustand, Routen, angezeigte Schilder, Gemerktes, was die Schilder-Kamera erkannt hat, und alles, was die Spracherkennung verstanden hat, auch Worte von Mitfahrern, aber keinen Ton. Bis zu 20 Protokolle bleiben, bis du sie löschst. Ab Android 11 kann ein Rechner sie auslesen, dem du das Debugging erlaubt hast, andere Apps kommen nicht heran. Bis Android 10 liegen sie im internen Speicher der App, den weder andere Apps noch so ein Rechner lesen können. Wer sie weitergibt, auch an eine KI zur Auswertung, gibt diese Angaben mit.
 
 Jeder Dienst sieht dabei auch deine IP-Adresse. Die Datenschutzerklärungen der Betreiber stehen in der Tabelle oben.
 
@@ -193,7 +193,7 @@ Required Notice: Copyright (c) 2026 delorienC (https://github.com/delorienC)
 
 Die Kartendaten, auch die in `assets/roads/states.json` (Umrisse von Geofabrik) und `test/fixtures/`, stammen von OpenStreetMap (© OpenStreetMap-Mitwirkende, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)). Die Verkehrsmeldungen, auch die in `test/fixtures/`, stammen von der Autobahn GmbH des Bundes. Die Unfallstellen stammen aus dem [Unfallatlas](https://unfallatlas.statistikportal.de/) 2023 bis 2025, © Statistische Ämter des Bundes und der Länder, [Datenlizenz Deutschland Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0), Daten verändert (nur Stellen mit vielen Unfällen); die Datei liegt nicht in diesem Repository. Alle drei fallen nicht unter diese Lizenz.
 
-Das Lesen der Tempolimit-Schilder hat Navi aus den [German Traffic Sign Benchmarks](https://benchmark.ini.rub.de/) (Houben, Stallkamp, Salmen, Schlipsing, Igel; frei für jeden Zweck) und aus gezeichneten Schildern in der Schrift [DINish](https://github.com/playbeing/dinish) (SIL Open Font License) gelernt. Fotos und Schrift liegen nicht in diesem Repository. Die amtlichen Schilder in `test/fixtures/signs/` sind gemeinfrei.
+Das Lesen der Schilder hat Navi aus den [German Traffic Sign Benchmarks](https://benchmark.ini.rub.de/) (Houben, Stallkamp, Salmen, Schlipsing, Igel; frei für jeden Zweck) und aus gezeichneten Schildern in der Schrift [DINish](https://github.com/playbeing/dinish) (SIL Open Font License) gelernt. Fotos und Schrift liegen nicht in diesem Repository. Die amtlichen Schilder in `test/fixtures/signs/` sind gemeinfrei.
 
 Es gilt die gesetzliche Haftung.
 
