@@ -163,6 +163,7 @@ class CameraWatch extends ChangeNotifier {
   /// get sharp; then the camera focuses by itself.
   Future<bool> focusAt(Offset at) async {
     final distance = await _camera.focusAt(at.dx.clamp(0, 1), at.dy.clamp(0, 1));
+    if (!_aligning) return true; // the page is closed: what was kept stays
     await _keepFocus(distance);
     return distance != null;
   }
@@ -248,14 +249,16 @@ class CameraWatch extends ChangeNotifier {
   Future<void> _look(int round) async {
     while (round == _round) {
       final speed = _c?.speed ?? 0, began = _now();
-      if (_aligning) {
+      if (_hidden) {
+        // The camera is off.
+      } else if (_aligning) {
         await _flow(round);
-      } else if (!_hidden && speed >= moving) {
+      } else if (speed >= moving) {
         final frame = await _picture(round);
         if (frame != null) await _search(frame, round);
       }
       if (round != _round) return;
-      final pause = (_aligning ? _flowing : (speed > fast ? quickly : slowly)) - _now().difference(began);
+      final pause = (_aligning && !_hidden ? _flowing : (speed > fast ? quickly : slowly)) - _now().difference(began);
       final next = Completer<void>();
       _wait = Timer(pause.isNegative ? Duration.zero : pause, next.complete);
       await next.future;

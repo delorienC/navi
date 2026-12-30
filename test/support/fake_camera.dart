@@ -12,6 +12,9 @@ class FakeCamera implements SignCamera {
   bool none = false, running = false;
   int starts = 0, asked = 0, frames = 0;
 
+  /// Every picture asked for, small ones too.
+  int asks = 0;
+
   /// What the phone was told to keep sharp at the last start.
   double? startedWith;
 
@@ -46,6 +49,7 @@ class FakeCamera implements SignCamera {
 
   @override
   Future<CameraFrame?> frame({int step = 1}) async {
+    asks++;
     if (step == 1) frames++;
     return none || !running ? null : show ?? picture;
   }

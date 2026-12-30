@@ -131,7 +131,7 @@ Aufbau, mit Diagrammen in [docs/AUFBAU.md](docs/AUFBAU.md):
 - `lib/services/offline/` – Routen und Suche auf dem Handy
 - `lib/services/own_map/` – die selbst gezeichnete Karte
 - `lib/texts*.dart` – alle Texte der Oberfläche
-- `tool/` – Skripte (Python), die aus OpenStreetMap-Auszügen die Straßendaten bauen
+- `tool/` – Skripte (Python), die aus OpenStreetMap-Auszügen die Straßendaten bauen, und die Programme, mit denen der Kamera-Test das Lesen gelernt hat und gemessen wird
 - `test/` – rund 1.940 Tests
 
 ## Genutzte Dienste
@@ -192,6 +192,8 @@ Navi steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md). Kurz ge
 Required Notice: Copyright (c) 2026 delorienC (https://github.com/delorienC)
 
 Die Kartendaten, auch die in `assets/roads/states.json` (Umrisse von Geofabrik) und `test/fixtures/`, stammen von OpenStreetMap (© OpenStreetMap-Mitwirkende, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)). Die Verkehrsmeldungen, auch die in `test/fixtures/`, stammen von der Autobahn GmbH des Bundes. Die Unfallstellen stammen aus dem [Unfallatlas](https://unfallatlas.statistikportal.de/) 2023 bis 2025, © Statistische Ämter des Bundes und der Länder, [Datenlizenz Deutschland Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0), Daten verändert (nur Stellen mit vielen Unfällen); die Datei liegt nicht in diesem Repository. Alle drei fallen nicht unter diese Lizenz.
+
+Das Lesen der Tempolimit-Schilder hat Navi aus den [German Traffic Sign Benchmarks](https://benchmark.ini.rub.de/) (Houben, Stallkamp, Salmen, Schlipsing, Igel; frei für jeden Zweck) und aus gezeichneten Schildern in der Schrift [DINish](https://github.com/playbeing/dinish) (SIL Open Font License) gelernt. Fotos und Schrift liegen nicht in diesem Repository. Die amtlichen Schilder in `test/fixtures/signs/` sind gemeinfrei.
 
 Es gilt die gesetzliche Haftung.
 

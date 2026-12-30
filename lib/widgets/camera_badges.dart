@@ -131,7 +131,7 @@ class SeenCard extends StatelessWidget {
                     kmh == null ? CameraTexts.reading : CameraTexts.saw(kmh),
                     if (behind != null) CameraTexts.behind(behind),
                   ].join('\n'),
-                  maxLines: 3,
+                  maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.textColor),
                 ),

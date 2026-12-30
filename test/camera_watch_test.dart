@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/logic/camera_watch.dart';
 import 'package:navi/logic/navi_controller.dart';
@@ -167,6 +168,9 @@ void main() {
       expect(camera.startedWith, .2);
       later.dispose();
 
+      d.park();
+      w.align(true);
+      a.elapse(const Duration(seconds: 1));
       camera.distance = null;
       w.focusAt(const Offset(.5, .5)).then((s) => sharp = s);
       a.elapse(const Duration(seconds: 1));
@@ -177,6 +181,44 @@ void main() {
       w.focusBySelf();
       a.elapse(const Duration(seconds: 1));
       expect((w.focusChosen, camera.bySelf), (false, 1));
+    });
+  });
+
+  test('leaving the page while the lens still searches keeps the distance chosen before', () {
+    drive((c, d, a, w) {
+      d.park();
+      w.use(true);
+      w.align(true);
+      a.elapse(const Duration(seconds: 1));
+      w.focusAt(const Offset(.4, .7));
+      a.elapse(const Duration(seconds: 1));
+      expect(w.focusChosen, isTrue);
+      camera.distance = null; // a closed camera gives no distance
+      w.focusAt(const Offset(.5, .5));
+      w.align(false);
+      a.elapse(const Duration(seconds: 1));
+      expect(w.focusChosen, isTrue);
+    });
+  });
+
+  test('in the background no picture is asked for, also with the page open', () {
+    drive((c, d, a, w) {
+      final binding = TestWidgetsFlutterBinding.instance;
+      d.park();
+      w.use(true);
+      w.align(true);
+      a.elapse(const Duration(seconds: 1));
+      expect(camera.asks, greaterThan(5));
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      a.elapse(const Duration(milliseconds: 300));
+      final before = camera.asks;
+      a.elapse(const Duration(seconds: 10));
+      expect(camera.asks, before);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      a.elapse(const Duration(seconds: 1));
+      expect(camera.asks, greaterThan(before), reason: 'back on the screen');
     });
   });
 
