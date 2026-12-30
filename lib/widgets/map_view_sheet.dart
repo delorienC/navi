@@ -214,13 +214,17 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     (v) => _set(_s.copyWith(appearance: v)),
                   ),
                   _note(Texts.appearanceNote),
-                  if (RoadData.instance.enabled)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.download_for_offline_outlined),
-                      title: const Text(RoadDataTexts.title),
-                      onTap: () => RoadDataPage.open(context),
-                    ),
+                  ListenableBuilder(
+                    listenable: RoadData.instance,
+                    builder: (context, _) => !RoadData.instance.useful
+                        ? const SizedBox.shrink()
+                        : ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.download_for_offline_outlined),
+                            title: const Text(RoadDataTexts.title),
+                            onTap: () => RoadDataPage.open(context),
+                          ),
+                  ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.battery_std_outlined),

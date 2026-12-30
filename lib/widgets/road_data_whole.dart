@@ -76,7 +76,9 @@ class _WholeCountryState extends State<WholeCountry> {
     final yes = await askRoadData(
       context,
       RoadDataTexts.deleteAllTitle,
-      RoadDataTexts.deleteAllBody(formatSize(widget.used)),
+      _data.enabled
+          ? RoadDataTexts.deleteAllBody(formatSize(widget.used))
+          : RoadDataTexts.deleteAllForGoodBody(formatSize(widget.used)),
       RoadDataTexts.deleteAll,
     );
     if (!yes) return;
@@ -88,6 +90,7 @@ class _WholeCountryState extends State<WholeCountry> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_data.enabled) return _onlyDelete();
     final running = _data.wholeWanted, there = _data.states.isNotEmpty && _data.missing.isEmpty;
     unawaited(_hold(running));
     // With large letters the introduction would push the button off the screen.
@@ -106,37 +109,52 @@ class _WholeCountryState extends State<WholeCountry> {
         Text(RoadDataTexts.allHint, style: TextStyle(fontSize: 13, color: context.softTextColor)),
         if (large) const Padding(padding: EdgeInsets.only(top: 12), child: Text(RoadDataTexts.intro)),
         const SizedBox(height: 8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(RoadDataTexts.used(formatSize(widget.used)), style: const TextStyle(fontWeight: FontWeight.w600)),
-              Visibility(
-                visible: _data.present.isNotEmpty && _data.queue.isEmpty,
-                maintainSize: true,
-                maintainAnimation: true,
-                maintainState: true,
-                child: Semantics(
-                  container: true,
-                  label: RoadDataTexts.deleteAllSemantics,
-                  button: true,
-                  excludeSemantics: true,
-                  onTap: _delete,
-                  child: TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size(96, 48)),
-                    onPressed: _delete,
-                    child: const Text(RoadDataTexts.deleteAll),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        _used(),
       ],
     );
   }
+
+  /// Where nothing can be loaded: why, and what is still on the phone.
+  Widget _onlyDelete() {
+    final some = _data.present.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(some ? RoadDataTexts.onlyDelete : RoadDataTexts.onlyDeleteEmpty),
+        if (some) ...[const SizedBox(height: 8), _used()],
+      ],
+    );
+  }
+
+  /// The room taken on the phone, and the button to free all of it.
+  Widget _used() => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 48),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(RoadDataTexts.used(formatSize(widget.used)), style: const TextStyle(fontWeight: FontWeight.w600)),
+        Visibility(
+          visible: _data.present.isNotEmpty && _data.queue.isEmpty,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: Semantics(
+            container: true,
+            label: RoadDataTexts.deleteAllSemantics,
+            button: true,
+            excludeSemantics: true,
+            onTap: _delete,
+            child: TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(96, 48)),
+              onPressed: _delete,
+              child: const Text(RoadDataTexts.deleteAll),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   static const _least = BoxConstraints(minHeight: 56);
 
