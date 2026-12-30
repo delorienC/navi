@@ -80,7 +80,7 @@ Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von u
 - Mikrofon über Bluetooth (Android ab Version 12, ab Werk aus): Mit „Über Bluetooth hören“ hört Navi über ein verbundenes Headset oder die Freisprechanlage. Solange es darüber hört, klingen Musik und Ansagen dort wie beim Telefonieren; im Auto kann „Anruf“ stehen und die Musik verstummen
 - Testmodus: schreibt mit, was Navi hört, versteht und tut, damit sich eine Fahrt danach auswerten lässt. Aus, bis man ihn einschaltet
 - Akkuverbrauch je Fahrt, auch getrennt nach Ansicht, Mikrofon und Kamera-Test. Gemessen wird das ganze Handy, nicht Navi allein; am Ladekabel wird nicht gemessen. Nur Android
-- Kamera-Test (ein Versuch, ab Werk aus, nur Android): Die Kamera sucht Tempolimit-Schilder und ändert nie dein Limit. Aufhebungsschilder und LED-Anzeigen erkennt er nicht. Bisher nur mit gezeichneten Schildern geprüft
+- Kamera-Test (ein Versuch, ab Werk aus, nur Android): Die Kamera sucht Tempolimit-Schilder und ändert nie dein Limit. Er bemerkt ein Schild, liest es über mehrere Bilder und nennt den Wert notfalls erst, wenn du vorbei bist. Beim Ausrichten umrahmt er gefundene Schilder, ein Tipp ins Bild stellt scharf. Aufhebungsschilder, LED-Anzeigen und 5 km/h erkennt er nicht. Geprüft mit 300 fremden Straßenfotos: 126 von 129 Tempolimits richtig, keins falsch; auf der Straße noch nicht
 
 **Ohne Netz**
 - Karte, Routen und die Suche nach Orten und Straßen, aber ohne Hausnummern

@@ -4,20 +4,32 @@ import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Range
 import android.util.Size
 import androidx.annotation.OptIn
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.SessionConfig
+import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
@@ -34,13 +46,21 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 
 private const val PERMISSION_REQUEST = 7302
 
 /// Aimed at pictures per second of the sensor.
-private const val FRAME_RATE = 15
+private const val FRAME_RATE = 30
+
+/// The part of the upright picture that is given to Dart, from the top: below it
+/// are the road in front of the car and the dashboard, never a sign.
+private const val UPPER = 0.6
+
+/// Longer than this no camera needs to focus.
+private const val FOCUS_WAIT_S = 3L
 
 /// A picture that does not come within this time is answered with nothing.
 private const val FRAME_WAIT_MS = 500L
@@ -66,14 +86,25 @@ class CameraFrames :
     private var provider: ProcessCameraProvider? = null
     private var analysis: ImageAnalysis? = null
     private var bound: SessionConfig? = null
-    private var info: CameraInfo? = null
+    private var camera: Camera? = null
+
+    /// The distance the lens is kept at, in dioptres; null: the camera focuses by itself.
+    private var focus: Float? = null
+    @Volatile private var turned = 0 // the rotation when a picture was asked for
+    private var focusing = 0 // grows with every tap, so that an older answer is dropped
+
+    /// Where the lens is now, written on a camera thread.
+    @Volatile private var lens: Float? = null
 
     private var wanted = false
     private var visible = false
     private var starting = 0 // grows with every stop, so that a late start is dropped
     private val startResults = mutableListOf<MethodChannel.Result>()
-    private val waiting = AtomicReference<MethodChannel.Result?>(null)
+    private val waiting = AtomicReference<Asked?>(null)
     private val giveUp = Runnable { answerFrame(null) }
+
+    /// Dart waits for a picture with every [step]-th pixel.
+    private class Asked(val result: MethodChannel.Result, val step: Int)
 
     override val lifecycle: Lifecycle get() = registry
 
@@ -115,12 +146,16 @@ class CameraFrames :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "start" -> start(result, call.arguments == true)
+            "start" -> {
+                focus = call.argument<Double>("focus")?.toFloat()
+                start(result, call.argument<Boolean>("ask") == true)
+            }
             "stop" -> {
                 stop()
                 result.success(null)
             }
-            "frame" -> frame(result)
+            "frame" -> frame(result, call.argument<Int>("step") ?: 1)
+            "focus" -> focusAt(call.argument<Double>("x"), call.argument<Double>("y"), result)
             else -> result.notImplemented()
         }
     }
@@ -131,7 +166,10 @@ class CameraFrames :
     /// [ask]: a missing permission may be asked for, else it counts as denied.
     private fun start(result: MethodChannel.Result, ask: Boolean) {
         val activity = binding?.activity ?: return result.success("failed")
-        if (analysis != null) return result.success(true)
+        if (analysis != null) {
+            keepFocus()
+            return result.success(true)
+        }
         if (!ask && !allowed(activity)) return result.success("denied")
         startResults.add(result)
         if (startResults.size > 1) return // answered together with the first
@@ -173,39 +211,114 @@ class CameraFrames :
     @OptIn(ExperimentalCamera2Interop::class)
     private fun bind(cameras: ProcessCameraProvider) {
         val selector = CameraSelector.DEFAULT_BACK_CAMERA
-        val camera = cameras.getCameraInfo(selector)
+        val about = cameras.getCameraInfo(selector)
         val builder = ImageAnalysis.Builder()
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .setResolutionSelector(
                 ResolutionSelector.Builder()
-                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                     .setResolutionStrategy(
                         ResolutionStrategy(
-                            Size(1920, 1080),
-                            ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                            Size(3264, 2448), // a sign 25 m away is then some 55 pixels wide
+                            ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
                         ),
                     )
                     .build(),
             )
+        Camera2Interop.Extender(builder).setSessionCaptureCallback(
+            object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureCompleted(
+                    session: CameraCaptureSession,
+                    request: CaptureRequest,
+                    result: TotalCaptureResult,
+                ) {
+                    lens = result.get(CaptureResult.LENS_FOCUS_DISTANCE)
+                }
+            },
+        )
         val use = builder.build()
         use.setAnalyzer(executor!!, ::analyze)
         wanted = true
         provider = cameras
-        info = camera
         analysis = use
         val session = SessionConfig.Builder(use)
-        frameRate(camera)?.let { range ->
-            session.camera2Interop { setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, range) }
+        session.camera2Interop {
+            frameRate(about)?.let { setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
         }
         val config = session.build()
         bound = config
-        cameras.bindToLifecycle(this, selector, config)
+        camera = cameras.bindToLifecycle(this, selector, config)
+        keepFocus()
         update()
     }
 
     /// The range of the camera closest to [FRAME_RATE]; a fixed one before a wider one.
     private fun frameRate(camera: CameraInfo): Range<Int>? =
         camera.supportedFrameRateRanges.minByOrNull { abs(it.upper - FRAME_RATE) * 100 + it.upper - it.lower }
+
+    /// Keeps the lens at [focus], or lets the camera focus by itself.
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun keepFocus() {
+        val control = Camera2CameraControl.from(camera?.cameraControl ?: return)
+        val distance = focus
+        if (distance == null) {
+            control.clearCaptureRequestOptions()
+            return
+        }
+        control.setCaptureRequestOptions(
+            CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
+                .setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, distance)
+                .build(),
+        )
+    }
+
+    /// Whether this camera can keep its lens at a distance.
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun canKeep(camera: Camera): Boolean {
+        val about = Camera2CameraInfo.from(camera.cameraInfo)
+        val modes = about.getCameraCharacteristic(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
+        val nearest = about.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
+        return nearest > 0 && modes?.contains(CameraMetadata.CONTROL_AF_MODE_OFF) == true
+    }
+
+    /// Focuses on the place [x], [y] (shares of the picture Dart gets) and keeps the
+    /// lens there. Answers with its distance, null if it did not get sharp. Without
+    /// a place the camera focuses by itself again.
+    private fun focusAt(x: Double?, y: Double?, result: MethodChannel.Result) {
+        val mine = ++focusing
+        val camera = camera ?: return result.success(null)
+        val size = analysis?.resolutionInfo?.resolution ?: return result.success(null)
+        focus = null
+        keepFocus()
+        if (x == null || y == null) {
+            camera.cameraControl.cancelFocusAndMetering()
+            return result.success(null)
+        }
+        if (!canKeep(camera)) return result.success(null)
+        val cut = upper(size.width, size.height, rotation())
+        val point = SurfaceOrientedMeteringPointFactory(size.width.toFloat(), size.height.toFloat(), analysis!!)
+            .createPoint((cut.x + x * cut.width).toFloat(), (cut.y + y * cut.height).toFloat())
+        val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF)
+            .setAutoCancelDuration(FOCUS_WAIT_S + 2, TimeUnit.SECONDS)
+            .build()
+        val done = camera.cameraControl.startFocusAndMetering(action)
+        done.addListener({
+            val sharp = try {
+                done.get().isFocusSuccessful
+            } catch (_: Exception) {
+                false
+            }
+            val distance = lens
+            if (mine != focusing || this.camera !== camera || !sharp || distance == null) {
+                result.success(null)
+            } else {
+                focus = distance
+                keepFocus()
+                result.success(distance.toDouble())
+            }
+        }, ContextCompat.getMainExecutor(binding!!.activity))
+    }
 
     private fun stop() {
         starting++
@@ -220,7 +333,8 @@ class CameraFrames :
         bound?.let { provider?.unbind(it) }
         bound = null
         analysis = null
-        info = null
+        camera = null
+        lens = null
         wanted = false
     }
 
@@ -237,53 +351,92 @@ class CameraFrames :
     }
 
     /// Answers with the next picture of the camera, which is the newest one.
-    private fun frame(result: MethodChannel.Result) {
+    private fun frame(result: MethodChannel.Result, step: Int) {
         if (analysis == null || !visible) return result.success(null)
         answerFrame(null) // an older question that is still open
-        waiting.set(result)
+        turned = rotation()
+        waiting.set(Asked(result, step.coerceIn(1, 8)))
         main.postDelayed(giveUp, FRAME_WAIT_MS)
     }
 
     private fun answerFrame(picture: Map<String, Any>?) {
         main.removeCallbacks(giveUp)
-        waiting.getAndSet(null)?.success(picture)
+        waiting.getAndSet(null)?.result?.success(picture)
     }
 
     /// On the camera thread. The picture is always given back at once.
     private fun analyze(image: ImageProxy) {
         image.use {
             val asked = waiting.get() ?: return
+            val turn = turned
             val picture = try {
-                copy(it)
+                copy(it, asked.step, turn)
             } catch (_: RuntimeException) {
                 null
             }
-            main.post { if (waiting.get() === asked) answerFrame(picture?.plus("rotation" to rotation())) }
+            main.post { if (waiting.get() === asked) answerFrame(picture) }
         }
     }
 
-    private fun copy(image: ImageProxy): Map<String, Any> {
-        val (y, u, v) = image.planes.map { plane ->
-            val buffer = plane.buffer
-            ByteArray(buffer.remaining()).also { buffer.get(it) }
+    private class Part(val x: Int, val y: Int, val width: Int, val height: Int)
+
+    /// The upper part of the upright picture, in pixels of the sensor; all even.
+    private fun upper(width: Int, height: Int, rotation: Int): Part {
+        val wide = (width * UPPER).toInt() / 2 * 2
+        val high = (height * UPPER).toInt() / 2 * 2
+        return when (rotation) {
+            90 -> Part(0, 0, wide, height)
+            180 -> Part(0, height - high, width, high)
+            270 -> Part(width - wide, 0, wide, height)
+            else -> Part(0, 0, width, high)
         }
+    }
+
+    private fun copy(image: ImageProxy, step: Int, rotation: Int): Map<String, Any> {
+        val cut = upper(image.width, image.height, rotation)
+        val width = cut.width / step / 2 * 2
+        val height = cut.height / step / 2 * 2
+        val (y, u, v) = image.planes
         return mapOf(
-            "y" to y,
-            "u" to u,
-            "v" to v,
-            "width" to image.width,
-            "height" to image.height,
-            "yStride" to image.planes[0].rowStride,
-            "uvStride" to image.planes[1].rowStride,
-            "uvPixelStride" to image.planes[1].pixelStride,
+            "y" to pick(y, cut.x, cut.y, width, height, step),
+            "u" to pick(u, cut.x / 2, cut.y / 2, width / 2, height / 2, step),
+            "v" to pick(v, cut.x / 2, cut.y / 2, width / 2, height / 2, step),
+            "width" to width,
+            "height" to height,
+            "yStride" to width,
+            "uvStride" to width / 2,
+            "uvPixelStride" to 1,
+            "rotation" to rotation,
         )
+    }
+
+    /// Every [step]-th value of a plane, row after row without gaps.
+    private fun pick(plane: ImageProxy.PlaneProxy, x: Int, y: Int, width: Int, height: Int, step: Int): ByteArray {
+        val from = plane.buffer.duplicate()
+        val apart = plane.pixelStride * step
+        val out = ByteArray(width * height)
+        val line = ByteArray((width - 1) * apart + 1)
+        for (row in 0 until height) {
+            from.position((y + row * step) * plane.rowStride + x * plane.pixelStride)
+            if (apart == 1) {
+                from.get(out, row * width, width)
+            } else {
+                from.get(line)
+                var at = 0
+                for (i in row * width until (row + 1) * width) {
+                    out[i] = line[at]
+                    at += apart
+                }
+            }
+        }
+        return out
     }
 
     /// Degrees clockwise until the picture is upright, for the display as it is turned now.
     @Suppress("DEPRECATION")
     private fun rotation(): Int {
         val display = binding?.activity?.windowManager?.defaultDisplay ?: return 0
-        return info?.getSensorRotationDegrees(display.rotation) ?: 0
+        return camera?.cameraInfo?.getSensorRotationDegrees(display.rotation) ?: 0
     }
 
     override fun onActivityStarted(activity: Activity) = show(activity, true)

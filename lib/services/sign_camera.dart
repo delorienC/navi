@@ -12,13 +12,21 @@ abstract class SignCamera {
   bool get available;
 
   /// Starts the camera. Only with [ask] the phone asks for the permission;
-  /// else a missing one counts as denied.
-  Future<CameraStart> start({bool ask = false});
+  /// else a missing one counts as denied. [focus]: the distance to keep the lens at,
+  /// as [focusAt] gave it; null lets the camera focus by itself.
+  Future<CameraStart> start({bool ask = false, double? focus});
 
   Future<void> stop();
 
-  /// The newest picture, null if there is none.
-  Future<CameraFrame?> frame();
+  /// The newest picture, null if there is none; with every [step]-th pixel only.
+  Future<CameraFrame?> frame({int step = 1});
+
+  /// Makes the place ([x], [y]), in shares of the picture, sharp and keeps the lens
+  /// there. Gives its distance, null if that did not work.
+  Future<double?> focusAt(double x, double y);
+
+  /// The camera focuses by itself again.
+  Future<void> focusBySelf();
 }
 
 /// Android only (CameraFrames.kt); the iPhone has no camera part yet.
@@ -30,10 +38,10 @@ class PlatformSignCamera implements SignCamera {
   bool get available => _android;
 
   @override
-  Future<CameraStart> start({bool ask = false}) async {
+  Future<CameraStart> start({bool ask = false, double? focus}) async {
     if (!_android) return CameraStart.failed;
     try {
-      final answer = await _channel.invokeMethod<Object>('start', ask);
+      final answer = await _channel.invokeMethod<Object>('start', {'ask': ask, 'focus': focus});
       if (answer == true) return CameraStart.on;
       return answer == 'denied' ? CameraStart.denied : CameraStart.failed;
     } catch (_) {
@@ -50,13 +58,31 @@ class PlatformSignCamera implements SignCamera {
   }
 
   @override
-  Future<CameraFrame?> frame() async {
+  Future<CameraFrame?> frame({int step = 1}) async {
     if (!_android) return null;
     try {
-      return _read(await _channel.invokeMethod<Map<Object?, Object?>>('frame'));
+      return _read(await _channel.invokeMethod<Map<Object?, Object?>>('frame', {'step': step}));
     } catch (_) {
       return null; // a missed picture: the next one comes soon
     }
+  }
+
+  @override
+  Future<double?> focusAt(double x, double y) async {
+    if (!_android) return null;
+    try {
+      return await _channel.invokeMethod<double>('focus', {'x': x, 'y': y});
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> focusBySelf() async {
+    if (!_android) return;
+    try {
+      await _channel.invokeMethod<void>('focus', <String, Object>{});
+    } catch (_) {} // the next start sets it anyway
   }
 
   /// Null for a picture whose planes are too short for its size.

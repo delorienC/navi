@@ -1,10 +1,11 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:navi/services/sign_reader/camera_frame.dart';
 
-/// Draws road signs for the tests of the sign reader. The digit shapes are
-/// deliberately not those of tool/build_sign_digits.py.
+/// Puts road signs into pictures for the tests of the sign reader.
 typedef Rgb = (int, int, int);
 
 const Rgb red = (200, 20, 30), white = (235, 235, 235), black = (20, 20, 20), sky = (150, 180, 215);
@@ -12,97 +13,26 @@ const Rgb red = (200, 20, 30), white = (235, 235, 235), black = (20, 20, 20), sk
 /// The colour at a place, in shares of the sign's radius; null outside.
 typedef Face = Rgb? Function(double x, double y);
 
-List<(double, double)> _arc(double cx, double cy, double rx, double ry, double from, double to) => [
-  for (var i = 0; i <= 14; i++)
-    (cx + rx * cos((from + (to - from) * i / 14) * pi / 180), cy + ry * sin((from + (to - from) * i / 14) * pi / 180)),
-];
+/// The official signs of test/fixtures/signs, by name; first [loadPlates].
+final Map<String, Face> plates = {};
 
-/// Middle lines in a box of 1 x 1.
-final Map<String, List<List<(double, double)>>> _letters = {
-  '0': [
-    [..._arc(.5, .26, .5, .26, 180, 360), ..._arc(.5, .74, .5, .26, 0, 180), (0, .26)],
-  ],
-  '1': [
-    [(.15, .24), (.7, 0), (.7, 1)],
-  ],
-  '2': [
-    [..._arc(.5, .28, .48, .28, 185, 375), (.04, .9), (.02, 1), (1, 1)],
-  ],
-  '3': [
-    [(.06, .12), ..._arc(.5, .26, .46, .26, 260, 440), (.34, .48)],
-    [(.34, .48), ..._arc(.5, .73, .5, .27, 285, 515)],
-  ],
-  '4': [
-    [(.66, 0), (0, .66), (1, .66)],
-    [(.7, .3), (.7, 1)],
-  ],
-  '5': [
-    [(.9, 0), (.1, 0), (.06, .44), ..._arc(.48, .69, .5, .31, 228, 500)],
-  ],
-  '6': [
-    [(.82, .03), (.4, .14), (.1, .42), (0, .7), ..._arc(.5, .7, .5, .3, 180, -180)],
-  ],
-  '7': [
-    [(0, 0), (1, 0), (.62, .42), (.42, 1)],
-  ],
-  '8': [_arc(.5, .24, .42, .24, 0, 360), _arc(.5, .73, .5, .27, 0, 360)],
-  '9': [
-    [..._arc(.5, .3, .5, .3, 0, 360), (.95, .6), (.6, .9), (.2, .98)],
-  ],
-  't': [
-    [(.4, 0), (.4, .85), (.6, 1), (.9, .95)],
-    [(0, .28), (.9, .28)],
-  ],
-  'm': [
-    [(0, 1), (0, .45), (.25, .35), (.5, .5), (.5, 1)],
-    [(.5, .5), (.75, .35), (1, .45), (1, 1)],
-  ],
-};
-
-double _toSegment(double px, double py, (double, double) a, (double, double) b) {
-  final dx = b.$1 - a.$1, dy = b.$2 - a.$2, long = dx * dx + dy * dy;
-  final t = long == 0 ? 0.0 : (((px - a.$1) * dx + (py - a.$2) * dy) / long).clamp(0.0, 1.0);
-  final ex = px - a.$1 - t * dx, ey = py - a.$2 - t * dy;
-  return sqrt(ex * ex + ey * ey);
+Future<void> loadPlates() async {
+  for (final file in Directory('test/fixtures/signs').listSync().whereType<File>()) {
+    final name = file.uri.pathSegments.last;
+    if (!name.endsWith('.png')) continue;
+    final codec = await ui.instantiateImageCodec(file.readAsBytesSync());
+    final image = (await codec.getNextFrame()).image, n = image.width;
+    final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!;
+    plates[name.substring(0, name.length - 4)] = (x, y) {
+      final px = ((x + 1) / 2 * n).floor(), py = ((y + 1) / 2 * n).floor();
+      if (px < 0 || py < 0 || px >= n || py >= n) return null;
+      final at = (py * n + px) * 4;
+      return rgba.getUint8(at + 3) < 128 ? null : (rgba.getUint8(at), rgba.getUint8(at + 1), rgba.getUint8(at + 2));
+    };
+  }
 }
 
-/// True if ([x], [y]) is on a stroke of [text], centred in the sign.
-bool Function(double x, double y) writing(String text, {double tall = .84, double stroke = .13, double wide = .5}) {
-  final lines = <(List<(double, double)>, bool)>[];
-  double widthOf(String c) => c == ',' ? tall * .16 : tall * (c == '1' ? wide * .62 : wide);
-  final gap = tall * (text.length > 2 ? .12 : .22);
-  // Three digits are set narrower and a little lower, as on real signs.
-  if (text.length > 2) {
-    tall *= .92;
-    wide *= .84;
-    stroke *= .9;
-  }
-  var left = -(text.split('').fold(0.0, (sum, c) => sum + widthOf(c)) + gap * (text.length - 1)) / 2;
-  for (final c in text.split('')) {
-    final w = widthOf(c);
-    if (c == ',') {
-      lines.add(([(left + w / 2, tall * .42), (left, tall * .62)], true));
-    } else {
-      for (final line in _letters[c]!) {
-        lines.add((
-          [for (final (x, y) in line) (left + stroke / 2 + x * (w - stroke), (y - .5) * (tall - stroke))],
-          true,
-        ));
-      }
-    }
-    left += w + gap;
-  }
-  return (x, y) {
-    for (final (line, _) in lines) {
-      for (var i = 0; i + 1 < line.length; i++) {
-        if (_toSegment(x, y, line[i], line[i + 1]) <= stroke / 2) return true;
-      }
-    }
-    return false;
-  };
-}
-
-/// A round sign with a white edge, a red ring and [ink] on white.
+/// A round sign with a white edge, a red ring and [inside] on white.
 Face ringSign([Rgb? Function(double x, double y)? inside, double inner = .76]) => (x, y) {
   final r = sqrt(x * x + y * y);
   if (r > 1.05) return null;
@@ -111,10 +41,7 @@ Face ringSign([Rgb? Function(double x, double y)? inside, double inner = .76]) =
   return inside?.call(x, y) ?? white;
 };
 
-Face limitSign(String text, {double tall = .84, double stroke = .13, double wide = .5}) {
-  final ink = writing(text, tall: tall, stroke: stroke, wide: wide);
-  return ringSign((x, y) => ink(x, y) ? black : null);
-}
+Face limitSign(String kmh) => plates[kmh]!;
 
 /// Where a sign stands in the upright picture; [diameter] is that of the red ring.
 class Placed {

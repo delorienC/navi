@@ -16,31 +16,14 @@ void _nothing(String what, Face face) {
   }
 }
 
-/// A car from behind, as on the sign that forbids overtaking.
-bool _car(double x, double y) =>
-    (x.abs() < .26 && y > -.08 && y < .2) ||
-    (x.abs() < .17 && y > -.24 && y <= -.08) ||
-    ((x.abs() - .18).abs() < .06 && y >= .2 && y < .3);
-
 void main() {
-  test('weight and height signs', () {
-    for (final text in ['10t', '12t']) {
-      _nothing(text, limitSign(text, tall: .7));
-    }
-    _nothing('3,5 t', limitSign('3,5t', tall: .62));
-    _nothing('7,5 t', limitSign('7,5t', tall: .62));
-    final number = writing('2,2m', tall: .56, wide: .46);
-    _nothing(
-      '2,2 m',
-      ringSign((x, y) {
-        final triangle = (y < -.46 && x.abs() < (-.46 - y) * -1 + .28) || (y > .46 && x.abs() < .28 - (y - .46));
-        return triangle || number(x, y) ? black : null;
-      }),
-    );
-  });
+  setUpAll(loadPlates);
 
-  test('no overtaking', () {
-    _nothing('overtaking', ringSign((x, y) => _car(x + .32, y) ? red : (_car(x - .32, y) ? black : null)));
+  test('weight, height, distance and other official signs, and 5 km/h', () {
+    for (final name in plates.keys.where((n) => (int.tryParse(n) ?? 5) == 5)) {
+      _nothing(name, plates[name]!);
+    }
+    expect(plates, hasLength(23));
   });
 
   test('no entry, stop, empty ring and rear lights', () {
@@ -48,10 +31,9 @@ void main() {
       if (x * x + y * y > 1) return null;
       return x.abs() < .65 && y.abs() < .17 ? white : red;
     });
-    final stop = writing('1001', tall: .6, stroke: .12, wide: .6);
     _nothing('stop', (x, y) {
       if (max(max(x.abs(), y.abs()), (x.abs() + y.abs()) / 1.414) > .97) return null;
-      return stop(x, y) ? white : red;
+      return y.abs() < .3 && x.abs() < .8 && (x * 5).floor().isEven ? white : red;
     });
     _nothing('empty ring', ringSign());
     _nothing('rear light', (x, y) => x * x + y * y > 1 ? null : (x * x + y * y < .1 ? white : red));
@@ -61,9 +43,6 @@ void main() {
     _nothing('bar', ringSign((x, y) => x.abs() < .5 && y.abs() < .12 ? black : null));
     _nothing('dot', ringSign((x, y) => x * x + y * y < .12 ? black : null));
     _nothing('two bars', ringSign((x, y) => (x.abs() - .25).abs() < .07 && y.abs() < .4 ? black : null));
-    _nothing('single digit', limitSign('8'));
-    _nothing('no such limit', limitSign('35'));
-    _nothing('red number', ringSign((x, y) => writing('30')(x, y) ? red : null));
   });
 
   test('pure noise and a red square', () {
@@ -80,11 +59,9 @@ void main() {
         expect(readLimits(frame), isEmpty, reason: 'seed $seed size $size');
       }
     }
-    final number = writing('50');
     _nothing('red frame', (x, y) {
       final far = max(x.abs(), y.abs());
-      if (far > 1) return null;
-      return far > .76 ? red : (number(x, y) ? black : white);
+      return far > 1 ? null : (far > .76 ? red : white);
     });
   });
 

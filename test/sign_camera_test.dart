@@ -57,7 +57,39 @@ void main() {
     answer(() => true);
     await camera().start();
     await camera().start(ask: true);
-    expect(asked, [false, true]);
+    expect(asked, [
+      {'ask': false, 'focus': null},
+      {'ask': true, 'focus': null},
+    ]);
+  });
+
+  test('the kept distance goes along with the start', () async {
+    asked.clear();
+    answer(() => true);
+    await camera().start(focus: .25);
+    expect(asked, [
+      {'ask': false, 'focus': .25},
+    ]);
+  });
+
+  test('the place to focus on is passed on, and what came of it', () async {
+    final places = <Object?>[];
+    Object? distance = .25;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'focus');
+      places.add(call.arguments);
+      return distance;
+    });
+    final c = camera();
+    expect(await c.focusAt(.3, .6), .25);
+    distance = null;
+    expect(await c.focusAt(.5, .5), isNull);
+    await c.focusBySelf();
+    expect(places, [
+      {'x': .3, 'y': .6},
+      {'x': .5, 'y': .5},
+      <String, Object?>{},
+    ]);
   });
 
   test('making the camera asks for nothing', () {
@@ -99,6 +131,8 @@ void main() {
     final c = camera();
     expect(await c.start(), CameraStart.failed);
     expect(await c.frame(), isNull);
+    expect(await c.focusAt(.5, .5), isNull);
+    await c.focusBySelf();
     await c.stop();
   });
 

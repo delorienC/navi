@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/camera_notes.dart';
 import '../logic/camera_watch.dart';
 import '../texts_camera.dart';
 import 'app_theme.dart';
@@ -76,7 +77,7 @@ String cameraTroubleText(CameraTrouble t) => switch (t) {
 
 /// What the camera saw, for a few seconds at the bottom of the map. On purpose
 /// no round sign: it must never be taken for the limit in force. It is not
-/// operated and lets taps through.
+/// operated and lets taps through. It stands between the round buttons of both sides.
 class CameraCard extends StatelessWidget {
   final double left, right, bottom;
   const CameraCard({super.key, required this.left, required this.right, required this.bottom});
@@ -90,8 +91,8 @@ class CameraCard extends StatelessWidget {
       child: ListenableBuilder(
         listenable: CameraWatch.instance,
         builder: (context, _) {
-          final kmh = CameraWatch.instance.seen;
-          return kmh == null ? const SizedBox.shrink() : Center(heightFactor: 1, child: SeenCard(kmh));
+          final note = CameraWatch.instance.note;
+          return note == null ? const SizedBox.shrink() : Center(heightFactor: 1, child: SeenCard(note));
         },
       ),
     ),
@@ -99,40 +100,46 @@ class CameraCard extends StatelessWidget {
 }
 
 class SeenCard extends StatelessWidget {
-  final int kmh;
-  const SeenCard(this.kmh, {super.key});
+  final CameraNote note;
+  const SeenCard(this.note, {super.key});
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: CameraTexts.sawSemantics(kmh),
-    excludeSemantics: true,
-    child: Container(
-      key: const ValueKey('camera-card'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: context.panelColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: context.lineColor),
-        boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black26)],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.photo_camera, size: 20, color: context.softTextColor),
-          const SizedBox(width: 8),
-          Flexible(
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: maxSignTextScale,
-              child: Text(
-                CameraTexts.saw(kmh),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.textColor),
+  Widget build(BuildContext context) {
+    final (:kmh, :behind) = note;
+    return Semantics(
+      label: kmh == null ? CameraTexts.readingSemantics : CameraTexts.sawSemantics(kmh, behind),
+      excludeSemantics: true,
+      child: Container(
+        key: const ValueKey('camera-card'),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: context.panelColor,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: context.lineColor),
+          boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black26)],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.photo_camera, size: 20, color: context.softTextColor),
+            const SizedBox(width: 8),
+            Flexible(
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: maxSignTextScale,
+                child: Text(
+                  [
+                    kmh == null ? CameraTexts.reading : CameraTexts.saw(kmh),
+                    if (behind != null) CameraTexts.behind(behind),
+                  ].join('\n'),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.textColor),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

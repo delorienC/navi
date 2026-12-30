@@ -1,17 +1,17 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/camera_watch.dart';
-import '../services/sign_reader/camera_frame.dart';
 import '../texts_camera.dart';
 import 'app_theme.dart';
 import 'camera_badges.dart';
+import 'camera_picture.dart';
 
-/// Shows what the camera sees, grey and only while the car stands: as soon as
-/// it rolls the page closes.
+/// Shows what Navi looks at, with a frame around each sign, and lets the driver
+/// choose what is sharp. Only while the car stands: as soon as it rolls the page
+/// closes.
 class CameraAlignPage extends StatefulWidget {
   const CameraAlignPage({super.key});
 
@@ -28,6 +28,12 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
   int _turns = 0;
   bool _drawing = false, _closed = false, _away = false;
   late final AppLifecycleListener _lifecycle;
+
+  /// Where the driver tapped, until the camera is sharp and a moment longer.
+  Offset? _focus;
+  bool _failed = false;
+  int _taps = 0;
+  Timer? _focusGone;
 
   @override
   void initState() {
@@ -49,6 +55,7 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     _watch.preview.removeListener(_onFrame);
     scheduleMicrotask(() => _watch.align(false));
     _lifecycle.dispose();
+    _focusGone?.cancel();
     _image?.dispose();
     super.dispose();
   }
@@ -72,7 +79,7 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     final frame = _watch.preview.value;
     if (frame == null || _drawing || _away) return;
     _drawing = true;
-    final image = await greyPicture(frame);
+    final image = await colourPicture(frame);
     _drawing = false;
     if (!mounted || _away) return image.dispose();
     setState(() {
@@ -82,68 +89,125 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     });
   }
 
+  Future<void> _sharpen(Offset at) async {
+    final mine = ++_taps;
+    _focusGone?.cancel();
+    setState(() {
+      _focus = at;
+      _failed = false;
+    });
+    final sharp = await _watch.focusAt(at);
+    if (!mounted || mine != _taps) return;
+    setState(() => _failed = !sharp);
+    _focusGone = Timer(const Duration(seconds: 1), () => setState(() => _focus = null));
+  }
+
+  void _bySelf() {
+    _taps++;
+    setState(() {
+      _focus = null;
+      _failed = false;
+    });
+    _watch.focusBySelf();
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final image = _image, trouble = _watch.trouble, seen = _watch.seen;
-    return Scaffold(
-      appBar: AppBar(title: const Text(CameraTexts.align)),
-      body: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(CameraTexts.alignHint, style: TextStyle(fontSize: 16)),
-              const SizedBox(height: 12),
-              Expanded(
-                child: Stack(
-                  alignment: Alignment.center,
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text(CameraTexts.align)),
+    body: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: LayoutBuilder(
+          builder: (context, room) => room.maxWidth > room.maxHeight
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (trouble != null || image == null)
-                      Text(
-                        trouble == null ? CameraTexts.waiting : cameraTroubleText(trouble),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 16, color: context.softTextColor),
-                      )
-                    else
-                      Semantics(
-                        label: CameraTexts.previewSemantics,
-                        image: true,
-                        child: RotatedBox(
-                          quarterTurns: _turns,
-                          child: RawImage(image: image, fit: BoxFit.contain),
+                    Expanded(child: _view()),
+                    const SizedBox(width: 16),
+                    SizedBox(
+                      width: 260,
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [_hint, const SizedBox(height: 12), ..._status()],
                         ),
                       ),
-                    if (seen != null) Positioned(bottom: 12, child: SeenCard(seen)),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _hint,
+                    const SizedBox(height: 12),
+                    Expanded(child: _view()),
+                    const SizedBox(height: 12),
+                    ..._status(),
                   ],
                 ),
-              ),
-            ],
-          ),
         ),
       ),
+    ),
+  );
+
+  static const _hint = Text(CameraTexts.alignHint, style: TextStyle(fontSize: 16));
+
+  Widget _view() {
+    final image = _image, trouble = _watch.trouble, note = _watch.note;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        if (trouble != null || image == null)
+          Text(
+            trouble == null ? CameraTexts.waiting : cameraTroubleText(trouble),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 16, color: context.softTextColor),
+          )
+        else
+          ValueListenableBuilder(
+            valueListenable: _watch.marks,
+            builder: (context, marks, _) =>
+                CameraPicture(image: image, turns: _turns, marks: marks, focus: _focus, onTap: _sharpen),
+          ),
+        if (note != null) Positioned(bottom: 12, child: IgnorePointer(child: SeenCard(note))),
+      ],
     );
   }
-}
 
-/// The brightness of [frame] as a small grey picture, not yet turned.
-Future<ui.Image> greyPicture(CameraFrame frame, {int width = 640}) {
-  final step = (frame.width / width).ceil().clamp(1, frame.width);
-  final w = frame.width ~/ step, h = frame.height ~/ step;
-  final pixels = Uint8List(w * h * 4);
-  var to = 0;
-  for (var y = 0; y < h; y++) {
-    var from = y * step * frame.yStride;
-    for (var x = 0; x < w; x++, from += step) {
-      final grey = frame.y[from];
-      pixels[to++] = grey;
-      pixels[to++] = grey;
-      pixels[to++] = grey;
-      pixels[to++] = 255;
-    }
+  /// What is sharp now, and the way back. The button keeps its room, so that the
+  /// picture does not jump when it comes.
+  List<Widget> _status() {
+    final chosen = _watch.focusChosen;
+    return [
+      Semantics(
+        liveRegion: true,
+        // As high as the longest of them, for the same reason.
+        child: IndexedStack(
+          alignment: Alignment.center,
+          index: _failed ? 0 : (chosen ? 1 : 2),
+          children: [
+            for (final text in const [CameraTexts.notSharp, CameraTexts.sharp, CameraTexts.focusFree])
+              Text(
+                text,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 8),
+      Visibility(
+        visible: chosen,
+        maintainSize: true,
+        maintainAnimation: true,
+        maintainState: true,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
+          onPressed: _bySelf,
+          child: const Text(CameraTexts.focusBySelf),
+        ),
+      ),
+    ];
   }
-  final done = Completer<ui.Image>();
-  ui.decodeImageFromPixels(pixels, w, h, ui.PixelFormat.rgba8888, done.complete);
-  return done.future;
 }

@@ -368,7 +368,7 @@ class FreeDriveOverlay extends StatelessWidget {
             ],
           ),
         ),
-        CameraCard(left: 12, right: 12, bottom: columnBottom + scaler.scale(16) - 16),
+        CameraCard(left: 76, right: 76, bottom: columnBottom + scaler.scale(16) - 16),
         Positioned.fill(child: VoiceCueOverlay(mic: c.mic)),
       ],
     );

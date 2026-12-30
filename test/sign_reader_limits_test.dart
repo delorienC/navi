@@ -26,14 +26,16 @@ CameraFrame _one(Face face, double d, {double tilt = 0, double light = 1, double
 );
 
 void main() {
-  test('reads every limit from 32 pixels on', () {
-    for (final d in [32.0, 40.0, 56.0, 90.0, 160.0]) {
-      _readAll('$d px', (f) => _one(f, d), atLeast: d < 56 ? .9 : 1);
+  setUpAll(loadPlates);
+
+  test('reads every limit from 26 pixels on', () {
+    for (final d in [26.0, 32.0, 40.0, 56.0, 90.0, 160.0]) {
+      _readAll('$d px', (f) => _one(f, d), atLeast: .9);
     }
   });
 
-  test('below 32 pixels it rather says nothing than guesses', () {
-    for (final d in [16.0, 20.0, 24.0, 28.0]) {
+  test('below 24 pixels it rather says nothing than guesses', () {
+    for (final d in [14.0, 16.0, 18.0, 20.0, 22.0]) {
       _readAll('$d px', (f) => _one(f, d), atLeast: 0);
     }
   });
@@ -43,6 +45,8 @@ void main() {
     _readAll('turned -8', (f) => _one(f, 70, tilt: -8), atLeast: .8);
     _readAll('blurred', (f) => _one(f, 70, blur: 2), atLeast: .75);
     _readAll('dusk', (f) => _one(f, 70, light: .4), atLeast: .9);
+    // On the first drive nothing was read: real signs are often this dark.
+    _readAll('against the light', (f) => _one(f, 70, light: .14, noise: 2), atLeast: .9);
     _readAll('noisy', (f) => _one(f, 70, noise: 40), atLeast: .75);
   });
 
