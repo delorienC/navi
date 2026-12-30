@@ -32,6 +32,7 @@ import 'speedometer.dart';
 import 'status_strips.dart';
 import 'top_corners.dart';
 import 'test_log_entry.dart';
+import 'camera_badges.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 import 'road_data_page.dart';
@@ -271,7 +272,7 @@ class FreeDriveOverlay extends StatelessWidget {
               onHeight: (h) => reportTop(pad.top + 8 + h),
               messages: c.mic,
               leading: search,
-              mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
+              mic: MicStatus(mic: c.mic, mirrored: true, beside: const DriveBadges()),
               menu: menuButton,
               // Hints ahead as a small pill, as in the navigation.
               below: [
@@ -282,6 +283,11 @@ class FreeDriveOverlay extends StatelessWidget {
           ),
           Positioned(right: rightPad, bottom: rowBottom, child: end(EndButton.size)),
           Positioned(left: left + 12, top: pad.top + 8, child: column),
+          CameraCard(
+            left: left + 12,
+            right: rightPad + EndButton.size + (park == null ? 8 : 80),
+            bottom: 4 + pad.bottom + 48 + 4,
+          ),
           Positioned.fill(
             child: VoiceCueOverlay(mic: c.mic, leftInset: left),
           ),
@@ -343,7 +349,7 @@ class FreeDriveOverlay extends StatelessWidget {
                   children: [end(EndButton.compactSize), const SizedBox(width: 12), squeezed ? park : search],
                 ),
                 leadingWidth: EndButton.compactSize + 12 + 56,
-                mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
+                mic: MicStatus(mic: c.mic, mirrored: true, beside: const DriveBadges()),
                 pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
                 menu: menuButton,
                 tight: tight,
@@ -362,6 +368,7 @@ class FreeDriveOverlay extends StatelessWidget {
             ],
           ),
         ),
+        CameraCard(left: 12, right: 12, bottom: columnBottom + scaler.scale(16) - 16),
         Positioned.fill(child: VoiceCueOverlay(mic: c.mic)),
       ],
     );

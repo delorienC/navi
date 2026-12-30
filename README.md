@@ -79,7 +79,8 @@ Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von u
 - Tempolimits, Baustellen und Schilder per Sprache merken, zum Beispiel „Tempolimit 50“; eigene Angaben gehen vor denen der Karte und bleiben auf dem Handy
 - Mikrofon über Bluetooth (Android ab Version 12, ab Werk aus): Mit „Über Bluetooth hören“ hört Navi über ein verbundenes Headset oder die Freisprechanlage. Solange es darüber hört, klingen Musik und Ansagen dort wie beim Telefonieren; im Auto kann „Anruf“ stehen und die Musik verstummen
 - Testmodus: schreibt mit, was Navi hört, versteht und tut, damit sich eine Fahrt danach auswerten lässt. Aus, bis man ihn einschaltet
-- Akkuverbrauch je Fahrt, auch getrennt nach Ansicht und Mikrofon. Gemessen wird das ganze Handy, nicht Navi allein; am Ladekabel wird nicht gemessen. Nur Android
+- Akkuverbrauch je Fahrt, auch getrennt nach Ansicht, Mikrofon und Kamera-Test. Gemessen wird das ganze Handy, nicht Navi allein; am Ladekabel wird nicht gemessen. Nur Android
+- Kamera-Test (ein Versuch, ab Werk aus, nur Android): Die Kamera sucht Tempolimit-Schilder und ändert nie dein Limit. Aufhebungsschilder und LED-Anzeigen erkennt er nicht. Bisher nur mit gezeichneten Schildern geprüft
 
 **Ohne Netz**
 - Karte, Routen und die Suche nach Orten und Straßen, aber ohne Hausnummern
@@ -168,7 +169,9 @@ Damit Karte, Suche, Route, Tempolimits und Verkehrsmeldungen funktionieren, gehe
 - **Spracheingabe:** Navi nutzt die Spracherkennung des Handys. Sie kann deine Stimme an den Anbieter dieser Erkennung schicken, zum Beispiel Google oder Apple. Navi selbst speichert keinen Ton. Das Mikrofon ist aus, bis du es antippst. Navi hört über das Handy. Ab Android 12 kannst du unter „Kartenansicht“ den Schalter „Über Bluetooth hören“ einschalten, dann hört es über ein verbundenes Headset oder die Freisprechanlage. Auf dem iPhone kann das System selbst ein solches Gerät als Mikrofon wählen. Es kann auch hören, was andere im Auto sagen: Sag ihnen vorher Bescheid.
 - **Autobahn-Meldungen (verkehr.autobahn.de):** welche Autobahnen abgefragt werden; die Antwort enthält Meldungen, keine Daten über dich
 
-Nur auf dem Handy bleiben deine gemerkten Schilder, Tempolimits und Strecken, dein Parkausweis-Gebiet, der Akkuverbrauch der letzten 20 Fahrten (mit Datum und Dauer, ohne Ort, löschbar) und das Testprotokoll; Navi verschickt sie nicht. Das Protokoll ist aus, bis du es einschaltest. Es enthält Zeiten, Standorte, Tempo, Fahrtrichtung, Akkustand, Routen, angezeigte Schilder, Gemerktes und alles, was die Spracherkennung verstanden hat, auch Worte von Mitfahrern, aber keinen Ton. Bis zu 20 Protokolle bleiben, bis du sie löschst. Ab Android 11 kann ein Rechner sie auslesen, dem du das Debugging erlaubt hast, andere Apps kommen nicht heran. Bis Android 10 liegen sie im internen Speicher der App, den weder andere Apps noch so ein Rechner lesen können. Wer sie weitergibt, auch an eine KI zur Auswertung, gibt diese Angaben mit.
+**Kamera-Test:** Ab Werk aus. Ist er an, sucht Navi im Kamerabild nach Tempolimits. Die Bilder werden nur auf dem Handy ausgewertet; Navi speichert und sendet sie nicht. Das erkannte Tempo ändert nie dein Limit.
+
+Nur auf dem Handy bleiben deine gemerkten Schilder, Tempolimits und Strecken, dein Parkausweis-Gebiet, der Akkuverbrauch der letzten 20 Fahrten (mit Datum und Dauer, ohne Ort, löschbar) und das Testprotokoll; Navi verschickt sie nicht. Das Protokoll ist aus, bis du es einschaltest. Es enthält Zeiten, Standorte, Tempo, Fahrtrichtung, Akkustand, Routen, angezeigte Schilder, Gemerktes, was der Kamera-Test erkannt hat, und alles, was die Spracherkennung verstanden hat, auch Worte von Mitfahrern, aber keinen Ton. Bis zu 20 Protokolle bleiben, bis du sie löschst. Ab Android 11 kann ein Rechner sie auslesen, dem du das Debugging erlaubt hast, andere Apps kommen nicht heran. Bis Android 10 liegen sie im internen Speicher der App, den weder andere Apps noch so ein Rechner lesen können. Wer sie weitergibt, auch an eine KI zur Auswertung, gibt diese Angaben mit.
 
 Jeder Dienst sieht dabei auch deine IP-Adresse. Die Datenschutzerklärungen der Betreiber stehen in der Tabelle oben.
 

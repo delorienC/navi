@@ -87,6 +87,12 @@ class BatteryPage extends StatelessWidget {
       Divider(color: context.lineColor),
       row(BatteryTexts.micOn, (s) => s.mic),
       row(BatteryTexts.micOff, (s) => !s.mic),
+      // Only for those who tried it.
+      if (all.any((d) => d.parts.keys.any((s) => s.camera))) ...[
+        Divider(color: context.lineColor),
+        row(BatteryTexts.cameraOn, (s) => s.camera),
+        row(BatteryTexts.cameraOff, (s) => !s.camera),
+      ],
     ];
   }
 

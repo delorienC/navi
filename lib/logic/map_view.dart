@@ -47,6 +47,9 @@ class MapViewSettings {
   /// first: a car may show a call and silence its music all the time.
   final bool bluetoothMic;
 
+  /// The camera looks for speed limit signs; only a test, off at first.
+  final bool cameraTest;
+
   const MapViewSettings({
     this.zoom = MapZoom.normal,
     this.orientation = MapOrientation.heading,
@@ -56,6 +59,7 @@ class MapViewSettings {
     this.showFine = true,
     this.caution = true,
     this.bluetoothMic = false,
+    this.cameraTest = false,
   });
 
   MapViewSettings copyWith({
@@ -67,6 +71,7 @@ class MapViewSettings {
     bool? showFine,
     bool? caution,
     bool? bluetoothMic,
+    bool? cameraTest,
   }) => MapViewSettings(
     zoom: zoom ?? this.zoom,
     orientation: orientation ?? this.orientation,
@@ -76,6 +81,7 @@ class MapViewSettings {
     showFine: showFine ?? this.showFine,
     caution: caution ?? this.caution,
     bluetoothMic: bluetoothMic ?? this.bluetoothMic,
+    cameraTest: cameraTest ?? this.cameraTest,
   );
 
   String encode() => jsonEncode({
@@ -87,6 +93,7 @@ class MapViewSettings {
     'showFine': showFine,
     'caution': caution,
     'bluetoothMic': bluetoothMic,
+    'cameraTest': cameraTest,
   });
 
   /// Reads saved settings; anything unknown falls back to the default.
@@ -109,6 +116,7 @@ class MapViewSettings {
       showFine: m['showFine'] is bool ? m['showFine'] as bool : true,
       caution: m['caution'] is bool ? m['caution'] as bool : true,
       bluetoothMic: m['bluetoothMic'] == true,
+      cameraTest: m['cameraTest'] == true,
     );
   }
 }

@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_speech.dart';
 import 'support/fakes.dart';
 
-const UseState _map = (view: UseView.map, mic: false);
+const UseState _map = (view: UseView.map, mic: false, camera: false);
 final _start = DateTime(2026, 12, 29, 10);
 DateTime _at(int minutes) => _start.add(Duration(minutes: minutes));
 
@@ -78,7 +78,7 @@ void main() {
     });
 
     test('it is the same after saving; states of several drives are put together', () async {
-      const other = (view: UseView.headUp, mic: true);
+      const other = (view: UseView.headUp, mic: true, camera: false);
       final d = DriveUse(
         _start,
         parts: {_map: const UsePart(600, 2), other: const UsePart(300, 3)},
@@ -195,9 +195,9 @@ void main() {
         final parts = w.current!.parts;
         for (final s in <UseState>[
           _map,
-          (view: UseView.headUp, mic: false),
-          (view: UseView.map, mic: true),
-          (view: UseView.hidden, mic: false),
+          (view: UseView.headUp, mic: false, camera: false),
+          (view: UseView.map, mic: true, camera: false),
+          (view: UseView.hidden, mic: false, camera: false),
         ]) {
           expect(parts[s]?.seconds, closeTo(330, 15), reason: '$s');
         }

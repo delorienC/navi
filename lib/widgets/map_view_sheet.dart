@@ -15,6 +15,7 @@ import '../texts_mic.dart';
 import '../texts_road_data.dart';
 import 'app_theme.dart';
 import 'battery_page.dart';
+import 'camera_switch.dart';
 import 'note_settings_group.dart';
 import 'permit_row.dart';
 import 'road_data_page.dart';
@@ -265,6 +266,11 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     ),
                     _note(MicTexts.bluetoothNote),
                   ],
+                  CameraSwitch(
+                    on: _s.cameraTest,
+                    onChanged: (v) => _set(_s.copyWith(cameraTest: v)),
+                    note: _note,
+                  ),
                   if (widget.onNotes != null && NoteCenter.enabled)
                     NoteSettingsGroup(
                       settings: _n,

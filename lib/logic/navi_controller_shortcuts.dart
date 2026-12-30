@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
 import '../services/navigation_engine.dart';
+import 'camera_watch.dart';
 import 'map_view.dart';
 import 'note_center.dart';
 import 'note_settings.dart';
@@ -100,5 +101,6 @@ extension NaviControllerShortcuts on NaviController {
   void useView(MapViewSettings v) {
     ahead.caution.on = v.caution;
     mic.headsetAllowed = v.bluetoothMic;
+    CameraWatch.instance.use(v.cameraTest);
   }
 }

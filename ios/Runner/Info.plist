@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Navi nutzt die Kamera nur für den Kamera-Test: Sie sucht Tempolimit-Schilder. Die Bilder werden auf dem iPhone ausgewertet und nicht gespeichert oder gesendet.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Navi nutzt das Mikrofon, damit du Tempolimits und Baustellen per Sprache melden kannst.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

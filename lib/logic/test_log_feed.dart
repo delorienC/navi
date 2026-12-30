@@ -5,15 +5,17 @@ import '../models.dart';
 import '../services/error_trace.dart';
 import '../services/map_tiles.dart';
 import 'battery_watch.dart';
+import 'camera_watch.dart';
 import 'listed_spots.dart';
 import 'navi_controller.dart';
 import 'test_log.dart';
 
-/// The controller of the app, with the test log and the battery watch listening to it.
+/// The controller of the app, with the test log, the battery watch and the camera test listening to it.
 NaviController loggedController() {
   final c = NaviController();
   TestLogFeed(c, TestLog.instance);
   BatteryWatch.instance.attach(c);
+  CameraWatch.instance.attach(c);
   return c;
 }
 

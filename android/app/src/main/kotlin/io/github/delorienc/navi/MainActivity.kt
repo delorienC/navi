@@ -24,6 +24,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        flutterEngine.plugins.add(CameraFrames()) // channel "navi/camera"
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "navi/beep_mute")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

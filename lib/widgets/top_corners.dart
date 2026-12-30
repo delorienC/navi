@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/camera_watch.dart';
 import '../logic/test_log.dart';
 import '../logic/voice_control.dart';
 import 'map_menu.dart';
@@ -133,7 +134,8 @@ class TopRight extends StatelessWidget {
     final first = leading;
     return LayoutBuilder(
       builder: (context, box) {
-        final buttons = 48 + (first == null ? 0 : 64) + (TestLog.instance.on ? 60 : 0);
+        final buttons =
+            48 + (first == null ? 0 : 64) + (TestLog.instance.on ? 60 : 0) + (CameraWatch.instance.running ? 48 : 0);
         const menuRoom = MapMenu.size + 8;
         final covers = box.maxWidth - menuRoom - buttons < leastRoom;
         final row = Row(
