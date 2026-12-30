@@ -26,11 +26,15 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
   final _watch = CameraWatch.instance;
   ui.Image? _image;
   int _turns = 0;
-  bool _drawing = false, _closed = false;
+  bool _drawing = false, _closed = false, _away = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // The phone keeps a small picture of the screen when the app is left: none
+    // of the camera shall be in it.
+    _lifecycle = AppLifecycleListener(onInactive: () => _leave(true), onResume: () => _leave(false));
     _watch.addListener(_onWatch);
     _watch.preview.addListener(_onFrame);
     // Not while the page is being built: others listen, too.
@@ -44,9 +48,17 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     _watch.removeListener(_onWatch);
     _watch.preview.removeListener(_onFrame);
     scheduleMicrotask(() => _watch.align(false));
+    _lifecycle.dispose();
     _image?.dispose();
     super.dispose();
   }
+
+  void _leave(bool away) => setState(() {
+    _away = away;
+    if (!away) return;
+    _image?.dispose();
+    _image = null;
+  });
 
   void _onWatch() {
     if (!mounted || _closed) return;
@@ -58,11 +70,11 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
 
   Future<void> _onFrame() async {
     final frame = _watch.preview.value;
-    if (frame == null || _drawing) return;
+    if (frame == null || _drawing || _away) return;
     _drawing = true;
     final image = await greyPicture(frame);
     _drawing = false;
-    if (!mounted) return image.dispose();
+    if (!mounted || _away) return image.dispose();
     setState(() {
       _image?.dispose();
       _image = image;

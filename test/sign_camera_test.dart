@@ -9,8 +9,10 @@ void main() {
   const channel = MethodChannel('navi/camera');
 
   final calls = <String>[];
+  final asked = <Object?>[];
   void answer(Object? Function() value) => messenger.setMockMethodCallHandler(channel, (call) async {
     calls.add(call.method);
+    if (call.method == 'start') asked.add(call.arguments);
     return value();
   });
 
@@ -48,6 +50,14 @@ void main() {
     expect(await camera().start(), CameraStart.failed);
     answer(() => throw PlatformException(code: 'x'));
     expect(await camera().start(), CameraStart.failed);
+  });
+
+  test('the phone may only ask for the permission when told so', () async {
+    asked.clear();
+    answer(() => true);
+    await camera().start();
+    await camera().start(ask: true);
+    expect(asked, [false, true]);
   });
 
   test('making the camera asks for nothing', () {

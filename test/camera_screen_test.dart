@@ -11,7 +11,9 @@ import 'package:navi/logic/camera_watch.dart';
 import 'package:navi/logic/map_view.dart';
 import 'package:navi/services/sign_camera.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
+import 'package:navi/texts.dart';
 import 'package:navi/texts_camera.dart';
+import 'package:navi/texts_caution.dart';
 import 'package:navi/widgets/camera_align_page.dart';
 import 'package:navi/widgets/camera_badges.dart';
 import 'package:navi/widgets/map_view_sheet.dart';
@@ -68,6 +70,15 @@ void main() {
   });
 
   setUp(() {
+    // Real time runs while a picture is made: then the map looks for its cache.
+    final cache = Directory.systemTemp.createTempSync('navi-test');
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(paths, (_) async => cache.path);
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(paths, null);
+      cache.deleteSync(recursive: true);
+    });
     camera = FakeCamera();
     road = [];
     final before = CameraWatch.instance;
@@ -143,6 +154,36 @@ void main() {
     });
   });
 
+  testWidgets('every switch of the sheet tells a screen reader its state and can be tapped', (tester) async {
+    final handle = tester.ensureSemantics();
+    final seen = <MapViewSettings>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapViewPanel(settings: const MapViewSettings(), onChanged: seen.add),
+        ),
+      ),
+    );
+    for (final (title, label, on) in [
+      (Texts.fineSwitchTitle, Texts.fineSwitchSemantics, true),
+      (CautionTexts.switchTitle, CautionTexts.switchSemantics, true),
+      (CameraTexts.title, CameraTexts.semantics, false),
+    ]) {
+      await tester.ensureVisible(find.text(title));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.widgetWithText(SwitchListTile, title)),
+        isSemantics(label: label, hasToggledState: true, isToggled: on, hasTapAction: true),
+        reason: title,
+      );
+    }
+    await tester.tap(find.text(CameraTexts.title));
+    await tester.pump();
+    expect(seen.last.cameraTest, isTrue);
+    handle.dispose();
+    CameraWatch.instance.use(false);
+  });
+
   testWidgets('no camera on this phone: no switch', (tester) async {
     camera.available = false;
     await tester.pumpWidget(
@@ -179,6 +220,11 @@ void main() {
       expect(find.byType(RawImage), findsWidgets);
       expect(find.text(CameraTexts.waiting), findsNothing);
       await _shot(tester, 'kamera-ausrichten');
+      // The phone keeps a picture of the screen when the app is left.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await settle();
+      expect(find.text(CameraTexts.waiting), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       gps.positions.add(_at(1, speed: 5));
       await settle();
       expect(find.byType(CameraAlignPage), findsNothing);

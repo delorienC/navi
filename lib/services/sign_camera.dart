@@ -11,8 +11,9 @@ abstract class SignCamera {
   /// True if this phone can be asked for pictures at all.
   bool get available;
 
-  /// Starts the camera and asks for the permission if needed.
-  Future<CameraStart> start();
+  /// Starts the camera. Only with [ask] the phone asks for the permission;
+  /// else a missing one counts as denied.
+  Future<CameraStart> start({bool ask = false});
 
   Future<void> stop();
 
@@ -29,10 +30,10 @@ class PlatformSignCamera implements SignCamera {
   bool get available => _android;
 
   @override
-  Future<CameraStart> start() async {
+  Future<CameraStart> start({bool ask = false}) async {
     if (!_android) return CameraStart.failed;
     try {
-      final answer = await _channel.invokeMethod<Object>('start');
+      final answer = await _channel.invokeMethod<Object>('start', ask);
       if (answer == true) return CameraStart.on;
       return answer == 'denied' ? CameraStart.denied : CameraStart.failed;
     } catch (_) {

@@ -115,7 +115,7 @@ class CameraFrames :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "start" -> start(result)
+            "start" -> start(result, call.arguments == true)
             "stop" -> {
                 stop()
                 result.success(null)
@@ -128,9 +128,11 @@ class CameraFrames :
     private fun allowed(activity: Activity) =
         activity.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-    private fun start(result: MethodChannel.Result) {
+    /// [ask]: a missing permission may be asked for, else it counts as denied.
+    private fun start(result: MethodChannel.Result, ask: Boolean) {
         val activity = binding?.activity ?: return result.success("failed")
         if (analysis != null) return result.success(true)
+        if (!ask && !allowed(activity)) return result.success("denied")
         startResults.add(result)
         if (startResults.size > 1) return // answered together with the first
         if (allowed(activity)) {

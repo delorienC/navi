@@ -233,28 +233,18 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     onTap: () => BatteryPage.open(context),
                   ),
                   PermitRow(me: widget.me),
-                  Semantics(
-                    label: Texts.fineSwitchSemantics,
-                    excludeSemantics: true,
-                    container: true,
-                    child: SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(Texts.fineSwitchTitle),
-                      value: _s.showFine,
-                      onChanged: (v) => _set(_s.copyWith(showFine: v)),
-                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(Texts.fineSwitchTitle, semanticsLabel: Texts.fineSwitchSemantics),
+                    value: _s.showFine,
+                    onChanged: (v) => _set(_s.copyWith(showFine: v)),
                   ),
                   _note(Texts.fineSwitchNote),
-                  Semantics(
-                    label: CautionTexts.switchSemantics,
-                    excludeSemantics: true,
-                    container: true,
-                    child: SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(CautionTexts.switchTitle),
-                      value: _s.caution,
-                      onChanged: (v) => _set(_s.copyWith(caution: v)),
-                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(CautionTexts.switchTitle, semanticsLabel: CautionTexts.switchSemantics),
+                    value: _s.caution,
+                    onChanged: (v) => _set(_s.copyWith(caution: v)),
                   ),
                   _note(CautionTexts.switchNote),
                   if (_bluetooth) ...[

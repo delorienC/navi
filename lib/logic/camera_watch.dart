@@ -105,7 +105,7 @@ class CameraWatch extends ChangeNotifier {
   Future<void> switchTo(bool on) async {
     use(on);
     if (!on || _running || _starting) return;
-    final how = await _camera.start();
+    final how = await _camera.start(ask: true);
     if (_disposed) return;
     trouble = _troubleOf(how);
     if (!_wanted) await _camera.stop();
@@ -132,7 +132,8 @@ class CameraWatch extends ChangeNotifier {
   void _feed() {
     final c = _c;
     if (c == null || c.isDisposed) return _stop();
-    final driving = (c.navigating || c.free.active) && !c.simulating;
+    final arrived = c.navigating && (c.nav?.arrived ?? false);
+    final driving = (c.navigating || c.free.active) && !arrived && !c.simulating;
     if (driving != _driving) {
       _driving = driving;
       _dismissed = false;
@@ -146,7 +147,8 @@ class CameraWatch extends ChangeNotifier {
   Future<void> _start() async {
     if (_running || _starting || trouble != null) return;
     _starting = true;
-    final how = await _camera.start();
+    // Never a question on the road.
+    final how = await _camera.start(ask: _aligning);
     _starting = false;
     if (!_wanted) return unawaited(_camera.stop());
     trouble = _troubleOf(how);
@@ -174,7 +176,7 @@ class CameraWatch extends ChangeNotifier {
     _votes.clear();
     unawaited(_camera.stop());
     _log?.add('camera', {
-      'state': why == null ? 'off' : 'no pictures',
+      'state': why == null ? 'off' : 'failed',
       'pictures': _pictures,
       if (_pictures > 0) 'ms': (_readingMs / _pictures).round(),
     });

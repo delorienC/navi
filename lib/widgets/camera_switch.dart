@@ -26,19 +26,14 @@ class CameraSwitch extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              label: CameraTexts.semantics,
-              excludeSemantics: true,
-              container: true,
-              child: SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text(CameraTexts.title),
-                value: on,
-                onChanged: (v) {
-                  onChanged(v);
-                  watch.switchTo(v);
-                },
-              ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(CameraTexts.title, semanticsLabel: CameraTexts.semantics),
+              value: on,
+              onChanged: (v) {
+                onChanged(v);
+                watch.switchTo(v);
+              },
             ),
             note(CameraTexts.note),
             if (trouble != null)

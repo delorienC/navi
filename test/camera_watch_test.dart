@@ -129,12 +129,12 @@ void main() {
     });
   });
 
-  test('without the permission it says so on this drive, and is asked again on the next', () {
+  test('without the permission it says so on this drive, and tries again on the next', () {
     drive((c, d, a, w) {
       camera.answer = CameraStart.denied;
       w.use(true);
       d.to(1000);
-      expect(camera.starts, 1);
+      expect((camera.starts, camera.asked), (1, 0), reason: 'no question on the road');
       expect(w.shownTrouble, CameraTrouble.denied);
       w.dismissTrouble();
       expect(w.shownTrouble, isNull);
@@ -162,7 +162,7 @@ void main() {
       d.park();
       w.switchTo(true);
       a.flushMicrotasks();
-      expect((camera.starts, camera.running), (1, false));
+      expect((camera.asked, camera.running), (1, false));
       camera.answer = CameraStart.denied;
       w.switchTo(false);
       w.switchTo(true);

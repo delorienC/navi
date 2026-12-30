@@ -7,14 +7,15 @@ import 'package:navi/services/sign_reader/camera_frame.dart';
 class FakeCamera implements SignCamera {
   CameraStart answer = CameraStart.on;
   bool none = false, running = false;
-  int starts = 0, frames = 0;
+  int starts = 0, asked = 0, frames = 0;
 
   @override
   bool available = true;
 
   @override
-  Future<CameraStart> start() async {
+  Future<CameraStart> start({bool ask = false}) async {
     starts++;
+    if (ask) asked++;
     running = answer == CameraStart.on;
     return answer;
   }
