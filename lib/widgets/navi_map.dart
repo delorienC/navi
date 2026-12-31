@@ -165,6 +165,8 @@ class NaviMap extends StatelessWidget {
           points: line,
           strokeWidth: 6,
           color: warnAmber,
+          borderStrokeWidth: 1.5, // seen on yellow and orange roads, too
+          borderColor: ink,
           pattern: StrokePattern.dashed(segments: const [14, 10]),
         ),
       );

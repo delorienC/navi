@@ -4,7 +4,12 @@ class CameraTexts {
   static const note =
       'Ein Versuch: Die Kamera trägt Schilder selbst ein, ändert damit auch dein Limit und kann sich irren. '
       'Als Zusatz liest sie Länge, Entfernung, Uhrzeit und „bei Nässe“. Andere Zusätze, z. B. „Mo–Fr“, liest sie '
-      'nicht. Schilder nur für Lkw lässt sie weg. Braucht mehr Akku. Navi speichert und sendet keine Bilder.';
+      'nicht. Schilder nur für Lkw lässt sie weg. Braucht mehr Akku. '
+      'Navi speichert nur den Bildausschnitt mit dem Schild auf dem Handy, bis du antwortest, sonst 7 Tage. '
+      'Nichts wird gesendet.';
+
+  /// The small picture of the sign on the check page.
+  static const pictureSemantics = 'Kamerabild des Schilds';
   static const semantics =
       'Schilder-Kamera. Ein Versuch: Die Kamera trägt Schilder selbst ein, '
       'ändert auch dein Limit und kann sich irren.';

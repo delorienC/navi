@@ -88,8 +88,8 @@ int32_t navi_signs(const uint8_t *y, const uint8_t *u, const uint8_t *v, int32_t
     return n;
 }
 
-void navi_sight(const uint8_t *y, int32_t yStride, int32_t width, int32_t height, int32_t rotation, const double *arch,
-                float *out) {
+void navi_sight(const uint8_t *y, const uint8_t *v, int32_t yStride, int32_t uvStride, int32_t uvStep, int32_t width,
+                int32_t height, int32_t rotation, const double *arch, float *out) {
     const Area a = archOf(width, height, rotation, arch).outer;
     long long light = 0, count = 0, fine = 0, coarse = 0;
     // An edge that is sharp rises within a few pixels, a blurred one over many.
@@ -108,4 +108,14 @@ void navi_sight(const uint8_t *y, int32_t yStride, int32_t width, int32_t height
     }
     out[0] = count ? float(light) / count : 0;
     out[1] = coarse > 40 * 50 ? std::min(1.f, float(fine) / coarse) : -1;
+    // An edge counts little: grain is everywhere.
+    long long grain = 0, pairs = 0;
+    for (int row = a.top / 2; row < a.bottom / 2; row += 4) {
+        const uint8_t *r = v + row * uvStride;
+        for (int x = a.left / 2; x + 1 < a.right / 2; x += 4) {
+            grain += std::min(12, std::abs(r[(x + 1) * uvStep] - r[x * uvStep]));
+            pairs++;
+        }
+    }
+    out[2] = pairs ? float(grain) / pairs : 0;
 }

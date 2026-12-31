@@ -60,6 +60,7 @@ void main() {
     final soft = reader.sight(scene(1, 8));
     expect(day.sharp, greaterThan(.6));
     expect(soft.sharp, lessThan(day.sharp - .2));
-    expect(reader.sight(picture(const [])).sharp, -1, reason: 'an empty sky tells nothing');
+    expect(day.grain, lessThan(3));
+    expect(reader.sight(picture(const [], noise: 0)).sharp, -1, reason: 'an empty sky tells nothing');
   });
 }

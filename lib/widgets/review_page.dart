@@ -13,6 +13,7 @@ import '../texts_review.dart';
 import 'palette.dart';
 import 'review_choices.dart';
 import 'review_map.dart';
+import 'review_place.dart';
 import 'review_preview.dart';
 import 'review_question.dart';
 import 'trip_score_window.dart';
@@ -197,11 +198,11 @@ class _ReviewPageState extends State<ReviewPage> {
     );
   }
 
-  Widget _preview(_Row row) => ReviewPreview(
-    row.item,
+  Widget _preview(_Row row) => ReviewPlace(
     key: ValueKey((row.item.id, row.item.at)),
-    now: _c.tripInputs.clock,
-    street: _street(row.item.at),
+    inputs: _c.tripInputs,
+    picture: row.undo == null ? row.item.entry.picture : null,
+    map: ReviewPreview(row.item, now: _c.tripInputs.clock, street: _street(row.item.at)),
   );
 
   Widget _moveControls(_Row row) {

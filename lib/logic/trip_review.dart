@@ -58,6 +58,7 @@ class TripReview {
     game.onTripEnd = () {
       game.forgetFresh();
       _c.limits.plans.endTrip(); // announcements that never came true are checked too
+      inputs.dropPictures((e) => resolve(e) == null); // taken back on the road
       if (inputs.entries.any((e) => !e.checked)) inputs.ask(true);
     };
     return game;

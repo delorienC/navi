@@ -4,6 +4,7 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:navi/services/sign_pictures.dart';
 import 'package:navi/services/sign_reader/camera_frame.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 
@@ -37,8 +38,60 @@ typedef _Signs = int Function(
   Pointer<Float>,
   int,
 );
-typedef _SightC = Void Function(Pointer<Uint8>, Int32, Int32, Int32, Int32, Pointer<Double>, Pointer<Float>);
-typedef _Sight = void Function(Pointer<Uint8>, int, int, int, int, Pointer<Double>, Pointer<Float>);
+typedef _SightC = Void Function(
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+  Pointer<Double>,
+  Pointer<Float>,
+);
+typedef _Sight = void Function(
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  int,
+  int,
+  int,
+  int,
+  int,
+  int,
+  Pointer<Double>,
+  Pointer<Float>,
+);
+typedef _CutC = Void Function(
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+  Float,
+  Float,
+  Float,
+  Pointer<Uint8>,
+);
+typedef _Cut = void Function(
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  int,
+  int,
+  int,
+  int,
+  int,
+  int,
+  double,
+  double,
+  double,
+  Pointer<Uint8>,
+);
 
 typedef _PlacesC = Int32 Function(
   Pointer<Uint8>,
@@ -126,6 +179,7 @@ String buildReader() {
 class NativeReader {
   final _Signs _signs;
   final _Sight _sight;
+  final _Cut _cutOf;
   final _Places _places;
   final _Patch _patchOf;
   final Pointer<Void> Function(int) _take;
@@ -134,6 +188,7 @@ class NativeReader {
   NativeReader._(DynamicLibrary lib, DynamicLibrary c)
     : _signs = lib.lookupFunction<_SignsC, _Signs>('navi_signs'),
       _sight = lib.lookupFunction<_SightC, _Sight>('navi_sight'),
+      _cutOf = lib.lookupFunction<_CutC, _Cut>('navi_cut'),
       _places = lib.lookupFunction<_PlacesC, _Places>('navi_places'),
       _patchOf = lib.lookupFunction<_PatchC, _Patch>('navi_patch'),
       _take = c.lookupFunction<Pointer<Void> Function(Size), Pointer<Void> Function(int)>('malloc'),
@@ -164,14 +219,39 @@ class NativeReader {
     return looks;
   });
 
-  /// How bright (0 to 255) and how sharp (0 to 1) the picture is.
-  ({double light, double sharp}) sight(CameraFrame f, {List<double>? arch}) => _with(f, arch, (y, _, _, where) {
-    final out = _take(8).cast<Float>();
-    _sight(y, f.yStride, f.width, f.height, f.rotation, where, out);
-    final r = (light: out[0], sharp: out[1]);
+  /// The small upright picture (RGBA) of the sign at [at] with its plate.
+  Uint8List cut(CameraFrame f, SignSpot at) => _with(f, null, (y, u, v, _) {
+    const size = SignPictures.width * SignPictures.height * 4;
+    final out = _take(size).cast<Uint8>();
+    _cutOf(
+      y,
+      u,
+      v,
+      f.yStride,
+      f.uvStride,
+      f.uvPixelStride,
+      f.width,
+      f.height,
+      f.rotation,
+      at.x,
+      at.y,
+      at.radius,
+      out, //
+    );
+    final bytes = Uint8List.fromList(out.asTypedList(size));
     _give(out.cast());
-    return r;
+    return bytes;
   });
+
+  /// How bright (0 to 255), how sharp (0 to 1) and how grainy the picture is.
+  ({double light, double sharp, double grain}) sight(CameraFrame f, {List<double>? arch}) =>
+      _with(f, arch, (y, _, v, where) {
+        final out = _take(12).cast<Float>();
+        _sight(y, v, f.yStride, f.uvStride, f.uvPixelStride, f.width, f.height, f.rotation, where, out);
+        final r = (light: out[0], sharp: out[1], grain: out[2]);
+        _give(out.cast());
+        return r;
+      });
 
   /// The places in an upright picture that may be a limit, or with [shapes] another sign.
   List<SignSpot> places(CameraFrame f, {required bool shapes}) => _with(f, null, (y, u, v, _) {

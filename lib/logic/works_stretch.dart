@@ -8,7 +8,7 @@ import 'turn_detector.dart';
 /// the driver or the camera sees their end. Nothing is guessed: once the car has turned
 /// off, or the position was lost for long, their length stays unknown.
 class WorksStretch {
-  static const _keepEvery = 25.0, _gap = 1000.0;
+  static const _keepEvery = 25.0, _gap = 1000.0, _most = 50000.0;
 
   final _way = <LatLng>[];
   final _turns = TurnDetector();
@@ -46,6 +46,7 @@ class WorksStretch {
       return false;
     }
     _driven += step;
+    if (_driven > _most) _lost = true; // their end was missed
     if (distanceMeters(_way.last, pos) >= _keepEvery) _way.add(pos);
     final meters = _meters;
     return meters != null && _driven >= meters;

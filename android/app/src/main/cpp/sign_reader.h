@@ -16,8 +16,20 @@ __attribute__((visibility("default"))) int32_t navi_signs(const uint8_t *y, cons
                    int32_t uvStep, int32_t width, int32_t height, int32_t rotation, const double *arch, int32_t all,
                    float *out, int32_t most);
 
-/// How bright the picture is (0 to 255) and how sharp (0 to 1; -1: nothing to tell it by),
-/// where signs are looked for.
-__attribute__((visibility("default"))) void navi_sight(const uint8_t *y, int32_t yStride, int32_t width, int32_t height, int32_t rotation, const double *arch,
-                float *out);
+/// Numbers that [navi_sight] tells.
+constexpr int kNaviSight = 3;
+
+/// How bright the picture is (0 to 255), how sharp (0 to 1; -1: nothing to tell it by) and
+/// how much its red differs from place to place (grain in the dark), where signs are
+/// looked for.
+__attribute__((visibility("default"))) void navi_sight(const uint8_t *y, const uint8_t *v, int32_t yStride, int32_t uvStride, int32_t uvStep,
+                int32_t width, int32_t height, int32_t rotation, const double *arch, float *out);
+
+/// The size of the small picture of a sign.
+constexpr int kNaviCutWide = 96, kNaviCutTall = 144;
+
+/// Writes the small upright picture (RGBA) of the sign at [x], [y] with the plate below it.
+__attribute__((visibility("default"))) void navi_cut(const uint8_t *y, const uint8_t *u, const uint8_t *v, int32_t yStride, int32_t uvStride,
+              int32_t uvStep, int32_t width, int32_t height, int32_t rotation, float atX, float atY, float radius,
+              uint8_t *out);
 }

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:latlong2/latlong.dart';
 
 import '../services/geo_math.dart';
@@ -37,7 +39,7 @@ class CameraEntry {
 
   /// Signs that may be for those who turn off, and until when the car may still do so.
   static const _mayTurnOff = Duration(seconds: 20);
-  ({Seen what, SignPlate? plate, DateTime at, LatLng place, double? heading, NaviController c})? _asked;
+  ({Seen what, SignPlate? plate, DateTime at, LatLng place, double? heading, NaviController c, Uint8List? cut})? _asked;
 
   final _waiting = <({SignSighting sign, LatLng at, double ahead})>[];
   Future<void> _running = Future.value();
@@ -62,6 +64,7 @@ class CameraEntry {
       asked.heading,
       sign: kmh,
       heard: CameraTexts.heard,
+      picture: asked.cut,
       when: inputs.clock.subtract(asked.c.limits.clock.difference(asked.at)),
     );
   }
@@ -86,7 +89,7 @@ class CameraEntry {
     } else if (asked != null && c.limits.routeLimits?.onSlipRoad == true) {
       _asked = null; // the car took the exit: the sign was for it
       _running = _running
-          .then((_) => c.mic.enterSeen(asked.what, asked.plate))
+          .then((_) => c.mic.enterSeen(asked.what, asked.plate, asked.cut))
           .then<void>((_) {})
           .catchError((Object _) {});
     }
@@ -122,8 +125,8 @@ class CameraEntry {
       _askLater(); // the one before
       _asked = wet || c.me == null
           ? null
-          : (what: what, plate: plate, at: c.limits.clock, place: c.me!, heading: c.heading, c: c);
-      c.mic.askSeen(what, plate);
+          : (what: what, plate: plate, at: c.limits.clock, place: c.me!, heading: c.heading, c: c, cut: sign.cut);
+      c.mic.askSeen(what, plate, sign.cut);
       return _done(sign, SeenAs.asked);
     }
     if (what.kmh != null) _askLater(); // a newer limit: no answer on the road any more
@@ -133,7 +136,7 @@ class CameraEntry {
     final known =
         (last != null && now.difference(last) < _twice) ||
         (!more && what.kmh != null && what.kmh == c.limits.shownLimit) ||
-        !await c.mic.enterSeen(what, plate);
+        !await c.mic.enterSeen(what, plate, sign.cut);
     if (!known) _entered[(what, plate)] = now;
     if (known) _agrees(what);
     _done(sign, known ? SeenAs.known : SeenAs.entered);

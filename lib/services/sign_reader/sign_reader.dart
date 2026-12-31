@@ -49,6 +49,16 @@ List<SignLook> looksFrom(Float32List numbers) => [
       ),
 ];
 
+/// The small pictures that belong to the looks in [numbers], by look.
+Map<SignLook, Uint8List> cutsFrom(List<SignLook> looks, Float32List numbers, List<Object?> cuts) {
+  final at = <(double, double, double), Uint8List>{
+    for (var i = 0; i < cuts.length && (i + 1) * _perLook <= numbers.length; i++)
+      if (cuts[i] case final Uint8List cut)
+        (numbers[i * _perLook], numbers[i * _perLook + 1], numbers[i * _perLook + 2]): cut,
+  };
+  return {for (final l in looks) l: ?at[(l.ring.x, l.ring.y, l.ring.radius)]};
+}
+
 Seen? _what(int sign) => switch (sign) {
   >= 1 && <= 13 => (kmh: sign * 10, sign: null),
   >= 100 when sign - 100 < SeenSign.values.length => (kmh: null, sign: SeenSign.values[sign - 100]),

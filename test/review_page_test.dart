@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,11 +14,13 @@ import 'package:navi/logic/road_report.dart';
 import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/logic/trip_inputs.dart';
 import 'package:navi/services/geo_math.dart';
+import 'package:navi/services/sign_pictures.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/texts_camera.dart';
 import 'package:navi/widgets/review_gate.dart';
 import 'package:navi/widgets/review_menu_entry.dart';
 import 'package:navi/widgets/review_page.dart';
+import 'package:navi/widgets/review_place.dart';
 import 'package:navi/widgets/review_preview.dart';
 import 'package:navi/widgets/review_question.dart';
 import 'package:navi/widgets/trip_score_window.dart';
@@ -26,6 +30,27 @@ import 'support/fake_speech.dart';
 import 'support/fakes.dart';
 
 const _here = LatLng(50, 10);
+
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+/// Pictures without a disk.
+class _Pictures extends SignPictures {
+  final kept = <String, Uint8List>{};
+  @override
+  String? save(Uint8List rgba) {
+    kept['a'] = rgba;
+    return 'a';
+  }
+
+  @override
+  Future<Uint8List?> read(String name) async => kept[name];
+  @override
+  Future<void> delete(String name) async => kept.remove(name);
+  @override
+  Future<void> keepOnly(Set<String> names) async => kept.removeWhere((k, _) => !names.contains(k));
+}
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
@@ -40,6 +65,7 @@ Future<void> _run(
   Future<void> Function(NaviController c) body, {
   Size size = const Size(375, 667),
   double textScale = 1,
+  SignPictures? pictures,
 }) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = size;
@@ -52,6 +78,7 @@ Future<void> _run(
       voice: TestVoice(),
       speech: FakeSpeech(),
       keepAwake: TestKeepAwake(),
+      pictures: pictures,
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -285,6 +312,28 @@ void main() {
       expect(find.text('Später'), findsNothing);
     });
   });
+
+  for (final size in const [Size(412, 915), Size(915, 412)]) {
+    testWidgets('the picture of the sign stands beside the map until the answer, $size', (tester) async {
+      final pictures = _Pictures();
+      await _run(tester, size: size, pictures: pictures, (c) async {
+        c.tripInputs.add(TripKind.asked, _here, 0, sign: 70, heard: CameraTexts.heard, picture: _png);
+        await _end(tester, c);
+        await _tap(tester, 'Prüfen');
+        final picture = find.byType(Image), map = find.byType(ReviewPreview);
+        final alone = tester.getSize(map).width;
+        expect(picture, findsNothing, reason: 'the first two were said');
+        await _tap(tester, 'Alle stimmen (2)');
+        expect(tester.getSize(picture), ReviewPlace.size);
+        expect(tester.widget<Image>(picture).semanticLabel, CameraTexts.pictureSemantics);
+        expect(tester.getSize(map).width, closeTo(alone - 128, 1));
+        expect(tester.getRect(map).left - tester.getRect(picture).right, 8);
+        await _answer(tester, 'Galt Tempo 70 für dich?', 'Nein');
+        expect(picture, findsNothing);
+        expect(pictures.kept, isEmpty);
+      });
+    });
+  }
 
   testWidgets('with large text the buttons stand below each other', (tester) async {
     for (final (scale, below) in const [(1.0, false), (1.3, true)]) {

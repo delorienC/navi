@@ -9,6 +9,9 @@ class CameraTally {
   /// Signs seen in more than one picture, and those that went by without being read.
   int signs = 0, lost = 0;
 
+  /// By how light it is: grain in the dark looks like signs.
+  final _by = {for (final l in _Light.values) l: _Work()};
+
   final _light = _Mean(), _sharp = _Mean(), _millis = _Mean(), _iso = _Mean(), _lens = _Mean();
   final _poor = <PoorSight, int>{};
   String? _size;
@@ -23,6 +26,7 @@ class CameraTally {
     }
     _rings += v.looks.length;
     _maybe += v.looks.where((l) => l.chance >= .5).length;
+    _by[_Light.of(v.light)]!.add(v, all: all);
     _light.add(v.light);
     _sharp.add(v.sharp);
     final nanos = v.nanos;
@@ -48,6 +52,42 @@ class CameraTally {
     'lens': _lens.value,
     'size': _size,
     for (final MapEntry(:key, :value) in _poor.entries) key.name: value,
+    for (final MapEntry(:key, :value) in _by.entries)
+      if (value.pictures > 0) 'in_${key.name}': value.toJson(),
+  };
+}
+
+enum _Light {
+  dark,
+  dusk,
+  day;
+
+  static _Light of(double light) => light < 30 ? dark : (light < 60 ? dusk : day);
+}
+
+/// How much work the pictures were: the places looked at closely, the time and the grain.
+class _Work {
+  int pictures = 0;
+  final _limits = _Mean(), _others = _Mean(), _ms = _Mean(), _allMs = _Mean(), _grain = _Mean(), _iso = _Mean();
+
+  void add(SignView v, {required bool all}) {
+    pictures++;
+    final limits = v.looks.where((l) => l.what.kmh != null).length;
+    _limits.add(limits);
+    _others.add(all ? v.looks.length - limits : null);
+    (all ? _allMs : _ms).add(v.ms);
+    _grain.add(v.grain);
+    _iso.add(v.iso);
+  }
+
+  Map<String, Object?> toJson() => {
+    'pictures': pictures,
+    'limit_places': _limits.value,
+    'other_places': _others.value,
+    'ms': _ms.value,
+    'ms_all': _allMs.value,
+    'grain': _grain.value,
+    'iso': _iso.value,
   };
 }
 

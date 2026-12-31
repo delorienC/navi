@@ -63,15 +63,13 @@ private const val UPPER = 0.6
 /// Longer than this no camera needs to focus.
 private const val FOCUS_WAIT_S = 3L
 
-/// Numbers per sign, see sign_reader.h.
-private const val PER_LOOK = 9
 private const val NANOS = 1_000_000_000L
 
 /// A picture that does not come within this time is answered with nothing.
 private const val FRAME_WAIT_MS = 500L
 
 /// Pictures of the back camera for Dart, only while asked for. Nothing is shown,
-/// recorded, saved or logged, and no sound is touched.
+/// recorded, saved or logged here, and no sound is touched.
 ///
 /// A picture is only copied when Dart waits for one; all others are closed at
 /// once. All members are used on the main thread, except [waiting].
@@ -447,15 +445,17 @@ class CameraFrames :
         val began = SystemClock.elapsedRealtime()
         val numbers = SignReader.look(image, rotation, arch, all) ?: return null
         val cut = upper(image.width, image.height, rotation)
-        val looks = numbers.copyOfRange(2, numbers.size)
-        for (i in looks.indices step PER_LOOK) {
+        val looks = numbers.copyOfRange(SignReader.SIGHT, numbers.size)
+        for (i in looks.indices step SignReader.LOOK) {
             looks[i] -= cut.x
             looks[i + 1] -= cut.y
         }
         return mapOf(
             "looks" to looks,
+            "cuts" to SignReader.cuts(image, rotation, numbers),
             "light" to numbers[0].toDouble(),
             "sharp" to numbers[1].toDouble(),
+            "grain" to numbers[2].toDouble(),
             "width" to cut.width,
             "height" to cut.height,
             "rotation" to rotation,

@@ -11,6 +11,7 @@ import '../services/osm_notes_service.dart';
 import '../services/exit_service.dart';
 import '../services/overpass_service.dart';
 import '../services/routing_service.dart';
+import '../services/sign_pictures.dart';
 import '../services/speech_listener.dart';
 import '../services/storage_service.dart';
 import '../services/traffic_service.dart';
@@ -57,7 +58,6 @@ class NaviController extends ChangeNotifier {
   final VoiceService _voice;
   final KeepAwake _awake;
   late final SpeechListener _speech;
-  final OsmNotesService _osmNotes;
   final DateTime Function() _now;
 
   /// How long the navigation stays on after arriving before it ends itself.
@@ -75,6 +75,7 @@ class NaviController extends ChangeNotifier {
     OverpassService? overpass,
     TrafficService? traffic,
     OsmNotesService? osmNotes,
+    SignPictures? pictures,
     DateTime Function()? now,
     this.arrivalTimeout = const Duration(seconds: 20),
   }) : _geocoder = geocoder ?? GeocodingService(),
@@ -82,7 +83,6 @@ class NaviController extends ChangeNotifier {
        _storage = storage ?? StorageService(),
        _voice = voice ?? VoiceService(),
        _awake = keepAwake ?? KeepAwake(),
-       _osmNotes = osmNotes ?? OsmNotesService(),
        _now = now ?? DateTime.now {
     gps = GpsTracker(
       location ?? LocationService(),
@@ -94,7 +94,7 @@ class NaviController extends ChangeNotifier {
     );
     _rerouter = Rerouter(_router, _now);
     prefs = DrivePrefs(_storage, _voice, _changed);
-    noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
+    noteCenter = NoteCenter(service: osmNotes ?? OsmNotesService(), storage: _storage, now: _now, onChange: _changed);
     _speech = speech ?? PlatformSpeechListener(voice: _voice);
     ahead = AheadWatch(
       echo: EchoGuard(_now, _voice),
@@ -170,7 +170,7 @@ class NaviController extends ChangeNotifier {
       disposed: () => _disposed,
       where: () => (me: _me, heading: _heading, accuracy: _accuracy, speed: _speed),
     );
-    tripInputs = TripInputs(storage: _storage, now: _now)..addListener(_changed);
+    tripInputs = TripInputs(storage: _storage, pictures: pictures, now: _now)..addListener(_changed);
     TripReview(this).listen();
     unawaited(limits.loadMarks());
   }

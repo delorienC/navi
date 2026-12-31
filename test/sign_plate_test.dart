@@ -5,6 +5,7 @@ import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/seen_signs.dart';
 import 'package:navi/logic/time_window.dart';
 import 'package:navi/logic/voice_command.dart';
+import 'package:navi/services/sign_pictures.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
 import 'package:navi/services/sign_reader/sign_plate.dart';
 
@@ -16,7 +17,11 @@ void main() {
         int.parse(RegExp('$name = (\\d+)').firstMatch(File(file).readAsStringSync())![1]!);
     const main = 'android/app/src/main';
     final reader = number('$main/cpp/sign_reader.h', 'kNaviLook');
-    expect(number('$main/kotlin/io/github/delorienc/navi/CameraFrames.kt', 'PER_LOOK'), reader);
+    const kotlin = '$main/kotlin/io/github/delorienc/navi/SignReader.kt';
+    expect(number(kotlin, 'LOOK'), reader);
+    expect(number(kotlin, 'SIGHT'), number('$main/cpp/sign_reader.h', 'kNaviSight'));
+    expect(number('$main/cpp/sign_reader.h', 'kNaviCutWide'), SignPictures.width);
+    expect(number('$main/cpp/sign_reader.h', 'kNaviCutTall'), SignPictures.height);
     expect(number('lib/services/sign_reader/sign_reader.dart', '_perLook'), reader);
   });
 

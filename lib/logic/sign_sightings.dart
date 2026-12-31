@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
 
@@ -25,6 +26,17 @@ class SignSighting {
 
   /// How far (m) it stood to the right of where the camera looks; less than 0: left.
   double aside = 0;
+
+  /// The best small picture of it, for the driver to look at after the drive.
+  Uint8List? cut;
+  double _cutWorth = 0;
+
+  void _keep(Uint8List? picture) {
+    final worth = last.sure * last.ring.radius;
+    if (picture == null || worth <= _cutWorth) return;
+    cut = picture;
+    _cutWorth = worth;
+  }
 
   /// How much speaks for each sign: a sure picture counts more than two poor ones.
   final _for = <Seen, double>{};
@@ -104,6 +116,7 @@ class SignSightings {
     LatLng? place,
     double? heading,
     double Function(SignLook look)? aside,
+    Uint8List? Function(SignLook look)? cut,
   }) {
     final lost = <SignSighting>[];
     final noticed = <SignSighting>[], read = <SignSighting>[], passed = <SignSighting>[];
@@ -113,7 +126,11 @@ class SignSightings {
         return a == null || _apart(b.last, look) < _apart(a.last, look) ? b : a;
       });
       if (same == null) {
-        _open.add(SignSighting(look, now, place, heading)..aside = aside?.call(look) ?? 0);
+        _open.add(
+          SignSighting(look, now, place, heading)
+            ..aside = aside?.call(look) ?? 0
+            .._keep(cut?.call(look)),
+        );
         continue;
       }
       free.remove(same);
@@ -122,6 +139,7 @@ class SignSightings {
         ..seenAt = now
         ..place = place
         ..heading = heading
+        .._keep(cut?.call(look))
         ..aside = aside?.call(look) ?? 0;
       if (same.pictures == 2) noticed.add(same);
     }

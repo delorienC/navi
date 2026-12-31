@@ -1,8 +1,13 @@
+import 'dart:typed_data';
+
 import 'sign_reader.dart';
 
 /// What the camera saw in one picture: the signs, and how good the picture was.
 class SignView {
   final List<SignLook> looks;
+
+  /// Small pictures of what may be read, see SignPictures.
+  final Map<SignLook, Uint8List> cuts;
 
   /// The size in pixels of the part the camera gives, and the degrees to turn it
   /// clockwise until it is upright.
@@ -12,6 +17,9 @@ class SignView {
   /// [sharp] is null where nothing in the picture tells it.
   final double light;
   final double? sharp;
+
+  /// How much the colour differs from place to place: grain in the dark.
+  final double? grain;
 
   /// How long reading took.
   final int ms;
@@ -28,6 +36,8 @@ class SignView {
     this.rotation = 0,
     this.light = 110,
     this.sharp,
+    this.grain,
+    this.cuts = const {},
     this.ms = 0,
     this.nanos,
     this.iso,

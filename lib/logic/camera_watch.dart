@@ -26,7 +26,8 @@ export 'camera_marks.dart' show SignMark;
 enum CameraTrouble { denied, failed }
 
 /// The camera for signs: while driving it looks for signs in the pictures of the back
-/// camera, and what it has read is put in as if the driver had said it. No picture is kept.
+/// camera, and what it has read is put in as if the driver had said it. Only a small picture of the sign
+/// is kept until it is checked (SignPictures).
 class CameraWatch extends ChangeNotifier {
   /// The one of the app; the screens read it.
   static CameraWatch instance = CameraWatch(PlatformSignCamera(), log: TestLog.instance);
@@ -129,6 +130,7 @@ class CameraWatch extends ChangeNotifier {
     _hidden = hidden;
     _forget();
     _missing = 0;
+    if (!hidden) _c?.tripInputs.dropOldPictures();
     notifyListeners();
   }
 
@@ -331,6 +333,7 @@ class CameraWatch extends ChangeNotifier {
       place: place,
       heading: heading,
       aside: view.aside,
+      cut: (look) => view.cuts[look],
     );
     _tally.signs += noticed.length;
     _tally.lost += lost.length;

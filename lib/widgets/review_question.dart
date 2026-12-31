@@ -70,10 +70,7 @@ class ReviewQuestion extends StatelessWidget {
               if (active && map != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(height: mapHeight, child: map),
-                  ),
+                  child: SizedBox(height: mapHeight, child: map),
                 ),
               // An answered one keeps its place; a tap brings its buttons back.
               if (deleted || active || !item.checked)

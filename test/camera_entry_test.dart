@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -14,6 +16,7 @@ import 'package:navi/logic/voice_control.dart';
 import 'package:navi/logic/works_stretch.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/overpass_service.dart';
+import 'package:navi/services/sign_pictures.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
 import 'package:navi/services/sign_reader/sign_plate.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
@@ -37,8 +40,11 @@ void main() {
     body, {
     bool game = false,
     OverpassService? roads,
+    Uint8List? cut,
   }) {
-    final camera = FakeCamera()..road = () => seen;
+    final camera = FakeCamera()
+      ..road = (() => seen)
+      ..cut = cut;
     seen = [];
     northDrive((c, d, a) {
       c.game.setOn(game);
@@ -205,6 +211,26 @@ void main() {
       expect((r.open, r.kmh), (false, 60));
       expect(lineLength(r.way), closeTo(600, 45));
       expect(c.limits.shownLimit, 60);
+    });
+  });
+
+  test('the picture of a sign stays with its entry until "Weg", an answer, or for 7 days', () {
+    final cut = Uint8List(SignPictures.width * SignPictures.height * 4);
+    drive(cut: cut, game: true, (c, d, a, w, see) {
+      see(700, sign(80));
+      see(900, shape(SeenSign.priorityRoad));
+      see(1100, sign(60));
+      List<bool> has() => [for (final e in c.tripInputs.entries) e.picture != null];
+      expect(has(), [true, true, true]);
+      c.mic.rejectSeen();
+      a.flushMicrotasks();
+      expect(has(), [true, true, false], reason: '"Weg"');
+      final review = TripReview(c);
+      review.confirm(review.items().first);
+      expect(has().take(2), [false, true], reason: 'answered');
+      d.now = d.now.add(const Duration(days: 7));
+      c.tripInputs.add(TripKind.unclear, NorthDrive.at(0), 0);
+      expect(has().any((x) => x), isFalse, reason: 'too old');
     });
   });
 

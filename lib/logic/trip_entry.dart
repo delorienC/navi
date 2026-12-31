@@ -50,6 +50,9 @@ class TripEntry {
   /// For [TripKind.gone]: the roadworks and the stretches of their limit, to bring them back.
   final List<String> saved;
 
+  /// The name of the small picture of the sign; gone once it is checked.
+  final String? picture;
+
   const TripEntry({
     required this.id,
     required this.kind,
@@ -63,9 +66,10 @@ class TripEntry {
     this.tapped = false,
     this.checked = false,
     this.saved = const [],
+    this.picture,
   });
 
-  TripEntry copyWith({int? id, String? ref, LatLng? at, bool? checked, int? sign}) => TripEntry(
+  TripEntry copyWith({int? id, String? ref, LatLng? at, bool? checked, int? sign, bool noPicture = false}) => TripEntry(
     id: id ?? this.id,
     kind: kind,
     at: at ?? this.at,
@@ -78,6 +82,7 @@ class TripEntry {
     tapped: tapped,
     checked: checked ?? this.checked,
     saved: saved,
+    picture: noPicture || (checked ?? this.checked) ? null : picture,
   );
 
   String encode() => jsonEncode({
@@ -94,6 +99,7 @@ class TripEntry {
     if (tapped) 'tap': true,
     if (checked) 'ok': true,
     if (saved.isNotEmpty) 'saved': saved,
+    'pic': ?picture,
   });
 
   /// Null for a broken entry.
@@ -114,6 +120,7 @@ class TripEntry {
         heard: m['heard'] as String?,
         tapped: m['tap'] == true,
         checked: m['ok'] == true,
+        picture: m['pic'] as String?,
         saved: [...?(m['saved'] as List?)?.cast<String>()],
       );
     } catch (_) {

@@ -16,10 +16,11 @@ extension VoiceControlCamera on VoiceControl {
   SignPlate? get bannerPlate => bannerAsks == null ? null : _askedPlate;
 
   /// Tells of the sign [what] without putting it in. A sign that was put in goes first.
-  void askSeen(Seen what, [SignPlate? plate]) {
+  void askSeen(Seen what, [SignPlate? plate, Uint8List? cut]) {
     if (bannerSeen) return;
     final name = seenName(what, plate), wet = plate?.kind == PlateKind.wet;
     _askedPlate = plate;
+    _askedCut = cut;
     _show(wet ? CameraTexts.wet(name) : CameraTexts.unsure(name), stays: seenFor, asks: what);
   }
 
@@ -34,12 +35,13 @@ extension VoiceControlCamera on VoiceControl {
     if (what == null) return;
     _clearBanner();
     _changed();
-    await enterSeen(what, plate);
+    await enterSeen(what, plate, _askedCut);
   }
 
   /// Puts in what stands on the sign [what] at the car. False if it is there already.
-  Future<bool> enterSeen(Seen what, [SignPlate? plate]) async {
+  Future<bool> enterSeen(Seen what, [SignPlate? plate, Uint8List? cut]) async {
     final before = _actions.inputs, game = _actions.game;
+    final inputs = _actions.car.tripInputs, had = {for (final e in inputs.entries) e.id};
     final spoke = _speechAt, said = _lastSigns;
     final wasThere = _cue;
     await game.load();
@@ -51,10 +53,17 @@ extension VoiceControlCamera on VoiceControl {
       final works = commandsFor(what, plate: plate, inRoadworks: _actions.car.reports.openRoadworks != null);
       for (final c in works) {
         final end = c is EndRoadworks ? _worksBack() : null;
-        await _actions.car.tripInputs.heardFrom(CameraTexts.heard, () => _run(c));
+        await _actions.car.tripInputs.heardFrom(CameraTexts.heard, () => _run(c), picture: cut);
         if (end != null) _actions.remember(end);
       }
-      back = _actions.undoSince(before);
+      final undo = _actions.undoSince(before);
+      final made = {for (final e in inputs.entries) e.id}.difference(had);
+      back = undo == null
+          ? null
+          : () async {
+              await undo();
+              inputs.dropPictures((e) => made.contains(e.id));
+            };
     } finally {
       _speechAt = spoke;
       _lastSigns = said;

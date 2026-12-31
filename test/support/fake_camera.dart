@@ -15,6 +15,10 @@ class FakeCamera implements SignCamera {
   /// What is seen in the next picture; the picture has the size of [picture].
   List<SignLook> Function() road = () => const [];
 
+  /// The small picture that comes with each of them, and the grain.
+  Uint8List? cut;
+  double? grain;
+
   /// How the pictures are.
   double light = 110;
   double? sharp = .6;
@@ -69,7 +73,20 @@ class FakeCamera implements SignCamera {
     frames++;
     if (takes > Duration.zero) await Future<void>.delayed(takes);
     if (none || !running) return null;
-    return SignView(road(), width: 320, height: 180, light: light, sharp: sharp, ms: ms, nanos: nanos, iso: iso);
+    final looks = road();
+    final cuts = {for (final l in looks) l: ?cut};
+    return SignView(
+      looks,
+      cuts: cuts,
+      grain: grain,
+      width: 320,
+      height: 180,
+      light: light,
+      sharp: sharp,
+      ms: ms,
+      nanos: nanos,
+      iso: iso,
+    );
   }
 
   @override
