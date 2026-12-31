@@ -133,7 +133,10 @@ class NaviMap extends StatelessWidget {
       if (blue != null) {
         polylines.add(
           Polyline(
-            points: blue.points,
+            // What is driven goes. The arrow glides after the last fix: a second more stays.
+            points: c.navigating && identical(blue, r)
+                ? restOfLine(r.points, r.cumulative, c.along - c.speed)
+                : blue.points,
             strokeWidth: 8,
             color: routeBlue,
             borderStrokeWidth: 2.5,

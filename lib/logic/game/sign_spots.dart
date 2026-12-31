@@ -39,11 +39,16 @@ List<SignSpot> signSpotsNear(
   final near = <({RoadSign sign, double meters, bool behind})>[];
   for (final s in signs) {
     if (left.containsKey(s.id)) continue;
-    final meters = distanceMeters(me, s.at);
-    if (meters > before || !RoadSign.sameWay(s.bearing, heading)) continue;
-    if (onWay != null && onWay(s.at, s.bearing) == null) continue;
-    final behind = heading != null && meters > 5 && !RoadSign.sameWay(bearingDegrees(me, s.at), heading, within: 90);
-    if (meters > showAfter && (behind || heading == null)) continue;
+    // On the way of the car its metres count, not those through the air: where the way
+    // makes a loop, a sign that comes much later may stand close by.
+    final way = onWay?.call(s.at, s.bearing);
+    if (onWay != null && way == null) continue;
+    final meters = way?.abs() ?? distanceMeters(me, s.at);
+    if (meters > before || way == null && !RoadSign.sameWay(s.bearing, heading)) continue;
+    final behind = way != null
+        ? way < -5
+        : heading != null && meters > 5 && !RoadSign.sameWay(bearingDegrees(me, s.at), heading, within: 90);
+    if (meters > showAfter && (behind || way == null && heading == null)) continue;
     if (behind && s.length != null) continue;
     if ((behind || meters <= 5) && !said.contains(s.id)) continue;
     near.add((sign: s, meters: meters, behind: behind));

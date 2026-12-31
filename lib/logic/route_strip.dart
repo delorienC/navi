@@ -35,8 +35,9 @@ class RouteStrip {
   static int _square(double y, double x) => (y / _side).floor() * 1000000 + (x / _side).floor();
 
   /// The metres along the route next to the place, null if it is farther away
-  /// than [within] metres (at most 70).
-  double? along(int lat, int lon, {required double within}) {
+  /// than [within] metres (at most 70). [fits]: whether a place on the route can be
+  /// meant; where the route crosses itself the nearest one may be the wrong one.
+  double? along(int lat, int lon, {required double within, bool Function(double metres)? fits}) {
     var best = within * within;
     double? found;
     for (var dy = -1; dy <= 1; dy++) {
@@ -44,8 +45,10 @@ class RouteStrip {
         for (final n in _squares[_square(lat + dy * _side * 1.0, lon + dx * _side * 1.0)] ?? const <int>[]) {
           final (d2, t) = _toSegment(_y[n - 1], _x[n - 1], _y[n], _x[n], lat * 1.0, lon * 1.0, _lonMetres);
           if (d2 > best) continue;
+          final at = _at[n - 1] + (_at[n] - _at[n - 1]) * t;
+          if (fits != null && !fits(at)) continue;
           best = d2;
-          found = _at[n - 1] + (_at[n] - _at[n - 1]) * t;
+          found = at;
         }
       }
     }

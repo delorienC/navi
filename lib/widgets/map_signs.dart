@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/game/road_sign.dart';
@@ -19,6 +20,9 @@ import 'town_sign.dart';
 /// the way is not known: said and not shown looks like not understood.
 const freshSignNear = 80.0;
 
+/// A sign goes from the map once the car is this far past it (m).
+const _passed = 10.0;
+
 /// An own limit in a group: smaller, so that its blue ring covers no neighbour.
 const _limitSize = 28.0;
 
@@ -38,24 +42,29 @@ const _ranks = {
 /// driver, the newest first, and then those of OpenStreetMap.
 List<MapSign> mapSigns(NaviController c) {
   final me = c.me;
-  bool fresh(RoadSign s) => me != null && c.game.isFresh(s) && distanceMeters(s.at, me) <= freshSignNear;
+  bool near(LatLng at) => me != null && distanceMeters(at, me) <= freshSignNear;
+  bool fresh(RoadSign s) => c.game.isFresh(s) && c.game.scored(s) && near(s.at);
+  bool comes(LatLng at, double? bearing) => (c.way.ahead(at, bearing) ?? double.negativeInfinity) >= -_passed;
   final gates = [
     for (final g in c.limits.townGates.reversed)
-      if (c.way.holds(g.at, g.inward) || c.way.holds(g.at, (g.inward + 180) % 360)) g,
+      if (comes(g.at, g.inward) || comes(g.at, (g.inward + 180) % 360)) g,
   ];
   final marks = [
     for (final m in c.limits.marks)
-      if (m.current || c.way.holds(m.at, m.bearing)) m,
+      if (m.current && near(m.at) || comes(m.at, m.bearing)) m,
   ];
   final own = [
     if (c.game.shows)
       for (final s in c.game.signs.reversed)
-        if (c.way.holds(s.at, s.bearing) || fresh(s)) s,
+        if (comes(s.at, s.bearing) || fresh(s)) s,
   ];
-  final provided = c.way.providedSigns(
-    ownLimits: [for (final g in gates) g.at, for (final m in marks) m.at],
-    ownSigns: own,
-  );
+  final provided = [
+    for (final p in c.way.providedSigns(
+      ownLimits: [for (final g in gates) g.at, for (final m in marks) m.at],
+      ownSigns: own,
+    ))
+      if (comes(p.at, null)) p,
+  ];
   return [
     for (final g in gates) gateSign(g, c.heading),
     for (final m in marks) limitSign(m),

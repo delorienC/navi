@@ -40,9 +40,16 @@ class WayAhead {
   /// Metres along the line of a sign at [at] seen when driving [bearing] (null:
   /// unknown); null if it does not stand on this way in this direction.
   double? along(LatLng at, double? bearing, {double within = beside}) {
-    final m = _strip.along((at.latitude * 1e5).round(), (at.longitude * 1e5).round(), within: within);
-    if (m == null || bearing == null) return m;
-    final a = pointAlong(line, _lengths, math.max(0, m - 10)), b = pointAlong(line, _lengths, m + 10);
-    return distanceMeters(a, b) < 1 || angleBetween(bearing, bearingDegrees(a, b)) <= sameWay ? m : null;
+    bool leads(double m) {
+      final a = pointAlong(line, _lengths, math.max(0, m - 10)), b = pointAlong(line, _lengths, m + 10);
+      return distanceMeters(a, b) < 1 || angleBetween(bearing!, bearingDegrees(a, b)) <= sameWay;
+    }
+
+    return _strip.along(
+      (at.latitude * 1e5).round(),
+      (at.longitude * 1e5).round(),
+      within: within,
+      fits: bearing == null ? null : leads,
+    );
   }
 }

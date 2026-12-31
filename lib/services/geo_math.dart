@@ -110,6 +110,15 @@ LineProjection projectOnLine(
   return best;
 }
 
+/// What is left of the line after [meters].
+List<LatLng> restOfLine(List<LatLng> pts, List<double> cumulative, double meters) => meters <= 0
+    ? pts
+    : [
+        pointAlong(pts, cumulative, meters),
+        for (var i = 0; i < pts.length; i++)
+          if (cumulative[i] > meters) pts[i],
+      ];
+
 /// The point [meters] along the line.
 LatLng pointAlong(List<LatLng> pts, List<double> cumulative, double meters) {
   if (pts.isEmpty) throw ArgumentError('leere Linie');
