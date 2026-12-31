@@ -80,4 +80,38 @@ void main() {
   test('only limits are asked about', () {
     expect(others(20, look: shape(SeenSign.giveWay)), isFalse);
   });
+
+  group('a sign that is no limit', () {
+    bool elsewhere(SignLook look, double aside) => CameraSide.elsewhere(
+      SignSighting(look, DateTime(2026), _at(0))
+        ..what = look.what
+        ..aside = aside,
+    );
+
+    test('"no entry" is never for the car that drives past it', () {
+      for (final aside in [-9.0, -2.0, 3.0]) {
+        expect(elsewhere(shape(SeenSign.noEntry), aside), isTrue, reason: '$aside');
+      }
+    });
+
+    test('signs about who goes first are for this road only on the right', () {
+      for (final s in [SeenSign.giveWay, SeenSign.stop, SeenSign.priority, SeenSign.priorityRoad]) {
+        expect(elsewhere(shape(s), -5), isTrue, reason: s.name);
+        expect(elsewhere(shape(s), -.5), isFalse, reason: s.name);
+        expect(elsewhere(shape(s), 4), isFalse, reason: s.name);
+      }
+    });
+
+    test('other signs count on the left, too, but not far beside the road', () {
+      for (final s in [SeenSign.noOvertaking, SeenSign.allEnd, SeenSign.danger]) {
+        expect(elsewhere(shape(s), -8), isFalse, reason: s.name);
+        expect(elsewhere(shape(s), 16), isTrue, reason: s.name);
+        expect(elsewhere(shape(s), -16), isTrue, reason: s.name);
+      }
+    });
+
+    test('limits are not judged here', () {
+      expect(elsewhere(sign(70), 20), isFalse);
+    });
+  });
 }

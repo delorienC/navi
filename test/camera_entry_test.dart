@@ -154,6 +154,18 @@ void main() {
     });
   });
 
+  test('a sign of another road is not put in', () {
+    drive((c, d, a, w, see) {
+      see(700, shape(SeenSign.noEntry, x: 60));
+      see(1000, shape(SeenSign.giveWay, x: 20));
+      expect(c.game.signs, isEmpty);
+      expect(c.tripInputs.entries, isEmpty);
+      expect(c.mic.banner, isNull);
+      see(1300, shape(SeenSign.giveWay, x: 260));
+      expect(c.game.signs.single.kind, SignKind.giveWay);
+    });
+  });
+
   test('a sticker on the lorry ahead is not put in', () {
     drive((c, d, a, w, see) {
       seen = [sign(80)];

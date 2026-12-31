@@ -9,7 +9,7 @@ import 'sign_sightings.dart';
 import 'voice_control.dart';
 
 /// What became of a sign that was read, for the test log.
-enum SeenAs { entered, known, follows, turned, asked }
+enum SeenAs { entered, known, follows, turned, asked, elsewhere }
 
 /// Puts in the signs the camera has read where they stand: as if the driver had said
 /// them when passing.
@@ -49,6 +49,7 @@ class CameraEntry {
     final at = sign.place;
     if (at == null) return;
     if (sign.follows) return _done(sign, SeenAs.follows);
+    if (CameraSide.elsewhere(sign)) return _done(sign, SeenAs.elsewhere);
     final ahead = (_pixelMetres / sign.last.ring.diameter).clamp(0.0, _farthest);
     _waiting.add((sign: sign, at: at, ahead: ahead));
   }
