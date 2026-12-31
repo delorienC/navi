@@ -13,9 +13,10 @@ import 'package:navi/logic/trip_inputs.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/storage_service.dart';
 import 'package:navi/widgets/review_gate.dart';
-import 'package:navi/widgets/review_map.dart';
 import 'package:navi/widgets/review_menu_entry.dart';
 import 'package:navi/widgets/review_page.dart';
+import 'package:navi/widgets/review_preview.dart';
+import 'package:navi/widgets/review_question.dart';
 import 'package:navi/widgets/trip_score_window.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -80,6 +81,22 @@ Future<void> _tap(WidgetTester tester, String text) async {
   await _settle(tester);
 }
 
+/// The button [label] of the question [name].
+Finder _button(String name, String label) => find.descendant(
+  of: find.ancestor(of: find.text(name), matching: find.byType(ReviewQuestion)),
+  matching: find.text(label),
+);
+
+Future<void> _answer(WidgetTester tester, String name, String label) async {
+  await tester.ensureVisible(_button(name, label));
+  await tester.pump();
+  await tester.tap(_button(name, label));
+  await _settle(tester);
+}
+
+bool _active(WidgetTester tester, String name) =>
+    tester.widget<ReviewQuestion>(find.ancestor(of: find.text(name), matching: find.byType(ReviewQuestion))).active;
+
 void main() {
   testWidgets('the end of a drive asks to check first, the points come after', (tester) async {
     await _run(tester, (c) async {
@@ -97,12 +114,25 @@ void main() {
     await _run(tester, (c) async {
       await _end(tester, c);
       await _tap(tester, 'Prüfen');
-      expect(find.text('1 von 2'), findsOneWidget);
-      await _tap(tester, 'Stimmt');
-      expect(find.text('2 von 2'), findsOneWidget);
-      await _tap(tester, 'Löschen');
+      expect(find.text('Fragen zur Fahrt'), findsOneWidget);
+      expect(find.text('Tippe bei jeder Frage auf eine Antwort.'), findsOneWidget);
+      expect(_active(tester, 'Stopp'), isTrue);
+      expect(find.byType(ReviewPreview), findsOneWidget);
+      await _answer(tester, 'Stopp', 'Stimmt');
+      // It keeps its place, without its buttons; the next one has the map.
+      expect(find.text('Geprüft'), findsOneWidget);
+      expect(_button('Stopp', 'Stimmt'), findsNothing);
+      expect(_active(tester, 'Zebrastreifen'), isTrue);
+      expect(find.byType(ReviewPreview), findsOneWidget);
+      await _answer(tester, 'Zebrastreifen', 'Löschen');
       // The deleted one can still be taken back until the page is closed.
+      await _answer(tester, 'Zebrastreifen', 'Rückgängig');
+      expect(c.game.signs, hasLength(2));
+      await _answer(tester, 'Zebrastreifen', 'Löschen');
       expect(find.text('Rückgängig'), findsOneWidget);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
+      await _settle(tester);
+      expect(find.text('Alle Fragen beantwortet'), findsOneWidget);
       await _tap(tester, 'Fertig');
       expect(find.byType(ReviewPage), findsNothing);
       expect(c.game.signs.map((s) => s.kind), [SignKind.stop]);
@@ -147,37 +177,100 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(find.text('Automatisch eingetragen'), findsOneWidget);
-      expect(find.textContaining('Ort:'), findsNothing);
-      await _tap(tester, 'Alle');
-      await _tap(tester, 'Kinder');
-      expect(find.text('Gehört: „Kinder“'), findsOneWidget);
-      await _tap(tester, 'Alle');
-      expect(find.text('Einzeln'), findsOneWidget);
-      await _tap(tester, 'Parkplatz');
-      expect(find.text('Eingetragen mit Fingertipp'), findsOneWidget);
-      expect(find.text('Ort: Testweg'), findsOneWidget);
+      expect(find.text('Automatisch eingetragen'), findsWidgets);
+      expect(find.textContaining('Testweg'), findsNothing);
+      await tester.scrollUntilVisible(find.text('Gehört: „Kinder“'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Eingetragen mit Fingertipp'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _settle(tester);
+      expect(find.textContaining(RegExp(r'^Testweg · \d+:\d\d Uhr · Richtung Norden$')), findsOneWidget);
       // Nothing on this page is spoken.
       expect((c.tripInputs.entries.length, c.game.on), (4, true));
     });
   });
 
-  testWidgets('upright the map takes 55 %, the buttons stand at the bottom', (tester) async {
+  testWidgets('upright the map stands in the question, across beside the list', (tester) async {
+    for (final (size, inside) in const [(Size(412, 915), true), (Size(915, 412), false)]) {
+      await _run(tester, size: size, (c) async {
+        await _end(tester, c);
+        await _tap(tester, 'Prüfen');
+        final map = find.byType(ReviewPreview);
+        expect(find.ancestor(of: map, matching: find.byType(ReviewQuestion)), inside ? findsOneWidget : findsNothing);
+        expect(tester.getSize(map).height, inside ? 180 : 412 - 56);
+        if (!inside) expect(tester.getSize(map).width, 915 / 2);
+        expect(tester.getSize(find.widgetWithText(FilledButton, 'Stimmt').first).height, greaterThanOrEqualTo(56));
+      });
+    }
+  });
+
+  testWidgets('the map is turned as the car drove, the arrow stands before the sign', (tester) async {
     await _run(tester, size: const Size(412, 915), (c) async {
+      final east = c.game.insert(SignKind.children, const LatLng(50.01, 10), 90);
+      c.tripInputs.add(TripKind.sign, east.at, 90, ref: '${east.id}');
+      c.tripInputs.add(TripKind.unclear, const LatLng(50.02, 10), null, heard: 'Tempo');
       await _end(tester, c);
       await _tap(tester, 'Prüfen');
-      final map = tester.getRect(find.byType(ReviewMap));
-      expect(map.height, closeTo((915 - 56) * 0.55, 1));
-      final wrong = tester.getRect(find.widgetWithText(FilledButton, 'Falsch verstanden'));
-      expect(wrong.bottom, closeTo(915 - 12, 6));
+      Future<void> choose(String name) async {
+        await tester.scrollUntilVisible(find.text(name), 200, scrollable: find.byType(Scrollable).first);
+        await _tap(tester, name);
+        await tester.ensureVisible(find.byType(ReviewPreview));
+        await _settle(tester);
+      }
+
+      final arrow = find.byKey(const ValueKey('came-from')), sign = find.byKey(const ValueKey('asked-sign'));
+      await choose('Kinder');
+      final from = tester.getCenter(find.byIcon(Icons.navigation).first), to = tester.getCenter(sign);
+      expect(from.dx, closeTo(to.dx, 1), reason: 'it drove east, and that is up');
+      expect(from.dy - to.dy, inInclusiveRange(40, 75));
+      final map = tester.getRect(find.byType(ReviewPreview));
+      expect(map.contains(from + const Offset(0, 22)) && map.contains(to - const Offset(0, 28)), isTrue);
+      expect(find.bySemanticsLabel(RegExp('Karte: Hier bist du Richtung Osten gefahren.')), findsOneWidget);
+
+      await choose('Unklar gehört');
+      expect(arrow, findsNothing);
+      expect(find.byIcon(Icons.navigation), findsNothing);
+      expect(find.textContaining('Richtung unbekannt'), findsWidgets);
     });
+  });
+
+  testWidgets('after an answer the page scrolls to the next open question, however far', (tester) async {
+    await _run(tester, (c) async {
+      for (var i = 0; i < 30; i++) {
+        final s = c.game.insert(SignKind.parking, LatLng(50.01 + i / 100, 10), 0);
+        c.tripInputs.add(TripKind.sign, s.at, 0, ref: '${s.id}');
+      }
+      await _end(tester, c);
+      await _tap(tester, 'Prüfen');
+      await tester.scrollUntilVisible(find.text('Zebrastreifen'), 100, scrollable: find.byType(Scrollable).first);
+      // The last question is answered first: the next open one is the first again.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -20000));
+      await _settle(tester);
+      await tester.tap(find.text('Stimmt').last);
+      await _settle(tester);
+      expect(find.text('Stopp'), findsOneWidget);
+      expect(_active(tester, 'Stopp'), isTrue);
+      expect(tester.getRect(find.text('Stopp')).top, inInclusiveRange(0, 667));
+    });
+  });
+
+  testWidgets('with large text the buttons stand below each other', (tester) async {
+    for (final (scale, below) in const [(1.0, false), (1.3, true)]) {
+      await _run(tester, size: const Size(360, 640), textScale: scale, (c) async {
+        await _end(tester, c);
+        await _tap(tester, 'Prüfen');
+        final a = tester.getRect(_button('Stopp', 'Stimmt')), b = tester.getRect(_button('Stopp', 'Löschen'));
+        expect(b.top > a.bottom, below);
+      });
+    }
   });
 
   testWidgets('"Alle stimmen (N)" is not cut off with very large text', (tester) async {
     await _run(tester, size: const Size(360, 640), textScale: 2, (c) async {
       await _end(tester, c);
       await _tap(tester, 'Prüfen');
-      await _tap(tester, 'Alle');
       final text = tester.renderObject<RenderParagraph>(find.text('Alle stimmen (2)'));
       expect(text.didExceedMaxLines, isFalse);
       expect(text.size.height, lessThanOrEqualTo(tester.getSize(find.byType(FilledButton).first).height));
@@ -189,8 +282,7 @@ void main() {
       await _run(tester, size: size, textScale: 1.3, (c) async {
         await _end(tester, c);
         await _tap(tester, 'Prüfen');
-        await tester.ensureVisible(find.text('Verschieben'));
-        await _tap(tester, 'Verschieben');
+        await _answer(tester, 'Stopp', 'Verschieben');
         await tester.drag(
           find.byKey(const ValueKey('move-handle')),
           const Offset(40, 30),
@@ -202,8 +294,7 @@ void main() {
         await _tap(tester, 'Hier');
         expect(distanceMeters(c.game.signs.first.at, _here), greaterThan(5));
 
-        await tester.ensureVisible(find.text('Falsch verstanden'));
-        await _tap(tester, 'Falsch verstanden');
+        await _answer(tester, 'Stopp', 'Falsch verstanden');
         expect(find.text('Was war es?'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey('choice-Kinder')),
@@ -215,8 +306,8 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('choice-Kinder')));
         await _settle(tester);
         expect(c.game.signs.first.kind, SignKind.children);
-        await _tap(tester, 'Alle');
-        await _tap(tester, 'Alle stimmen (1)');
+        await _answer(tester, 'Zebrastreifen', 'Stimmt');
+        await _tap(tester, 'Fertig');
         expect(find.byType(ReviewPage), findsNothing);
         expect(c.tripInputs.entries.where((e) => e.kind == TripKind.sign), isEmpty);
       });
@@ -237,21 +328,20 @@ void main() {
         );
         await _end(tester, c);
         await _tap(tester, 'Prüfen');
-        await _tap(tester, 'Alle');
-        expect(find.text('Länger nicht bestätigt'), findsOneWidget);
         await _tap(tester, 'Alle stimmen (2)');
-        expect(find.byType(ReviewPage), findsOneWidget);
-        await _tap(tester, 'Baustelle');
-        expect(find.text('Baustelle noch da?'), findsOneWidget);
-        expect(find.text('Zuletzt bestätigt vor 5 Wochen'), findsOneWidget);
+        await _settle(tester);
+        // The old roadworks are asked about one by one.
+        expect(find.text('Länger nicht bestätigt'), findsOneWidget);
+        expect(_active(tester, 'Baustelle noch da?'), isTrue);
+        expect(find.textContaining('Zuletzt bestätigt vor 5 Wochen'), findsOneWidget);
         expect(find.text('Verschieben'), findsNothing);
         expect(
           tester.getSize(find.ancestor(of: find.text(button), matching: find.bySubtype<ButtonStyleButton>())).width,
           greaterThanOrEqualTo(150),
         );
-        await _tap(tester, button);
+        await _answer(tester, 'Baustelle noch da?', button);
         expect(c.reports.all, hasLength(left));
-        if (left == 1) expect(find.byType(ReviewPage), findsNothing);
+        expect(_button('Baustelle noch da?', 'Rückgängig'), left == 1 ? findsNothing : findsOneWidget);
       }, size: const Size(360, 667));
     }
   });

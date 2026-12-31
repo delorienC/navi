@@ -10,23 +10,21 @@ import 'osm_attribution.dart';
 import 'palette.dart';
 import 'review_picture.dart';
 
-/// The entries on a map, the chosen one bigger with a blue ring. While moving,
-/// [moving] is the place of the chosen sign: the finger drags the sign (shown
-/// above the finger) or the map (the sign keeps its place on it).
+/// The map on which the sign [chosen] is moved to [moving]: the finger drags the sign
+/// (shown above the finger) or the map (the sign keeps its place on it). It is turned as
+/// the car drove. [others] are the signs around.
 class ReviewMap extends StatefulWidget {
-  final List<TripItem> items;
-  final TripItem? chosen;
-  final LatLng? moving;
+  final List<TripItem> others;
+  final TripItem chosen;
+  final LatLng moving;
   final ValueChanged<LatLng> onMoving;
-  final ValueChanged<TripItem> onTap;
 
   const ReviewMap({
     super.key,
-    required this.items,
+    required this.others,
     required this.chosen,
     required this.moving,
     required this.onMoving,
-    required this.onTap,
   });
 
   static const zoom = 17.0;
@@ -48,15 +46,7 @@ class _ReviewMapState extends State<ReviewMap> {
   @override
   void didUpdateWidget(ReviewMap old) {
     super.didUpdateWidget(old);
-    final at = widget.moving ?? widget.chosen?.at;
-    if (!_ready || at == null) return;
-    if (old.moving == null && widget.moving != null) {
-      _map.move(at, _map.camera.zoom);
-    } else if (widget.moving == null && (old.chosen?.id != widget.chosen?.id || old.chosen?.at != at)) {
-      _map.move(at, ReviewMap.zoom);
-    } else if (widget.moving != null && !_map.camera.visibleBounds.contains(at)) {
-      _map.move(at, _map.camera.zoom);
-    }
+    if (_ready && !_map.camera.visibleBounds.contains(widget.moving)) _map.move(widget.moving, _map.camera.zoom);
   }
 
   @override
@@ -81,68 +71,46 @@ class _ReviewMapState extends State<ReviewMap> {
     widget.onMoving(at);
   }
 
-  Marker _marker(TripItem i) {
-    final chosen = i.id == widget.chosen?.id;
-    final size = chosen ? 48.0 : 32.0;
-    return Marker(
-      key: ValueKey('mark-${i.id}'),
-      point: i.at,
-      width: size + 8,
-      height: size + 8,
-      child: GestureDetector(
-        onTap: () => widget.onTap(i),
-        child: Container(
-          decoration: chosen
-              ? BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: routeBlue, width: 4),
-                )
-              : null,
-          child: Center(child: ReviewPicture(i.what, size: size)),
-        ),
-      ),
-    );
-  }
+  Marker _marker(TripItem i) => Marker(
+    key: ValueKey('mark-${i.id}'),
+    point: i.at,
+    width: 40,
+    height: 40,
+    child: Center(child: ReviewPicture(i.what, size: 32)),
+  );
 
   @override
-  Widget build(BuildContext context) {
-    final moving = widget.moving;
-    final chosen = widget.chosen;
-    final others = [
-      for (final i in widget.items)
-        if (i.id != chosen?.id) _marker(i),
-    ];
-    return Stack(
-      key: _box,
-      clipBehavior: Clip.hardEdge,
-      children: [
-        FlutterMap(
-          mapController: _map,
-          options: MapOptions(
-            initialCenter: chosen?.at ?? const LatLng(51, 10),
-            initialZoom: ReviewMap.zoom,
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-            onMapReady: () => _ready = true,
-            onPositionChanged: (_, _) {
-              if (widget.moving != null) setState(() {});
-            },
-          ),
-          children: [
-            TileLayer(
-              urlTemplate: ApiConfig.tileUrl,
-              userAgentPackageName: ApiConfig.packageName,
-              maxNativeZoom: 19,
-              tileProvider: MapTiles.shared.provider,
-              reset: MapTiles.shared.reset,
-            ),
-            MarkerLayer(markers: [...others, if (chosen != null && moving == null) _marker(chosen)]),
-          ],
+  Widget build(BuildContext context) => Stack(
+    key: _box,
+    clipBehavior: Clip.hardEdge,
+    children: [
+      FlutterMap(
+        mapController: _map,
+        options: MapOptions(
+          initialCenter: widget.moving,
+          initialZoom: ReviewMap.zoom,
+          initialRotation: -(widget.chosen.entry.bearing ?? 0),
+          interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+          onMapReady: () => setState(() => _ready = true),
+          onPositionChanged: (_, _) {
+            if (_ready) setState(() {});
+          },
         ),
-        if (moving != null && chosen != null && _ready) _handle(moving, chosen.what),
-        const Positioned(right: 0, bottom: 0, child: OsmAttribution()),
-      ],
-    );
-  }
+        children: [
+          TileLayer(
+            urlTemplate: ApiConfig.tileUrl,
+            userAgentPackageName: ApiConfig.packageName,
+            maxNativeZoom: 19,
+            tileProvider: MapTiles.shared.provider,
+            reset: MapTiles.shared.reset,
+          ),
+          MarkerLayer(rotate: true, markers: [for (final i in widget.others) _marker(i)]),
+        ],
+      ),
+      if (_ready) _handle(widget.moving, widget.chosen.what),
+      const Positioned(right: 0, bottom: 0, child: OsmAttribution()),
+    ],
+  );
 
   Widget _handle(LatLng at, TripWhat what) {
     final p = _map.camera.latLngToScreenOffset(at);

@@ -12,17 +12,32 @@ class ReviewTexts {
   static const keptHint = 'Prüfen bleibt gespeichert. Im Stand tippst du auf den runden Knopf „Schilder prüfen“.';
   static const standOnly = 'Prüfen geht nur im Stand.';
 
-  // Bar
-  static String progress(int n, int m) => '$n von $m';
-  static const all = 'Alle';
-  static const one = 'Einzeln';
-  static const oneSemantics = 'Einzelne Karte anzeigen';
-  static const allSemantics = 'Alle Einträge als Liste anzeigen';
+  // The questions
+  static const questions = 'Fragen zur Fahrt';
+  static const intro = 'Tippe bei jeder Frage auf eine Antwort.';
+  static const allAnswered = 'Alle Fragen beantwortet';
   static const done = 'Fertig';
+
+  // Where, when and which way
+  static String time(String time, {String? date}) => date == null ? '$time Uhr' : '$date $time Uhr';
+  static const towards = [
+    'Richtung Norden',
+    'Richtung Nordosten',
+    'Richtung Osten',
+    'Richtung Südosten',
+    'Richtung Süden',
+    'Richtung Südwesten',
+    'Richtung Westen',
+    'Richtung Nordwesten',
+  ];
+  static const towardsUnknown = 'Richtung unbekannt';
+  static String mapSemantics(String towards, String time, String? street) =>
+      'Karte: Hier bist du $towards gefahren. ${street == null ? '' : '$street, '}$time.';
+  static String mapPlaceSemantics(String time, String? street) =>
+      'Karte: ${street == null ? '' : '$street, '}$time. $towardsUnknown.';
 
   // Entry
   static String heard(String h) => 'Gehört: „$h“';
-  static String street(String name) => 'Ort: $name';
   static const tapped = 'Eingetragen mit Fingertipp';
   static const automatic = 'Automatisch eingetragen';
   static const checked = 'Geprüft';
