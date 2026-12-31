@@ -16,21 +16,26 @@ WIDE, TALL = 128, 64
 SIDE, FROM, TO = 1.5, .85, 2.35
 ALPHABET = "0123456789,-kmh^NT?"
 WORDS = ["Lärmschutz", "Schule", "Ende", "frei", "Zone", "Anlieger frei", "Straßenschäden", "Kindergarten", "Rollsplitt",
-         "Radfahrer", "Luftreinhaltung", "Unfallgefahr", "Ölspur", "Bus", "Krötenwanderung", "auf dem Seitenstreifen", "Mo - Fr"]
+         "Radfahrer", "Luftreinhaltung", "Unfallgefahr", "Ölspur", "Bus", "Krötenwanderung", "auf dem Seitenstreifen", "Mo - Fr",
+         "Straßen- schäden", "Bau- arbeiten", "Umleitung", "Baustellen- ausfahrt", "Holz- abfuhr", "Bahn- übergang"]
+# Hours and distances as they are common on the road. Others are drawn too, but less often:
+# the net shall lean to the likely one where a letter is blurred.
+HOURS = ["22-6h"] * 6 + ["6-22h", "6-20h", "6-19h", "6-18h", "7-17h", "7-18h", "7-16h", "8-17h", "8-18h", "20-6h", "7-19h", "8-16h", "22-5h", "6-17h"]
+METRES = [50, 80, 100, 100, 150, 200, 200, 250, 300, 300, 400, 400, 500, 500, 600, 700, 800, 800, 900]
 SCALE = 3  # drawn so much larger
 
 
 def say():
     """A plate: what the net shall read, and the lines to draw."""
     kind = random.random()
-    far = random.choice([f"{random.choice([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15])} km", f"{random.randrange(1, 100) * 10} m",
-                         f"{random.randrange(1, 10) * 100} m", f"{random.randrange(1, 9)},{random.randrange(1, 10)} km"])
+    far = random.choice([f"{random.choice([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15])} km", f"{random.randrange(5, 100) * 10} m",
+                         f"{random.choice(METRES)} m", f"{random.choice(METRES)} m", f"{random.randrange(1, 9)},{random.randrange(1, 10)} km"])
     if kind < .3:
         return "^" + far.replace(" ", "") + "^", ["^ " + far + " ^"]
     if kind < .55:
         return far.replace(" ", ""), [random.choice(["", "", "", "in ", "nach "]) + far.replace(" ", random.choice([" ", ""]))]
     if kind < .8:
-        text = f"{random.randrange(0, 25)}-{random.randrange(1, 25)}h"
+        text = random.choice(HOURS) if random.random() < .6 else f"{random.randrange(0, 25)}-{random.randrange(1, 25)}h"
         return text, [text.replace("-", random.choice([" - ", "-", "-", " – "])).replace("h", random.choice([" h", "h", "h", " Uhr"]))]
     if kind < .88:
         return "N", random.choice([["bei Nässe"], ["bei", "Nässe"], ["bei", "Nässe", "CAR"], ["bei", "Nässe", "CAR"], ["bei Nässe", "CAR"]])
@@ -39,13 +44,13 @@ def say():
     if kind < .95:
         return "?", [random.choice(["Mo - Fr", "Mo - Sa", "Mo-Fr", "werktags"]), f"{random.randrange(5, 10)} - {random.randrange(12, 23)} h"]
     if kind < .97:
-        return "?", random.choice([["CAR"], ["TURN"], ["T", random.choice(["frei", "7,5 t", "Durchgangsverkehr"])]])
+        return "?", random.choice([["CAR"], ["TURN"], ["WAY"], ["WAY"], ["T", random.choice(["frei", "7,5 t", "Durchgangsverkehr"])]])
     word = random.choice(WORDS)
-    return "?", word.split(" ", 1) if len(word) > 12 and " " in word else [word]
+    return "?", word.split(" ", 1) if len(word) > 11 and " " in word else [word]
 
 
-def _arrow(pen, x, y, tall):
-    w = tall * .22
+def _arrow(pen, x, y, tall, slim=1.0):
+    w = tall * .22 * slim
     pen.polygon([(x, y), (x - w * 1.3, y + tall * .42), (x - w * .35, y + tall * .36), (x - w * .35, y + tall),
                  (x + w * .35, y + tall), (x + w * .35, y + tall * .36), (x + w * 1.3, y + tall * .42)], fill=255)
 
@@ -78,7 +83,12 @@ def _turn(pen, x, y, tall):
     pen.polygon([(x + side * tall * .4, y + tall * .1), (x + side * tall * .95, y + tall * .4), (x + side * tall * .4, y + tall * .7)], fill=255)
 
 
-PICTURES = {"T": _lorry, "CAR": _car, "TURN": _turn}
+def _way(pen, x, y, tall):
+    """One arrow in the middle, as on signs for a detour: not a length."""
+    _arrow(pen, x + tall * random.uniform(-.6, .6), y - tall * .3, tall * random.uniform(1.2, 1.8), random.uniform(.4, 1))
+
+
+PICTURES = {"T": _lorry, "CAR": _car, "TURN": _turn, "WAY": _way}
 
 
 def _ink(lines, fonts, w, h):
@@ -91,6 +101,10 @@ def _ink(lines, fonts, w, h):
         _car(pen, w / 2, h * (.5 if words else .2), h * random.uniform(.36, .44) * (1 if words else 1.4))
     lines, room_h = words, h * (.5 if "CAR" in lines else 1)
     tall = room_h * (random.uniform(.34, .6) if len(lines) == 1 else random.uniform(.24, .36))
+    # The arrows are higher than the letters between them, and slim.
+    arrow, slim = min(h * .84, tall * random.uniform(1.1, 2.1)), random.uniform(.5, 1)
+    if lines and lines[0].startswith("^"):
+        tall *= random.uniform(.75, 1)
     for n, line in enumerate(lines):
         y = room_h * (n + .5) / len(lines) + (0 if len(lines) == 1 else (.5 - n) * room_h * .12)
         if line in PICTURES:
@@ -109,9 +123,9 @@ def _ink(lines, fonts, w, h):
         part = part.resize((max(1, round(wide)), max(1, round(150 * zoom))), Image.BILINEAR)
         ink.paste(part, (round(w / 2 - wide / 2), round(y - tall / 2 - 25 * zoom)), part)
         if line.startswith("^"):
-            out = wide / 2 + (w / 2 - wide / 2) * random.uniform(.4, .55)
+            out = wide / 2 + (w / 2 - wide / 2) * random.uniform(.4, .8)
             for side in (-1, 1):
-                _arrow(pen, w / 2 + side * out, y - tall * .6, tall * 1.2)
+                _arrow(pen, w / 2 + side * out, y - arrow / 2, arrow, slim)
     return ink
 
 
@@ -171,7 +185,7 @@ def _mosaic(ground):
 def blurred(ground):
     """Turned a little, moved, and with as many pixels as the camera has for it."""
     w, h = ground.size
-    a, zoom = np.deg2rad(random.gauss(0, 3)), random.uniform(.86, 1.18)
+    a, zoom = np.deg2rad(random.gauss(0, 4)), random.uniform(.86, 1.18)
     c, s, squeeze = np.cos(a) * zoom, np.sin(a) * zoom, random.uniform(.95, 1.2)
     ox, oy = random.uniform(-.07, .07) * w, random.uniform(-.1, .1) * h
     m = (c * squeeze, s, w / 2 - c * squeeze * w / 2 - s * h / 2 + ox, -s * squeeze, c, h / 2 + s * squeeze * w / 2 - c * h / 2 + oy)
@@ -185,7 +199,7 @@ def blurred(ground):
     if random.random() < .3:  # most cameras make the edges harder
         ground = ground.filter(ImageFilter.UnsharpMask(random.uniform(.6, 1.5), random.randint(40, 160), 0))
     grain = np.random.normal(0, random.uniform(0, 7), (small[1], small[0]))
-    bright = random.uniform(1, 1.8) if random.random() < .15 else 1  # too much light: the white runs over
+    bright = random.uniform(1, 2.2) if random.random() < .2 else 1  # too much light: the white runs over
     return as_patch(np.clip(np.asarray(ground, float) * bright + grain, 0, 255))
 
 
