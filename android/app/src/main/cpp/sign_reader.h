@@ -6,8 +6,9 @@ extern "C" {
 
 /// Numbers per look: x, y and radius in pixels of the y plane, the sign (1 to 13: the
 /// limit 10 to 130, from 100: the others in the order of SeenSign), how sure that is,
-/// how likely it is a sign at all, and how wide it is for its height.
-constexpr int kNaviLook = 7;
+/// how likely it is a sign at all, how wide it is for its height, what the plate below it
+/// says (its kind * 100000 + its value, see Plate; -1: not looked at) and how sure that is.
+constexpr int kNaviLook = 9;
 
 /// Looks for signs and writes at most [most] looks to [out]; gives how many. [arch] has
 /// the numbers of SignArch, or is null for the whole picture. [all]: not only limits.

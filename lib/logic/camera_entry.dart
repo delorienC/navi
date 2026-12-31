@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
 import '../services/geo_math.dart';
+import '../services/sign_reader/sign_plate.dart';
 import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../services/speed_way.dart';
 import 'camera_side.dart';
@@ -30,11 +31,11 @@ class CameraEntry {
 
   /// The same sign stands on both sides of the road, or is read twice.
   static const _twice = Duration(seconds: 8);
-  final _entered = <Seen, DateTime>{};
+  final _entered = <(Seen, SignPlate?), DateTime>{};
 
   /// Signs that may be for those who turn off, and until when the car may still do so.
   static const _mayTurnOff = Duration(seconds: 20);
-  ({Seen what, DateTime at})? _asked;
+  ({Seen what, SignPlate? plate, DateTime at})? _asked;
 
   final _waiting = <({SignSighting sign, LatLng at, double ahead})>[];
   Future<void> _running = Future.value();
@@ -63,7 +64,10 @@ class CameraEntry {
       _asked = null;
     } else if (asked != null && c.limits.routeLimits?.onSlipRoad == true) {
       _asked = null; // the car took the exit: the sign was for it
-      _running = _running.then((_) => c.mic.enterSeen(asked.what)).then<void>((_) {}).catchError((Object _) {});
+      _running = _running
+          .then((_) => c.mic.enterSeen(asked.what, asked.plate))
+          .then<void>((_) {})
+          .catchError((Object _) {});
     }
     for (final w in _waiting.toList()) {
       final from = w.sign.heading, to = c.heading;
@@ -89,19 +93,24 @@ class CameraEntry {
 
   Future<void> _enter(NaviController c, SignSighting sign, bool others) async {
     if (c.isDisposed) return;
-    final what = sign.what!;
-    if (others && what.kmh != c.limits.shownLimit) {
-      _asked = (what: what, at: c.limits.clock);
-      c.mic.askSeen(what);
+    final what = sign.what!, plate = sign.plate;
+    if (plate?.kind == PlateKind.lorries) return _done(sign, SeenAs.elsewhere);
+    final wet = plate?.kind == PlateKind.wet && what.kmh != null;
+    if ((others || wet) && what.kmh != c.limits.shownLimit) {
+      // Taking the exit answers the question about the exit, not that about the rain.
+      _asked = wet ? null : (what: what, plate: plate, at: c.limits.clock);
+      c.mic.askSeen(what, plate);
       return _done(sign, SeenAs.asked);
     }
     if (what.kmh != null) _asked = null; // a newer limit: the question is old
-    final last = _entered[what], now = c.limits.clock;
+    // The limit that holds already may get its hours or its length only now.
+    final more = plate != null && const {PlateKind.length, PlateKind.distance, PlateKind.hours}.contains(plate.kind);
+    final last = _entered[(what, plate)], now = c.limits.clock;
     final known =
         (last != null && now.difference(last) < _twice) ||
-        (what.kmh != null && what.kmh == c.limits.shownLimit) ||
-        !await c.mic.enterSeen(what);
-    if (!known) _entered[what] = now;
+        (!more && what.kmh != null && what.kmh == c.limits.shownLimit) ||
+        !await c.mic.enterSeen(what, plate);
+    if (!known) _entered[(what, plate)] = now;
     if (known) _agrees(what);
     _done(sign, known ? SeenAs.known : SeenAs.entered);
   }

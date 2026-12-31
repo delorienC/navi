@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:navi/services/sign_camera.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
+import 'package:navi/services/sign_reader/sign_plate.dart';
 import 'package:navi/services/sign_reader/sign_arch.dart';
 
 void main() {
@@ -130,8 +131,8 @@ void main() {
   /// What the phone read in a picture: one limit of 50 and one other sign.
   Map<String, Object?> view([Map<String, Object?> change = const {}]) => {
     'looks': Float32List.fromList([
-      ...[100, 50, 20, 5, .97, .99, .9],
-      ...[300, 60, 15, 100, .8, .9, 1],
+      ...[100, 50, 20, 5, .97, .99, .9, 102000, .8],
+      ...[300, 60, 15, 100, .8, .9, 1, -1, 0],
     ]),
     'light': 90.0,
     'sharp': .5,
@@ -156,6 +157,7 @@ void main() {
     expect(sent, {'arch': SignArch.numbers, 'all': true});
     expect(v.looks.map((l) => l.what), [(kmh: 50, sign: null), (kmh: null, sign: SeenSign.values.first)]);
     expect((v.looks.first.ring.x, v.looks.first.ring.diameter), (100, 40));
+    expect(v.looks.map((l) => l.plate), [(kind: PlateKind.length, value: 2000), null]);
     expect((v.width, v.height, v.rotation, v.ms), (640, 480, 90, 55));
     expect((v.light, v.sharp, v.nanos, v.iso, v.lens), (90, .5, 8000000, 400, .1));
   });

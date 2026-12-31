@@ -1,9 +1,11 @@
 import '../services/sign_reader/seen_sign.dart';
+import '../services/sign_reader/sign_plate.dart';
 import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../texts.dart';
 import '../texts_length.dart';
 import '../texts_camera.dart';
 import 'game/sign_kind.dart';
+import 'time_window.dart';
 import 'voice_command.dart';
 
 /// What a sign the camera knows is called in the list of the signs; null for those
@@ -35,8 +37,29 @@ SignKind? kindOf(SeenSign sign) => switch (sign) {
   SeenSign.roadworks || SeenSign.limitEnd => null,
 };
 
-/// Its name for the driver.
-String seenName(Seen what) => switch (what) {
+/// The hours on a plate, null for other plates.
+TimeWindow? hoursOf(SignPlate? plate) {
+  if (plate == null || plate.kind != PlateKind.hours) return null;
+  int minutes(int hour) => hour % 24 * 60;
+  final from = minutes(plate.value ~/ 100), to = minutes(plate.value % 100);
+  return TimeWindow.valid(from, to) ? TimeWindow(from, to) : null;
+}
+
+/// Its name for the driver, with what the plate below it says.
+String seenName(Seen what, [SignPlate? plate]) {
+  final name = _nameOf(what), kmh = what.kmh, hours = hoursOf(plate);
+  if (kmh != null && hours != null) return LengthTexts.limitName(kmh, hours.label);
+  return switch (plate) {
+    (kind: PlateKind.length, :final value) => CameraTexts.lasting(name, LengthTexts.shown(value)),
+    (kind: PlateKind.distance, :final value) when _begins(what) => CameraTexts.ahead(name, LengthTexts.shown(value)),
+    _ => name,
+  };
+}
+
+/// Signs that stand before the place they tell of, if the plate says how far.
+bool _begins(Seen what) => what.kmh != null || what.sign == SeenSign.roadworks;
+
+String _nameOf(Seen what) => switch (what) {
   (kmh: final kmh?, sign: _) => CameraTexts.limit(kmh),
   (kmh: _, sign: SeenSign.roadworks) => Texts.roadworks,
   (kmh: _, sign: final sign?) => kindOf(sign)?.label ?? LengthTexts.limitEnd,
@@ -44,8 +67,23 @@ String seenName(Seen what) => switch (what) {
 };
 
 /// What the driver would say at this sign. The end of all bans is the end of the
-/// roadworks the car is in, too: they have no sign of their own for it.
-List<VoiceCommand> commandsFor(Seen what, {required bool inRoadworks}) => switch (what) {
+/// roadworks the car is in, too: they have no sign of their own for it. [plate]: what
+/// stands below the sign; one for lorries only says nothing to this driver.
+List<VoiceCommand> commandsFor(Seen what, {SignPlate? plate, required bool inRoadworks}) {
+  final plain = _commandsFor(what, inRoadworks: inRoadworks), kmh = what.kmh;
+  return switch (plate) {
+    (kind: PlateKind.lorries, value: _) => const [],
+    (kind: PlateKind.hours, value: _) when kmh != null => [SetLimit(kmh, hoursOf(plate))],
+    (kind: PlateKind.length, :final value) => [
+      for (final c in plain) c is SetLimit || c is ReportSigns ? Lasting(c, value) : c,
+    ],
+    (kind: PlateKind.distance, :final value) when kmh != null => [Advance(SetLimit(kmh), value)],
+    (kind: PlateKind.distance, :final value) when what.sign == SeenSign.roadworks => [RoadworksAhead(value)],
+    _ => plain,
+  };
+}
+
+List<VoiceCommand> _commandsFor(Seen what, {required bool inRoadworks}) => switch (what) {
   (kmh: final kmh?, sign: _) => [SetLimit(kmh)],
   (kmh: _, sign: SeenSign.roadworks) => [if (!inRoadworks) const StartRoadworks(null)],
   (kmh: _, sign: SeenSign.limitEnd) => const [LiftLimit()],

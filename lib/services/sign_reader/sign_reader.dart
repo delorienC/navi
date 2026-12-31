@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'seen_sign.dart';
+import 'sign_plate.dart';
 
 /// A place in a picture, in pixels of the y plane as the sensor gave it.
 class SignSpot {
@@ -18,11 +19,20 @@ typedef Seen = ({int? kmh, SeenSign? sign});
 
 /// A place in a picture, what it most likely is, how sure that is, and how likely it is
 /// a sign Navi knows at all (0 to 1). [wide]: its width for its height, less than 1 for a
-/// sign that is turned away.
-typedef SignLook = ({SignSpot ring, Seen what, double sure, double chance, double wide});
+/// sign that is turned away. [plate]: what stands below it, null if nobody looked, and how
+/// sure that is.
+typedef SignLook = ({
+  SignSpot ring,
+  Seen what,
+  double sure,
+  double chance,
+  double wide,
+  SignPlate? plate,
+  double plateSure,
+});
 
 /// Numbers per look, see android/app/src/main/cpp/sign_reader.h, where signs are read.
-const _perLook = 7;
+const _perLook = 9;
 
 /// The looks as the reader gives them.
 List<SignLook> looksFrom(Float32List numbers) => [
@@ -34,6 +44,8 @@ List<SignLook> looksFrom(Float32List numbers) => [
         sure: numbers[i + 4],
         chance: numbers[i + 5],
         wide: numbers[i + 6],
+        plate: plateFrom(numbers[i + 7]),
+        plateSure: numbers[i + 8],
       ),
 ];
 

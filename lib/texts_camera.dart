@@ -3,8 +3,8 @@ class CameraTexts {
   static const title = 'Schilder-Kamera';
   static const note =
       'Ein Versuch: Die Kamera trägt Schilder selbst ein, ändert damit auch dein Limit und kann sich irren. '
-      'Zusätze wie „22–6 Uhr“ oder „bei Nässe“ liest sie nicht. Braucht mehr Akku. '
-      'Navi speichert und sendet keine Bilder.';
+      'Als Zusatz liest sie Länge, Entfernung, Uhrzeit und „bei Nässe“. Andere Zusätze, z. B. „Mo–Fr“, liest sie '
+      'nicht. Schilder nur für Lkw lässt sie weg. Braucht mehr Akku. Navi speichert und sendet keine Bilder.';
   static const semantics =
       'Schilder-Kamera. Ein Versuch: Die Kamera trägt Schilder selbst ein, '
       'ändert auch dein Limit und kann sich irren.';
@@ -12,6 +12,10 @@ class CameraTexts {
   /// What it put in on the drive: "Kamera: Tempo 70", with a button that takes it back.
   static String entered(String name) => 'Kamera: $name';
   static String limit(int kmh) => 'Tempo $kmh';
+
+  /// With what the plate below the sign says: "Tempo 80 für 2 km" and "Tempo 80 in 2 km".
+  static String lasting(String name, String length) => '$name für $length';
+  static String ahead(String name, String distance) => '$name in $distance';
   static const reject = 'Weg';
   static const rejectSemantics = 'Eintrag der Kamera löschen';
 
@@ -19,6 +23,10 @@ class CameraTexts {
   static String unsure(String name) => 'Für Abbieger? $name';
   static String unsureSemantics(String name) =>
       '$name gilt vielleicht nur zum Abbiegen oder für die Ausfahrt. Nicht eingetragen.';
+
+  /// A limit for wet roads only: "Nur bei Nässe: Tempo 80". Not put in.
+  static String wet(String name) => 'Nur bei Nässe: $name';
+  static String wetSemantics(String name) => '$name gilt nur bei Nässe. Nicht eingetragen.';
   static const accept = 'Gilt';
   static String acceptSemantics(String name) => '$name eintragen';
 

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:latlong2/latlong.dart';
 
 import '../services/geo_math.dart';
+import '../services/sign_reader/sign_plate.dart';
 import '../services/sign_reader/sign_reader.dart';
 
 /// Something that may be a sign, followed from picture to picture.
@@ -29,6 +30,10 @@ class SignSighting {
   final _for = <Seen, double>{};
   final _times = <Seen, int>{};
   double _clearest = 0;
+  final _plates = PlateVotes();
+
+  /// What the plate below it says, null for none.
+  SignPlate? get plate => _plates.best;
 
   /// What it shows, null while it is not read.
   Seen? what;
@@ -43,6 +48,8 @@ class SignSighting {
   void _count(SignLook look) {
     last = look;
     pictures++;
+    final below = look.plate;
+    if (below != null) _plates.add(below, look.plateSure, look.ring.radius * 2);
     if (look.sure < .4) return;
     _for[look.what] = (_for[look.what] ?? 0) + look.sure * look.sure;
     _times[look.what] = (_times[look.what] ?? 0) + 1;

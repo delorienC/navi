@@ -11,13 +11,6 @@ namespace {
 constexpr float kReach = 1.12f;
 constexpr int kCells = kPatch * kPatch;
 
-float smooth(const uint8_t *plane, int stride, int step, int w, int h, float x, float y) {
-    const int x0 = std::clamp(int(x), 0, w - 2), y0 = std::clamp(int(y), 0, h - 2);
-    const float ax = std::clamp(x - x0, 0.f, 1.f), ay = std::clamp(y - y0, 0.f, 1.f);
-    const uint8_t *a = plane + y0 * stride + x0 * step, *b = a + stride;
-    return (a[0] * (1 - ax) + a[step] * ax) * (1 - ay) + (b[0] * (1 - ax) + b[step] * ax) * ay;
-}
-
 /// The square around a place in cells: brightness, blue and red around 0, and the dark
 /// and the light inside, without the few extremes.
 struct Look {

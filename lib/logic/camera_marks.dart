@@ -9,7 +9,7 @@ typedef SignMark = ({Rect at, DateTime seen});
 /// [stay]: so they do not flicker.
 List<SignMark> marksOf(SignView view, List<SignMark> before, DateTime now, Duration stay) {
   final fresh = [
-    for (final (:ring, what: _, sure: _, :chance, wide: _) in view.looks)
+    for (final (:ring, what: _, sure: _, :chance, wide: _, plate: _, plateSure: _) in view.looks)
       if (chance >= .5)
         (
           at: Rect.fromLTRB(

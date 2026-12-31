@@ -65,7 +65,11 @@ int32_t navi_signs(const uint8_t *y, const uint8_t *u, const uint8_t *v, int32_t
     int n = 0;
     auto tell = [&](const Place &p, int sign, float sure, float chance, float wide) {
         if (n == most) return;
-        const float look[kNaviLook] = {p.x, p.y, p.radius, float(sign), sure, chance, wide};
+        Plate below;
+        const bool near = p.radius >= kPlateRadius && chance >= .5f && sure >= .4f;
+        if (near) below = readPlate(f, p);
+        const float look[kNaviLook] = {p.x, p.y, p.radius, float(sign), sure, chance, wide,
+                                       near ? float(below.kind * 100000 + below.value) : -1.f, below.sure};
         std::copy(look, look + kNaviLook, out + kNaviLook * n++);
     };
     if (std::min(where.outer.width(), where.outer.height()) < 48) return 0;

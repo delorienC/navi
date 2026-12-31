@@ -354,6 +354,7 @@ class CameraWatch extends ChangeNotifier {
   void _noted(SignSighting sign, SeenAs how) => _log?.add('camera_sign', {
     'seen': sign.what!.kmh ?? sign.what!.sign!.name,
     'as': how.name,
+    if (sign.plate case (:final kind, :final value)?) 'plate': '${kind.name} $value',
     'known': _c?.limits.shownLimit,
     'score': double.parse(sign.score.toStringAsFixed(2)),
     'px': sign.last.ring.diameter,

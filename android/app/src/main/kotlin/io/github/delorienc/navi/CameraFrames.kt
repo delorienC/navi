@@ -64,7 +64,7 @@ private const val UPPER = 0.6
 private const val FOCUS_WAIT_S = 3L
 
 /// Numbers per sign, see sign_reader.h.
-private const val PER_LOOK = 7
+private const val PER_LOOK = 9
 private const val NANOS = 1_000_000_000L
 
 /// A picture that does not come within this time is answered with nothing.

@@ -348,7 +348,15 @@ void main() {
       // The fake camera says it read a picture of 320 x 180.
       final (kx, ky) = (320 / f.width, 180 / f.height);
       road = [
-        (ring: SignSpot(sx * kx, sy * ky, 17 * kx), what: (kmh: 30, sign: null), sure: .97, chance: .99, wide: 1),
+        (
+          ring: SignSpot(sx * kx, sy * ky, 17 * kx),
+          what: (kmh: 30, sign: null),
+          sure: .97,
+          chance: .99,
+          wide: 1,
+          plate: null,
+          plateSure: 0,
+        ),
       ];
       final handle = tester.ensureSemantics();
       await runNavi(tester, size, FakeServers(), prefs: prefs(look: look), (gps, settle) async {

@@ -143,7 +143,7 @@ class NativeReader {
 
   /// Looks for signs in the whole picture, or with [arch] (the numbers of SignArch) only there.
   List<SignLook> look(CameraFrame f, {bool all = true, List<double>? arch}) => _with(f, arch, (y, u, v, where) {
-    final out = _take(_most * 7 * 4).cast<Float>();
+    final out = _take(_most * 9 * 4).cast<Float>();
     final n = _signs(
       y,
       u,
@@ -159,7 +159,7 @@ class NativeReader {
       out,
       _most,
     );
-    final looks = looksFrom(Float32List.fromList(out.asTypedList(n * 7)));
+    final looks = looksFrom(Float32List.fromList(out.asTypedList(n * 9)));
     _give(out.cast());
     return looks;
   });

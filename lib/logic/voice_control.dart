@@ -8,6 +8,7 @@ import 'listen_health.dart';
 import 'mic_state.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
+import '../services/sign_reader/sign_plate.dart';
 import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../texts_camera.dart';
 import 'game/sign_kind.dart';
@@ -347,6 +348,7 @@ class VoiceControl extends ChangeNotifier {
   /// What the camera has just put in, else null, and how to take it back.
   Future<void> Function()? _seenBack;
   Seen? _asked;
+  SignPlate? _askedPlate;
   bool _seeing = false;
 
   void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign, _seeing);

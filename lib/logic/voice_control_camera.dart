@@ -12,22 +12,28 @@ extension VoiceControlCamera on VoiceControl {
   /// The sign the banner asks about: it may only be for those who turn off. Else null.
   Seen? get bannerAsks => _banner == null ? null : _asked;
 
+  /// What the plate below that sign says.
+  SignPlate? get bannerPlate => bannerAsks == null ? null : _askedPlate;
+
   /// Tells of the sign [what] without putting it in. A sign that was put in goes first.
-  void askSeen(Seen what) {
-    if (!bannerSeen) _show(CameraTexts.unsure(seenName(what)), stays: seenFor, asks: what);
+  void askSeen(Seen what, [SignPlate? plate]) {
+    if (bannerSeen) return;
+    final name = seenName(what, plate), wet = plate?.kind == PlateKind.wet;
+    _askedPlate = plate;
+    _show(wet ? CameraTexts.wet(name) : CameraTexts.unsure(name), stays: seenFor, asks: what);
   }
 
   /// "Gilt" in the banner: the sign holds.
   Future<void> acceptSeen() async {
-    final what = bannerAsks;
+    final what = bannerAsks, plate = bannerPlate;
     if (what == null) return;
     _clearBanner();
     _changed();
-    await enterSeen(what);
+    await enterSeen(what, plate);
   }
 
   /// Puts in what stands on the sign [what] at the car. False if it is there already.
-  Future<bool> enterSeen(Seen what) async {
+  Future<bool> enterSeen(Seen what, [SignPlate? plate]) async {
     final before = _actions.inputs, game = _actions.game;
     final spoke = _speechAt, said = _lastSigns;
     final wasThere = _cue;
@@ -37,7 +43,7 @@ extension VoiceControlCamera on VoiceControl {
     game.scores = false;
     Future<void> Function()? back;
     try {
-      final works = commandsFor(what, inRoadworks: _actions.car.reports.openRoadworks != null);
+      final works = commandsFor(what, plate: plate, inRoadworks: _actions.car.reports.openRoadworks != null);
       for (final c in works) {
         final end = c is EndRoadworks ? _worksBack() : null;
         await _actions.car.tripInputs.heardFrom(CameraTexts.heard, () => _run(c));
@@ -53,7 +59,7 @@ extension VoiceControlCamera on VoiceControl {
     if (back == null) return false;
     // A sign that is saved already brings no new picture.
     if (identical(_cue, wasThere)) _cue = VoiceCue(++_cueCount, CueKind.liftLimit, null, null, true);
-    _show(CameraTexts.entered(seenName(what)), stays: seenFor, back: back);
+    _show(CameraTexts.entered(seenName(what, plate)), stays: seenFor, back: back);
     return true;
   }
 

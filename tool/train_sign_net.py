@@ -98,11 +98,11 @@ def folded(model):
     """Weights and biases of each layer, with the normalisation worked in."""
     parts, layers = [], list(model)
     for i, layer in enumerate(layers):
-        if isinstance(layer, nn.Conv2d):
+        if isinstance(layer, nn.Conv2d) and i + 1 < len(layers):
             norm = layers[i + 1]
             scale = norm.weight / torch.sqrt(norm.running_var + norm.eps)
             parts.append((layer.weight * scale[:, None, None, None], norm.bias - norm.running_mean * scale))
-        elif isinstance(layer, nn.Linear):
+        elif isinstance(layer, (nn.Conv2d, nn.Linear)):
             parts.append((layer.weight, layer.bias))
     return [(w.detach().numpy().reshape(len(w), -1), b.detach().numpy()) for w, b in parts]
 

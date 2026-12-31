@@ -86,6 +86,14 @@ class ForLight {
 };
 inline const ForLight forLight;
 
+/// The value of a plane between its pixels.
+inline float smooth(const uint8_t *plane, int stride, int step, int w, int h, float x, float y) {
+    const int x0 = std::clamp(int(x), 0, w - 2), y0 = std::clamp(int(y), 0, h - 2);
+    const float ax = std::clamp(x - x0, 0.f, 1.f), ay = std::clamp(y - y0, 0.f, 1.f);
+    const uint8_t *a = plane + y0 * stride + x0 * step, *b = a + stride;
+    return (a[0] * (1 - ax) + a[step] * ax) * (1 - ay) + (b[0] * (1 - ax) + b[step] * ax) * ay;
+}
+
 Plane half(const Plane &p);
 
 /// The clearest red rings.
@@ -108,5 +116,20 @@ constexpr int kLimits = 14, kShapes = 26;
 /// How likely each answer is; 0 is "no sign".
 void readLimit(const float *patch, float *out);
 void readShape(const float *patch, float *out);
+
+/// What the plate below a sign says.
+struct Plate {
+    /// 0: there is none, 1: how far the sign holds, 2: how far away it begins (both with
+    /// the metres), 3: the hours (from * 100 + to), 4: when wet, 5: for lorries only,
+    /// 6: something else.
+    int kind = 0, value = 0;
+    float sure = 0;
+};
+/// Smaller than this (half its width in pixels) a sign has no plate that can be read.
+constexpr float kPlateRadius = 20;
+Plate readPlate(const Frame &f, const Place &sign);
+/// The part of the picture below a sign, brightness only. 0 to 1.
+constexpr int kPlateWide = 128, kPlateTall = 64;
+void platePatch(const Frame &f, const Place &sign, float *out);
 
 }  // namespace signs

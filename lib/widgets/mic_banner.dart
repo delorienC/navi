@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/seen_signs.dart';
 import '../logic/voice_control.dart';
+import '../services/sign_reader/sign_plate.dart';
 import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../texts_camera.dart';
 import 'camera_badges.dart';
@@ -72,7 +73,9 @@ class MicBanner extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Semantics(
                       liveRegion: true,
-                      label: CameraTexts.unsureSemantics(seenName(what)),
+                      label: mic.bannerPlate?.kind == PlateKind.wet
+                          ? CameraTexts.wetSemantics(seenName(what))
+                          : CameraTexts.unsureSemantics(seenName(what, mic.bannerPlate)),
                       excludeSemantics: true,
                       child: Text(text, style: _words(ink)),
                     ),

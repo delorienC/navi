@@ -16,8 +16,9 @@ typedef Face = Rgb? Function(double x, double y);
 /// The official signs of test/fixtures/signs, by name; first [loadPlates].
 final Map<String, Face> plates = {};
 
-Future<void> loadPlates() async {
-  for (final file in Directory('test/fixtures/signs').listSync().whereType<File>()) {
+/// Fills [plates], from test/fixtures/plates with what stands below signs.
+Future<void> loadPlates([String from = 'signs']) async {
+  for (final file in Directory('test/fixtures/$from').listSync().whereType<File>()) {
     final name = file.uri.pathSegments.last;
     if (!name.endsWith('.png')) continue;
     final codec = await ui.instantiateImageCodec(file.readAsBytesSync());

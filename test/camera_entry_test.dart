@@ -13,6 +13,7 @@ import 'package:navi/logic/voice_control.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
+import 'package:navi/services/sign_reader/sign_plate.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 import 'package:navi/texts_camera.dart';
 
@@ -184,6 +185,63 @@ void main() {
       expect(c.mic.banner, isNull);
       see(1300, shape(SeenSign.giveWay, x: 260));
       expect(c.game.signs.single.kind, SignKind.giveWay);
+    });
+  });
+
+  group('with a plate below', () {
+    SignPlate plate(PlateKind kind, [int value = 0]) => (kind: kind, value: value);
+
+    test('"2 km" with arrows: the limit ends there', () {
+      drive((c, d, a, w, see) {
+        see(700, sign(80, plate: plate(PlateKind.length, 1000)));
+        expect(c.mic.banner, 'Kamera: Tempo 80 für 1 km');
+        expect(c.limits.shownLimit, 80);
+        d.to(1600);
+        expect(c.limits.shownLimit, 80);
+        d.to(1900);
+        expect(c.limits.shownLimit, isNull);
+      });
+    });
+
+    test('hours: the limit holds only then', () {
+      drive((c, d, a, w, see) {
+        see(700, sign(80, plate: plate(PlateKind.hours, 2206))); // it is noon
+        expect(c.mic.banner, 'Kamera: Tempo 80, 22–6 Uhr');
+        expect(c.limits.shownLimit, isNull);
+        expect(c.tripInputs.entries, hasLength(1));
+      });
+    });
+
+    test('"in 1 km": the limit begins there', () {
+      drive((c, d, a, w, see) {
+        see(700, sign(80, plate: plate(PlateKind.distance, 1000)));
+        expect(c.mic.banner, 'Kamera: Tempo 80 in 1 km');
+        expect(c.limits.shownLimit, isNull);
+        d.to(1900);
+        a.flushMicrotasks();
+        expect(c.limits.shownLimit, 80);
+      });
+    });
+
+    test('when wet: only asked about', () {
+      drive((c, d, a, w, see) {
+        see(700, sign(80, plate: plate(PlateKind.wet)));
+        expect(c.limits.shownLimit, isNull);
+        expect(c.mic.bannerAsks, (kmh: 80, sign: null));
+        expect(c.mic.banner, contains('Nässe'));
+        c.mic.acceptSeen();
+        a.flushMicrotasks();
+        expect(c.limits.shownLimit, 80);
+      });
+    });
+
+    test('for lorries only: nothing', () {
+      drive((c, d, a, w, see) {
+        see(700, sign(60, plate: plate(PlateKind.lorries)));
+        see(1000, shape(SeenSign.noOvertaking, plate: plate(PlateKind.lorries)));
+        expect(c.tripInputs.entries, isEmpty);
+        expect(c.mic.banner, isNull);
+      });
     });
   });
 
