@@ -83,6 +83,43 @@ void main() {
     });
   });
 
+  test('a slow phone rests after each picture, a quick one keeps its pace', () {
+    int pictures(int millis) {
+      late int frames;
+      drive((c, d, a, w) {
+        camera.takes = Duration(milliseconds: millis);
+        w.use(true);
+        d.to(600);
+        final before = camera.frames;
+        d.to(1000); // 20 seconds
+        frames = camera.frames - before;
+        w.use(false);
+        a.elapse(const Duration(seconds: 2));
+      });
+      return frames;
+    }
+
+    expect(pictures(400), closeTo(20000 / 600, 2), reason: '400 ms of work, 200 ms of rest');
+    expect(pictures(50), closeTo(20000 / 125, 5));
+  });
+
+  test('it tells when the car stops and drives on, not at every place', () {
+    drive((c, d, a, w) {
+      w.use(true);
+      d.to(600);
+      final told = <bool>[];
+      void listen() => told.add(w.standing);
+      w.addListener(listen);
+      d.to(700);
+      expect(told, isEmpty);
+      c.applyPosition(NorthDrive.at(700), speed: 0, accuracy: 5, heading: 0, time: d.now);
+      expect(told, [true]);
+      d.to(720);
+      expect(told, [true, false]);
+      w.removeListener(listen);
+    });
+  });
+
   test('the end of the drive tells what the camera had to do', () {
     drive((c, d, a, w) {
       w.use(true);

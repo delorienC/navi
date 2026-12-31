@@ -32,6 +32,9 @@ class CameraWatch extends ChangeNotifier {
   static const slowly = Duration(milliseconds: 250), quickly = Duration(milliseconds: 125);
   static const fast = 14.0;
 
+  /// After each picture the phone rests at least this share of the time it took.
+  static const rest = .5;
+
   /// Limits are looked for in every picture, all other signs so often: that takes longer.
   static const allEvery = Duration(milliseconds: 400);
 
@@ -57,7 +60,7 @@ class CameraWatch extends ChangeNotifier {
 
   NaviController? _c;
   AppLifecycleListener? _lifecycle;
-  bool _on = false, _aligning = false, _driving = false, _hidden = false;
+  bool _on = false, _aligning = false, _driving = false, _hidden = false, _stood = true;
   bool _starting = false, _running = false, _disposed = false;
   int _round = 0; // grows with every stop: an old loop ends
   int _missing = 0;
@@ -215,7 +218,9 @@ class CameraWatch extends ChangeNotifier {
       _forget();
     }
     if (_running && !_aligning && !_hidden) _entry.drive(c);
-    if (_aligning) notifyListeners(); // the page looks whether the car stands
+    // The page and the sheet look whether the car stands.
+    if (_aligning || standing != _stood) notifyListeners();
+    _stood = standing;
     _wanted ? unawaited(_start()) : _stop();
   }
 
@@ -275,9 +280,10 @@ class CameraWatch extends ChangeNotifier {
         await _search(round);
       }
       if (round != _round) return;
-      final pause = (_aligning && !_hidden ? _flowing : (speed > fast ? quickly : slowly)) - _now().difference(began);
+      final took = _now().difference(began), least = took * rest;
+      final left = (_aligning && !_hidden ? _flowing : (speed > fast ? quickly : slowly)) - took;
       final next = Completer<void>();
-      _wait = Timer(pause.isNegative ? Duration.zero : pause, next.complete);
+      _wait = Timer(left > least ? left : least, next.complete);
       await next.future;
     }
   }

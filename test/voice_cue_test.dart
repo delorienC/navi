@@ -4,6 +4,7 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/voice_control.dart';
 import 'package:navi/services/geocoding_service.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/routing_service.dart';
@@ -96,6 +97,18 @@ void main() {
     expect((tester.getCenter(sign()) - const Offset(60, 694)).distance, lessThan(40));
     await tester.pump(const Duration(milliseconds: 200));
     expect(sign(), findsNothing);
+  });
+
+  testWidgets('what the camera saw shows no sign, also with the microphone on; the next words do', (tester) async {
+    await start(tester, app());
+    await tester.runAsync(() => c.mic.enterSeen((kmh: 80, sign: null)));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(c.mic.bannerSeen, isTrue);
+    expect(sign(), findsNothing);
+    await say(tester, 'Tempolimit 50');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(sign(), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('undo and unknown sentences show nothing', (tester) async {

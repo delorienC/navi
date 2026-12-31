@@ -309,6 +309,9 @@ void main() {
       await settle();
       expect(find.text(CameraTexts.onlyStanding), findsOneWidget);
       await _shot(tester, 'kamera-blatt-fahrt');
+      gps.positions.add(_at(1, speed: 0));
+      await settle();
+      expect(find.text(CameraTexts.onlyStanding), findsNothing, reason: 'the car stands again');
       CameraWatch.instance.use(false);
     });
   });

@@ -76,9 +76,8 @@ class _VoiceCueOverlayState extends State<VoiceCueOverlay> with SingleTickerProv
 
   void _onMic() {
     final cue = widget.mic.cue;
-    if (cue == null || cue.id == _lastId || !(widget.mic.on || cue.seen)) {
-      return;
-    }
+    // What the camera saw stands in the banner: that is enough while driving.
+    if (cue == null || cue.id == _lastId || cue.seen || !widget.mic.on) return;
     _lastId = cue.id;
     _start(cue);
   }

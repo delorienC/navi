@@ -24,6 +24,9 @@ class FakeCamera implements SignCamera {
   /// What the phone was told about the next pictures.
   final tuned = <({int? nanos, int? iso, double? focus})>[];
   bool none = false, running = false;
+
+  /// How long the phone looks at a picture.
+  Duration takes = Duration.zero;
   int starts = 0, asked = 0, frames = 0;
 
   /// Every picture asked for, small ones too.
@@ -64,6 +67,7 @@ class FakeCamera implements SignCamera {
   Future<SignView?> look({required bool all}) async {
     asks++;
     frames++;
+    if (takes > Duration.zero) await Future<void>.delayed(takes);
     if (none || !running) return null;
     return SignView(road(), width: 320, height: 180, light: light, sharp: sharp, ms: ms, nanos: nanos, iso: iso);
   }
