@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:navi/services/sign_pictures.dart';
 
 void main() {
   test('Android offers to keep the drivers entries when the app is removed', () {
@@ -20,8 +21,9 @@ void main() {
       expect(cloud, contains('<exclude domain="$domain" path="." />'));
       if (domain != 'external') expect(cloud, contains('<exclude domain="device_$domain" path="." />'));
     }
-    // Without a section of its own the move to a new phone stays as it was.
-    expect(rules, isNot(contains('<device-transfer')));
+    // All goes to a new phone but the small pictures of signs: what is not left out is in.
+    final move = RegExp(r'<device-transfer>(.*?)</device-transfer>', dotAll: true).firstMatch(rules)![1]!;
+    expect(move.trim(), '<exclude domain="file" path="${SignPictures.folder}/" />');
   });
 
   test('the Gradle that builds the app is checked before it is run', () {
