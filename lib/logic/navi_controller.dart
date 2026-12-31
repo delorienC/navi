@@ -277,14 +277,14 @@ class NaviController extends ChangeNotifier {
     _me = pos;
     _speed = speed;
     _accuracy = accuracy;
-    if (heading != null) _heading = heading;
+    // In a car park the map does not turn with every ramp.
+    if (!session.inYard(pos, speed, heading) && heading != null) _heading = heading;
     gps.watch();
 
     final engine = session.engine;
     reporter.works.feed(pos, route: engine?.route, along: along, speedMs: speed, wayId: limits.wayId(pos, heading));
     if (engine != null) {
-      final st = engine.update(pos, accuracy: accuracy, speed: speed, heading: heading, time: time);
-      session.moved(st, pos);
+      final st = session.follow(pos, accuracy: accuracy, speed: speed, heading: heading, time: time);
       // On the route the arrow and the map follow the road: steadier than
       // the GPS course, which some phones send as 0 (north) when unsure.
       if (!st.offRoute && !st.beside) _heading = st.routeBearing;
@@ -292,9 +292,9 @@ class NaviController extends ChangeNotifier {
       limits.onRouteState(offRoute: st.offRoute);
       limits.update(pos, heading, speed, along: along);
       if (!st.arrived) ahead.feed(this);
-      sideRoads.drive(this, heading);
+      if (!st.waiting) sideRoads.drive(this, heading);
       reporter.dropPassed(engine.route, along);
-      if (!parkWays.drive(st, heading)) {
+      if (!st.waiting && !parkWays.drive(st, heading)) {
         if (engine.needsReroute) session.reroute();
         if (st.arrived) _handleArrival();
       }
@@ -342,6 +342,7 @@ class NaviController extends ChangeNotifier {
     _follow = true;
     plan.showSteps = false;
     _awake.set(true);
+    if (!simulate) session.setOut();
     if (_me != null) applyPosition(_me!, heading: _heading, speed: _speed, accuracy: _accuracy);
     if (simulate) {
       session.simulate(r, (p, h, s) {

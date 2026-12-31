@@ -14,6 +14,7 @@ import 'app_theme.dart';
 import 'landscape_banner.dart';
 import 'maneuver_icon.dart';
 import 'palette.dart';
+import 'yard_banner.dart';
 
 /// Green banner with the next manoeuvre, or the reason why there is none.
 class ManeuverBanner extends StatelessWidget {
@@ -105,6 +106,7 @@ class ManeuverBanner extends StatelessWidget {
         ),
       );
     }
+    if (nav.waiting) return YardBanner(maxHeight: maxHeight);
     final step = nav.nextStep;
     final after = nav.stepAfter;
     if (maxHeight != null) {

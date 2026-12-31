@@ -7,6 +7,7 @@ import '../models.dart';
 import '../services/geo_math.dart';
 import '../services/navigation_engine.dart';
 import '../texts.dart';
+import '../texts_guidance.dart';
 import '../texts_offline.dart';
 import 'destination_planner.dart';
 import 'detour.dart';
@@ -19,6 +20,7 @@ import 'road_reports.dart';
 import 'simulation.dart';
 import 'speed_watch.dart';
 import 'traffic_watch.dart';
+import 'yard_start.dart';
 
 /// The state of one running navigation: the engine, the last state it gave,
 /// a simulated drive, the wait after arriving and whether a new route is
@@ -87,10 +89,43 @@ class NavigationSession {
     reporter.jams.check(_traffic);
   }
 
-  /// Takes the state of the engine for the position [at].
-  void moved(NavState state, LatLng at) {
-    nav = state;
+  final _yard = YardStart();
+
+  /// The drive begins now; one that is only tried starts on the street.
+  void setOut() {
+    if (engine!.route.mode.motor) _yard.begin();
+  }
+
+  /// Whether the car at [at] is still in the car park or yard the drive began
+  /// in. Asked with every fix, before [follow].
+  bool inYard(LatLng at, double speed, double? heading) {
+    final e = engine;
+    if (e == null) return false;
+    _leaves = false;
+    switch (_yard.feed(at, speed, heading, (h) => _limits.onStreet(at, h))) {
+      case YardStep.begins:
+        e.waiting = true;
+        _say(GuidanceTexts.firstToStreetSpoken);
+      case YardStep.ends:
+        _leaves = true;
+      case YardStep.none:
+    }
+    return e.waiting && !_leaves;
+  }
+
+  bool _leaves = false;
+
+  /// The engine takes the position [at].
+  NavState follow(LatLng at, {required double accuracy, required double speed, double? heading, DateTime? time}) {
+    final e = engine!;
+    if (_leaves) {
+      final on = NavigationEngine.placeOn(e.route, at, accuracy: accuracy, heading: heading);
+      e.setOff(on);
+      if (on == null) unawaited(reroute());
+    }
+    final state = nav = e.update(at, accuracy: accuracy, speed: speed, heading: heading, time: time);
     driven.add(at);
+    return state;
   }
 
   bool get active => engine != null;
@@ -111,6 +146,7 @@ class NavigationSession {
   void begin(RouteResult route, {required void Function(String) onAnnounce}) {
     rerouted = false;
     _chosen = null;
+    _yard.reset();
     infos.reset();
     driven.clear();
     _plan.driving();

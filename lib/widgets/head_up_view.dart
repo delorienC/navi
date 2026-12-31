@@ -198,6 +198,7 @@ class _HeadUpViewState extends State<HeadUpView> {
           ? _status(Icons.cloud_off, OfflineTexts.noReroute, _warning)
           : _status(Icons.sync, OfflineTexts.rerouting, _warning);
     }
+    if (nav.waiting) return _status(Icons.directions_car, GuidanceTexts.firstToStreet, _bright);
     final guidance = _Guidance(
       nav: nav,
       mode: widget.mode,
