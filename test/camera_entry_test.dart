@@ -113,6 +113,27 @@ void main() {
     });
   });
 
+  test('the list leaves out a sign the camera put in when the car was beside it', () {
+    drive((c, d, a, w, see) {
+      see(700, shape(SeenSign.noOvertaking));
+      final sign = c.game.signs.single;
+      expect(c.game.spotsNear(sign.at, 0), isEmpty);
+      expect(c.game.spotsNear(NorthDrive.at(780), 0), isEmpty);
+      expect(c.game.spotsNear(NorthDrive.at(600), 0), hasLength(1), reason: 'the next time it is ahead');
+    });
+  });
+
+  test('a sign the driver says stays in the list for a while', () {
+    drive((c, d, a, w, see) {
+      d.to(700);
+      c.game.add([SignKind.noOvertaking], NorthDrive.at(700), 0);
+      a.flushMicrotasks();
+      expect(c.game.spotsNear(NorthDrive.at(700), 0), hasLength(1));
+      expect(c.game.spotsNear(NorthDrive.at(780), 0), hasLength(1));
+      expect(c.game.spotsNear(NorthDrive.at(820), 0), isEmpty);
+    });
+  });
+
   test('with the game on the camera earns no points, and none are taken', () {
     drive(game: true, (c, d, a, w, see) {
       see(700, shape(SeenSign.stop));

@@ -9,7 +9,8 @@ const showBefore = 500.0;
 const showBeforeInTown = 300.0;
 const showBeforeOnMotorway = 1500.0;
 
-/// How long it stays after the car has passed it.
+/// How long a sign the driver has just said stays after the car has passed it. Any
+/// other goes when the car reaches it.
 const showAfter = 100.0;
 
 /// Signs closer together than this are one place.
@@ -21,7 +22,8 @@ typedef SignOnWay = double? Function(LatLng at, double? bearing);
 
 /// The places of [signs] to show at [me], driving towards [heading]: first
 /// those that hold now ([left] metres by sign id), then the nearest; at most
-/// [max], and only those [onWay]. A passed sign with a length is only shown while it holds.
+/// [max], and only those [onWay]. [said]: the ids of those the driver said on this
+/// trip. A passed sign with a length is only shown while it holds.
 List<SignSpot> signSpotsNear(
   List<RoadSign> signs,
   LatLng me,
@@ -29,6 +31,7 @@ List<SignSpot> signSpotsNear(
   bool inTown = false,
   int max = 2,
   Map<int, double> left = const {},
+  Set<int> said = const {},
   double? showFrom,
   SignOnWay? onWay,
 }) {
@@ -42,6 +45,7 @@ List<SignSpot> signSpotsNear(
     final behind = heading != null && meters > 5 && !RoadSign.sameWay(bearingDegrees(me, s.at), heading, within: 90);
     if (meters > showAfter && (behind || heading == null)) continue;
     if (behind && s.length != null) continue;
+    if ((behind || meters <= 5) && !said.contains(s.id)) continue;
     near.add((sign: s, meters: meters, behind: behind));
   }
   near.sort((a, b) => a.meters.compareTo(b.meters));

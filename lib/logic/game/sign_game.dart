@@ -116,7 +116,17 @@ class SignGame extends ChangeNotifier {
     double? before,
     SignOnWay? onWay,
   }) => shows
-      ? signSpotsNear(_signs, me, heading, inTown: inTown, max: max, left: _runs.left, showFrom: before, onWay: onWay)
+      ? signSpotsNear(
+          _signs,
+          me,
+          heading,
+          inTown: inTown,
+          max: max,
+          left: _runs.left,
+          said: {..._fresh.keys}..removeAll(_unscored),
+          showFrom: before,
+          onWay: onWay,
+        )
       : const [];
 
   /// One fix of [c]: counts down the signs with a length.
