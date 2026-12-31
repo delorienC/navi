@@ -132,6 +132,7 @@ void main() {
       expect(c.game.signs, hasLength(2));
       await _answer(tester, 'Zebrastreifen', 'Löschen');
       expect(find.text('Rückgängig'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Zebrastreifen\. Gelöscht\.')), findsOneWidget);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
       await _settle(tester);
       expect(find.text('Alle Fragen beantwortet'), findsOneWidget);
@@ -188,7 +189,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await _settle(tester);
-      expect(find.textContaining(RegExp(r'^Testweg · \d+:\d\d Uhr · Richtung Norden$')), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Testweg · \d+:\d\d Uhr · Richtung\u00A0Norden$')), findsOneWidget);
       // Nothing on this page is spoken.
       expect((c.tripInputs.entries.length, c.game.on), (4, true));
     });
@@ -229,12 +230,12 @@ void main() {
       expect(from.dy - to.dy, inInclusiveRange(40, 75));
       final map = tester.getRect(find.byType(ReviewPreview));
       expect(map.contains(from + const Offset(0, 22)) && map.contains(to - const Offset(0, 28)), isTrue);
-      expect(find.bySemanticsLabel(RegExp('Karte: Hier bist du Richtung Osten gefahren.')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Karte: Hier bist du Richtung\u00A0Osten gefahren.')), findsOneWidget);
 
       await choose('Unklar gehört');
       expect(arrow, findsNothing);
       expect(find.byIcon(Icons.navigation), findsNothing);
-      expect(find.textContaining('Richtung unbekannt'), findsWidgets);
+      expect(find.textContaining('Richtung\u00A0unbekannt'), findsWidgets);
     });
   });
 

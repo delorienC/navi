@@ -15,9 +15,12 @@ void main() {
   );
 
   test('road, time and direction', () {
-    expect(tripLine(item(bearing: 10), now: now, street: 'Hauptstraße'), 'Hauptstraße · 14:05 Uhr · Richtung Norden');
-    expect(tripLine(item(bearing: 10), now: now), '14:05 Uhr · Richtung Norden');
-    expect(tripLine(item(), now: now), '14:05 Uhr · Richtung unbekannt');
+    expect(
+      tripLine(item(bearing: 10), now: now, street: 'Hauptstraße'),
+      'Hauptstraße · 14:05 Uhr · Richtung\u00A0Norden',
+    );
+    expect(tripLine(item(bearing: 10), now: now), '14:05 Uhr · Richtung\u00A0Norden');
+    expect(tripLine(item(), now: now), '14:05 Uhr · Richtung\u00A0unbekannt');
   });
 
   test('another day has its date, old roadworks their age', () {
@@ -38,7 +41,7 @@ void main() {
       (225.0, 'Südwesten'),
       (-90.0, 'Westen'),
     ]) {
-      expect(towards(bearing), 'Richtung $name', reason: '$bearing');
+      expect(towards(bearing), 'Richtung\u00A0$name', reason: '$bearing');
     }
   });
 }

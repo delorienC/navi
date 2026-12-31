@@ -20,17 +20,18 @@ class ReviewTexts {
 
   // Where, when and which way
   static String time(String time, {String? date}) => date == null ? '$time Uhr' : '$date $time Uhr';
+  // The two words stay in one line.
   static const towards = [
-    'Richtung Norden',
-    'Richtung Nordosten',
-    'Richtung Osten',
-    'Richtung Südosten',
-    'Richtung Süden',
-    'Richtung Südwesten',
-    'Richtung Westen',
-    'Richtung Nordwesten',
+    'Richtung\u00A0Norden',
+    'Richtung\u00A0Nordosten',
+    'Richtung\u00A0Osten',
+    'Richtung\u00A0Südosten',
+    'Richtung\u00A0Süden',
+    'Richtung\u00A0Südwesten',
+    'Richtung\u00A0Westen',
+    'Richtung\u00A0Nordwesten',
   ];
-  static const towardsUnknown = 'Richtung unbekannt';
+  static const towardsUnknown = 'Richtung\u00A0unbekannt';
   static String mapSemantics(String towards, String time, String? street) =>
       'Karte: Hier bist du $towards gefahren. ${street == null ? '' : '$street, '}$time.';
   static String mapPlaceSemantics(String time, String? street) =>
@@ -55,6 +56,8 @@ class ReviewTexts {
   static const wrongSemantics = 'Falsch verstanden. Du wählst das richtige Schild oder die richtige Zahl.';
   static String allRight(int n) => 'Alle stimmen ($n)';
   static String entrySemantics(String name, bool isChecked) => '$name. ${isChecked ? '$checked.' : '$unchecked.'}';
+
+  static String deletedSemantics(String name) => '$name. $deleted.';
 
   // Roadworks not confirmed for four weeks
   static const staleHeader = 'Länger nicht bestätigt';

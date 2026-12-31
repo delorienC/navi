@@ -77,7 +77,7 @@ class ReviewQuestion extends StatelessWidget {
                 ),
               // An answered one keeps its place; a tap brings its buttons back.
               if (deleted || active || !item.checked)
-                ..._buttons(unclear, seen, MediaQuery.textScalerOf(context).scale(10) / 10 >= _largeText),
+                ..._buttons(context, unclear, seen, MediaQuery.textScalerOf(context).scale(10) / 10 >= _largeText),
             ],
           ),
         ),
@@ -91,7 +91,11 @@ class ReviewQuestion extends StatelessWidget {
     return Semantics(
       container: true,
       label: [
-        item.stale ? ReviewTexts.staleSemantics(item.weeks!) : ReviewTexts.entrySemantics(name, item.checked),
+        deleted
+            ? ReviewTexts.deletedSemantics(name)
+            : item.stale
+            ? ReviewTexts.staleSemantics(item.weeks!)
+            : ReviewTexts.entrySemantics(name, item.checked),
         ?origin,
         line,
       ].join(' '),
@@ -148,7 +152,7 @@ class ReviewQuestion extends StatelessWidget {
     );
   }
 
-  List<Widget> _buttons(bool unclear, bool seen, bool below) => [
+  List<Widget> _buttons(BuildContext context, bool unclear, bool seen, bool below) => [
     const SizedBox(height: 8),
     if (deleted)
       _quiet(ReviewTexts.undo, ReviewTexts.undo, onUndo)
@@ -172,7 +176,7 @@ class ReviewQuestion extends StatelessWidget {
             : item.stale
             ? _main(ReviewTexts.staleRight, ReviewTexts.staleRightSemantics, onRight)
             : _main(ReviewTexts.right, ReviewTexts.rightSemantics, onRight),
-        _danger(),
+        _danger(context.dangerColor),
       ),
       if (!unclear && !item.stale) ...[
         const SizedBox(height: 8),
@@ -216,10 +220,10 @@ class ReviewQuestion extends StatelessWidget {
     child: _label(label, semantics),
   );
 
-  Widget _danger() => OutlinedButton(
+  Widget _danger(Color red) => OutlinedButton(
     style: OutlinedButton.styleFrom(
-      foregroundColor: hazardRed,
-      side: const BorderSide(color: hazardRed, width: 2),
+      foregroundColor: red,
+      side: BorderSide(color: red, width: 2),
       minimumSize: _size,
       padding: _pad,
     ),
