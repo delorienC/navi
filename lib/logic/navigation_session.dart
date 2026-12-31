@@ -292,7 +292,7 @@ class NavigationSession {
     halt();
     _rerouter.reset();
     _limits.stop();
-    _reports().clear(at: _where().me);
+    _reports().clear();
     _traffic.clear();
     simulation = null;
     engine = null;

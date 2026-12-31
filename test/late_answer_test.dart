@@ -55,6 +55,8 @@ class _Router extends RoutingService {
 
 class _Host implements ReporterHost {
   @override
+  int? get ownLimit => null;
+  @override
   NavigationEngine? engine = NavigationEngine(_straight(), onAnnounce: (_) {});
   @override
   LatLng? destination = _at(6000);

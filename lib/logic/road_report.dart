@@ -31,6 +31,10 @@ class RoadReport {
   /// The direction of travel when it was made, null if unknown.
   final double? bearing;
 
+  /// The way through the roadworks as it was driven, from their mark to their end;
+  /// empty while their length is not known. Open roadworks have it from an earlier drive.
+  final List<LatLng> way;
+
   const RoadReport({
     required this.id,
     required this.kind,
@@ -41,6 +45,7 @@ class RoadReport {
     this.ahead = false,
     this.announced = false,
     this.bearing,
+    this.way = const [],
   });
 
   /// Roadworks the driver is still in.
@@ -54,17 +59,31 @@ class RoadReport {
     return heading != null && along != null && angleBetween(heading, along) > 120;
   }
 
-  RoadReport copyWith({int? kmh, bool clearKmh = false, LatLng? end, bool? ahead, DateTime? madeAt}) => RoadReport(
+  /// [again]: the car is in them again, or will be; their length stays known.
+  RoadReport copyWith({
+    int? kmh,
+    bool clearKmh = false,
+    LatLng? position,
+    LatLng? end,
+    bool again = false,
+    bool? ahead,
+    DateTime? madeAt,
+    List<LatLng>? way,
+  }) => RoadReport(
     id: id,
     kind: kind,
-    position: position,
+    position: position ?? this.position,
     madeAt: madeAt ?? this.madeAt,
     kmh: clearKmh ? null : kmh ?? this.kmh,
-    end: end ?? this.end,
+    end: again ? null : end ?? this.end,
     ahead: ahead ?? this.ahead,
     announced: announced,
     bearing: bearing,
+    way: way ?? this.way,
   );
+
+  /// They were left without their end being seen: what was known of it stays.
+  RoadReport left() => copyWith(end: way.lastOrNull ?? position);
 
   /// Closure and jam: the new route has to avoid them.
   bool get blocks => kind != ReportKind.roadworks;
@@ -81,13 +100,20 @@ class RoadReport {
     'b': ?bearing,
     if (end != null) 'elat': end!.latitude,
     if (end != null) 'elon': end!.longitude,
+    if (way.isNotEmpty)
+      'way': [
+        for (final p in way) ...[_r5(p.latitude), _r5(p.longitude)],
+      ],
   });
+
+  static double _r5(double v) => (v * 1e5).roundToDouble() / 1e5;
 
   static RoadReport? decode(String raw) {
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       final k = m['k'] as int;
       if (k < 0 || k >= ReportKind.values.length) return null;
+      final way = [for (final v in m['way'] as List? ?? const []) (v as num).toDouble()];
       return RoadReport(
         id: m['id'] as String,
         kind: ReportKind.values[k],
@@ -97,6 +123,7 @@ class RoadReport {
         ahead: m['ah'] == true,
         announced: m['an'] == true,
         bearing: (m['b'] as num?)?.toDouble(),
+        way: [for (var i = 0; i + 1 < way.length; i += 2) LatLng(way[i], way[i + 1])],
         end: m['elat'] == null ? null : LatLng((m['elat'] as num).toDouble(), (m['elon'] as num).toDouble()),
       );
     } catch (_) {

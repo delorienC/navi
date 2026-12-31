@@ -42,7 +42,12 @@ class LimitActions {
   }
 
   /// Roadworks without touching the own limit (by voice: "Baustelle").
-  bool startRoadworks() => _mark(_c.reports.openRoadworks?.kmh);
+  /// [meters]: how long they are, as their sign says.
+  bool startRoadworks([int? meters]) {
+    final ok = _mark(_c.reports.openRoadworks?.kmh);
+    if (ok && meters != null) _c.reports.lasts(meters);
+    return ok;
+  }
 
   bool _mark(int? kmh) {
     final me = _c.me;
@@ -66,7 +71,7 @@ class LimitActions {
   bool endRoadworks() {
     final me = _c.me;
     if (me == null || _c.reports.openRoadworks == null) return false;
-    _c.reports.endRoadworks(me);
+    _c.reports.endRoadworks(me, kmh: _c.reporter.works.limit);
     _c.limits.release();
     return true;
   }

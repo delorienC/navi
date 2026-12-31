@@ -11,6 +11,7 @@ import 'package:navi/logic/trip_questions.dart';
 import 'package:navi/logic/trip_review.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/logic/voice_control.dart';
+import 'package:navi/logic/works_stretch.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
@@ -164,6 +165,45 @@ void main() {
       c.mic.rejectSeen();
       a.flushMicrotasks();
       expect(c.reports.openRoadworks, isNotNull);
+      expect(c.limits.shownLimit, 60);
+    });
+  });
+
+  test('roadworks the camera reads grow until it sees their end, then their length and limit are known', () {
+    drive((c, d, a, w, see) {
+      see(700, shape(SeenSign.roadworks));
+      see(900, sign(60));
+      expect(c.reports.all.single.way, isEmpty);
+      final soFar = lineLength(c.reports.driven(c.me));
+      d.to(1500);
+      expect(lineLength(c.reports.driven(c.me)), closeTo(soFar + 520, 30));
+      see(1700, shape(SeenSign.allEnd));
+      final r = c.reports.all.single;
+      expect((r.open, r.kmh), (false, 60));
+      expect(lineLength(r.way), closeTo(1000, 45));
+
+      // The next day: they are known before their end is seen, also if it is missed.
+      d.restart();
+      see(700, shape(SeenSign.roadworks));
+      final again = c.reports.openRoadworks!;
+      expect((again.id, again.kmh), (r.id, 60));
+      expect(lineLength(again.way), closeTo(1000, 45));
+      c.reports.clear();
+      expect(c.reports.all.single.end, r.way.last);
+    });
+  });
+
+  test('a plate tells how long roadworks are: they end there, the limit goes on', () {
+    drive((c, d, a, w, see) {
+      see(700, shape(SeenSign.roadworks));
+      c.reports.lasts(600);
+      see(900, sign(60));
+      d.to(1200);
+      expect(c.reports.openRoadworks, isNotNull);
+      d.to(1400);
+      final r = c.reports.all.single;
+      expect((r.open, r.kmh), (false, 60));
+      expect(lineLength(r.way), closeTo(600, 45));
       expect(c.limits.shownLimit, 60);
     });
   });

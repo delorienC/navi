@@ -310,8 +310,8 @@ class VoiceControl extends ChangeNotifier {
         unawaited(_game.score('town end', _actions.endTown));
         _cueOf(CueKind.townEnd);
         _show(TownTexts.pillEnd);
-      case StartRoadworks(:final kmh):
-        unawaited(_game.score('works $kmh', () => _actions.startRoadworks(kmh)));
+      case StartRoadworks(:final kmh, :final meters):
+        unawaited(_game.score('works $kmh', () => _actions.startRoadworks(kmh, meters)));
         _cueOf(CueKind.roadworks, kmh);
         _confirm(kmh == null ? Texts.roadworks : '${Texts.roadworks} $kmh');
       case EndRoadworks():

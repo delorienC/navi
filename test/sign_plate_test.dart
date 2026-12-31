@@ -41,6 +41,7 @@ void main() {
     expect(say(limit, inTwoKm), [const Advance(SetLimit(80), 2000)]);
     expect(say(limit, night), [const SetLimit(80, TimeWindow(22 * 60, 6 * 60))]);
     expect(say(works, plate(PlateKind.distance, 200)), [const RoadworksAhead(200)]);
+    expect(say(works, twoKm), [const StartRoadworks(null, 2000)]);
     expect(
       '${say(ban, twoKm)}',
       '${[

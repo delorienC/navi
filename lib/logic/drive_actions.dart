@@ -172,13 +172,13 @@ class DriveActions {
 
   /// Roadworks at the car, with a limit or without. In running roadworks a
   /// value changes their limit.
-  void startRoadworks(int? kmh) {
+  void startRoadworks(int? kmh, [int? meters]) {
     final own = _c.limits.own;
     final limitBefore = own.active ? own.sign : null;
     final open = _c.reports.openRoadworks;
     final kmhBefore = open?.kmh;
     final before = _c.reports.all;
-    final ok = kmh == null ? _limit.startRoadworks() : _limit.setRoadworks(kmh);
+    final ok = kmh == null ? _limit.startRoadworks(meters) : _limit.setRoadworks(kmh);
     if (!ok) return;
     final made = _c.reports.openRoadworks;
     remember(() async {

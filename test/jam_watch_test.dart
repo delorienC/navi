@@ -92,6 +92,8 @@ class _Router extends RoutingService {
 }
 
 class _Host implements ReporterHost {
+  @override
+  int? get ownLimit => null;
   double alongNow = 0;
   RouteResult? adopted;
   NavigationEngine? current = NavigationEngine(_straight, onAnnounce: (_) {});

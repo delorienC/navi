@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/geo_math.dart';
 import '../logic/map_view.dart';
-import '../logic/detour.dart';
+import '../logic/works_line.dart';
 import '../logic/navi_controller.dart';
 import '../logic/road_report.dart';
 import '../services/api_config.dart';
@@ -151,14 +151,14 @@ class NaviMap extends StatelessWidget {
       if (!c.parkWays.roaming) polylines.addAll(parkingLines(c.parkWays, dark, driven: true));
     }
 
-    // Roadworks of the driver: a dashed amber line up to the mark while they
-    // go on, from the mark to their end once ended; only along the route.
+    // Roadworks of the driver: a dashed amber line from their mark to their
+    // end, or as far as the car has driven while that is not known.
     final reports = [
       for (final w in c.reports.all)
         if (_concerns(w)) w,
     ];
     for (final w in reports.where((x) => x.kind == ReportKind.roadworks)) {
-      final line = roadworksLine(w, r);
+      final line = roadworksLine(w, r, driven: c.reports.driven(c.me));
       if (line.length < 2) continue;
       polylines.add(
         Polyline(

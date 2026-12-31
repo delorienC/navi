@@ -75,7 +75,11 @@ List<VoiceCommand> commandsFor(Seen what, {SignPlate? plate, required bool inRoa
     (kind: PlateKind.lorries, value: _) => const [],
     (kind: PlateKind.hours, value: _) when kmh != null => [SetLimit(kmh, hoursOf(plate))],
     (kind: PlateKind.length, :final value) => [
-      for (final c in plain) c is SetLimit || c is ReportSigns ? Lasting(c, value) : c,
+      for (final c in plain)
+        if (c is StartRoadworks)
+          StartRoadworks(null, value)
+        else
+          c is SetLimit || c is ReportSigns ? Lasting(c, value) : c,
     ],
     (kind: PlateKind.distance, :final value) when kmh != null => [Advance(SetLimit(kmh), value)],
     (kind: PlateKind.distance, :final value) when what.sign == SeenSign.roadworks => [RoadworksAhead(value)],

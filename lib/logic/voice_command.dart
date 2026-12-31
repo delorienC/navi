@@ -61,9 +61,12 @@ class LiftLimit extends VoiceCommand {
 /// "Baustelle 70", or "Baustelle" without a limit.
 class StartRoadworks extends VoiceCommand {
   final int? kmh;
-  const StartRoadworks([this.kmh]);
+
+  /// How long they are, as their sign says.
+  final int? meters;
+  const StartRoadworks([this.kmh, this.meters]);
   @override
-  bool operator ==(Object other) => other is StartRoadworks && other.kmh == kmh;
+  bool operator ==(Object other) => other is StartRoadworks && other.kmh == kmh && other.meters == meters;
   @override
   int get hashCode => Object.hash('works', kmh);
   @override

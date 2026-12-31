@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../services/geo_math.dart';
 import '../services/storage_service.dart';
 import 'road_report.dart';
+import 'works_stretch.dart';
 
 /// The reports of the driver. They are saved on the device. Closures and jams
 /// are taken up again after a restart for [keepFor] and go when the navigation
@@ -87,7 +88,7 @@ class RoadReports {
     final known = {for (final r in _list) r.id, ..._lifted};
     final fresh = [
       for (final r in saved.values)
-        if (r != null && !known.contains(r.id) && !_outdated(r)) r.open ? r.copyWith(end: r.position) : r,
+        if (r != null && !known.contains(r.id) && !_outdated(r)) r.open ? r.left() : r,
     ];
     if (fresh.isEmpty) return true;
     _restored.addAll(fresh.map((r) => r.id));
@@ -102,7 +103,7 @@ class RoadReports {
     for (final r in [..._list]) {
       if (!r.open || r.id == except) continue;
       if (_restored.contains(r.id)) {
-        _list[_list.indexOf(r)] = r.copyWith(end: r.position);
+        _list[_list.indexOf(r)] = r.left();
       } else {
         _list.remove(r);
         _lifted.add(r.id);
@@ -121,8 +122,28 @@ class RoadReports {
   /// A new limit within the open roadworks.
   void setRoadworksLimit(int? kmh) => _replaceOpen((r) => r.copyWith(kmh: kmh, clearKmh: kmh == null));
 
-  /// The driver ends the roadworks at [at]: drawn from start to end until lifted.
-  bool endRoadworks(LatLng at) => _replaceOpen((r) => r.copyWith(end: at));
+  /// The roadworks end at [at]: drawn from start to end until lifted. [kmh]: the limit
+  /// that held there, for those without one of their own, or that had another one on an earlier drive.
+  bool endRoadworks(LatLng at, {int? kmh}) =>
+      _replaceOpen((r) => r.copyWith(end: at, way: _stretch.upTo(r, at), kmh: r.way.isEmpty ? r.kmh ?? kmh : kmh));
+
+  final _stretch = WorksStretch();
+
+  /// The sign of the open roadworks says that they are [meters] long.
+  void lasts(int meters) => _stretch.lasts(meters);
+
+  /// The way driven through the open roadworks up to [at].
+  List<LatLng> driven(LatLng? at) {
+    final r = openRoadworks;
+    return r == null || at == null ? const [] : _stretch.upTo(r, at);
+  }
+
+  /// One fix in the open roadworks. They end where their sign said, with the limit that
+  /// holds there ([kmh]).
+  void drive(LatLng pos, double speedMs, {int? wayId, int? kmh}) {
+    final r = openRoadworks;
+    if (r != null && _stretch.drive(r, pos, speedMs, wayId)) endRoadworks(pos, kmh: kmh);
+  }
 
   bool _replaceOpen(RoadReport Function(RoadReport) change) {
     final r = openRoadworks;
@@ -152,7 +173,10 @@ class RoadReports {
       announced: ahead || announced,
       bearing: bearing,
     );
-    if (kind == ReportKind.roadworks && !ahead) _closeOpen();
+    if (kind == ReportKind.roadworks && !ahead) {
+      _closeOpen();
+      _stretch.begin(report);
+    }
     _list.add(report);
     _save();
     _onChange();
@@ -172,15 +196,7 @@ class RoadReports {
   void reopen(RoadReport r, int? kmh) {
     final i = _list.indexOf(r);
     if (i < 0) return;
-    _list[i] = RoadReport(
-      id: r.id,
-      kind: r.kind,
-      position: r.position,
-      madeAt: _now(),
-      kmh: kmh,
-      announced: r.announced,
-      bearing: r.bearing,
-    );
+    _stretch.begin(_list[i] = r.copyWith(again: true, ahead: false, madeAt: _now(), kmh: kmh));
     _save();
     _onChange();
   }
@@ -188,16 +204,7 @@ class RoadReports {
   /// The driver sees the known roadworks [r] ahead: their mark stays, and the
   /// car is in them from there on.
   RoadReport expect(RoadReport r, int? kmh) {
-    final again = RoadReport(
-      id: r.id,
-      kind: r.kind,
-      position: r.position,
-      madeAt: _now(),
-      kmh: kmh ?? r.kmh,
-      ahead: true,
-      announced: r.announced,
-      bearing: r.bearing,
-    );
+    final again = r.copyWith(again: true, ahead: true, madeAt: _now(), kmh: kmh);
     _list[_list.indexOf(r)] = again;
     _save();
     _onChange();
@@ -235,18 +242,7 @@ class RoadReports {
   void move(String id, LatLng to) {
     final i = _list.indexWhere((r) => r.id == id);
     if (i < 0) return;
-    final r = _list[i];
-    _list[i] = RoadReport(
-      id: r.id,
-      kind: r.kind,
-      position: to,
-      madeAt: r.madeAt,
-      kmh: r.kmh,
-      end: r.end,
-      ahead: r.ahead,
-      announced: r.announced,
-      bearing: r.bearing,
-    );
+    _list[i] = _list[i].copyWith(position: to, way: const []); // their length is another one
     _save();
     _onChange();
   }
@@ -266,7 +262,7 @@ class RoadReports {
       return true;
     }
     _closeOpen();
-    _list[_list.indexWhere((x) => x.id == id)] = r;
+    _stretch.begin(_list[_list.indexWhere((x) => x.id == id)] = r);
     _save();
     _onChange();
     return true;
@@ -356,12 +352,12 @@ class RoadReports {
   }
 
   /// The navigation ends: closures and jams go, roadworks stay until lifted;
-  /// open ones end where the navigation ended.
-  void clear({LatLng? at}) {
+  /// where open ones end is not known, unless it was seen on an earlier drive.
+  void clear() {
     if (_list.isEmpty) return;
     _list.removeWhere((r) => r.blocks);
     for (var i = 0; i < _list.length; i++) {
-      if (_list[i].open) _list[i] = _list[i].copyWith(end: at ?? _list[i].position);
+      if (_list[i].open) _list[i] = _list[i].left();
     }
     _save();
     _onChange();
