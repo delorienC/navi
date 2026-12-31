@@ -22,7 +22,7 @@ import 'parking_list.dart';
 import 'parking_ways_layer.dart';
 import 'report_marker.dart';
 import 'sights_layer.dart';
-import 'sign_groups_layer.dart';
+import 'sign_dots_layer.dart';
 import 'traffic_sheet.dart';
 import 'traffic_symbols.dart';
 
@@ -49,6 +49,9 @@ class NaviMap extends StatelessWidget {
   /// How the tiles look by day (blass, normal).
   final MapStyle style;
 
+  /// Show where signs stand.
+  final bool signDots;
+
   /// True while the map is dark.
   final ValueListenable<bool>? night;
 
@@ -64,6 +67,7 @@ class NaviMap extends StatelessWidget {
     required this.onTap,
     required this.onTrafficTap,
     this.style = MapStyle.pale,
+    this.signDots = true,
     this.night,
     this.glide,
   });
@@ -191,7 +195,7 @@ class NaviMap extends StatelessWidget {
         PolylineLayer(polylines: polylines),
         SightsLayer(controller: c),
         // Signs only while navigating or driving: nothing is computed otherwise.
-        if (c.navigating || c.free.active) SignGroupsLayer(signs: mapSigns(c), car: me),
+        if (signDots && (c.navigating || c.free.active)) SignDotsLayer(signs: mapSigns(c)),
         MarkerLayer(
           markers: [
             for (final r in trafficMarks(c.traffic.ahead(c.along, withDismissed: true)))

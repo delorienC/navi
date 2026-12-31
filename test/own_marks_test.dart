@@ -1,5 +1,3 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/own_marks.dart';
@@ -10,9 +8,8 @@ import 'package:navi/services/own_trail.dart';
 import 'package:navi/services/road_class.dart';
 import 'package:navi/services/routing_service.dart';
 import 'package:navi/services/storage_service.dart';
+import 'package:navi/texts_own_marks.dart';
 import 'package:navi/widgets/map_signs.dart';
-import 'package:navi/widgets/sign_groups_layer.dart';
-import 'package:navi/widgets/tempo_sign.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
@@ -101,30 +98,8 @@ void main() {
     });
   });
 
-  group('on the map', () {
-    Future<void> pump(WidgetTester t, List<OwnMark> marks, {double zoom = 15}) => t.pumpWidget(
-      MaterialApp(
-        home: FlutterMap(
-          options: MapOptions(initialCenter: _at(100), initialZoom: zoom),
-          children: [
-            SignGroupsLayer(signs: [for (final m in marks) limitSign(m)]),
-          ],
-        ),
-      ),
-    );
-
-    testWidgets('a limit shows as a blue-ringed sign, a lifted one as the lifting sign', (t) async {
-      await pump(t, [OwnMark(_at(100), 50), OwnMark(_at(160), -1)], zoom: 17);
-      final signs = t.widgetList<TempoSign>(find.byType(TempoSign)).toList();
-      expect(signs, hasLength(2));
-      expect(signs.every((s) => s.state == TempoSignState.active), isTrue);
-      expect(signs.map((s) => s.diameter).toSet(), {28});
-    });
-
-    testWidgets('signs that would overlap show only the newest', (t) async {
-      await pump(t, [OwnMark(_at(100), 30), OwnMark(_at(105), 50)], zoom: 12);
-      expect(find.byType(TempoSign), findsOneWidget);
-      expect(t.widget<TempoSign>(find.byType(TempoSign)).sign, 30);
-    });
+  test('on the map a limit and a lifted one are named', () {
+    expect(limitSign(OwnMark(_at(100), 50)).label, OwnMarkTexts.semantics(50));
+    expect(limitSign(OwnMark(_at(100), -1)).label, OwnMarkTexts.liftedSemantics);
   });
 }

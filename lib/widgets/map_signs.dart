@@ -1,20 +1,17 @@
 import 'package:latlong2/latlong.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../logic/game/road_sign.dart';
-import '../logic/game/sign_kind.dart';
 import '../logic/navi_controller.dart';
+import '../logic/own_limit.dart';
 import '../logic/own_marks.dart';
 import '../logic/provided_signs.dart';
 import '../logic/speed_watch.dart';
 import '../services/geo_math.dart';
 import '../services/town_gate.dart';
+import '../texts_own_marks.dart';
 import '../texts_town.dart';
 import 'own_mark.dart';
-import 'provided_sign.dart';
-import 'sign_groups_layer.dart';
-import 'sign_icon.dart';
-import 'town_sign.dart';
+import 'sign_dots_layer.dart';
 
 /// A sign said on this trip stays on the map this near the car (m), also where
 /// the way is not known: said and not shown looks like not understood.
@@ -22,21 +19,6 @@ const freshSignNear = 80.0;
 
 /// A sign goes from the map once the car is this far past it (m).
 const _passed = 10.0;
-
-/// An own limit in a group: smaller, so that its blue ring covers no neighbour.
-const _limitSize = 28.0;
-
-/// The turn of the kinds in a group; the others come after them.
-const _ranks = {
-  SignKind.trafficLightHere: 2,
-  SignKind.trafficLight: 2,
-  SignKind.stop: 3,
-  SignKind.priority: 4,
-  SignKind.priorityRoad: 4,
-  SignKind.giveWay: 4,
-  SignKind.railCrossing: 5,
-  SignKind.zebra: 6,
-};
 
 /// What stands on the way of the car, in its direction: the signs of the
 /// driver, the newest first, and then those of OpenStreetMap.
@@ -73,60 +55,23 @@ List<MapSign> mapSigns(NaviController c) {
   ];
 }
 
-/// The yellow town sign where the car drives into the town, crossed where it
-/// drives out; [heading] null: unknown, then the plain sign.
-MapSign gateSign(TownGate g, double? heading) {
-  final entering = g.entering(heading);
-  final label = entering ? TownTexts.borderStartSemantics : TownTexts.borderEndSemantics;
-  return MapSign(
-    at: g.at,
-    kind: 'town',
-    rank: 0,
-    label: label,
-    child: Semantics(
-      label: label,
-      excludeSemantics: true,
-      child: TownSign(width: SignGroupsLayer.cell, ended: !entering),
-    ),
-  );
-}
-
-MapSign limitSign(OwnMark m) {
-  final hours = m.window != null;
-  return MapSign(
-    at: m.at,
-    kind: 'limit',
-    rank: 1,
-    label: OwnMarkSign.label(m),
-    tall: hours,
-    child: hours
-        // Its box is higher than the sign and the board: the sign goes to the top.
-        ? OverflowBox(
-            maxWidth: ownMarkBox,
-            maxHeight: ownMarkBox + 2 * ownMarkBoardRoom,
-            alignment: Alignment.topCenter,
-            child: Transform.translate(
-              offset: const Offset(0, -(ownMarkBox + 2 * ownMarkBoardRoom - SignGroupsLayer.cell) / 2),
-              child: OwnMarkSign(mark: m, size: _limitSize),
-            ),
-          )
-        : OwnMarkSign(mark: m, size: _limitSize),
-  );
-}
-
-MapSign gameSign(RoadSign s) => MapSign(
-  at: s.at,
-  kind: s.kind,
-  rank: _ranks[s.kind] ?? 7,
-  label: s.kind.semantics,
-  child: SignIcon(kind: s.kind, size: SignGroupsLayer.cell, label: s.kind.semantics),
+/// The town sign where the car drives into the town or out of it; [heading]
+/// null: unknown, then it is the beginning.
+MapSign gateSign(TownGate g, double? heading) => MapSign(
+  at: g.at,
+  kind: 'town',
+  label: g.entering(heading) ? TownTexts.borderStartSemantics : TownTexts.borderEndSemantics,
 );
 
-MapSign providedSign(ProvidedSign p) => MapSign(
-  at: p.at,
-  kind: p.kind ?? 'limit',
-  rank: p.kind == null ? 1 : _ranks[p.kind]!,
-  label: ProvidedSignBoard.label(p),
-  provided: true,
-  child: ProvidedSignBoard(provided: p),
-);
+MapSign limitSign(OwnMark m) => MapSign(at: m.at, kind: 'limit', label: OwnMarkSign.label(m));
+
+MapSign gameSign(RoadSign s) => MapSign(at: s.at, kind: s.kind, label: s.kind.semantics);
+
+MapSign providedSign(ProvidedSign p) =>
+    MapSign(at: p.at, kind: p.kind ?? 'limit', label: providedLabel(p), provided: true);
+
+String providedLabel(ProvidedSign p) {
+  final kind = p.kind, kmh = p.kmh;
+  if (kind != null) return OwnMarkTexts.providedSemantics(kind.semantics);
+  return kmh == liftSign ? OwnMarkTexts.providedLiftedSemantics : OwnMarkTexts.providedLimitSemantics(kmh!);
+}

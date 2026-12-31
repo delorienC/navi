@@ -12,7 +12,7 @@ import 'package:navi/widgets/map_menu.dart';
 import 'package:navi/widgets/map_signs.dart';
 import 'package:navi/widgets/navi_map.dart';
 import 'package:navi/widgets/sign_column.dart';
-import 'package:navi/widgets/sign_groups_layer.dart';
+import 'package:navi/widgets/sign_dots_layer.dart';
 import 'package:navi/widgets/speedometer.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -91,7 +91,7 @@ void main() {
               gps.positions.add(_at(s));
               await settle();
             }
-            final onMap = tester.widget<SignGroupsLayer>(find.byType(SignGroupsLayer)).signs;
+            final onMap = tester.widget<SignDotsLayer>(find.byType(SignDotsLayer)).signs;
             expect([for (final s in onMap) s.label], ['Dein Limit 70. Von dir eingetragen.', 'Stopp']);
             // The row: under the buttons, far above the speedometer and the car.
             final row = tester.getRect(find.byType(SignColumn));

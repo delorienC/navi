@@ -13,6 +13,7 @@ import '../texts_battery.dart';
 import '../texts_caution.dart';
 import '../texts_mic.dart';
 import '../texts_road_data.dart';
+import '../texts_sign_dots.dart';
 import 'app_theme.dart';
 import 'battery_page.dart';
 import 'camera_switch.dart';
@@ -192,6 +193,13 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     (v) => _set(_s.copyWith(style: v)),
                   ),
                   _note(Texts.mapStyleNote),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(SignDotTexts.switchTitle),
+                    subtitle: const Text(SignDotTexts.switchNote),
+                    value: _s.signDots,
+                    onChanged: (v) => _set(_s.copyWith(signDots: v)),
+                  ),
                   _heading(Texts.mapNightHeading),
                   _segments(
                     [

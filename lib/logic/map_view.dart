@@ -37,6 +37,9 @@ class MapViewSettings {
   final NightMap night;
   final Appearance appearance;
 
+  /// Show with dots on the map where signs stand.
+  final bool signDots;
+
   /// Show what being too fast would cost (the "fine" lines of the LED display).
   final bool showFine;
 
@@ -56,6 +59,7 @@ class MapViewSettings {
     this.style = MapStyle.pale,
     this.night = NightMap.automatic,
     this.appearance = Appearance.system,
+    this.signDots = true,
     this.showFine = true,
     this.caution = true,
     this.bluetoothMic = false,
@@ -68,6 +72,7 @@ class MapViewSettings {
     MapStyle? style,
     NightMap? night,
     Appearance? appearance,
+    bool? signDots,
     bool? showFine,
     bool? caution,
     bool? bluetoothMic,
@@ -78,6 +83,7 @@ class MapViewSettings {
     style: style ?? this.style,
     night: night ?? this.night,
     appearance: appearance ?? this.appearance,
+    signDots: signDots ?? this.signDots,
     showFine: showFine ?? this.showFine,
     caution: caution ?? this.caution,
     bluetoothMic: bluetoothMic ?? this.bluetoothMic,
@@ -90,6 +96,7 @@ class MapViewSettings {
     'style': style.name,
     'night': night.name,
     'appearance': appearance.name,
+    'signDots': signDots,
     'showFine': showFine,
     'caution': caution,
     'bluetoothMic': bluetoothMic,
@@ -113,6 +120,7 @@ class MapViewSettings {
       style: pick(MapStyle.values, m['style'], MapStyle.pale),
       night: pick(NightMap.values, m['night'], NightMap.automatic),
       appearance: pick(Appearance.values, m['appearance'], Appearance.system),
+      signDots: m['signDots'] is bool ? m['signDots'] as bool : true,
       showFine: m['showFine'] is bool ? m['showFine'] as bool : true,
       caution: m['caution'] is bool ? m['caution'] as bool : true,
       bluetoothMic: m['bluetoothMic'] == true,
