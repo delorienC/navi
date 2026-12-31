@@ -66,6 +66,19 @@ class ReviewTexts {
   static String staleSemantics(int weeks) =>
       'Baustelle, zuletzt bestätigt vor $weeks ${weeks == 1 ? 'Woche' : 'Wochen'}. Noch da?';
 
+  // A sign that may only have been for those who turn off
+  static String askedQuestion(int kmh) => 'Galt Tempo $kmh für dich?';
+  static const yes = 'Ja';
+  static String yesSemantics(int kmh) => 'Ja. Tempo $kmh wird an dieser Stelle gespeichert.';
+  static const no = 'Nein';
+  static const noSemantics = 'Nein. Es wird nichts gespeichert.';
+
+  // Roadworks the camera did not see any more
+  static const goneQuestion = 'Baustelle gelöscht. Ist sie wirklich weg?';
+  static const gone = 'Ist weg';
+  static const goneSemantics = 'Ist weg. Die Baustelle bleibt gelöscht.';
+  static const stillThereSemantics = 'Noch da. Die Baustelle wird wiederhergestellt.';
+
   // Move
   static const moveHint = 'Zieh das Schild an die richtige Stelle oder verschiebe die Karte.';
   static const moveHandle = 'Schild zum Verschieben';

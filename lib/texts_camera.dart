@@ -30,6 +30,9 @@ class CameraTexts {
   static const accept = 'Gilt';
   static String acceptSemantics(String name) => '$name eintragen';
 
+  /// Saved roadworks the camera did not see any more; asked about after the drive.
+  static const worksGone = 'Baustelle gelöscht';
+
   /// Read at the green camera sign: it saw what holds already.
   static String agrees(String name) => 'Die Kamera erkennt auch $name.';
 

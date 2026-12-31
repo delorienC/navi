@@ -7,6 +7,7 @@ import '../services/sign_camera.dart';
 import '../services/sign_reader/camera_frame.dart';
 import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../services/sign_reader/sign_view.dart';
+import '../texts_camera.dart';
 import 'camera_entry.dart';
 import 'camera_marks.dart';
 import 'camera_notes.dart';
@@ -16,6 +17,8 @@ import 'camera_tuning.dart';
 import 'navi_controller.dart';
 import 'sign_sightings.dart';
 import 'test_log.dart';
+import 'voice_control.dart';
+import 'works_gone.dart';
 
 export 'camera_marks.dart' show SignMark;
 
@@ -71,6 +74,7 @@ class CameraWatch extends ChangeNotifier {
   final _sightings = SignSightings();
   late final _notes = CameraNotes(() => _disposed ? null : notifyListeners(), _now);
   late final _entry = CameraEntry(_noted, _sawAgain);
+  late final _works = WorksGone(() => _c?.mic.tellSeen(CameraTexts.worksGone));
   late final _sight = CameraSight(() => _disposed ? null : notifyListeners(), _now);
   Timer? _wait;
 
@@ -217,7 +221,10 @@ class CameraWatch extends ChangeNotifier {
       if (driving) trouble = null; // a new drive, a new try
       _forget();
     }
-    if (_running && !_aligning && !_hidden) _entry.drive(c);
+    if (_running && !_aligning && !_hidden) {
+      _entry.drive(c);
+      _works.drive(c);
+    }
     // The page and the sheet look whether the car stands.
     if (_aligning || standing != _stood) notifyListeners();
     _stood = standing;
@@ -264,6 +271,7 @@ class CameraWatch extends ChangeNotifier {
   void _forget() {
     _sightings.clear();
     _entry.clear();
+    _works.clear();
     _notes.clear();
     _sight.clear();
   }
@@ -317,7 +325,7 @@ class CameraWatch extends ChangeNotifier {
     final view = await _camera.look(all: all);
     if (!_came(view, round) || view == null) return;
     _judge(view, all);
-    final (:noticed, read: _, :gone, :lost) = _sightings.add(
+    final (:noticed, :read, :gone, :lost) = _sightings.add(
       view.looks,
       _now(),
       place: place,
@@ -327,6 +335,8 @@ class CameraWatch extends ChangeNotifier {
     _tally.signs += noticed.length;
     _tally.lost += lost.length;
     if (!_aligning) {
+      if (all && _tuning.judge(view) == null) _works.picture(place);
+      _works.signs(read, lost);
       noticed.forEach(_sight.noticed);
       _sight.inView(_sightings.open, lost);
       gone.forEach(_entry.add);

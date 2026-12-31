@@ -3,7 +3,22 @@ import 'dart:convert';
 import 'package:latlong2/latlong.dart';
 
 /// What the driver put in.
-enum TripKind { sign, limit, town, works, unclear }
+enum TripKind {
+  sign,
+  limit,
+  town,
+  works,
+  unclear,
+
+  /// A limit the camera has read that may only be for those who turn off: not put in.
+  asked,
+
+  /// Saved roadworks that were deleted because the camera did not see them any more.
+  gone;
+
+  /// Asked with an answer of its own, not "Stimmt".
+  bool get question => this == asked || this == gone;
+}
 
 /// One input of a drive, kept until it is checked. It only points at the data
 /// ([ref], [when]); what is shown and changed is the data itself.
@@ -32,6 +47,9 @@ class TripEntry {
 
   final bool checked;
 
+  /// For [TripKind.gone]: the roadworks and the stretches of their limit, to bring them back.
+  final List<String> saved;
+
   const TripEntry({
     required this.id,
     required this.kind,
@@ -44,6 +62,7 @@ class TripEntry {
     this.heard,
     this.tapped = false,
     this.checked = false,
+    this.saved = const [],
   });
 
   TripEntry copyWith({int? id, String? ref, LatLng? at, bool? checked, int? sign}) => TripEntry(
@@ -58,6 +77,7 @@ class TripEntry {
     heard: heard,
     tapped: tapped,
     checked: checked ?? this.checked,
+    saved: saved,
   );
 
   String encode() => jsonEncode({
@@ -73,6 +93,7 @@ class TripEntry {
     'heard': ?heard,
     if (tapped) 'tap': true,
     if (checked) 'ok': true,
+    if (saved.isNotEmpty) 'saved': saved,
   });
 
   /// Null for a broken entry.
@@ -93,6 +114,7 @@ class TripEntry {
         heard: m['heard'] as String?,
         tapped: m['tap'] == true,
         checked: m['ok'] == true,
+        saved: [...?(m['saved'] as List?)?.cast<String>()],
       );
     } catch (_) {
       // a broken saved entry is left out

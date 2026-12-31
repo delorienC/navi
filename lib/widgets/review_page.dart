@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/navi_controller.dart';
 import '../logic/trip_line.dart';
 import '../logic/trip_moves.dart';
+import '../logic/trip_questions.dart';
 import '../logic/trip_review.dart';
 import '../services/street_name.dart';
 import '../texts_review.dart';
@@ -159,6 +160,13 @@ class _ReviewPageState extends State<ReviewPage> {
     return _streets[at];
   }
 
+  void _answer(int n, void Function(TripItem item) how) {
+    how(_rows[n].item);
+    _refresh();
+    _at = n;
+    _next();
+  }
+
   Widget _question(int n, {required bool mapInside}) {
     final row = _rows[n], street = _street(row.item.at), now = _c.tripInputs.clock;
     return ReviewQuestion(
@@ -169,12 +177,8 @@ class _ReviewPageState extends State<ReviewPage> {
       active: n == _at,
       map: mapInside && n == _at ? _preview(row) : null,
       onTap: () => setState(() => _at = n),
-      onRight: () {
-        _review.confirm(row.item);
-        _refresh();
-        _at = n;
-        _next();
-      },
+      onRight: () => _answer(n, row.item.entry.kind.question ? _review.yes : _review.confirm),
+      onNo: () => _answer(n, _review.no),
       onDelete: () {
         row.undo = _review.delete(row.item);
         _at = n;
@@ -249,7 +253,7 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 
   Widget _intro() {
-    final sure = _rows.where((r) => r.open && !r.item.stale && r.item.what.kind != TripKind.unclear).length;
+    final sure = _rows.where((r) => r.open && r.item.plain).length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Column(

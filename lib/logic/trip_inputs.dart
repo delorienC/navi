@@ -86,6 +86,7 @@ class TripInputs extends ChangeNotifier {
     bool townStart = false,
     String? heard,
     DateTime? when,
+    List<String> saved = const [],
   }) {
     _entries.add(
       TripEntry(
@@ -99,6 +100,7 @@ class TripInputs extends ChangeNotifier {
         townStart: townStart,
         heard: heard ?? _hearing,
         tapped: _tapping,
+        saved: saved,
       ),
     );
     if (_entries.length > _maxEntries) _entries.removeAt(0);

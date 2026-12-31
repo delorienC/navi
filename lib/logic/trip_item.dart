@@ -50,6 +50,9 @@ class TripItem {
 
   bool get stale => weeks != null;
 
+  /// "Alle stimmen" is right for it: it was put in, and nothing about it is asked.
+  bool get plain => !stale && !entry.kind.question && what.kind != TripKind.unclear;
+
   int get id => entry.id;
   bool get checked => entry.checked;
   bool get movable => !noted;

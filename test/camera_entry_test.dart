@@ -7,7 +7,8 @@ import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/own_limit.dart';
 import 'package:navi/logic/seen_signs.dart';
 import 'package:navi/logic/speed_watch.dart';
-import 'package:navi/logic/trip_inputs.dart';
+import 'package:navi/logic/trip_questions.dart';
+import 'package:navi/logic/trip_review.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/logic/voice_control.dart';
 import 'package:navi/services/geo_math.dart';
@@ -309,6 +310,48 @@ void main() {
         a.elapse(const Duration(seconds: 20));
         expect(c.mic.banner, isNull);
         expect(c.tripInputs.entries, isEmpty);
+        expect(c.limits.shownLimit, isNot(70));
+      });
+    });
+
+    test('without an answer it is asked again after the drive', () {
+      drive(roads: roads, (c, d, a, w, see) {
+        see(720, sign(70, x: 260));
+        d.to(1600);
+        final asked = c.tripInputs.entries.single;
+        expect((asked.kind, asked.sign, asked.heard), (TripKind.asked, 70, CameraTexts.heard));
+        expect(distanceMeters(asked.at, NorthDrive.at(748)), lessThan(30));
+        expect(d.now.difference(asked.when).inSeconds, greaterThan(20), reason: 'when it was seen');
+        expect(c.limits.shownLimit, isNot(70));
+
+        final review = TripReview(c), item = review.items().single;
+        review.no(item);
+        expect((review.open, c.limits.savedTrails.where((t) => t.kmh == 70).length), (0, 0));
+        review.yes(item);
+        expect(c.limits.savedTrails.where((t) => t.kmh == 70), hasLength(1));
+        expect(review.items().single.what, const TripWhat.limit(70));
+      });
+    });
+
+    test('answered on the road, or with hours below it, it is not asked again', () {
+      drive(roads: roads, (c, d, a, w, see) {
+        see(720, sign(70, x: 260));
+        c.mic.acceptSeen();
+        d.to(1600);
+        expect(c.tripInputs.entries.where((e) => e.kind == TripKind.asked), isEmpty);
+      });
+      drive(roads: roads, (c, d, a, w, see) {
+        see(720, sign(70, x: 260, plate: (kind: PlateKind.hours, value: 2206)));
+        d.to(1600);
+        expect(c.tripInputs.entries, isEmpty);
+      });
+    });
+
+    test('the end of the drive does not lose the question', () {
+      drive(roads: roads, (c, d, a, w, see) {
+        see(720, sign(70, x: 260));
+        w.use(false);
+        expect(c.tripInputs.entries.single.kind, TripKind.asked);
       });
     });
 

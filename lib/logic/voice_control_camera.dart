@@ -23,6 +23,11 @@ extension VoiceControlCamera on VoiceControl {
     _show(wet ? CameraTexts.wet(name) : CameraTexts.unsure(name), stays: seenFor, asks: what);
   }
 
+  /// Tells what the camera changed and asks about later. A sign that was put in goes first.
+  void tellSeen(String text) {
+    if (!bannerSeen) _show(text, stays: seenFor);
+  }
+
   /// "Gilt" in the banner: the sign holds.
   Future<void> acceptSeen() async {
     final what = bannerAsks, plate = bannerPlate;

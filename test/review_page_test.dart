@@ -9,9 +9,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/road_report.dart';
+import 'package:navi/logic/speed_watch.dart';
 import 'package:navi/logic/trip_inputs.dart';
 import 'package:navi/services/geo_math.dart';
 import 'package:navi/services/storage_service.dart';
+import 'package:navi/texts_camera.dart';
 import 'package:navi/widgets/review_gate.dart';
 import 'package:navi/widgets/review_menu_entry.dart';
 import 'package:navi/widgets/review_page.dart';
@@ -253,6 +255,33 @@ void main() {
       expect(find.text('Stopp'), findsOneWidget);
       expect(_active(tester, 'Stopp'), isTrue);
       expect(tester.getRect(find.text('Stopp')).top, inInclusiveRange(0, 667));
+    });
+  });
+
+  testWidgets('a limit for those who turn off, and deleted roadworks, have their own answers', (tester) async {
+    await _run(tester, size: const Size(412, 915), (c) async {
+      final works = RoadReport(
+        id: 'w',
+        kind: ReportKind.roadworks,
+        position: _here,
+        end: _here,
+        madeAt: DateTime(2026),
+      );
+      c.tripInputs.add(TripKind.asked, _here, 0, sign: 70, heard: CameraTexts.heard);
+      c.tripInputs.add(TripKind.gone, _here, 0, ref: 'w', saved: [works.encode()]);
+      await _end(tester, c);
+      await _tap(tester, 'Prüfen');
+      expect(find.text('Alle stimmen (2)'), findsOneWidget, reason: 'not the two that are asked');
+      await _tap(tester, 'Alle stimmen (2)');
+      expect(_active(tester, 'Galt Tempo 70 für dich?'), isTrue);
+      await _answer(tester, 'Galt Tempo 70 für dich?', 'Ja');
+      expect(c.limits.savedTrails.map((t) => t.kmh), [70]);
+      const gone = 'Baustelle gelöscht. Ist sie wirklich weg?';
+      expect(_active(tester, gone), isTrue);
+      expect(_button(gone, 'Löschen'), findsNothing);
+      await _answer(tester, gone, 'Noch da');
+      expect(c.reports.all.single.id, 'w');
+      expect(find.text('Später'), findsNothing);
     });
   });
 

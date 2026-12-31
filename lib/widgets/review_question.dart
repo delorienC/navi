@@ -15,7 +15,7 @@ class ReviewQuestion extends StatelessWidget {
 
   /// The place on a map, null where it is shown beside the list.
   final Widget? map;
-  final VoidCallback onRight, onDelete, onMove, onWrong, onUndo, onTap;
+  final VoidCallback onRight, onNo, onDelete, onMove, onWrong, onUndo, onTap;
 
   /// Where, when and which way the car drove.
   final String line;
@@ -27,6 +27,7 @@ class ReviewQuestion extends StatelessWidget {
     required this.active,
     required this.line,
     required this.onRight,
+    required this.onNo,
     required this.onDelete,
     required this.onMove,
     required this.onWrong,
@@ -43,9 +44,13 @@ class ReviewQuestion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unclear = item.what.kind == TripKind.unclear;
-    final name = item.stale ? ReviewTexts.staleQuestion : whatName(item.what, noted: item.noted);
+    final name = switch (item.entry.kind) {
+      TripKind.asked => ReviewTexts.askedQuestion(item.what.limit!),
+      TripKind.gone => ReviewTexts.goneQuestion,
+      _ => item.stale ? ReviewTexts.staleQuestion : whatName(item.what, noted: item.noted),
+    };
     final heard = item.entry.heard, seen = heard == CameraTexts.heard;
-    final origin = item.stale
+    final origin = item.stale || item.entry.kind == TripKind.gone
         ? null
         : heard != null
         ? (seen ? heard : ReviewTexts.heard(heard))
@@ -147,6 +152,18 @@ class ReviewQuestion extends StatelessWidget {
     const SizedBox(height: 8),
     if (deleted)
       _quiet(ReviewTexts.undo, ReviewTexts.undo, onUndo)
+    else if (item.entry.kind == TripKind.asked)
+      _pair(
+        below,
+        _main(ReviewTexts.yes, ReviewTexts.yesSemantics(item.what.limit!), onRight),
+        _quiet(ReviewTexts.no, ReviewTexts.noSemantics, onNo),
+      )
+    else if (item.entry.kind == TripKind.gone)
+      _pair(
+        below,
+        _main(ReviewTexts.gone, ReviewTexts.goneSemantics, onRight),
+        _quiet(ReviewTexts.staleRight, ReviewTexts.stillThereSemantics, onNo),
+      )
     else ...[
       _pair(
         below,

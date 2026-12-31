@@ -33,6 +33,7 @@ class TripReview {
 
   TripReview(this._c);
 
+  NaviController get controller => _c;
   TripInputs get inputs => _c.tripInputs;
 
   /// Hooks the places where inputs end up.
@@ -109,6 +110,8 @@ class TripReview {
     TripKind.town => _town(e),
     TripKind.works => _works(e),
     TripKind.unclear => TripItem(e, const TripWhat.unclear(), e.at),
+    TripKind.asked => TripItem(e, TripWhat.limit(e.sign ?? 0), e.at),
+    TripKind.gone => TripItem(e, const TripWhat.works(), e.at),
   };
 
   RoadSign? signOf(TripEntry e) => _c.game.signs.where((s) => '${s.id}' == e.ref).firstOrNull;
@@ -172,7 +175,7 @@ class TripReview {
 
   void confirmAll() {
     for (final i in items()) {
-      if (!i.checked && !i.stale && i.what.kind != TripKind.unclear) confirm(i);
+      if (!i.checked && i.plain) confirm(i);
     }
   }
 
@@ -233,7 +236,7 @@ class TripReview {
         for (final key in ['works ${r.kmh}', 'works ahead']) {
           revoke(key);
         }
-      case TripKind.unclear:
+      case TripKind.unclear || TripKind.asked || TripKind.gone:
         break;
     }
     return () {
@@ -279,7 +282,7 @@ class TripReview {
         if (trails.isNotEmpty) _c.limits.swapTrails(trails, [for (final t in trails) movedStart(t, to)]);
       case TripKind.works:
         if (e.ref != null) _c.reports.move(e.ref!, to);
-      case TripKind.unclear:
+      case TripKind.unclear || TripKind.asked || TripKind.gone:
         break;
     }
     inputs.put(e.copyWith(at: to));
@@ -310,7 +313,7 @@ class TripReview {
         );
       case TripKind.works:
         ref = _c.reports.add(ReportKind.roadworks, at, announced: true).id;
-      case TripKind.unclear:
+      case TripKind.unclear || TripKind.asked || TripKind.gone:
         break;
     }
     inputs.put(

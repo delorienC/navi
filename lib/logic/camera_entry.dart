@@ -4,9 +4,11 @@ import '../services/geo_math.dart';
 import '../services/sign_reader/sign_plate.dart';
 import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../services/speed_way.dart';
+import '../texts_camera.dart';
 import 'camera_side.dart';
 import 'navi_controller.dart';
 import 'sign_sightings.dart';
+import 'trip_inputs.dart';
 import 'voice_control.dart';
 
 /// What became of a sign that was read, for the test log.
@@ -35,14 +37,33 @@ class CameraEntry {
 
   /// Signs that may be for those who turn off, and until when the car may still do so.
   static const _mayTurnOff = Duration(seconds: 20);
-  ({Seen what, SignPlate? plate, DateTime at})? _asked;
+  ({Seen what, SignPlate? plate, DateTime at, LatLng place, double? heading, NaviController c})? _asked;
 
   final _waiting = <({SignSighting sign, LatLng at, double ahead})>[];
   Future<void> _running = Future.value();
 
   void clear() {
     _waiting.clear();
+    _askLater();
+  }
+
+  /// The driver did not answer: the question comes again after the drive. One with a
+  /// plate does not, as a saved limit would hold without what the plate says.
+  void _askLater() {
+    final asked = _asked;
     _asked = null;
+    if (asked == null || asked.c.isDisposed || asked.what.kmh == null) return;
+    if (asked.plate != null && asked.plate!.kind != PlateKind.other) return;
+    final inputs = asked.c.tripInputs, kmh = asked.what.kmh;
+    if (inputs.entries.any((e) => e.kind == TripKind.limit && e.sign == kmh && !e.when.isBefore(asked.at))) return;
+    inputs.add(
+      TripKind.asked,
+      asked.place,
+      asked.heading,
+      sign: kmh,
+      heard: CameraTexts.heard,
+      when: inputs.clock.subtract(asked.c.limits.clock.difference(asked.at)),
+    );
   }
 
   /// [sign] is read and out of view; it goes in as soon as the car is beside it.
@@ -61,7 +82,7 @@ class CameraEntry {
     if (me == null) return;
     final asked = _asked;
     if (asked != null && c.limits.clock.difference(asked.at) > _mayTurnOff) {
-      _asked = null;
+      _askLater();
     } else if (asked != null && c.limits.routeLimits?.onSlipRoad == true) {
       _asked = null; // the car took the exit: the sign was for it
       _running = _running
@@ -98,11 +119,14 @@ class CameraEntry {
     final wet = plate?.kind == PlateKind.wet && what.kmh != null;
     if ((others || wet) && what.kmh != c.limits.shownLimit) {
       // Taking the exit answers the question about the exit, not that about the rain.
-      _asked = wet ? null : (what: what, plate: plate, at: c.limits.clock);
+      _askLater(); // the one before
+      _asked = wet || c.me == null
+          ? null
+          : (what: what, plate: plate, at: c.limits.clock, place: c.me!, heading: c.heading, c: c);
       c.mic.askSeen(what, plate);
       return _done(sign, SeenAs.asked);
     }
-    if (what.kmh != null) _asked = null; // a newer limit: the question is old
+    if (what.kmh != null) _askLater(); // a newer limit: no answer on the road any more
     // The limit that holds already may get its hours or its length only now.
     final more = plate != null && const {PlateKind.length, PlateKind.distance, PlateKind.hours}.contains(plate.kind);
     final last = _entered[(what, plate)], now = c.limits.clock;
