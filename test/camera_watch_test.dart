@@ -189,6 +189,7 @@ void main() {
       expect(end.dx, closeTo(.1, .001));
       expect(w.aimAt(const Offset(.99, .8)), RoadOff.right);
       expect(w.aimAt(const Offset(.6, .8)), isNull);
+      w.keepAim();
       w.align(false);
       a.elapse(const Duration(seconds: 1));
 

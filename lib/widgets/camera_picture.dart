@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/camera_watch.dart';
@@ -12,8 +14,9 @@ import '../texts_camera.dart';
 import 'palette.dart';
 
 /// The running picture of the camera, upright and as large as fits: with a frame
-/// around each sign, and corners where the camera is getting sharp.
-class CameraPicture extends StatelessWidget {
+/// around each sign, and corners where the camera is getting sharp. A tap makes it sharp
+/// there, the handle is pulled to the end of the road.
+class CameraPicture extends StatefulWidget {
   final ui.Image image;
 
   /// Quarter turns until the picture is upright.
@@ -29,6 +32,13 @@ class CameraPicture extends StatelessWidget {
   /// A tap, in shares of the upright picture.
   final ValueChanged<Offset> onTap;
 
+  /// The handle is pulled to this place, in the same shares, and let go.
+  final ValueChanged<Offset> onPull;
+  final VoidCallback onLetGo;
+
+  /// The handle is being pulled: more of the road shows.
+  final bool pulling;
+
   const CameraPicture({
     super.key,
     required this.image,
@@ -37,13 +47,53 @@ class CameraPicture extends StatelessWidget {
     required this.end,
     required this.focus,
     required this.onTap,
+    required this.onPull,
+    required this.onLetGo,
+    this.pulling = false,
   });
+
+  @override
+  State<CameraPicture> createState() => _CameraPictureState();
+}
+
+class _CameraPictureState extends State<CameraPicture> {
+  /// Each step with a screen reader.
+  static const _step = .05;
+
+  /// From the finger to the handle, while it is pulled: the handle does not jump.
+  Offset? _grip;
+
+  @override
+  void didUpdateWidget(CameraPicture old) {
+    super.didUpdateWidget(old);
+    if (old.turns != widget.turns && _grip != null) _letGo(); // the phone was turned
+  }
+
+  void _letGo() {
+    if (_grip == null) return;
+    _grip = null;
+    // Not while the page is being built.
+    scheduleMicrotask(widget.onLetGo);
+  }
+
+  void _stepBy(double x, double y) {
+    widget.onPull(_arch.road + Offset(x, y));
+    widget.onLetGo();
+  }
+
+  ({Rect outer, Rect gap, Offset road}) get _arch => SignArch.of(_upright.width, _upright.height, widget.end);
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: CameraTexts.previewSemantics,
     image: true,
-    onTap: () => onTap(SignArch.of(_upright.width, _upright.height).road),
+    onTap: () => widget.onTap(_arch.road),
+    customSemanticsActions: {
+      const CustomSemanticsAction(label: CameraTexts.moveLeft): () => _stepBy(-_step, 0),
+      const CustomSemanticsAction(label: CameraTexts.moveRight): () => _stepBy(_step, 0),
+      const CustomSemanticsAction(label: CameraTexts.moveUp): () => _stepBy(0, -_step),
+      const CustomSemanticsAction(label: CameraTexts.moveDown): () => _stepBy(0, _step),
+    },
     excludeSemantics: true,
     child: AspectRatio(
       aspectRatio: _upright.aspectRatio,
@@ -51,41 +101,55 @@ class CameraPicture extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           RotatedBox(
-            quarterTurns: turns,
-            child: RawImage(image: image, fit: BoxFit.fill),
+            quarterTurns: widget.turns,
+            child: RawImage(image: widget.image, fit: BoxFit.fill),
           ),
           // Under the frames and the corners: they stay as bright as they are.
-          CustomPaint(painter: SignArchPainter(SignArch.of(_upright.width, _upright.height, end))),
+          CustomPaint(painter: SignArchPainter(_arch, pulling: widget.pulling)),
           RotatedBox(
-            quarterTurns: turns,
-            child: CustomPaint(foregroundPainter: CameraMarksPainter(marks), child: const SizedBox.expand()),
+            quarterTurns: widget.turns,
+            child: CustomPaint(foregroundPainter: CameraMarksPainter(widget.marks), child: const SizedBox.expand()),
           ),
-          LayoutBuilder(
-            builder: (context, room) => GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (d) => onTap(Offset(d.localPosition.dx / room.maxWidth, d.localPosition.dy / room.maxHeight)),
-              child: CustomPaint(foregroundPainter: FocusPainter(focus), child: const SizedBox.expand()),
-            ),
-          ),
+          CustomPaint(painter: RoadHandlePainter(_arch.road, pulling: widget.pulling)),
+          LayoutBuilder(builder: (context, room) => _touch(room.biggest)),
         ],
       ),
     ),
   );
 
+  Widget _touch(Size size) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    dragStartBehavior: DragStartBehavior.down,
+    onTapUp: (d) => widget.onTap(_share(d.localPosition, size)),
+    onPanStart: (d) {
+      if (!RoadHandlePainter.reach(_arch.road, size).contains(d.localPosition)) return;
+      _grip = _arch.road - _share(d.localPosition, size);
+    },
+    onPanUpdate: (d) {
+      if (_grip case final grip?) widget.onPull(_share(d.localPosition, size) + grip);
+    },
+    onPanEnd: (_) => _letGo(),
+    onPanCancel: _letGo,
+    child: CustomPaint(foregroundPainter: FocusPainter(widget.focus), child: const SizedBox.expand()),
+  );
+
+  static Offset _share(Offset at, Size size) => Offset(at.dx / size.width, at.dy / size.height);
+
   /// Width and height of the picture as it stands on the screen.
-  Size get _upright => turns.isOdd
-      ? Size(image.height.toDouble(), image.width.toDouble())
-      : Size(image.width.toDouble(), image.height.toDouble());
+  Size get _upright => widget.turns.isOdd
+      ? Size(widget.image.height.toDouble(), widget.image.width.toDouble())
+      : Size(widget.image.width.toDouble(), widget.image.height.toDouble());
 }
 
 /// Shades all but the arch in which signs are looked for, and draws the edge of the
-/// free middle, which is round at the top, and a dash where the road shall end.
+/// free middle, which is round at the top.
 class SignArchPainter extends CustomPainter {
   /// In shares of the upright picture.
   final ({Rect outer, Rect gap, Offset road}) arch;
-  const SignArchPainter(this.arch);
+  final bool pulling;
+  const SignArchPainter(this.arch, {this.pulling = false});
 
-  static const shade = Color(0x8C000000); // 55 %
+  static const shade = Color(0x8C000000), pulled = Color(0x4D000000); // 55 and 30 %
 
   static Rect _on(Rect share, Size size) => Rect.fromLTRB(
     share.left * size.width,
@@ -116,22 +180,50 @@ class SignArchPainter extends CustomPainter {
     canvas
       ..drawPath(
         Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & size), lit),
-        Paint()..color = shade,
+        Paint()..color = pulling ? pulled : shade,
       )
       ..drawPath(edge, _pen(Colors.black, 4))
       ..drawPath(edge, _pen(Colors.white, 2));
-    final end = _dash(size);
-    canvas
-      ..drawRect(end.inflate(1), Paint()..color = Colors.black)
-      ..drawRect(end, Paint()..color = Colors.white);
   }
 
-  /// The dash: 24 x 2.
-  Rect _dash(Size size) =>
-      Rect.fromCenter(center: Offset(size.width * arch.road.dx, size.height * arch.road.dy), width: 24, height: 2);
+  @override
+  bool shouldRepaint(SignArchPainter old) => old.arch != arch || old.pulling != pulling;
+}
+
+/// The handle at the end of the road: two bars with a gap, in which the road shows.
+class RoadHandlePainter extends CustomPainter {
+  /// In shares of the upright picture.
+  final Offset road;
+  final bool pulling;
+  const RoadHandlePainter(this.road, {this.pulling = false});
+
+  static const _gap = 16.0;
+
+  static Offset _on(Offset road, Size size) => Offset(road.dx * size.width, road.dy * size.height);
+
+  /// Where a finger takes it: more below, so that it does not hide the road. All of it
+  /// lies in the picture.
+  static Rect reach(Offset road, Size size) {
+    final at = _on(road, size), low = math.min(at.dy + 48, size.height);
+    return Rect.fromLTRB(at.dx - 48, low - 72, at.dx + 48, low);
+  }
 
   @override
-  bool shouldRepaint(SignArchPainter old) => old.arch != arch;
+  void paint(Canvas canvas, Size size) {
+    final at = _on(road, size), bar = pulling ? const Size(32, 8) : const Size(28, 6);
+    for (final side in const [-1, 1]) {
+      final r = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: at + Offset(side * (_gap + bar.width) / 2, 0), width: bar.width, height: bar.height),
+        Radius.circular(bar.height / 2),
+      );
+      canvas
+        ..drawRRect(r.inflate(1.5), Paint()..color = Colors.black)
+        ..drawRRect(r, Paint()..color = Colors.white);
+    }
+  }
+
+  @override
+  bool shouldRepaint(RoadHandlePainter old) => old.road != road || old.pulling != pulling;
 }
 
 Paint _pen(Color color, double width) => Paint()

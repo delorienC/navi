@@ -53,7 +53,13 @@ class CameraTexts {
   static const wrongSemantics = 'Falsch erkannt. Du wählst das richtige Schild oder die richtige Zahl.';
 
   static const align = 'Kamera ausrichten';
-  static const alignHint = 'Tippe auf das Ende der Straße. Strich, Bogen und Schärfe folgen.';
+  static const alignHint = 'Zieh den Strich ans Ende der Straße. Tippen stellt scharf.';
+
+  /// Actions of a screen reader that move the handle by a step.
+  static const moveLeft = 'Strich nach links';
+  static const moveRight = 'Strich nach rechts';
+  static const moveUp = 'Strich nach oben';
+  static const moveDown = 'Strich nach unten';
 
   /// In the place of the hint when the end of the road is too close to an edge.
   static const offLeft = 'Zu weit links. Dreh das Handy etwas nach links.';
@@ -62,7 +68,7 @@ class CameraTexts {
 
   /// In the place of the hint while the camera sees poorly.
   static const poorDark = 'Zu dunkel. Schilder können fehlen.';
-  static const poorBlurred = 'Bild unscharf. Tippe auf das Ende der Straße.';
+  static const poorBlurred = 'Bild unscharf. Tippe zum Scharfstellen ins Bild.';
   static const poorSlow = 'Das Handy kommt nicht nach. Schilder können fehlen.';
   static const sharp = 'Scharfgestellt. Bleibt so für alle Fahrten.';
   static const notSharp = 'Nicht scharf geworden. Tippe noch einmal.';
@@ -86,7 +92,8 @@ class CameraTexts {
   static const waiting = 'Warte auf das Kamerabild …';
   static const previewSemantics =
       'Vorschaubild der Kamera. Geprüft wird nur der Bogen links, oben und rechts. '
-      'Tippe auf das Ende der Straße, dann folgen Strich, Bogen und Schärfe. Doppeltippen nimmt die Bildmitte.';
+      'Der Strich gehört ans Ende der Straße, er lässt sich über die Aktionen verschieben. '
+      'Doppeltippen stellt am Strich scharf.';
   static const onlyStanding = 'Geht nur im Stand.';
   static const denied =
       'Ohne Kamerazugriff läuft die Schilder-Kamera nicht. Erlaube ihn in den Einstellungen deines Handys.';

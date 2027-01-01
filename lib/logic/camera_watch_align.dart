@@ -20,8 +20,8 @@ extension CameraWatchAlign on CameraWatch {
   bool get focusChosen => _aim.focus != null;
   bool get aimChosen => _aim.chosen(_rotation);
 
-  /// The road ends at [at], in shares of the upright preview; kept for all drives with the
-  /// phone held like this. Gives the edge it is too close to.
+  /// The road ends at [at], in shares of the upright preview. Gives the edge it is
+  /// too close to.
   RoadOff? aimAt(Offset at) {
     final p = preview.value;
     if (p == null) return null;
@@ -31,6 +31,9 @@ extension CameraWatchAlign on CameraWatch {
     _changed();
     return off;
   }
+
+  /// Keeps where the road ends for all drives with the phone held like this.
+  void keepAim() => unawaited(_aim.keepEnds());
 
   /// Makes the place [at] of the upright preview sharp, for all drives. False if it did not
   /// get sharp; then it is the distance.
@@ -51,6 +54,7 @@ extension CameraWatchAlign on CameraWatch {
     _choices++;
     _focusing = false;
     _aim.setEnd(_rotation, null, 1, 1);
+    keepAim();
     _sightings.clear();
     return _keepFocus(null);
   }

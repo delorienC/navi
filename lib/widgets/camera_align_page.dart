@@ -12,7 +12,7 @@ import 'camera_badges.dart';
 import 'camera_picture.dart';
 
 /// Shows what Navi looks at, with a frame around each sign, and lets the driver
-/// show where the road ends: the arch moves there, and there it gets sharp. Only while the car stands: as soon as it rolls the page
+/// choose what is sharp, with a tap, and pull the arch to where the road ends. Only while the car stands: as soon as it rolls the page
 /// closes.
 class CameraAlignPage extends StatefulWidget {
   const CameraAlignPage({super.key});
@@ -35,8 +35,9 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
   Offset? _focus;
   bool _failed = false;
 
-  /// The edge the last tap was too close to.
+  /// The edge the handle was pulled too close to.
   RoadOff? _off;
+  bool _pulling = false;
   int _taps = 0;
   Timer? _focusGone;
 
@@ -58,6 +59,7 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
   void dispose() {
     _watch.removeListener(_onWatch);
     _watch.preview.removeListener(_onFrame);
+    if (_pulling) _watch.keepAim(); // the car rolls
     scheduleMicrotask(() => _watch.align(false));
     _lifecycle.dispose();
     _focusGone?.cancel();
@@ -95,13 +97,22 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     });
   }
 
-  Future<void> _aim(Offset at) async {
+  void _pull(Offset at) => setState(() {
+    _pulling = true;
+    _off = _watch.aimAt(at);
+  });
+
+  void _letGo() {
+    _watch.keepAim();
+    if (mounted) setState(() => _pulling = false);
+  }
+
+  Future<void> _sharpen(Offset at) async {
     final mine = ++_taps;
     _focusGone?.cancel();
     setState(() {
       _focus = at;
       _failed = false;
-      _off = _watch.aimAt(at);
     });
     final sharp = await _watch.focusAt(at);
     if (!mounted || mine != _taps) return;
@@ -211,10 +222,13 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
               marks: marks,
               end: _watch.roadEnd,
               focus: _focus,
-              onTap: _aim,
+              onTap: _sharpen,
+              onPull: _pull,
+              onLetGo: _letGo,
+              pulling: _pulling,
             ),
           ),
-        if (note != null) Positioned(top: 12, child: IgnorePointer(child: SeenCard(note))),
+        if (note != null && !_pulling) Positioned(top: 12, child: IgnorePointer(child: SeenCard(note))),
       ],
     );
   }

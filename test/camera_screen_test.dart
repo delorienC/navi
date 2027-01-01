@@ -448,7 +448,6 @@ void main() {
         await tester.pump();
         await _shot(tester, '$name-tippen');
         expect(tester.takeException(), isNull);
-        CameraWatch.instance.aimAt(const Offset(1, .8));
         camera.taps.clear();
         await tester.tapAt(middle);
         await tester.pump();
@@ -457,12 +456,56 @@ void main() {
         await settle();
         expect(find.text(CameraTexts.sharp), findsOneWidget);
         expect(tester.getRect(find.byType(CameraPicture)), before, reason: 'the picture does not jump');
+        Offset road() => tester
+            .widgetList<CustomPaint>(
+              find.descendant(of: find.byType(CameraPicture), matching: find.byType(CustomPaint)),
+            )
+            .map((p) => p.painter)
+            .whereType<RoadHandlePainter>()
+            .single
+            .road;
+        final middleRoad = road();
+        expect(middleRoad, SignArch.of(w, h).road, reason: 'a tap on a sign leaves the arch where it is');
+
+        // Pulled at the handle, from a little beside it: it does not jump to the finger.
+        final at = shown.topLeft + Offset(middleRoad.dx * shown.width, middleRoad.dy * shown.height);
+        camera.taps.clear();
+        final finger = await tester.startGesture(at.translate(30, 6));
+        await finger.moveBy(const Offset(4, 0));
+        await finger.moveBy(const Offset(26, 0));
+        await tester.pump();
+        expect(road().dx, closeTo(middleRoad.dx + 30 / shown.width, .01));
+        expect(find.text(CameraTexts.saw('Tempo 30')), findsNothing);
+        await _shot(tester, '$name-ziehen');
+        await finger.moveBy(Offset(shown.width, 0));
+        await tester.pump();
+        final most = road();
+        expect(most.dx, lessThan(.9), reason: 'it stays where signs still fit beside it');
+        await finger.up();
+        await settle();
+        expect(camera.taps, isEmpty, reason: 'what is sharp stays');
+        await tester.tapAt(at.translate(-60, -30));
+        await settle();
+        expect(road(), most);
+        final hint = tester.widget<IndexedStack>(find.byType(IndexedStack).first);
+        expect((hint.children[hint.index!] as Text).data, CameraTexts.offRight, reason: 'also after a tap');
         await _shot(tester, '$name-gewaehlt');
+
+        // Anywhere else a finger pulls nothing.
+        await tester.dragFrom(shown.topLeft.translate(20, 20), const Offset(60, 0));
+        await settle();
+        expect(road(), most);
+        tester.semantics.customAction(
+          find.semantics.byLabel(CameraTexts.previewSemantics),
+          const CustomSemanticsAction(label: CameraTexts.moveLeft),
+        );
+        await settle();
+        expect(road().dx, closeTo(most.dx - .05, .001));
         camera.distance = null;
         tester.semantics.tap(find.semantics.byLabel(CameraTexts.previewSemantics));
         await settle();
-        final end = SignArch.lying(SignArch.of(w, h).road, rotation ~/ 90), last = camera.taps.last;
-        expect((Offset(last.$1, last.$2) - end).distance, lessThan(.001), reason: 'the road ends in the middle');
+        final end = SignArch.lying(road(), rotation ~/ 90), last = camera.taps.last;
+        expect((Offset(last.$1, last.$2) - end).distance, lessThan(.001), reason: 'where the handle is');
         expect(find.text(CameraTexts.notSharp), findsOneWidget);
         camera.distance = .2;
         await tester.tapAt(middle);
@@ -473,6 +516,7 @@ void main() {
         await settle();
         expect(find.text(CameraTexts.focusFree), findsOneWidget);
         expect(camera.tuned.last.focus, CameraTuning.far);
+        expect((road() - middleRoad).distance, lessThan(1e-9));
         expect(tester.takeException(), isNull);
         CameraWatch.instance.use(false);
       });

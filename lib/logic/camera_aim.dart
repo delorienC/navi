@@ -38,15 +38,14 @@ class CameraAim {
   }
 
   /// The road ends at [share] of the upright picture, which is [width] x [height] large;
-  /// null: in the middle. Gives the edge it is too close to.
+  /// null: in the middle. Gives the edge it is too close to. Not kept before [keepEnds].
   RoadOff? setEnd(int rotation, Offset? share, double width, double height) {
     final found = share == null ? null : SignArch.endAt(share, width, height);
     found == null ? _ends.remove(rotation) : _ends[rotation] = found.end;
-    _keepEnds();
     return found?.off;
   }
 
-  Future<void> _keepEnds() async => (await SharedPreferences.getInstance()).setStringList(_endsKey, [
+  Future<void> keepEnds() async => (await SharedPreferences.getInstance()).setStringList(_endsKey, [
     for (final MapEntry(:key, :value) in _ends.entries)
       '$key ${value.dx.toStringAsFixed(4)} ${value.dy.toStringAsFixed(4)}',
   ]);
