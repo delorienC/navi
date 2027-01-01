@@ -46,6 +46,11 @@ void main() {
       expect(marks.single.current, isTrue);
     });
 
+    test('a short stretch has its direction, too', () {
+      final short = _trail(_at(100)).copyWith(to: _at(108));
+      expect(ownMarks([short]).single.bearing, closeTo(0, 1));
+    });
+
     test('another limit at the same place stays', () {
       expect(ownMarks([_trail(_at(100)), _trail(_at(105), kmh: 30)]), hasLength(2));
     });

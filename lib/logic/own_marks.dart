@@ -42,7 +42,7 @@ List<OwnMark> ownMarks(List<OwnTrail> trails, {LatLng? currentFrom, int? current
 
 double? _bearing(OwnTrail t) {
   for (final p in [...t.path, ?t.to]) {
-    if (distanceMeters(t.from!, p) >= 20) return bearingDegrees(t.from!, p);
+    if (distanceMeters(t.from!, p) >= 5) return bearingDegrees(t.from!, p);
   }
   return null;
 }

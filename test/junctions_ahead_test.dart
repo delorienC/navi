@@ -9,6 +9,7 @@ import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/speed_way.dart';
 
 import 'support/fakes.dart';
+import 'support/known_roads.dart';
 import 'support/north_drive.dart';
 
 const _m = 1 / 111195;
@@ -30,6 +31,9 @@ double? _place(SignKind k, double said, List<SpeedWay> side, {WayAhead? way}) {
 }
 
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   TestWidgetsFlutterBinding.ensureInitialized();
   final right = _road(3, [_p(500), _p(500, 80)]), left = _road(4, [_p(520, -80), _p(520)]);
 

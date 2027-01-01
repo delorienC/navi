@@ -17,6 +17,7 @@ import 'package:navi/widgets/speedometer.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/harness.dart';
+import 'support/known_roads.dart';
 
 Position _at(int s) => Position(
   latitude: 50 + s * 0.00012,
@@ -69,6 +70,9 @@ Map<String, Object> _stored() => {
 };
 
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   for (final navigating in [true, false]) {
     for (final size in const [Size(360, 760), Size(375, 667), Size(412, 915)]) {
       testWidgets(
@@ -107,9 +111,7 @@ void main() {
     }
   }
 
-  testWidgets('a sign just said stays on the map near the car, also where it seems not to be on the way', (
-    tester,
-  ) async {
+  testWidgets('a sign just said that is for another direction is not on the map', (tester) async {
     await runNavi(tester, const Size(412, 915), FakeServers(), (gps, settle) async {
       for (var s = 0; s < 12; s++) {
         gps.positions.add(_at(s));
@@ -118,13 +120,15 @@ void main() {
       final c = tester.widget<NaviMap>(find.byType(NaviMap)).controller;
       await c.game.setOn(true);
       List<String> shown() => [for (final m in mapSigns(c)) m.label];
-      await c.game.add([SignKind.curve], c.me!, 90); // the heading was wrong
-      expect(shown(), ['Kurve']);
+      await c.game.add([SignKind.curve], c.me!, 180);
+      expect(shown(), isEmpty);
+      await c.game.add([SignKind.stop], c.me!, 0);
+      expect(shown(), ['Stopp']);
       for (var s = 12; s < 20; s++) {
         gps.positions.add(_at(s));
         await settle();
       }
-      expect(shown(), isEmpty, reason: 'more than 80 m on');
+      expect(shown(), isEmpty, reason: 'passed');
     });
   });
 

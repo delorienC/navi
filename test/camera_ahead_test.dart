@@ -238,6 +238,15 @@ void main() {
     });
   });
 
+  test('the light of the other direction does not end the warning', () {
+    drive((c, d, a, w) {
+      c.game.add([SignKind.trafficLightHere], NorthDrive.at(1000), 180);
+      pass(d, a, 700, shape(SeenSign.trafficLight));
+      d.to(1030);
+      expect(kinds(c), [SignKind.trafficLight]);
+    });
+  });
+
   test('a light right behind the warning is not the one it warns of', () {
     drive((c, d, a, w) {
       c.game.add([SignKind.trafficLightHere], NorthDrive.at(740), 0);

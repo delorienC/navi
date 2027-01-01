@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_speech.dart';
 import 'support/fakes.dart';
+import 'support/known_roads.dart';
 
 class _Memory implements TestLogStore {
   final texts = <String, String>{};
@@ -33,6 +34,9 @@ class _Memory implements TestLogStore {
 }
 
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 

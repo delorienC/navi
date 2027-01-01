@@ -5,10 +5,14 @@ import 'package:navi/logic/voice_command.dart';
 import 'package:navi/logic/voice_level.dart';
 import 'package:navi/texts_hazard.dart';
 
+import 'support/known_roads.dart';
 import 'support/north_drive.dart';
 
 /// Remembered danger signs are said ahead.
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   /// Puts signs at 1500 m on an earlier drive; [body] drives there again.

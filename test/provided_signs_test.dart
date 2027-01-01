@@ -20,7 +20,7 @@ const _m = 1 / 111195;
 LatLng _at(double metres, [double aside = 0]) => LatLng(50 + metres * _m, 10 + aside * _m / 0.6428);
 
 /// The file as tool/build_points.py writes it.
-OsmPoints _points(List<(int, LatLng)> places) {
+OsmPoints _points(List<(int, LatLng)> places, {String magic = 'NAVIPNT2'}) {
   final squares = <int, List<int>>{};
   for (final (kind, p) in places) {
     final lat = (p.latitude * 1e5).round(), lon = (p.longitude * 1e5).round();
@@ -45,7 +45,7 @@ OsmPoints _points(List<(int, LatLng)> places) {
     }
   }
   final count = ByteData(4)..setUint32(0, squares.length, Endian.little);
-  final file = [...ascii.encode('NAVIPNT1'), ...count.buffer.asUint8List(), ...head.toBytes(), ...body.toBytes()];
+  final file = [...ascii.encode(magic), ...count.buffer.asUint8List(), ...head.toBytes(), ...body.toBytes()];
   return OsmPoints(open: () async => ByteData.sublistView(Uint8List.fromList(file)));
 }
 
@@ -97,6 +97,25 @@ void main() {
   test('lights and crossings on the way show, those of a road beside it do not', () async {
     final p = await look([(0, _at(200)), (1, _at(300)), (2, _at(400)), (0, _at(250, 15)), (0, _at(900))]);
     expect(shown(p, 0), [(SignKind.trafficLightHere, 200), (SignKind.zebra, 300), (SignKind.railCrossing, 400)]);
+  });
+
+  test('a light for the other direction does not show, one for all does', () async {
+    const north = 3, east = 6, south = 9, northWest = 14;
+    final p = await look([
+      (south, _at(100)),
+      (north, _at(200)),
+      (east, _at(300)),
+      (northWest, _at(400)),
+      (0, _at(500)),
+    ]);
+    expect(shown(p, 0).map((s) => s.$2), [200, 400, 500]);
+  });
+
+  test('the older file without directions is still read', () async {
+    final points = _points([(0, _at(200))], magic: 'NAVIPNT1');
+    await points.load();
+    final light = points.around(south: 50, west: 10, north: 50.01, east: 10.01).single;
+    expect((light.kind, light.bearing), (OsmPointKind.light, null));
   });
 
   test('two lights of one junction are one, and it stays until 80 m behind the car', () async {

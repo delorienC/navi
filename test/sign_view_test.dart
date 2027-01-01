@@ -18,6 +18,7 @@ import 'package:navi/widgets/trip_score_window.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/harness.dart';
+import 'support/known_roads.dart';
 
 Position _at(int second) => Position(
   latitude: 50.0 + second * 0.00012,
@@ -60,6 +61,9 @@ Map<String, Object> _stored({bool on = true}) => {
 Finder get _inColumn => find.descendant(of: find.byType(SignColumn), matching: find.byType(SignIcon));
 
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   test('how many signs fit: below the limit, in places of one height', () {
     const plain = TextScaler.noScaling;
     expect(signSlotHeight(plain, 48), 70);

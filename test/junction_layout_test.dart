@@ -14,6 +14,7 @@ import 'package:navi/widgets/sign_icon.dart';
 import 'package:navi/widgets/speedometer.dart';
 
 import 'support/harness.dart';
+import 'support/known_roads.dart';
 
 Position _at(int second) => Position(
   latitude: 50.0 + second * 0.00012,
@@ -90,6 +91,9 @@ void _expectHint(WidgetTester tester, Size size, List<Finder> others) {
 }
 
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   for (final size in [const Size(412, 915), const Size(915, 412), const Size(760, 360)]) {
     testWidgets('$size: the sign in the list glows, no strip; after it nothing glows', (tester) async {
       await runNavi(tester, size, servers(), prefs: stored(), (gps, settle) async {

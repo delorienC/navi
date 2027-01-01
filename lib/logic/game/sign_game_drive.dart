@@ -45,7 +45,7 @@ extension SignGameDrive on SignGame {
         // The own light is the light itself, an own crossing only the sign before it.
         if (kind == SignKind.trafficLightHere)
           for (final s in _signs)
-            if (s.kind == kind) s.at,
+            if (s.kind == kind && RoadSign.sameWay(s.bearing, c.heading)) s.at,
       ]);
     }
   }

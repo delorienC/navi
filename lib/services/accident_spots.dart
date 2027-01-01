@@ -19,7 +19,7 @@ class AccidentSpots {
   final PointFile _file;
 
   AccidentSpots({Future<ByteData> Function()? open})
-    : _file = PointFile('assets/roads/accidents.bin', 'NAVIACC1', open: open);
+    : _file = PointFile('assets/roads/accidents.bin', const {'NAVIACC1'}, open: open);
 
   /// Reads the file once; without it there are no places.
   Future<void> load() => _file.load();

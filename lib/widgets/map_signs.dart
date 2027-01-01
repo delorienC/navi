@@ -6,16 +6,11 @@ import '../logic/own_limit.dart';
 import '../logic/own_marks.dart';
 import '../logic/provided_signs.dart';
 import '../logic/speed_watch.dart';
-import '../services/geo_math.dart';
 import '../services/town_gate.dart';
 import '../texts_own_marks.dart';
 import '../texts_town.dart';
 import 'own_mark.dart';
 import 'sign_dots_layer.dart';
-
-/// A sign said on this trip stays on the map this near the car (m), also where
-/// the way is not known: said and not shown looks like not understood.
-const freshSignNear = 80.0;
 
 /// A sign goes from the map once the car is this far past it (m).
 const _passed = 10.0;
@@ -23,9 +18,6 @@ const _passed = 10.0;
 /// What stands on the way of the car, in its direction: the signs of the
 /// driver, the newest first, and then those of OpenStreetMap.
 List<MapSign> mapSigns(NaviController c) {
-  final me = c.me;
-  bool near(LatLng at) => me != null && distanceMeters(at, me) <= freshSignNear;
-  bool fresh(RoadSign s) => c.game.isFresh(s) && c.game.scored(s) && near(s.at);
   bool comes(LatLng at, double? bearing) => (c.way.ahead(at, bearing) ?? double.negativeInfinity) >= -_passed;
   final gates = [
     for (final g in c.limits.townGates.reversed)
@@ -33,12 +25,13 @@ List<MapSign> mapSigns(NaviController c) {
   ];
   final marks = [
     for (final m in c.limits.marks)
-      if (m.current && near(m.at) || comes(m.at, m.bearing)) m,
+      // A saved limit without a direction may be one of the other side.
+      if ((m.current || m.bearing != null) && comes(m.at, m.bearing)) m,
   ];
   final own = [
     if (c.game.shows)
       for (final s in c.game.signs.reversed)
-        if (comes(s.at, s.bearing) || fresh(s)) s,
+        if (comes(s.at, s.bearing)) s,
   ];
   final provided = [
     for (final p in c.way.providedSigns(
