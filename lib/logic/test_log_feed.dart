@@ -26,6 +26,7 @@ class TestLogFeed {
   final NaviController _c;
   final TestLog _log;
   LatLng? _at;
+  int? _kmh;
   String? _banner;
   RouteResult? _route;
   bool _driving = false;
@@ -84,11 +85,14 @@ class TestLogFeed {
 
   void _position() {
     final me = _c.me;
-    if (me == null || me == _at) return;
+    final kmh = (_c.speed * 3.6).round();
+    if (me == null || (me == _at && kmh == _kmh)) return;
     _at = me;
+    _kmh = kmh;
     _log.add('at', {
       'p': _point(me),
-      'kmh': (_c.speed * 3.6).round(),
+      'kmh': kmh,
+      'acc': _c.accuracy.round(), // how sure the GPS was (m)
       'dir': _c.heading?.round(),
       if (!_c.follow) 'moved': true, // the map was moved by hand
       if (MapTiles.missing.value) 'coarse': true,

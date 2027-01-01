@@ -252,7 +252,9 @@ VoiceCommand? parseVoiceCommand(String heard) {
   for (var i = words.length - 1; i > 0; i--) {
     if (!_limitWords.contains(words[i]) && !_worksWords.contains(words[i])) continue;
     final c = _phrase(words.sublist(i));
-    if (c is SetLimit && i == 1 && words.first == 'ende') return const LiftLimit(); // "Ende Tempo 30"
+    if (c is SetLimit && i == 1 && const {'ende', 'aufhebung'}.contains(words.first)) {
+      return const LiftLimit(); // "Ende Tempo 30"
+    }
     if (c != null) return c;
   }
   return _phrase(words);

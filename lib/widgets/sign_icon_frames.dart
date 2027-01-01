@@ -48,13 +48,24 @@ void paintLetter(Canvas canvas, String text, Offset center, double size, Color c
 }
 
 /// The thin black bars across an ended sign.
-void paintEndBars(Canvas canvas, Path clip) {
+void paintEndBars(Canvas canvas, Path clip, [Color color = ink]) {
   canvas.save();
   canvas.clipPath(clip);
   for (final shift in [-12.0, -6.0, 0.0, 6.0, 12.0]) {
-    canvas.drawLine(Offset(shift, 100 + shift), Offset(100 + shift, shift), stroke(ink, 2.6));
+    canvas.drawLine(Offset(shift, 100 + shift), Offset(100 + shift, shift), stroke(color, 2.6));
   }
   canvas.restore();
+}
+
+/// The sign that lifts a limit and all bans: a grey rim and five thin bars.
+void paintLift(Canvas canvas, {Color rim = neutralGrey, double rimWidth = 7.8, Color bars = ink}) {
+  canvas.drawPath(circle(50 - rimWidth / 2), stroke(rim, rimWidth));
+  paintEndBars(canvas, circle(50 - rimWidth), bars);
+}
+
+void paintAllEnd(Canvas canvas) {
+  _board(canvas, circle(49), Colors.white);
+  paintLift(canvas);
 }
 
 /// The red bar across an ended blue board.

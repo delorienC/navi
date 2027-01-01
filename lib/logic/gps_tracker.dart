@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../services/location_service.dart';
 import 'course_check.dart';
+import 'stand_still.dart';
 
 /// Access to the GPS: asks for permission, listens to the fixes and warns
 /// when none arrives for a while while navigating, e.g. in a tunnel.
@@ -23,6 +24,7 @@ class GpsTracker {
   final bool Function() hasPosition;
 
   final _course = CourseCheck();
+  final _stand = StandStill();
   StreamSubscription<Position>? _sub;
   Timer? _timer;
   bool _disposed = false;
@@ -63,7 +65,7 @@ class GpsTracker {
   void subscribe() {
     _sub?.cancel();
     _sub = _location.positions(navigating: fullAccuracy()).listen((p) {
-      if (!simulating()) onFix(_course.check(p));
+      if (!simulating()) onFix(_stand.check(_course.check(p)));
     }, onError: _onError);
   }
 

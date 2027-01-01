@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/own_limit.dart';
 import 'palette.dart';
+import 'sign_icon_frames.dart';
 
 enum TempoSignState { grey, active }
 
@@ -139,7 +140,7 @@ class _OuterRingPainter extends BoxPainter {
   }
 }
 
-/// The lifting sign: three diagonal bars on a white disc, like the real sign.
+/// The lifting sign, drawn like the one in the list of signs.
 class _LiftPainter extends CustomPainter {
   final Color ring;
   final double ringWidth;
@@ -149,26 +150,9 @@ class _LiftPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    canvas.drawCircle(
-      c,
-      r - ringWidth / 2,
-      Paint()
-        ..color = ring
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = ringWidth,
-    );
     canvas.save();
-    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r - ringWidth)));
-    final paint = Paint()
-      ..color = bars
-      ..strokeWidth = size.width * 0.07
-      ..strokeCap = StrokeCap.butt;
-    for (final shift in [-0.2, 0.0, 0.2]) {
-      final o = size.width * shift;
-      canvas.drawLine(Offset(c.dx - r + o, c.dy + r), Offset(c.dx + r + o, c.dy - r), paint);
-    }
+    canvas.scale(size.width / 100, size.height / 100);
+    paintLift(canvas, rim: ring, rimWidth: ringWidth * 100 / size.width, bars: bars);
     canvas.restore();
   }
 

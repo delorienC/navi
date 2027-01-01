@@ -61,7 +61,9 @@ class LocationService {
   }
 
   Stream<Position> positions({required bool navigating}) {
-    final distanceFilter = navigating ? 0 : 5;
+    // With a filter a car that has stopped sends nothing more, and its last
+    // speed stays on the screen.
+    const distanceFilter = 0;
     late final LocationSettings settings;
     if (_android) {
       settings = AndroidSettings(

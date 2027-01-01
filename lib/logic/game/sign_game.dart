@@ -184,6 +184,7 @@ class SignGame extends ChangeNotifier {
     if (_signs.length > _maxEntries) _signs.removeRange(0, _signs.length - _maxEntries);
     if (fresh.isNotEmpty) {
       _score(signs: fresh.length);
+      fresh.forEach(_runs.said);
       onAdded?.call(fresh);
     }
     return (fresh: fresh, known: known);

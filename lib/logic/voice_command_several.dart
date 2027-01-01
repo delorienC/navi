@@ -31,7 +31,8 @@ const _mostWords = 16;
 int? _rank(VoiceCommand? c) => switch (c) {
   StartTown() || EndTown() => 0,
   SetLimit() || LiftLimit() => 1,
-  ReportSigns() => 2,
+  // It ends what holds; a limit said with it is the new one.
+  ReportSigns(:final kinds) => kinds.contains(SignKind.allEnd) ? 0 : 2,
   SetBack(:final sign) || Lasting(:final sign) => sign == null ? null : _rank(sign),
   _ => null,
 };

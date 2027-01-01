@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
@@ -42,9 +44,9 @@ class DrivenWay {
     }
   }
 
-  /// [route] was left at [along] metres.
-  void left(RouteResult route, double along) {
-    final part = routeSlice(route, along + 30, along + refusedAfter);
+  /// [route] was left at [along] metres, [until] where the car comes back to it.
+  void left(RouteResult route, double along, {double? until}) {
+    final part = routeSlice(route, along + 30, math.min(along + refusedAfter, until ?? double.infinity));
     if (part.length < 2) return;
     _left.add((way: part, at: _odometer));
     if (_left.length > _mostLeft) _left.removeAt(0);

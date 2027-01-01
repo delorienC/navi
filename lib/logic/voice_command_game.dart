@@ -193,7 +193,7 @@ List<String> _markLights(List<String> words) {
 VoiceCommand? _gameCommand(List<String> heard) {
   final mode = _gameMode(heard);
   if (mode != null) return mode;
-  var words = _plainEnds(_markLights(_splitSigns(heard)));
+  var words = _plainEnds(_markLights(_splitSigns(_splitEnds(heard))));
   final marked = words.any(_signMarks.contains);
   final correction = words.isNotEmpty && words.first == 'korrektur';
   words = [
@@ -206,6 +206,8 @@ VoiceCommand? _gameCommand(List<String> heard) {
   }
   final gone = _absentEnd.firstMatch(words.join(' ')) ?? _absentStart.firstMatch(words.join(' '));
   if (gone != null) {
+    final limit = RegExp(r'^(?:tempo|tempolimit) (\d+)$').firstMatch(gone[1]!);
+    if (limit != null) return _removeLimit([limit[1]!, 'weg']); // "kein Tempo 50"
     final kinds = _signList(gone[1]!.split(' '));
     return kinds?.length == 1 ? RemoveSign(kinds!.first, absent: true) : null;
   }
@@ -220,6 +222,30 @@ VoiceCommand? _gameCommand(List<String> heard) {
   if (kinds == null || (correction && !marked && !kinds.every((k) => k.bare))) return null;
   if (!marked && kinds.any((k) => k != SignKind.digitalSign) && _signList(words, plain: true) == null) return null;
   return ReportSigns(kinds);
+}
+
+/// Signs that have one for their end, as the words the end is named with.
+final _endable = {
+  for (final n in _signNames)
+    if (n.words.length == 2 && n.words.last == 'ende') n.words.first,
+};
+
+/// "Autobahnende" -> "autobahn", "ende"; "Ende der Autobahn" and "Aufhebung der
+/// Autobahn" -> "ende", "autobahn".
+List<String> _splitEnds(List<String> words) => [
+  for (final (i, w) in words.indexed)
+    if (!(i > 0 && const {'der', 'des', 'von'}.contains(w) && const {'ende', 'aufhebung'}.contains(words[i - 1])))
+      ..._splitEnd(w),
+];
+
+List<String> _splitEnd(String word) {
+  if (word == 'aufhebung') return const ['ende'];
+  if (!word.endsWith('ende')) return [word];
+  final name = word.substring(0, word.length - 4);
+  for (final n in _endable) {
+    if (_isWord(name, n)) return [n, 'ende'];
+  }
+  return [word];
 }
 
 /// "Überholverbot aufgehoben", "Überholverbot zu Ende": said for "Ende".
@@ -265,5 +291,10 @@ bool _hasGameWord(List<String> words) =>
     _plainSignStart.hasMatch(words.firstOrNull ?? '') ||
     words.any(
       (w) =>
-          w == 'korrektur' || w == 'anzeige' || w.endsWith('schild') || w.endsWith('schilder') || w.startsWith('spiel'),
+          w == 'korrektur' ||
+          w == 'anzeige' ||
+          _splitEnd(w).length > 1 ||
+          w.endsWith('schild') ||
+          w.endsWith('schilder') ||
+          w.startsWith('spiel'),
     );

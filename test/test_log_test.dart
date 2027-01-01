@@ -97,6 +97,7 @@ void main() {
     final events = [for (final l in store.lines) l['e']];
     expect(events, containsAllInOrder(['at', 'drive', 'at', 'banner', 'at', 'drive end']));
     expect(events.where((e) => e == 'saved'), hasLength(2));
+    expect(store.lines.firstWhere((l) => l['e'] == 'at')['acc'], 10, reason: 'how sure the GPS was');
     expect(store.lines.firstWhere((l) => l['e'] == 'banner')['text'], contains('70'));
     expect(store.lines.any((l) => l['e'] == 'limit' && l['kmh'] == 70), isTrue);
   });

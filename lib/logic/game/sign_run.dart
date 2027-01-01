@@ -46,6 +46,20 @@ class SignRuns {
     _turns.markStart();
   }
 
+  /// The bans that [kind] lifts hold no longer.
+  void _end(SignKind kind) => _runs.removeWhere((_, r) => kind.ends.contains(r.kind));
+
+  /// [sign] was said just now. The car is past it already, maybe farther than
+  /// [reach]; one still ahead ends the bans when the car is there.
+  void said(RoadSign sign) {
+    final pos = _pos, bearing = sign.bearing;
+    if (sign.kind.ends.isEmpty || pos == null) return;
+    final ahead = bearing != null && angleBetween(bearing, bearingDegrees(pos, sign.at)) < 90;
+    if (ahead && distanceMeters(pos, sign.at) > 5) return;
+    _passed[sign.id] = sign.at;
+    _end(sign.kind);
+  }
+
   /// The sign moved [meters] back (less than 0: forward): that much more has
   /// been driven.
   void movedBack(int id, double meters) => _runs[id]?.driven += meters;
@@ -93,12 +107,22 @@ class SignRuns {
     final along = cumulativeDistances(line);
     if (along.last < 1) return;
     for (final s in signs) {
-      if (s.length == null || _passed.containsKey(s.id) || !RoadSign.sameWay(s.bearing, heading)) continue;
+      if ((s.length == null && s.kind.ends.isEmpty) ||
+          _passed.containsKey(s.id) ||
+          !RoadSign.sameWay(s.bearing, heading)) {
+        continue;
+      }
       final off = distanceMeters(to, s.at);
       if (off > along.last + reach) continue;
       // Still ahead: it begins when the car is there.
       if (off > 5 && angleBetween(bearingDegrees(from, to), bearingDegrees(to, s.at)) < 90) continue;
-      if (projectOnLine(s.at, line, along).offset <= reach) start(s);
+      if (projectOnLine(s.at, line, along).offset > reach) continue;
+      if (s.kind.ends.isEmpty) {
+        start(s);
+      } else {
+        _passed[s.id] = s.at;
+        _end(s.kind);
+      }
     }
   }
 }
