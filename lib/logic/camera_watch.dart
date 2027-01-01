@@ -255,7 +255,7 @@ class CameraWatch extends ChangeNotifier {
     marks.value = const [];
     _pose.stop();
     unawaited(_camera.stop());
-    _log?.add('camera', {'state': why == null ? 'off' : 'failed', ..._tally.toJson()});
+    _log?.add('camera', {'state': why == null ? 'off' : 'failed', ..._tally.toJson(), 'level': _pose.level.toJson()});
     if (!_disposed) notifyListeners();
   }
 

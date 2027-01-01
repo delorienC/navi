@@ -42,9 +42,9 @@ class CameraLevel {
   double _seconds = 0;
   Duration? _last, _movedSince;
 
-  // The second that runs, and the one before it: the GPS may be late.
-  final _finders = [ForwardFinder(), ForwardFinder()];
-  Axes? _before;
+  // For the second that runs and the two before it: the GPS may be late.
+  final _finders = [ForwardFinder(), ForwardFinder(), ForwardFinder()];
+  final _before = <Axes>[]; // the newest first
   Axes _feltNow = _nothing;
   double _felt = 0, _turned = 0;
   double _speed = 0;
@@ -199,21 +199,22 @@ class CameraLevel {
     _felt = _turned = 0;
     final mean = ms + faster.abs() / 2;
     final bend = old == null || heading == null ? 0.0 : ((heading - old + 540) % 360 - 180) * math.pi / 180;
-    if (last != null && seconds <= 2) {
+    if (last != null && seconds <= 3) {
       // The course grows to the right.
       final toLeft = turned > bend.abs() ? spun : -bend;
       _push(faster / seconds, mean * toLeft / seconds, seconds);
     }
     _speed = ms;
     if (ms >= .5) _droveOff();
-    final before = _before;
-    _before = null;
-    if (last == null || seconds > 2 || up == null) return;
+    final before = [..._before];
+    _before.clear();
+    if (last == null || seconds > 3 || here == null || up == null) return;
     if (math.max(turned, bend.abs()) / seconds * mean > _straight) return;
-    _before = here;
+    _before.addAll([here, ...before.take(1)]);
     if (ms < .5 && faster.abs() < .5) return; // standing tells nothing
-    if (here != null) _finders[0].add(faster / seconds, here);
-    if (before != null) _finders[1].add(faster / seconds, before);
+    for (final (i, felt) in [here, ...before].indexed) {
+      _finders[i].add(faster / seconds, felt);
+    }
     if (faster.abs() > .5) tried++;
     final best = _finders
         .map((f) => f.found)
@@ -235,6 +236,23 @@ class CameraLevel {
     final part = math.min(1, seconds / math.max(_seconds, seconds));
     _pushAhead += (ahead - _pushAhead) * part;
     _pushLeft += (left - _pushLeft) * part;
+  }
+
+  /// For the test log: how it went, without any place.
+  Map<String, Object?> toJson() {
+    double short(double v) => double.parse(v.toStringAsFixed(3));
+    return {
+      'tried': tried,
+      'up': [
+        if (up case final u?) ...[short(u.x), short(u.y), short(u.z)],
+      ],
+      'aside': _aside == null ? null : short(_aside!),
+      for (final (i, f) in _finders.indexed)
+        'late$i': switch (f.found) {
+          (:final ahead, :final error) => [short(ahead.size), short(error)],
+          null => null,
+        },
+    };
   }
 
   /// Where the road ends, see SignArch, in a picture that has to be turned clockwise by
@@ -260,13 +278,14 @@ class CameraLevel {
 
   /// Nothing is known any more; the phone may sit another way now.
   void clear() {
-    _up = _now = _last = _movedSince = _before = _speedAt = _heading = _aside = _stoodUp = null;
+    _up = _now = _last = _movedSince = _speedAt = _heading = _aside = _stoodUp = null;
     _seconds = _felt = _turned = _speed = _byHand = 0;
     _feltNow = _nothing;
     _pushAhead = _pushLeft = 0;
     _fresh = _pushed = false;
     tried = 0;
     _halts.clear();
+    _before.clear();
     for (final f in _finders) {
       f.clear();
     }

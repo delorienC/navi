@@ -92,7 +92,7 @@ void main() {
 
   for (final left in [0.0, 12.0, -20.0]) {
     test('driving off tells the side, turned to the left by $left, also if the GPS is late', () {
-      for (final late in [0, 1]) {
+      for (final late in [0, 1, 2]) {
         final p = _Phone(left: left, up: 4)
           ..drive(5)
           ..drive(8, faster: 1.6, late: late)

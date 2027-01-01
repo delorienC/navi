@@ -35,7 +35,12 @@ extension CameraWatchAlign on CameraWatch {
     if (state != _aimWas) {
       _aimWas = state;
       _aimSince = now;
-      _log?.add('camera_aim', {'state': state.name, 'x': _rounded(roadEnd.dx), 'y': _rounded(roadEnd.dy)});
+      _log?.add('camera_aim', {
+        'state': state.name,
+        'x': _rounded(roadEnd.dx),
+        'y': _rounded(roadEnd.dy),
+        ..._pose.level.toJson(),
+      });
     }
     if (_aimTold || !_driving || standing || c.headUp) return;
     final trouble = !const {AimState.byHand, AimState.aligned, AimState.height}.contains(state);
