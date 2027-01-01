@@ -491,6 +491,22 @@ void main() {
         expect((hint.children[hint.index!] as Text).data, CameraTexts.offRight, reason: 'also after a tap');
         await _shot(tester, '$name-gewaehlt');
 
+        // Gone in the middle of it: what was pulled is kept, and the page is as before.
+        final again = await tester.startGesture(shown.topLeft + Offset(most.dx * shown.width, most.dy * shown.height));
+        await again.moveBy(const Offset(-4, 0));
+        await again.moveBy(const Offset(-20, 0));
+        await tester.pump();
+        expect(tester.widget<CameraPicture>(find.byType(CameraPicture)).pulling, isTrue);
+        tester.view.physicalSize = size.flipped;
+        await settle();
+        tester.takeException(); // the other way round is another test
+        expect(tester.widget<CameraPicture>(find.byType(CameraPicture)).pulling, isFalse);
+        expect((await SharedPreferences.getInstance()).getStringList('camera_ends')!.single, startsWith('$rotation '));
+        await again.up();
+        tester.view.physicalSize = size;
+        await settle();
+        CameraWatch.instance.aimAt(most);
+
         // Anywhere else a finger pulls nothing.
         await tester.dragFrom(shown.topLeft.translate(20, 20), const Offset(60, 0));
         await settle();

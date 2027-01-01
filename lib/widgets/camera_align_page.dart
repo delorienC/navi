@@ -97,10 +97,14 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     });
   }
 
-  void _pull(Offset at) => setState(() {
-    _pulling = true;
-    _off = _watch.aimAt(at);
-  });
+  void _pull(Offset at) {
+    // The phone was turned just now: the picture still lies as before.
+    if (_watch.preview.value?.rotation != _turns * 90) return;
+    setState(() {
+      _pulling = true;
+      _off = _watch.aimAt(at);
+    });
+  }
 
   void _letGo() {
     _watch.keepAim();

@@ -66,7 +66,14 @@ class _CameraPictureState extends State<CameraPicture> {
   @override
   void didUpdateWidget(CameraPicture old) {
     super.didUpdateWidget(old);
-    if (old.turns != widget.turns && _grip != null) _letGo(); // the phone was turned
+    if (old.turns != widget.turns) _letGo(); // the phone was turned
+  }
+
+  /// Gone in the middle of pulling, as when the page is laid out anew: no finger tells.
+  @override
+  void dispose() {
+    _letGo();
+    super.dispose();
   }
 
   void _letGo() {
