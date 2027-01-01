@@ -13,6 +13,9 @@ const _says = <String, SignPlate>{
   'wet': (kind: PlateKind.wet, value: 0),
   'lorries': (kind: PlateKind.lorries, value: 0),
   'other': (kind: PlateKind.other, value: 0),
+  'length-200': (kind: PlateKind.length, value: 200),
+  // "Lärmschutz", and the hours on a second plate below it.
+  'words-hours': (kind: PlateKind.hours, value: 2206),
 };
 const _none = (kind: PlateKind.none, value: 0);
 

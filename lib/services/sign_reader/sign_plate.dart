@@ -45,12 +45,18 @@ class PlateVotes {
     _times[plate] = (_times[plate] ?? 0) + 1;
   }
 
-  /// Null if there is none, or if the pictures do not agree.
+  /// Null if there is none, or if the pictures do not agree. From far away a plate is often
+  /// not seen or not read: that speaks less against it than another reading does.
   SignPlate? get best {
-    if (_for.isEmpty) return null;
-    final most = _for.entries.reduce((a, b) => b.value > a.value ? b : a);
-    final others = _for.values.fold(0.0, (s, v) => s + v) - most.value;
-    final sure = most.value >= .9 && _times[most.key]! >= 2 && others <= most.value * .6;
-    return sure && most.key.kind != PlateKind.none ? most.key : null;
+    final said = _for.entries.where((e) => !_silent.contains(e.key.kind));
+    if (said.isEmpty) return null;
+    final most = said.reduce((a, b) => b.value > a.value ? b : a);
+    final against = _for.entries.fold(0.0, (s, e) {
+      return e.key == most.key ? s : s + e.value * (_silent.contains(e.key.kind) ? _silence : 1);
+    });
+    final sure = most.value >= _enough && _times[most.key]! >= 2 && against <= most.value * .6;
+    return sure ? most.key : null;
   }
+
+  static const _silent = {PlateKind.none, PlateKind.other}, _silence = .35, _enough = .7;
 }

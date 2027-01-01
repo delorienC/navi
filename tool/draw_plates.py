@@ -1,7 +1,8 @@
 """Draws the plates below road signs as the plate net sees them, for tool/train_plate_net.py.
 
 What a plate says is written with the letters of ALPHABET: "^" is an arrow up (the limit
-holds that far), "N" the words "bei Nässe", "T" a lorry, "?" any other words or picture.
+holds that far), "N" the words "bei Nässe", "T" a lorry, "<" and ">" an arrow to the left
+or right (for those who turn off), "?" any other words or picture.
 Needs numpy and Pillow; the lettering is DINish (SIL Open Font License).
 """
 import random
@@ -14,7 +15,7 @@ WIDE, TALL = 128, 64
 # The part of the picture below a sign, in radii of the sign: from its middle to each
 # side, and from its middle down.
 SIDE, FROM, TO = 1.5, .85, 2.35
-ALPHABET = "0123456789,-kmh^NT?"
+ALPHABET = "0123456789,-kmh^NT?<>"  # new letters at the end, for --more
 WORDS = ["Lärmschutz", "Schule", "Ende", "frei", "Zone", "Anlieger frei", "Straßenschäden", "Kindergarten", "Rollsplitt",
          "Radfahrer", "Luftreinhaltung", "Unfallgefahr", "Ölspur", "Bus", "Krötenwanderung", "auf dem Seitenstreifen", "Mo - Fr",
          "Straßen- schäden", "Bau- arbeiten", "Umleitung", "Baustellen- ausfahrt", "Holz- abfuhr", "Bahn- übergang"]
@@ -30,9 +31,12 @@ def say():
     kind = random.random()
     far = random.choice([f"{random.choice([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15])} km", f"{random.randrange(5, 100) * 10} m",
                          f"{random.choice(METRES)} m", f"{random.choice(METRES)} m", f"{random.randrange(1, 9)},{random.randrange(1, 10)} km"])
-    if kind < .3:
+    if kind < .1:
+        side = random.choice("<>")
+        return side, [side]
+    if kind < .34:
         return "^" + far.replace(" ", "") + "^", ["^ " + far + " ^"]
-    if kind < .55:
+    if kind < .57:
         return far.replace(" ", ""), [random.choice(["", "", "", "in ", "nach "]) + far.replace(" ", random.choice([" ", ""]))]
     if kind < .8:
         text = random.choice(HOURS) if random.random() < .6 else f"{random.randrange(0, 25)}-{random.randrange(1, 25)}h"
@@ -44,7 +48,7 @@ def say():
     if kind < .95:
         return "?", [random.choice(["Mo - Fr", "Mo - Sa", "Mo-Fr", "werktags"]), f"{random.randrange(5, 10)} - {random.randrange(12, 23)} h"]
     if kind < .97:
-        return "?", random.choice([["CAR"], ["TURN"], ["WAY"], ["WAY"], ["T", random.choice(["frei", "7,5 t", "Durchgangsverkehr"])]])
+        return "?", random.choice([["CAR"], ["BOTH"], ["WAY"], ["WAY"], ["T", random.choice(["frei", "7,5 t", "Durchgangsverkehr"])]])
     word = random.choice(WORDS)
     return "?", word.split(" ", 1) if len(word) > 11 and " " in word else [word]
 
@@ -77,10 +81,33 @@ def _car(pen, x, y, tall):
         pen.line(track, fill=255, width=max(1, round(tall * .05)))
 
 
-def _turn(pen, x, y, tall):
-    side, thick = random.choice([-1, 1]), max(1, round(tall * .16))
-    pen.line([(x - side * tall * .6, y + tall), (x - side * tall * .6, y + tall * .4), (x + side * tall * .5, y + tall * .4)], fill=255, width=thick)
-    pen.polygon([(x + side * tall * .4, y + tall * .1), (x + side * tall * .95, y + tall * .4), (x + side * tall * .4, y + tall * .7)], fill=255)
+def _side(pen, x, y, tall, side):
+    """An arrow to one side: straight, rising, or bent as where a road turns off."""
+    way, style = (1 if side == ">" else -1), random.random()
+    long, thick, head = tall * random.uniform(1, 2.2), tall * random.uniform(.12, .24), tall * random.uniform(.28, .48)
+    low = y + tall * .5
+    if style < .45:  # straight
+        line, out = [(x - long / 2, low), (x + long / 2, low)], 0
+    elif style < .65:  # rising
+        out = random.uniform(.3, .8)
+        line = [(x - long * .4, low + long * .4 * np.tan(out) * .7), (x + long * .4, low - long * .4 * np.tan(out) * .7)]
+    else:  # bent
+        line, out = [(x - long * .35, y + tall * 1.1), (x - long * .35, y + tall * .35), (x + long * .4, y + tall * .35)], 0
+    (ax, ay), (ex, ey) = line[-2], line[-1]
+    far = np.hypot(ex - ax, ey - ay)
+    dx, dy = (ex - ax) / far, (ey - ay) / far
+    tip = (ex + dx * head * .9, ey + dy * head * .9)
+    wings = [(ex - dy * head * .75, ey + dx * head * .75), (ex + dy * head * .75, ey - dx * head * .75)]
+    turned = lambda p: (x + way * (p[0] - x), p[1])
+    pen.line([turned(p) for p in line], fill=255, width=max(1, round(thick)), joint="curve")
+    pen.polygon([turned(p) for p in (tip, *wings)], fill=255)
+
+
+def _both(pen, x, y, tall):
+    """An arrow to both sides: for nobody who turns off."""
+    for side in (-1, 1):
+        pen.line([(x, y + tall * .5), (x + side * tall * .6, y + tall * .5)], fill=255, width=max(1, round(tall * .18)))
+        pen.polygon([(x + side * tall * .95, y + tall * .5), (x + side * tall * .55, y + tall * .15), (x + side * tall * .55, y + tall * .85)], fill=255)
 
 
 def _way(pen, x, y, tall):
@@ -88,7 +115,7 @@ def _way(pen, x, y, tall):
     _arrow(pen, x + tall * random.uniform(-.6, .6), y - tall * .3, tall * random.uniform(1.2, 1.8), random.uniform(.4, 1))
 
 
-PICTURES = {"T": _lorry, "CAR": _car, "TURN": _turn, "WAY": _way}
+PICTURES = {"T": _lorry, "CAR": _car, "BOTH": _both, "WAY": _way, "<": lambda *at: _side(*at, "<"), ">": lambda *at: _side(*at, ">")}
 
 
 def _ink(lines, fonts, w, h):
@@ -155,13 +182,17 @@ def draw(ground, fonts, text=True):
     if random.random() < .7:  # the post
         thick = radius * random.uniform(.04, .1)
         pen.rectangle((middle - thick, 0, middle + thick, TALL * SCALE), fill=round(random.randint(70, 190) * light))
-    pen.ellipse((middle - radius, -radius * (1 + FROM), middle + radius, radius * (1 - FROM)), fill=round(random.randint(60, 230) * light))
+    if random.random() < .15:  # a second plate is read, too: then another one hangs above it
+        w, edge = radius * random.uniform(.5, 1.08), radius * random.uniform(.05, .3)
+        pen.rounded_rectangle((middle - w, -radius, middle + w, edge - radius * .1), radius * .08, fill=round(random.randint(190, 250) * light), outline=40, width=3)
+    else:
+        pen.ellipse((middle - radius, -radius * (1 + FROM), middle + radius, radius * (1 - FROM)), fill=round(random.randint(60, 230) * light))
     said = ""
     if text:
         said, lines = say()
         top = radius * (1 - FROM) + radius * random.uniform(.0, .3)
         h = _plate(ground, lines, fonts, middle + radius * random.uniform(-.06, .06), top, radius, light)
-        if random.random() < .15:  # a second plate: it is not read
+        if random.random() < .25:  # a second plate: read by a look of its own
             _plate(ground, say()[1], fonts, middle, top + h + radius * random.uniform(.02, .1), radius, light)
     return blurred(ground), said
 

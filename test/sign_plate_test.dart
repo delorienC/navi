@@ -36,6 +36,8 @@ void main() {
     expect(plateFrom(102000), twoKm);
     expect(plateFrom(302206), night);
     expect(plateFrom(600000), plate(PlateKind.other));
+    expect(plateFrom(700000), plate(PlateKind.left));
+    expect(plateFrom(800000), plate(PlateKind.right));
     expect(plateFrom(900000), isNull);
   });
 
@@ -89,6 +91,16 @@ void main() {
     test('no plate', () => expect(best([(none, .99, 90), (none, .99, 100), (twoKm, .6, 60)]), isNull));
     test('near ones count more than far ones', () {
       expect(best([(none, .9, 40), (other, .6, 44), (twoKm, .95, 90), (twoKm, .95, 130)]), twoKm);
+    });
+    test('two of a slow camera, not quite near', () => expect(best([(twoKm, .95, 48), (twoKm, .9, 62)]), twoKm));
+    test('not read from far away does not speak against it', () {
+      final far = [
+        for (final px in [40.0, 44.0, 50.0]) (none, .99, px),
+      ];
+      expect(best([...far, (other, .7, 56), (twoKm, .9, 64), (twoKm, .95, 80)]), twoKm);
+    });
+    test('words, misread twice, stay words', () {
+      expect(best([for (var i = 0; i < 6; i++) (other, .95, 80), (twoKm, .6, 80), (twoKm, .65, 80)]), isNull);
     });
     test('they disagree', () {
       expect(best([(twoKm, .95, 90), (inTwoKm, .95, 90), (twoKm, .9, 90), (inTwoKm, .9, 90)]), isNull);
