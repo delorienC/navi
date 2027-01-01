@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:navi/services/sign_camera.dart';
 import 'package:navi/services/sign_reader/camera_frame.dart';
@@ -43,6 +44,12 @@ class FakeCamera implements SignCamera {
   double? distance = 0.2;
   final taps = <(double, double)>[];
 
+  /// How the pictures that are read lie, in degrees.
+  int turned = 0;
+
+  /// Where the road ended in each picture, see SignArch.
+  final ends = <Offset>[];
+
   @override
   bool available = true;
 
@@ -68,7 +75,8 @@ class FakeCamera implements SignCamera {
   Future<void> tune({int? nanos, int? iso, double? focus}) async => tuned.add((nanos: nanos, iso: iso, focus: focus));
 
   @override
-  Future<SignView?> look({required bool all}) async {
+  Future<SignView?> look({required bool all, Offset end = Offset.zero}) async {
+    ends.add(end);
     asks++;
     frames++;
     if (takes > Duration.zero) await Future<void>.delayed(takes);
@@ -81,6 +89,8 @@ class FakeCamera implements SignCamera {
       grain: grain,
       width: 320,
       height: 180,
+      rotation: turned,
+      right: end.dx,
       light: light,
       sharp: sharp,
       ms: ms,

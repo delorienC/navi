@@ -38,6 +38,12 @@ class CameraTexts {
   /// Saved roadworks the camera did not see any more; asked about after the drive.
   static const worksGone = 'Baustelle gelöscht';
 
+  /// All signs are shown, to test the camera on a road that is known already.
+  static const allTitle = 'Alle Schilder anzeigen';
+  static const allNote = 'Zum Testen: Navi zeigt auf der Fahrt auch Schilder, die es schon kennt oder nicht einträgt.';
+  static String known(String name) => 'Schon bekannt: $name';
+  static String notEntered(String name) => 'Nicht eingetragen: $name';
+
   /// Read at the green camera sign: it saw what holds already.
   static String agrees(String name) => 'Die Kamera erkennt auch $name.';
 
@@ -47,16 +53,21 @@ class CameraTexts {
   static const wrongSemantics = 'Falsch erkannt. Du wählst das richtige Schild oder die richtige Zahl.';
 
   static const align = 'Kamera ausrichten';
-  static const alignHint = 'Handy drehen, bis die Straße am Strich endet. Antippen stellt sie scharf.';
+  static const alignHint = 'Tippe auf das Ende der Straße. Strich, Bogen und Schärfe folgen.';
+
+  /// In the place of the hint when the end of the road is too close to an edge.
+  static const offLeft = 'Zu weit links. Dreh das Handy etwas nach links.';
+  static const offRight = 'Zu weit rechts. Dreh das Handy etwas nach rechts.';
+  static const offHigh = 'Zu hoch oder zu tief. Neige das Handy, bis die Straße mittiger liegt.';
 
   /// In the place of the hint while the camera sees poorly.
   static const poorDark = 'Zu dunkel. Schilder können fehlen.';
-  static const poorBlurred = 'Bild unscharf. Tippe auf die Straße.';
+  static const poorBlurred = 'Bild unscharf. Tippe auf das Ende der Straße.';
   static const poorSlow = 'Das Handy kommt nicht nach. Schilder können fehlen.';
   static const sharp = 'Scharfgestellt. Bleibt so für alle Fahrten.';
   static const notSharp = 'Nicht scharf geworden. Tippe noch einmal.';
   static const focusFree = 'Schärfe: auf die Ferne';
-  static const focusBySelf = 'Auf die Ferne stellen';
+  static const aimBySelf = 'Zurück auf Mitte und Ferne';
 
   /// What the sign of the camera says to a screen reader, one per state.
   static const runs = 'Schilder-Kamera läuft.';
@@ -75,7 +86,7 @@ class CameraTexts {
   static const waiting = 'Warte auf das Kamerabild …';
   static const previewSemantics =
       'Vorschaubild der Kamera. Geprüft wird nur der Bogen links, oben und rechts. '
-      'Die Straße gehört in die Mitte, ihr Ende auf den Strich. Doppeltippen stellt in der Mitte scharf.';
+      'Tippe auf das Ende der Straße, dann folgen Strich, Bogen und Schärfe. Doppeltippen nimmt die Bildmitte.';
   static const onlyStanding = 'Geht nur im Stand.';
   static const denied =
       'Ohne Kamerazugriff läuft die Schilder-Kamera nicht. Erlaube ihn in den Einstellungen deines Handys.';

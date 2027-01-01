@@ -7,7 +7,7 @@
 #include "sign_reader.h"
 
 namespace {
-constexpr int kMost = 80, kArch = 5;
+constexpr int kMost = 80, kArch = 7;
 
 /// The planes of a picture; null if one is too short for its size.
 struct Planes {

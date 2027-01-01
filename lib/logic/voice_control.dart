@@ -347,7 +347,7 @@ class VoiceControl extends ChangeNotifier {
 
   /// What the camera has just put in, else null, and how to take it back.
   Future<void> Function()? _seenBack;
-  Seen? _asked;
+  Seen? _asked, _read;
   SignPlate? _askedPlate;
   Uint8List? _askedCut;
   bool _seeing = false;
@@ -356,10 +356,18 @@ class VoiceControl extends ChangeNotifier {
 
   void _confirm(String what) => _show(MicTexts.heardBanner(what));
 
-  void _show(String text, {bool unclear = false, Duration? stays, Future<void> Function()? back, Seen? asks}) {
+  void _show(
+    String text, {
+    bool unclear = false,
+    Duration? stays,
+    Future<void> Function()? back,
+    Seen? asks,
+    Seen? reads,
+  }) {
     if (_seeing) return; // the camera has its own words
     _seenBack = back;
     _asked = asks;
+    _read = reads;
     _bannerUnclear = unclear;
     _banner = _joining && _joined != null ? MicTexts.joined(_joined!, text) : text;
     if (_joining) _joined = _banner;
@@ -369,11 +377,6 @@ class VoiceControl extends ChangeNotifier {
       _changed();
     });
     _changed();
-  }
-
-  void _clearBanner() {
-    _bannerTimer?.cancel();
-    _banner = _seenBack = null;
   }
 
   void _changed() {

@@ -177,6 +177,15 @@ class TripInputs extends ChangeNotifier {
     _store();
   }
 
+  /// All entries go, with their pictures.
+  Future<void> forgetAll() async {
+    await loaded;
+    _entries.clear();
+    asking = false;
+    _store();
+    await _saving;
+  }
+
   /// The drive has ended.
   void ask(bool on) {
     if (asking == on) return;

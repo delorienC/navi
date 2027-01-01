@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/camera_sight.dart';
 import 'package:navi/logic/camera_tuning.dart';
@@ -18,12 +19,15 @@ import 'package:navi/services/sign_reader/sign_arch.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 import 'package:navi/services/storage_service.dart';
+import 'package:navi/services/town_gate.dart';
 import 'package:navi/texts.dart';
 import 'package:navi/texts_camera.dart';
 import 'package:navi/texts_caution.dart';
+import 'package:navi/texts_reset.dart';
 import 'package:navi/widgets/camera_align_page.dart';
 import 'package:navi/widgets/camera_badges.dart';
 import 'package:navi/widgets/camera_picture.dart';
+import 'package:navi/widgets/free_drive_overlay.dart';
 import 'package:navi/widgets/map_view_sheet.dart';
 import 'package:navi/widgets/mic_banner.dart';
 import 'package:navi/widgets/mic_status.dart';
@@ -216,6 +220,104 @@ void main() {
     handle.dispose();
   });
 
+  for (final (size, scale, look) in [
+    (const Size(360, 640), 1.0, Appearance.light),
+    (const Size(412, 915), 2.0, Appearance.dark),
+    (const Size(915, 412), 1.0, Appearance.light),
+  ]) {
+    testWidgets('a sign that is known is only told of $size x$scale: dark, without a button', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final all = {
+        ...prefs(look: look),
+        'map_view': MapViewSettings(cameraTest: true, allSigns: true, appearance: look).encode(),
+      };
+      await runNavi(tester, size, FakeServers(), prefs: all, (gps, settle) async {
+        for (var s = 0; s < 14; s++) {
+          gps.positions.add(_at(s));
+          await settle();
+        }
+        final mic = tester.widget<FreeDriveOverlay>(find.byType(FreeDriveOverlay)).controller.mic;
+        mic.tellRead(CameraTexts.known('Tempo 50'), (kmh: 50, sign: null));
+        await settle();
+        expect(find.text('Schon bekannt: Tempo 50'), findsOneWidget);
+        expect(find.byIcon(Icons.check), findsNothing);
+        expect(find.byKey(const ValueKey('camera-banner')), findsNothing);
+        expect(tester.takeException(), isNull);
+        await _shot(tester, 'bekannt-${size.width.toInt()}x${size.height.toInt()}-$scale-${look.name}');
+        CameraWatch.instance.use(false);
+      });
+    });
+  }
+
+  for (final (size, scale, look) in [
+    (const Size(360, 640), 1.0, Appearance.light),
+    (const Size(412, 915), 1.0, Appearance.light),
+    (const Size(412, 915), 2.0, Appearance.dark),
+    (const Size(915, 412), 1.0, Appearance.light),
+  ]) {
+    testWidgets('the marked signs are forgotten after a question and come back $size x$scale', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final name = '${size.width.toInt()}x${size.height.toInt()}-$scale-${look.name}';
+      final gate = TownGate(const LatLng(51, 10), 0).encode();
+      final marked = {
+        ...prefs(look: look),
+        'town_gates': [gate],
+      };
+      await runNavi(tester, size, FakeServers(), prefs: marked, (gps, settle) async {
+        Future<void> disk() async {
+          for (var i = 0; i < 40; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+            await tester.pump(const Duration(milliseconds: 20));
+          }
+        }
+
+        Future<List<TownGate>> gates() => StorageService().townGates();
+        gps.positions.add(_at(0, speed: 0));
+        await settle();
+        await tester.tap(find.byIcon(Icons.tune).first);
+        await settle();
+        await disk();
+        final reset = find.widgetWithText(OutlinedButton, ResetTexts.button);
+        await tester.ensureVisible(reset);
+        await settle();
+        expect(tester.getSize(reset).height, greaterThanOrEqualTo(56));
+        await _shot(tester, 'zuruecksetzen-$name');
+        await tester.tap(reset);
+        await settle();
+        await _shot(tester, 'zuruecksetzen-frage-$name');
+        await tester.tap(find.text(ResetTexts.cancel));
+        await settle();
+        expect(await gates(), hasLength(1));
+        await tester.tap(reset);
+        await settle();
+        await tester.tap(find.text(ResetTexts.confirm));
+        await disk();
+        expect(await gates(), isEmpty);
+        expect(find.text(ResetTexts.done), findsOneWidget);
+        final back = find.textContaining('zurückholen');
+        await tester.ensureVisible(find.text(ResetTexts.done));
+        await settle();
+        await _shot(tester, 'zuruecksetzen-fertig-$name');
+        gps.positions.add(_at(1, speed: 9));
+        await settle();
+        expect(tester.widget<OutlinedButton>(reset).onPressed, isNull, reason: 'not while it rolls');
+        gps.positions.add(_at(1, speed: 0));
+        await settle();
+        await tester.ensureVisible(back);
+        await settle();
+        await tester.tap(back);
+        await disk();
+        expect((await gates()).single.encode(), gate);
+        expect(find.text(ResetTexts.broughtBack), findsOneWidget);
+        expect(back, findsNothing);
+        expect(tester.takeException(), isNull);
+        CameraWatch.instance.use(false);
+      });
+    });
+  }
+
   testWidgets('without the permission the reason stands in red, a tap takes it away', (tester) async {
     camera.answer = CameraStart.denied;
     await runNavi(tester, const Size(412, 915), FakeServers(), prefs: prefs(), (gps, settle) async {
@@ -329,6 +431,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.runAsync(loadPlates);
       final wide = size.width > size.height;
+      camera.turned = rotation;
       // As the sensor gives it: turned, if the phone stands upright.
       camera.show = picture(
         [Placed(limitSign('30'), wide ? 280 : 200, 70, 34)],
@@ -394,7 +497,7 @@ void main() {
             .single;
         // Shares of the picture as it stands, not as the sensor gave it.
         final (w, h) = (wide ? 360.0 : 240.0, wide ? 162.0 : 192.0);
-        expect(arch.arch, SignArch.of(w, h));
+        expect(arch.arch, SignArch.of(w, h), reason: 'the road ends in the middle at first');
         expect(find.text(CameraTexts.alignHint), findsOneWidget);
         expect(find.text(CameraTexts.saw('Tempo 30')), findsOneWidget);
         expect(find.text(CameraTexts.focusFree), findsOneWidget);
@@ -416,6 +519,7 @@ void main() {
         await tester.pump();
         await _shot(tester, '$name-tippen');
         expect(tester.takeException(), isNull);
+        CameraWatch.instance.aimAt(const Offset(1, .8));
         camera.taps.clear();
         await tester.tapAt(middle);
         await tester.pump();
@@ -428,14 +532,15 @@ void main() {
         camera.distance = null;
         tester.semantics.tap(find.semantics.byLabel(CameraTexts.previewSemantics));
         await settle();
-        expect(camera.taps.last, (.5, .5));
+        final end = SignArch.lying(SignArch.of(w, h).road, rotation ~/ 90), last = camera.taps.last;
+        expect((Offset(last.$1, last.$2) - end).distance, lessThan(.001), reason: 'the road ends in the middle');
         expect(find.text(CameraTexts.notSharp), findsOneWidget);
         camera.distance = .2;
         await tester.tapAt(middle);
         await settle();
-        await tester.ensureVisible(find.text(CameraTexts.focusBySelf));
+        await tester.ensureVisible(find.text(CameraTexts.aimBySelf));
         await settle();
-        await tester.tap(find.text(CameraTexts.focusBySelf));
+        await tester.tap(find.text(CameraTexts.aimBySelf));
         await settle();
         expect(find.text(CameraTexts.focusFree), findsOneWidget);
         expect(camera.tuned.last.focus, CameraTuning.far);

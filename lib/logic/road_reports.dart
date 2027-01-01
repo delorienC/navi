@@ -7,6 +7,8 @@ import '../services/storage_service.dart';
 import 'road_report.dart';
 import 'works_stretch.dart';
 
+part 'road_reports_kept.dart';
+
 /// The reports of the driver. They are saved on the device. Closures and jams
 /// are taken up again after a restart for [keepFor] and go when the navigation
 /// ends; roadworks stay on the map until the driver lifts them.

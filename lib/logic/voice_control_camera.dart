@@ -29,6 +29,23 @@ extension VoiceControlCamera on VoiceControl {
     if (!bannerSeen) _show(text, stays: seenFor);
   }
 
+  void _clearBanner() {
+    _bannerTimer?.cancel();
+    _banner = _seenBack = null;
+  }
+
+  /// How long a sign is told that was only read.
+  static const readFor = Duration(seconds: 4);
+
+  /// The sign the banner tells of without having put it in, else null.
+  Seen? get bannerRead => _banner == null ? null : _read;
+
+  /// Tells of [what], which the camera has read and which changes nothing. Only where
+  /// nothing else is told.
+  void tellRead(String text, Seen what) {
+    if (_banner == null || _read != null) _show(text, stays: readFor, reads: what);
+  }
+
   /// "Gilt" in the banner: the sign holds.
   Future<void> acceptSeen() async {
     final what = bannerAsks, plate = bannerPlate;

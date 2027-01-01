@@ -1,0 +1,60 @@
+part of 'camera_watch.dart';
+
+/// Aligning the camera: what the driver sees of it, and what they choose.
+extension CameraWatchAlign on CameraWatch {
+  /// Where the road ends with the phone held as it is, see SignArch.
+  Offset get roadEnd => _aim.endAt(_rotation);
+
+  /// Pictures for the page on which the camera is aligned.
+  void align(bool on) {
+    if (on == _aligning) return;
+    _aligning = on;
+    if (on) trouble = null;
+    preview.value = null;
+    marks.value = const [];
+    _forget();
+    _feed();
+  }
+
+  /// Whether the driver chose what is sharp, and that or where the road ends.
+  bool get focusChosen => _aim.focus != null;
+  bool get aimChosen => _aim.chosen(_rotation);
+
+  /// The road ends at [at], in shares of the upright preview; kept for all drives with the
+  /// phone held like this. Gives the edge it is too close to.
+  RoadOff? aimAt(Offset at) {
+    final p = preview.value;
+    if (p == null) return null;
+    final lies = p.rotation % 180 != 0, width = lies ? p.height : p.width, height = lies ? p.width : p.height;
+    final off = _aim.setEnd(p.rotation, at, width.toDouble(), height.toDouble());
+    _sightings.clear(); // those in view may lie on the road now
+    _changed();
+    return off;
+  }
+
+  /// Makes the place [at] of the upright preview sharp, for all drives. False if it did not
+  /// get sharp; then it is the distance.
+  Future<bool> focusAt(Offset at) async {
+    final spot = SignArch.lying(at, _rotation ~/ 90);
+    _focusing = true;
+    final distance = await _camera.focusAt(spot.dx.clamp(0, 1), spot.dy.clamp(0, 1));
+    _focusing = false;
+    if (!_aligning) return true; // the page is closed: what was kept stays
+    await _keepFocus(distance);
+    return distance != null;
+  }
+
+  /// Sharp in the distance again, and the road ends in the middle.
+  Future<void> aimBySelf() {
+    _aim.setEnd(_rotation, null, 1, 1);
+    return _keepFocus(null);
+  }
+
+  Future<void> _keepFocus(double? distance) async {
+    final kept = _aim.setFocus(distance);
+    _tuning.start(distance);
+    await _tune(_tuning.settings);
+    await kept;
+    _changed();
+  }
+}

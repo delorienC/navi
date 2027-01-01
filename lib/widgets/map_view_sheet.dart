@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/day_night.dart';
 import '../logic/map_view.dart';
+import '../logic/navi_controller.dart';
 import '../logic/note_center.dart';
 import '../logic/note_settings.dart';
 import '../logic/road_data.dart';
+import '../logic/signs_reset.dart';
 import '../services/format.dart';
 import '../services/headset_mic.dart';
 import '../texts.dart';
@@ -20,6 +22,7 @@ import 'camera_switch.dart';
 import 'note_settings_group.dart';
 import 'permit_row.dart';
 import 'road_data_page.dart';
+import 'signs_reset_group.dart';
 
 /// The sheet to set the map view: three rows
 /// of segmented buttons, every choice works at once, the map stays visible.
@@ -28,9 +31,7 @@ Future<void> showMapViewSheet(
   required MapViewSettings settings,
   required ValueChanged<MapViewSettings> onChanged,
   DayNight? night,
-  LatLng? me,
-  NoteSettings notes = const NoteSettings(),
-  ValueChanged<NoteSettings>? onNotes,
+  required NaviController c,
 }) {
   final size = MediaQuery.sizeOf(context);
   final landscape = size.width > size.height;
@@ -42,8 +43,15 @@ Future<void> showMapViewSheet(
       maxWidth: landscape ? size.width * 0.6 : size.width,
       maxHeight: size.height * (landscape ? 0.9 : 0.55),
     ),
-    builder: (_) =>
-        MapViewPanel(settings: settings, onChanged: onChanged, night: night, me: me, notes: notes, onNotes: onNotes),
+    builder: (_) => MapViewPanel(
+      settings: settings,
+      onChanged: onChanged,
+      night: night,
+      me: c.me,
+      notes: c.noteSettings,
+      onNotes: c.setNoteSettings,
+      reset: SignsResetGroup(SignsReset(c)),
+    ),
   );
 }
 
@@ -59,6 +67,9 @@ class MapViewPanel extends StatefulWidget {
   final NoteSettings notes;
   final ValueChanged<NoteSettings>? onNotes;
 
+  /// Forgets what was marked; the last thing in the sheet.
+  final SignsResetGroup? reset;
+
   const MapViewPanel({
     super.key,
     required this.settings,
@@ -67,6 +78,7 @@ class MapViewPanel extends StatefulWidget {
     this.me,
     this.notes = const NoteSettings(),
     this.onNotes,
+    this.reset,
   });
 
   @override
@@ -267,6 +279,8 @@ class _MapViewPanelState extends State<MapViewPanel> {
                   CameraSwitch(
                     on: _s.cameraTest,
                     onChanged: (v) => _set(_s.copyWith(cameraTest: v)),
+                    all: _s.allSigns,
+                    onAll: (v) => _set(_s.copyWith(allSigns: v)),
                     note: _note,
                   ),
                   if (widget.onNotes != null && NoteCenter.enabled)
@@ -277,6 +291,7 @@ class _MapViewPanelState extends State<MapViewPanel> {
                         widget.onNotes!(n);
                       },
                     ),
+                  ?widget.reset,
                 ],
               ),
             ),

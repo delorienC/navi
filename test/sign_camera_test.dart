@@ -154,7 +154,7 @@ void main() {
       return view();
     });
     final v = (await camera().look(all: true))!;
-    expect(sent, {'arch': SignArch.numbers, 'all': true});
+    expect(sent, {'arch': SignArch.numbers(), 'all': true});
     expect(v.looks.map((l) => l.what), [(kmh: 50, sign: null), (kmh: null, sign: SeenSign.values.first)]);
     expect((v.looks.first.ring.x, v.looks.first.ring.diameter), (100, 40));
     expect(v.looks.map((l) => l.plate), [(kind: PlateKind.length, value: 2000), null]);

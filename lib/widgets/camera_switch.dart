@@ -11,9 +11,20 @@ class CameraSwitch extends StatelessWidget {
   final bool on;
   final ValueChanged<bool> onChanged;
 
+  /// Whether all signs are told of, see CameraTold.
+  final bool all;
+  final ValueChanged<bool> onAll;
+
   /// A line in the style of the sheet.
   final Widget Function(String text) note;
-  const CameraSwitch({super.key, required this.on, required this.onChanged, required this.note});
+  const CameraSwitch({
+    super.key,
+    required this.on,
+    required this.onChanged,
+    required this.all,
+    required this.onAll,
+    required this.note,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +67,14 @@ class CameraSwitch extends StatelessWidget {
                 label: const Text(CameraTexts.align),
               ),
               if (!watch.standing) note(CameraTexts.onlyStanding),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(CameraTexts.allTitle),
+                value: all,
+                onChanged: onAll,
+              ),
+              note(CameraTexts.allNote),
             ],
           ],
         );

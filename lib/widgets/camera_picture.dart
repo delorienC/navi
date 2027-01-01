@@ -20,10 +20,13 @@ class CameraPicture extends StatelessWidget {
   final int turns;
   final List<SignMark> marks;
 
-  /// Where the corners are, in shares of the picture; null for none.
+  /// Where the road ends, see SignArch.
+  final Offset end;
+
+  /// Where the corners are, in shares of the upright picture; null for none.
   final Offset? focus;
 
-  /// A tap, in shares of the picture.
+  /// A tap, in shares of the upright picture.
   final ValueChanged<Offset> onTap;
 
   const CameraPicture({
@@ -31,6 +34,7 @@ class CameraPicture extends StatelessWidget {
     required this.image,
     required this.turns,
     required this.marks,
+    required this.end,
     required this.focus,
     required this.onTap,
   });
@@ -39,7 +43,7 @@ class CameraPicture extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: CameraTexts.previewSemantics,
     image: true,
-    onTap: () => onTap(const Offset(.5, .5)),
+    onTap: () => onTap(SignArch.of(_upright.width, _upright.height).road),
     excludeSemantics: true,
     child: AspectRatio(
       aspectRatio: _upright.aspectRatio,
@@ -51,15 +55,16 @@ class CameraPicture extends StatelessWidget {
             child: RawImage(image: image, fit: BoxFit.fill),
           ),
           // Under the frames and the corners: they stay as bright as they are.
-          CustomPaint(painter: SignArchPainter(SignArch.of(_upright.width, _upright.height))),
+          CustomPaint(painter: SignArchPainter(SignArch.of(_upright.width, _upright.height, end))),
           RotatedBox(
             quarterTurns: turns,
-            child: LayoutBuilder(
-              builder: (context, room) => GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => onTap(Offset(d.localPosition.dx / room.maxWidth, d.localPosition.dy / room.maxHeight)),
-                child: CustomPaint(foregroundPainter: CameraMarksPainter(marks, focus), child: const SizedBox.expand()),
-              ),
+            child: CustomPaint(foregroundPainter: CameraMarksPainter(marks), child: const SizedBox.expand()),
+          ),
+          LayoutBuilder(
+            builder: (context, room) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (d) => onTap(Offset(d.localPosition.dx / room.maxWidth, d.localPosition.dy / room.maxHeight)),
+              child: CustomPaint(foregroundPainter: FocusPainter(focus), child: const SizedBox.expand()),
             ),
           ),
         ],
@@ -77,7 +82,7 @@ class CameraPicture extends StatelessWidget {
 /// free middle, which is round at the top, and a dash where the road shall end.
 class SignArchPainter extends CustomPainter {
   /// In shares of the upright picture.
-  final ({Rect outer, Rect gap}) arch;
+  final ({Rect outer, Rect gap, Offset road}) arch;
   const SignArchPainter(this.arch);
 
   static const shade = Color(0x8C000000); // 55 %
@@ -113,31 +118,31 @@ class SignArchPainter extends CustomPainter {
         Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & size), lit),
         Paint()..color = shade,
       )
-      ..drawPath(edge, CameraMarksPainter._pen(Colors.black, 4))
-      ..drawPath(edge, CameraMarksPainter._pen(Colors.white, 2));
-    final end = roadEnd(size);
+      ..drawPath(edge, _pen(Colors.black, 4))
+      ..drawPath(edge, _pen(Colors.white, 2));
+    final end = _dash(size);
     canvas
       ..drawRect(end.inflate(1), Paint()..color = Colors.black)
       ..drawRect(end, Paint()..color = Colors.white);
   }
 
   /// The dash: 24 x 2.
-  static Rect roadEnd(Size size) =>
-      Rect.fromCenter(center: Offset(size.width / 2, size.height * SignArch.roadEnd), width: 24, height: 2);
+  Rect _dash(Size size) =>
+      Rect.fromCenter(center: Offset(size.width * arch.road.dx, size.height * arch.road.dy), width: 24, height: 2);
 
   @override
   bool shouldRepaint(SignArchPainter old) => old.arch != arch;
 }
 
+Paint _pen(Color color, double width) => Paint()
+  ..color = color
+  ..strokeWidth = width
+  ..style = PaintingStyle.stroke;
+
+/// A frame around each sign.
 class CameraMarksPainter extends CustomPainter {
   final List<SignMark> marks;
-  final Offset? focus;
-  const CameraMarksPainter(this.marks, this.focus);
-
-  static Paint _pen(Color color, double width) => Paint()
-    ..color = color
-    ..strokeWidth = width
-    ..style = PaintingStyle.stroke;
+  const CameraMarksPainter(this.marks);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -152,6 +157,19 @@ class CameraMarksPainter extends CustomPainter {
         ..drawRect(r, _pen(Colors.black, 5))
         ..drawRect(r, _pen(Colors.white, 3));
     }
+  }
+
+  @override
+  bool shouldRepaint(CameraMarksPainter old) => old.marks != marks;
+}
+
+/// The corners where the camera is getting sharp.
+class FocusPainter extends CustomPainter {
+  final Offset? focus;
+  const FocusPainter(this.focus);
+
+  @override
+  void paint(Canvas canvas, Size size) {
     final at = focus;
     if (at == null) return;
     final c = Offset(at.dx * size.width, at.dy * size.height);
@@ -169,7 +187,7 @@ class CameraMarksPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CameraMarksPainter old) => old.marks != marks || old.focus != focus;
+  bool shouldRepaint(FocusPainter old) => old.focus != focus;
 }
 
 /// [frame] in colour, not yet turned.

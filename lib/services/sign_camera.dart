@@ -25,8 +25,8 @@ abstract class SignCamera {
   Future<CameraFrame?> frame({int step = 1});
 
   /// Reads the signs in the newest picture, in the arch over the road: the limits or
-  /// [all]. Null if there is no picture.
-  Future<SignView?> look({required bool all});
+  /// [all]. [end]: where the road ends, see SignArch. Null if there is no picture.
+  Future<SignView?> look({required bool all, Offset end = Offset.zero});
 
   /// How the next pictures shall be taken; what is null the camera decides by itself.
   Future<void> tune({int? nanos, int? iso, double? focus});
@@ -85,11 +85,11 @@ class PlatformSignCamera implements SignCamera {
   }
 
   @override
-  Future<SignView?> look({required bool all}) async {
+  Future<SignView?> look({required bool all, Offset end = Offset.zero}) async {
     if (!_android) return null;
     try {
-      final arch = Float64List.fromList(SignArch.numbers);
-      return _view(await _channel.invokeMethod<Map<Object?, Object?>>('look', {'arch': arch, 'all': all}));
+      final arch = Float64List.fromList(SignArch.numbers(end));
+      return _view(await _channel.invokeMethod<Map<Object?, Object?>>('look', {'arch': arch, 'all': all}), end.dx);
     } catch (_) {
       return null; // a missed picture: the next one comes soon
     }
@@ -103,7 +103,7 @@ class PlatformSignCamera implements SignCamera {
     } catch (_) {} // the pictures stay as they are
   }
 
-  static SignView? _view(Map<Object?, Object?>? m) {
+  static SignView? _view(Map<Object?, Object?>? m, double right) {
     if (m == null) return null;
     final looks = m['looks'], width = m['width'], height = m['height'], rotation = m['rotation'];
     final light = m['light'], sharp = m['sharp'], ms = m['ms'], nanos = m['nanos'], iso = m['iso'], lens = m['lens'];
@@ -116,6 +116,7 @@ class PlatformSignCamera implements SignCamera {
       width: width,
       height: height,
       rotation: rotation,
+      right: right,
       light: light,
       sharp: sharp is double && sharp >= 0 ? sharp : null,
       grain: grain is double ? grain : null,

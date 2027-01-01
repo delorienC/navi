@@ -203,15 +203,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     return glideZoom(current: _zoom ?? wanted, target: wanted);
   }
 
-  void _openMapView() => showMapViewSheet(
-    context,
-    settings: _view,
-    night: widget.night,
-    me: _c.me,
-    notes: _c.noteSettings,
-    onNotes: _c.setNoteSettings,
-    onChanged: _setView,
-  );
+  void _openMapView() => showMapViewSheet(context, settings: _view, night: widget.night, c: _c, onChanged: _setView);
 
   void _setView(MapViewSettings v) {
     setState(() => _view = v);

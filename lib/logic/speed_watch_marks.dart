@@ -2,6 +2,12 @@ part of 'speed_watch.dart';
 
 /// The own limits on the map, and what a limit said once more means.
 extension SpeedWatchMarks on SpeedWatch {
+  /// Changes all that is saved of limits and town borders, and takes it up.
+  Future<void> changeMarks(SavedMarks Function(SavedMarks now) change) {
+    _gateEdits++;
+    return _afterStorage(_storage.changeMarks(change));
+  }
+
   /// The own limits to show as signs on the map: the saved stretches and the
   /// one in force now, each at its start.
   List<OwnMark> get marks {

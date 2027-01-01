@@ -15,14 +15,14 @@ Widget headUpViewOf(NaviController c, DriveHints hints) => ListenableBuilder(
 );
 
 Widget _view(NaviController c, DriveHints hints) {
-  final asks = c.mic.bannerAsks, camera = CameraWatch.instance;
+  final asks = c.mic.bannerAsks, read = c.mic.bannerRead, camera = CameraWatch.instance;
   return HeadUpView(
     nav: c.nav,
     mode: c.engine!.route.mode,
     speed: c.speed,
     limit: c.limits.shownLimit,
     over: c.limits.over,
-    seen: c.mic.bannerSeen && c.mic.cue?.kind != CueKind.limit ? c.mic.cue : null,
+    seen: read != null ? cueOfSeen(read) : (c.mic.bannerSeen && c.mic.cue?.kind != CueKind.limit ? c.mic.cue : null),
     asked: asks == null ? null : cueOfSeen(asks),
     camera: camera.running ? camera.state : null,
     agrees: camera.agrees != null,

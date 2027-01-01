@@ -10,6 +10,7 @@ import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/map_view.dart';
 import 'package:navi/logic/test_log.dart';
 import 'package:navi/services/sign_camera.dart';
+import 'package:navi/services/sign_reader/sign_arch.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 import 'package:navi/services/test_log_store.dart';
 
@@ -168,9 +169,47 @@ void main() {
       camera.distance = .3;
       w.focusAt(const Offset(.5, .5));
       a.elapse(const Duration(seconds: 1));
-      w.focusBySelf();
+      w.aimBySelf();
       a.elapse(const Duration(seconds: 1));
       expect((w.focusChosen, camera.tuned.last.focus), (false, CameraTuning.far));
+    });
+  });
+
+  test('the end of the road is kept for the way the phone is held, and moves the arch', () {
+    drive((c, d, a, w) {
+      d.park();
+      w.use(true);
+      w.align(true);
+      a.elapse(const Duration(seconds: 1));
+      expect((w.aimChosen, camera.ends.last), (false, Offset.zero));
+      expect(w.aimAt(const Offset(.6, .8)), isNull);
+      a.elapse(const Duration(seconds: 1));
+      final end = camera.ends.last;
+      expect((w.aimChosen, w.focusChosen), (true, false));
+      expect(end.dx, closeTo(.1, .001));
+      expect(w.aimAt(const Offset(.99, .8)), RoadOff.right);
+      expect(w.aimAt(const Offset(.6, .8)), isNull);
+      w.align(false);
+      a.elapse(const Duration(seconds: 1));
+
+      camera.ends.clear();
+      final later = CameraWatch(camera)..attach(c);
+      later.use(true);
+      d.restart();
+      d.to(800);
+      expect((camera.ends.last - end).distance, lessThan(.001));
+      camera.turned = 90;
+      d.to(900);
+      expect(camera.ends.last, Offset.zero, reason: 'held otherwise: the middle');
+      camera.turned = 0;
+      later.dispose();
+
+      d.park();
+      w.align(true);
+      a.elapse(const Duration(seconds: 1));
+      w.aimBySelf();
+      a.elapse(const Duration(seconds: 1));
+      expect((w.aimChosen, camera.ends.last), (false, Offset.zero));
     });
   });
 

@@ -10,13 +10,15 @@ using namespace signs;
 
 namespace {
 
-/// The arch in the picture as the sensor gave it. [n]: side, up, down, gapSide, gapUp.
+/// The arch in the picture as the sensor gave it. [n]: side, up, down, gapSide, gapUp, and
+/// how far the free middle is moved to the right and down.
 Arch archOf(int width, int height, int rotation, const double *n) {
     if (!n) return {{0, 0, width / 8 * 8, height / 8 * 8}, {}, rotation};
     const bool lies = rotation == 90 || rotation == 270;
     const double w = lies ? height : width, h = lies ? width : height, whole = std::max(w, h);
-    auto area = [&](double side, double up, double down) {
-        double l = w / 2 - side * whole, r = w / 2 + side * whole, t = h / 2 - up * whole, b = h / 2 + down * h;
+    auto area = [&](double side, double up, double down, double right, double lower) {
+        const double x = w / 2 + right * whole;
+        double l = x - side * whole, r = x + side * whole, t = h / 2 + (lower - up) * whole, b = h / 2 + down * h;
         // Turned back to how the sensor lies.
         double sl = l, sr = r, st = t, sb = b;
         if (rotation == 90) sl = t, sr = b, st = w - r, sb = w - l;
@@ -25,7 +27,7 @@ Arch archOf(int width, int height, int rotation, const double *n) {
         auto even = [](double v, int most) { return std::clamp(int(v) / 8 * 8, 0, most / 8 * 8); };
         return Area{even(sl, width), even(st, height), even(sr, width), even(sb, height)};
     };
-    return {area(n[0], n[1], n[2]), area(n[3], n[4], n[2]), rotation};
+    return {area(n[0], n[1], n[2], 0, 0), area(n[3], n[4], n[2], n[5], n[6]), rotation};
 }
 
 struct Shape {

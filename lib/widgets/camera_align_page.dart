@@ -5,13 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/camera_sight.dart';
 import '../logic/camera_watch.dart';
+import '../services/sign_reader/sign_arch.dart';
 import '../texts_camera.dart';
 import 'app_theme.dart';
 import 'camera_badges.dart';
 import 'camera_picture.dart';
 
 /// Shows what Navi looks at, with a frame around each sign, and lets the driver
-/// choose what is sharp. Only while the car stands: as soon as it rolls the page
+/// show where the road ends: the arch moves there, and there it gets sharp. Only while the car stands: as soon as it rolls the page
 /// closes.
 class CameraAlignPage extends StatefulWidget {
   const CameraAlignPage({super.key});
@@ -33,6 +34,9 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
   /// Where the driver tapped, until the camera is sharp and a moment longer.
   Offset? _focus;
   bool _failed = false;
+
+  /// The edge the last tap was too close to.
+  RoadOff? _off;
   int _taps = 0;
   Timer? _focusGone;
 
@@ -86,16 +90,18 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     setState(() {
       _image?.dispose();
       _image = image;
+      if (_turns != frame.rotation ~/ 90) _off = null; // the phone was turned
       _turns = frame.rotation ~/ 90;
     });
   }
 
-  Future<void> _sharpen(Offset at) async {
+  Future<void> _aim(Offset at) async {
     final mine = ++_taps;
     _focusGone?.cancel();
     setState(() {
       _focus = at;
       _failed = false;
+      _off = _watch.aimAt(at);
     });
     final sharp = await _watch.focusAt(at);
     if (!mounted || mine != _taps) return;
@@ -106,10 +112,10 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
   void _bySelf() {
     _taps++;
     setState(() {
-      _focus = null;
+      _focus = _off = null;
       _failed = false;
     });
-    _watch.focusBySelf();
+    _watch.aimBySelf();
   }
 
   @override
@@ -152,22 +158,32 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     ),
   );
 
-  /// What to do, or why the camera sees poorly. As high as the longest of them, so
-  /// that the picture does not jump.
+  /// What to do, that the road ends too close to an edge, or why the camera sees poorly.
+  /// As high as the longest of them, so that the picture does not jump.
   Widget _hint() {
-    final poor = _watch.poor;
+    final off = _off, poor = _watch.poor;
+    final now = off != null ? _offText(off) : (poor != null ? _reason(poor) : CameraTexts.alignHint);
+    final texts = {CameraTexts.alignHint, ...RoadOff.values.map(_offText), ...PoorSight.values.map(_reason)}.toList();
     return Semantics(
-      liveRegion: poor != null,
+      liveRegion: off != null || poor != null,
       child: IndexedStack(
-        index: poor == null ? 0 : poor.index + 1,
+        index: texts.indexOf(now),
         children: [
-          const Text(CameraTexts.alignHint, style: TextStyle(fontSize: 16)),
-          for (final reason in PoorSight.values)
-            Text(_reason(reason), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          for (final text in texts)
+            Text(
+              text,
+              style: TextStyle(fontSize: 16, fontWeight: text == CameraTexts.alignHint ? null : FontWeight.w600),
+            ),
         ],
       ),
     );
   }
+
+  static String _offText(RoadOff off) => switch (off) {
+    RoadOff.left => CameraTexts.offLeft,
+    RoadOff.right => CameraTexts.offRight,
+    RoadOff.above || RoadOff.below => CameraTexts.offHigh,
+  };
 
   static String _reason(PoorSight poor) => switch (poor) {
     PoorSight.dark => CameraTexts.poorDark,
@@ -189,8 +205,14 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
         else
           ValueListenableBuilder(
             valueListenable: _watch.marks,
-            builder: (context, marks, _) =>
-                CameraPicture(image: image, turns: _turns, marks: marks, focus: _focus, onTap: _sharpen),
+            builder: (context, marks, _) => CameraPicture(
+              image: image,
+              turns: _turns,
+              marks: marks,
+              end: _watch.roadEnd,
+              focus: _focus,
+              onTap: _aim,
+            ),
           ),
         if (note != null) Positioned(top: 12, child: IgnorePointer(child: SeenCard(note))),
       ],
@@ -220,14 +242,14 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
       ),
       const SizedBox(height: 8),
       Visibility(
-        visible: chosen,
+        visible: _watch.aimChosen,
         maintainSize: true,
         maintainAnimation: true,
         maintainState: true,
         child: OutlinedButton(
           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
           onPressed: _bySelf,
-          child: const Text(CameraTexts.focusBySelf),
+          child: const Text(CameraTexts.aimBySelf),
         ),
       ),
     ];

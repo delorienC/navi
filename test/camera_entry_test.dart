@@ -107,6 +107,44 @@ void main() {
     });
   });
 
+  test('"Alle Schilder anzeigen" also tells of a known sign, once, and never over what was put in', () {
+    drive((c, d, a, w, see) {
+      w.use(true, tellAll: true);
+      see(700, sign(80));
+      expect(c.mic.banner, 'Kamera: Tempo 80');
+      expect(c.mic.bannerRead, isNull);
+      a.elapse(const Duration(seconds: 40));
+
+      see(1100, sign(80));
+      expect(c.mic.banner, CameraTexts.known('Tempo 80'));
+      expect(c.mic.bannerRead, (kmh: 80, sign: null));
+      expect((c.mic.bannerSeen, c.mic.bannerAsks), (false, null), reason: 'nothing to take back or to answer');
+      a.elapse(const Duration(seconds: 5));
+      expect(c.mic.banner, isNull);
+      see(1300, sign(80));
+      expect(c.mic.banner, isNull, reason: 'told a moment ago');
+
+      a.elapse(const Duration(seconds: 40));
+      see(1700, sign(120));
+      c.mic.tellRead('x', (kmh: 80, sign: null));
+      expect(c.mic.banner, 'Kamera: Tempo 120', reason: 'with its button');
+
+      a.elapse(const Duration(seconds: 40));
+      w.use(true);
+      see(2100, sign(120));
+      expect(c.mic.banner, isNull, reason: 'switched off');
+    });
+  });
+
+  test('"Alle Schilder anzeigen" tells of a sign that is not put in', () {
+    drive((c, d, a, w, see) {
+      w.use(true, tellAll: true);
+      see(700, sign(80, plate: (kind: PlateKind.lorries, value: 0)));
+      expect(c.mic.banner, CameraTexts.notEntered('Tempo 80 '.trim()));
+      expect(c.limits.shownLimit, isNot(80));
+    });
+  });
+
   test('another sign stands in the list and on the map with the game off, without points', () {
     drive((c, d, a, w, see) {
       see(700, shape(SeenSign.noOvertaking));

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'sign_arch.dart';
 import 'sign_reader.dart';
 
 /// What the camera saw in one picture: the signs, and how good the picture was.
@@ -12,6 +13,9 @@ class SignView {
   /// The size in pixels of the part the camera gives, and the degrees to turn it
   /// clockwise until it is upright.
   final int width, height, rotation;
+
+  /// How far right of the middle the road ends, see SignArch.
+  final double right;
 
   /// How bright (0 to 255) and how sharp (0 to 1) it is where signs are looked for;
   /// [sharp] is null where nothing in the picture tells it.
@@ -34,6 +38,7 @@ class SignView {
     required this.width,
     required this.height,
     this.rotation = 0,
+    this.right = 0,
     this.light = 110,
     this.sharp,
     this.grain,
@@ -44,8 +49,8 @@ class SignView {
     this.lens,
   });
 
-  /// How far (m) the sign stands to the right of where the camera looks; less than 0: to
-  /// the left. A sign is taken to be 60 cm wide.
+  /// How far (m) the sign stands to the right of where the road ends; less than 0: to the
+  /// left. A sign is taken to be 60 cm wide.
   double aside(SignLook look) {
     final off = switch (rotation) {
       90 => height / 2 - look.ring.y,
@@ -53,6 +58,7 @@ class SignView {
       270 => look.ring.y - height / 2,
       _ => look.ring.x - width / 2,
     };
-    return off * .6 / (look.ring.radius * 2);
+    final lies = rotation % 180 != 0, across = lies ? height : width, up = (lies ? width : height) / SignArch.given;
+    return (off - right * (across > up ? across : up)) * .6 / (look.ring.radius * 2);
   }
 }

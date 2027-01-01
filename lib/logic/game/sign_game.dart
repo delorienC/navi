@@ -15,6 +15,7 @@ import 'sign_run.dart';
 import 'sign_spots.dart';
 import '../way_ahead.dart';
 
+part 'sign_game_kept.dart';
 part 'sign_game_points.dart';
 
 /// What a batch of reported signs did.

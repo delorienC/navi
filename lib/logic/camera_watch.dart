@@ -1,18 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/sign_camera.dart';
 import '../services/sign_reader/camera_frame.dart';
+import '../services/sign_reader/sign_arch.dart';
 import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../services/sign_reader/sign_view.dart';
 import '../texts_camera.dart';
+import 'camera_aim.dart';
 import 'camera_entry.dart';
 import 'camera_marks.dart';
 import 'camera_notes.dart';
 import 'camera_sight.dart';
 import 'camera_tally.dart';
+import 'camera_told.dart';
 import 'camera_tuning.dart';
 import 'navi_controller.dart';
 import 'sign_sightings.dart';
@@ -21,6 +23,8 @@ import 'voice_control.dart';
 import 'works_gone.dart';
 
 export 'camera_marks.dart' show SignMark;
+
+part 'camera_watch_align.dart';
 
 /// Why the camera does not run although it is switched on.
 enum CameraTrouble { denied, failed }
@@ -53,8 +57,6 @@ class CameraWatch extends ChangeNotifier {
   /// A frame around a sign stays at least so long.
   static const markFor = Duration(seconds: 1);
 
-  static const _focusKey = 'camera_focus';
-
   /// So many pictures in a row missing: something else has the camera.
   static const mostMissing = 40;
 
@@ -73,10 +75,11 @@ class CameraWatch extends ChangeNotifier {
   final _tuning = CameraTuning();
   DateTime? _lookedAt, _allAt;
   final _sightings = SignSightings();
-  late final _notes = CameraNotes(() => _disposed ? null : notifyListeners(), _now);
+  late final _notes = CameraNotes(_changed, _now);
   late final _entry = CameraEntry(_noted, _sawAgain);
   late final _works = WorksGone(() => _c?.mic.tellSeen(CameraTexts.worksGone));
-  late final _sight = CameraSight(() => _disposed ? null : notifyListeners(), _now);
+  late final _told = CameraTold(_now, (text, what) => _c?.mic.tellRead(text, what));
+  late final _sight = CameraSight(_changed, _now);
   Timer? _wait;
 
   /// What the sign of the camera shows on the drive.
@@ -91,9 +94,10 @@ class CameraWatch extends ChangeNotifier {
   /// What the card shows while the camera is aligned, null for no card.
   CameraNote? get note => _notes.note;
 
-  /// The distance the lens is kept at, null: in the distance.
-  double? _focus;
-  bool _focusLoaded = false;
+  final _aim = CameraAim();
+
+  /// How the last picture of the camera lay, in degrees.
+  int _rotation = 0;
 
   CameraTrouble? trouble;
   bool _dismissed = false;
@@ -134,8 +138,9 @@ class CameraWatch extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The choice kept on the phone.
-  void use(bool on) {
+  /// The choices kept on the phone. [tellAll]: also of signs that are known already.
+  void use(bool on, {bool tellAll = false}) {
+    _told.on = tellAll;
     if (on == _on) return;
     _on = on;
     trouble = null;
@@ -148,7 +153,8 @@ class CameraWatch extends ChangeNotifier {
   Future<void> switchTo(bool on) async {
     use(on);
     if (!on || _running || _starting) return;
-    final how = await _camera.start(ask: true, focus: await _keptFocus() ?? CameraTuning.far);
+    await _aim.load();
+    final how = await _camera.start(ask: true, focus: _aim.focus ?? CameraTuning.far);
     if (_disposed) return;
     trouble = _troubleOf(how);
     if (!_wanted) await _camera.stop();
@@ -156,51 +162,8 @@ class CameraWatch extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Pictures for the page on which the camera is aligned.
-  void align(bool on) {
-    if (on == _aligning) return;
-    _aligning = on;
-    if (on) trouble = null;
-    preview.value = null;
-    marks.value = const [];
-    _forget();
-    _feed();
-  }
-
-  /// Whether the driver chose what is sharp.
-  bool get focusChosen => _focus != null;
-
-  Future<double?> _keptFocus() async {
-    if (!_focusLoaded) {
-      final kept = (await SharedPreferences.getInstance()).getDouble(_focusKey);
-      if (!_focusLoaded) _focus = kept;
-      _focusLoaded = true;
-    }
-    return _focus;
-  }
-
-  /// Makes the place [at] of the preview sharp, for all drives. False if it did not
-  /// get sharp; then it is the distance.
-  Future<bool> focusAt(Offset at) async {
-    _focusing = true;
-    final distance = await _camera.focusAt(at.dx.clamp(0, 1), at.dy.clamp(0, 1));
-    _focusing = false;
-    if (!_aligning) return true; // the page is closed: what was kept stays
-    await _keepFocus(distance);
-    return distance != null;
-  }
-
-  /// Sharp in the distance again.
-  Future<void> focusBySelf() => _keepFocus(null);
-
-  Future<void> _keepFocus(double? distance) async {
-    _focusLoaded = true;
-    _focus = distance;
-    _tuning.start(distance);
-    await _tune(_tuning.settings);
+  void _changed() {
     if (!_disposed) notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    distance == null ? await prefs.remove(_focusKey) : await prefs.setDouble(_focusKey, distance);
   }
 
   Future<void> _tune(CameraSettings s) => _camera.tune(nanos: s.nanos, iso: s.iso, focus: s.focus);
@@ -237,7 +200,8 @@ class CameraWatch extends ChangeNotifier {
     if (_running || _starting || trouble != null) return;
     _starting = true;
     // Never a question on the road.
-    _tuning.start(await _keptFocus());
+    await _aim.load();
+    _tuning.start(_aim.focus);
     final how = await _camera.start(ask: _aligning, focus: _tuning.settings.focus);
     _starting = false;
     if (!_wanted) return unawaited(_camera.stop());
@@ -302,6 +266,7 @@ class CameraWatch extends ChangeNotifier {
   Future<void> _flow(int round) async {
     final small = await _camera.frame(step: _previewStep);
     if (!_came(small, round)) return;
+    if (small != null) _rotation = small.rotation;
     if (_aligning) preview.value = small;
     final last = _lookedAt;
     if (last != null && _now().difference(last) < _lookEvery) return;
@@ -324,8 +289,9 @@ class CameraWatch extends ChangeNotifier {
     final place = _c?.me, heading = _c?.heading;
     final last = _allAt, all = last == null || _now().difference(last) >= allEvery;
     if (all) _allAt = _now();
-    final view = await _camera.look(all: all);
+    final view = await _camera.look(all: all, end: roadEnd);
     if (!_came(view, round) || view == null) return;
+    _rotation = view.rotation;
     _judge(view, all);
     final (:noticed, :read, :gone, :lost) = _sightings.add(
       view.looks,
@@ -364,18 +330,21 @@ class CameraWatch extends ChangeNotifier {
     if (next != null) unawaited(_tune(next));
   }
 
-  void _noted(SignSighting sign, SeenAs how) => _log?.add('camera_sign', {
-    'seen': sign.what!.kmh ?? sign.what!.sign!.name,
-    'as': how.name,
-    if (sign.plate case (:final kind, :final value)?) 'plate': '${kind.name} $value',
-    'known': _c?.limits.shownLimit,
-    'score': double.parse(sign.score.toStringAsFixed(2)),
-    'px': sign.last.ring.diameter,
-    'pictures': sign.pictures,
-    'aside': sign.aside.round(),
-    'wide': double.parse(sign.last.wide.toStringAsFixed(2)),
-    'late': _now().difference(sign.seenAt).inMilliseconds, // since it was last in view
-  });
+  void _noted(SignSighting sign, SeenAs how) {
+    _told.noted(sign, how);
+    _log?.add('camera_sign', {
+      'seen': sign.what!.kmh ?? sign.what!.sign!.name,
+      'as': how.name,
+      if (sign.plate case (:final kind, :final value)?) 'plate': '${kind.name} $value',
+      'known': _c?.limits.shownLimit,
+      'score': double.parse(sign.score.toStringAsFixed(2)),
+      'px': sign.last.ring.diameter,
+      'pictures': sign.pictures,
+      'aside': sign.aside.round(),
+      'wide': double.parse(sign.last.wide.toStringAsFixed(2)),
+      'late': _now().difference(sign.seenAt).inMilliseconds, // since it was last in view
+    });
+  }
 
   void _sawAgain(Seen what) {
     if (!_disposed && _running) _sight.sawAgain(what);
