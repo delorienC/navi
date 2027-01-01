@@ -95,6 +95,11 @@ extension VoiceControlCamera on VoiceControl {
       if (what.sign == SeenSign.priority && here != null && _actions.junctionFor(SignKind.priority, here.at) == null) {
         game.showFor(SignKind.priority, here.at, here.bearing, _actions.car.limits.inTown ? 50 : 250);
       }
+      // The priority road goes on behind its sign: it is shown as long as a warning.
+      if (what.sign == SeenSign.priorityRoad && here != null) {
+        final town = _actions.car.limits.inTown;
+        game.showFor(SignKind.priorityRoad, here.at, here.bearing, town ? SignRuns.warnedInTown : SignRuns.warned);
+      }
       final undo = _actions.undoSince(before);
       final made = {for (final e in inputs.entries) e.id}.difference(had);
       back = undo == null

@@ -61,6 +61,18 @@ void main() {
     });
   });
 
+  test('the priority road stays for a while behind its sign', () {
+    drive((c, d, a, w) {
+      pass(d, a, 700, shape(SeenSign.priorityRoad));
+      expect(c.mic.banner, 'Kamera: Vorfahrtsstraße');
+      expect(kinds(c), [SignKind.priorityRoad]);
+      d.to(1180);
+      expect(kinds(c), [SignKind.priorityRoad]);
+      d.to(1260);
+      expect(kinds(c), isEmpty);
+    });
+  });
+
   test('a sign is shown as soon as it is read, before the car is beside it', () {
     drive((c, d, a, w) {
       d.to(660);
