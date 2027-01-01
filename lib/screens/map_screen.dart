@@ -100,6 +100,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _storage.mapView().then((v) {
       if (!mounted) return;
       setState(() => _view = v);
+      _c.ahead.caution.on = v.caution;
       widget.appearance?.value = v.appearance;
     });
     _c.startLocation();
@@ -215,6 +216,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   void _setView(MapViewSettings v) {
     setState(() => _view = v);
+    _c.ahead.caution.on = v.caution;
     widget.appearance?.value = v.appearance;
     widget.night?.choice = v.night;
     _storage.setMapView(v);

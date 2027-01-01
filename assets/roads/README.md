@@ -1,6 +1,6 @@
 # Road files
 
-Road data © OpenStreetMap contributors, ODbL. All files are built from the free
+Road data © OpenStreetMap contributors, ODbL. All files but `accidents.bin` are built from the free
 extracts of [Geofabrik](https://download.geofabrik.de/europe/germany/) with the
 scripts in `tool/`. Apart from `states.json` none of them is in git.
 
@@ -35,6 +35,7 @@ into this folder.
 | `parking.bin` | public car parks (2.3 MB) | nothing to park at |
 | `street_parking.bin` | stretches of road beside which one may park (3.9 MB) | nothing to park at |
 | `motorbike.bin` | roads open to cars but closed to motorbikes | motorbikes get the routes of cars |
+| `accidents.bin` | places with many accidents with injured people (7 KB) | no warning before them |
 
 `points.bin` is made in one run from all extracts. For the others, run `read`
 once per state, then `join` once:
@@ -53,6 +54,19 @@ python3 tool/build_street_parking.py join assets/roads/street_parking.bin RAW/*.
 
 python3 tool/build_motorbike.py read RAW/hessen.osm.pbf RAW/hessen.motorbike
 python3 tool/build_motorbike.py join assets/roads/motorbike.bin RAW/*.motorbike
+```
+
+`accidents.bin` does not come from OpenStreetMap but from the
+[Unfallatlas](https://unfallatlas.statistikportal.de/) © Statistische Ämter des
+Bundes und der Länder, licence
+[dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), changed: only places with
+at least 12 accidents, or 5 with killed or seriously injured people, within 50 m
+in the years given. It takes the zip files of
+[opengeodata.nrw.de](https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/)
+(EPSG25832, CSV) as they are:
+
+```
+python3 tool/build_accidents.py assets/roads/accidents.bin Unfallorte2023_*.zip Unfallorte2024_*.zip Unfallorte2025_*.zip
 ```
 
 ## Python

@@ -128,13 +128,14 @@ Map<String, Object> closureAnswer() => {
   ],
 };
 
-/// Starts the app with fake GPS and servers and runs [body].
+/// Starts the app (or [app]) with fake GPS and servers and runs [body].
 Future<void> runNavi(
   WidgetTester tester,
   Size size,
   FakeServers servers,
   Future<void> Function(FakeGeolocator gps, Future<void> Function() settle) body, {
   Map<String, Object> prefs = const {'note_settings': '{"ask":false,"send":false}'},
+  Widget Function()? app,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   if (ReturnRoutes.overrideDir == null) {
@@ -156,7 +157,7 @@ Future<void> runNavi(
   final printed = <String>[];
   await runZoned(
     () => http.runWithClient(() async {
-      await tester.pumpWidget(const NaviApp());
+      await tester.pumpWidget(app?.call() ?? const NaviApp());
       await settle();
       await body(geolocator, settle);
       await tester.pumpWidget(const SizedBox());

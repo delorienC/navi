@@ -64,6 +64,7 @@ void main() {
       ),
       traffic: TrafficService(client: MockClient((_) async => http.Response('[]', 200))),
     );
+    c.ahead.caution.on = false; // the drop from 100 to 50 has its own test
   });
 
   tearDown(() => c.dispose());

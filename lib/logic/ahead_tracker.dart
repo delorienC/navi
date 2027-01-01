@@ -18,7 +18,10 @@ class AheadSpot {
   /// The driver entered it.
   final bool own;
 
-  const AheadSpot(this.key, this.kind, this.along, {this.kmh, this.own = false});
+  /// The limit in force before this one, null: unknown.
+  final int? from;
+
+  const AheadSpot(this.key, this.kind, this.along, {this.kmh, this.own = false, this.from});
 }
 
 /// A spot with its real distance from the car.
@@ -28,10 +31,10 @@ class AheadHint {
   const AheadHint(this.spot, this.distance);
 
   /// Metres as the strip shows them: 10 m steps, at least 10.
-  int get shownMeters => _round(distance, 10);
+  int get shownMeters => roundMeters(distance, 10);
 
   /// Metres as the voice says them: 10 m steps under 100 m, else 50 m.
-  int get spokenMeters => distance < 100 ? _round(distance, 10) : _round(distance, 50);
+  int get spokenMeters => distance < 100 ? roundMeters(distance, 10) : roundMeters(distance, 50);
 
   String get spoken {
     final m = spokenMeters;
@@ -75,11 +78,12 @@ class AheadHint {
     }
     return shown;
   }
+}
 
-  static int _round(double d, int step) {
-    final r = (d / step).round() * step;
-    return r < 10 ? 10 : r;
-  }
+/// [d] in steps of [step] metres, at least 10.
+int roundMeters(double d, int step) {
+  final r = (d / step).round() * step;
+  return r < 10 ? 10 : r;
 }
 
 /// What one fix changes: the hints to show and at most one to say.

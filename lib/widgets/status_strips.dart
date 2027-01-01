@@ -7,9 +7,11 @@ import '../services/format.dart';
 import '../services/map_tiles.dart';
 import '../logic/accident_jam.dart';
 import '../logic/ahead_tracker.dart';
+import '../logic/caution_watch.dart';
 import '../texts.dart';
 import '../texts_accident.dart';
 import '../texts_ahead.dart';
+import '../texts_caution.dart';
 import '../texts_guidance.dart';
 import '../texts_local_route.dart';
 import '../texts_offline.dart';
@@ -27,6 +29,7 @@ import 'sign_column.dart';
 import 'strip_capsule.dart';
 import 'palette.dart';
 import 'traffic_symbols.dart';
+import 'warning_strip.dart';
 
 /// Most strips shown at the same time.
 const _maxStrips = 2;
@@ -103,6 +106,7 @@ class StatusStrips extends StatelessWidget {
     final arrived = c.nav?.arrived ?? false;
     final limit = arrived ? null : c.ahead.limitHint;
     final junction = arrived || junctionInList(c, listSlots) ? null : c.ahead.junctionHint;
+    final caution = arrived ? null : c.ahead.caution.hint;
     final accidents = accidentJams(ahead);
     final joined = {
       for (final a in accidents)
@@ -135,6 +139,7 @@ class StatusStrips extends StatelessWidget {
           along: along,
         ),
       if (limit != null) _limitWarning(limit, large: large),
+      if (caution != null) _cautionWarning(caution),
       if (junction != null) _junctionWarning(junction),
       if (jam != null) _jamWarning(jam, along, large: large),
       if (ownJam != null) _ownWarning(ownJam, Texts.jam, hazardRed, Colors.white),
@@ -275,18 +280,35 @@ class StatusStrips extends StatelessWidget {
     semantics: JunctionTexts.semantics(h.shownMeters),
   );
 
+  /// "Besonders vorsichtig" before a place with many accidents. The screen
+  /// reader hears the distance at which it began, not every new one.
+  _Warning _cautionWarning(CautionHint h) {
+    final m = h.shownMeters;
+    return _Warning(
+      Icon(Icons.warning_amber_rounded, color: ink, size: capsule ? 24 : 28),
+      !capsule ? CautionTexts.title : (m == null ? CautionTexts.reason : CautionTexts.capsule(m)),
+      warnAmber,
+      ink,
+      detail: m == null ? CautionTexts.reason : CautionTexts.detail(m),
+      semantics: CautionTexts.semantics(roundMeters(h.first, 10)),
+    );
+  }
+
   /// [large]: big text size; the capsule then drops the word and keeps the
   /// number and the distance, which is the important part.
   _Warning _limitWarning(AheadHint h, {bool large = false}) {
     final ends = h.spot.kind == AheadKind.limitEnds;
-    final title = ends ? AheadTexts.titleLimitEnds : AheadTexts.titleLimit(h.spot.kmh!);
+    final strong = controller.ahead.caution.isStrong(h), kmh = h.spot.kmh;
+    final title = ends
+        ? AheadTexts.titleLimitEnds
+        : (strong ? CautionTexts.titleLimit(kmh!) : AheadTexts.titleLimit(kmh!));
     return _Warning(
       AheadSign(hint: h, size: capsule ? 24 : 28),
       capsule ? h.capsuleText(large: large) : title,
-      calmAmber,
+      strong ? warnAmber : calmAmber,
       ink,
       detail: AheadTexts.detail(h.shownMeters),
-      semantics: AheadTexts.semantics(h.shown),
+      semantics: strong ? CautionTexts.semanticsLimit(kmh!, h.shownMeters) : AheadTexts.semantics(h.shown),
     );
   }
 
@@ -317,7 +339,7 @@ class StatusStrips extends StatelessWidget {
   Widget _stripFor(_Warning w) {
     final r = w.report;
     if (r == null) {
-      final strip = _strip(w.icon, w.text, w.fill, w.color, detail: w.detail);
+      final strip = WarningStrip(w.icon, w.text, w.fill, w.color, detail: w.detail);
       if (w.semantics == null) return strip;
       return Semantics(liveRegion: true, label: w.semantics, excludeSemantics: true, child: strip);
     }
@@ -327,7 +349,7 @@ class StatusStrips extends StatelessWidget {
         [r.event.road, distance > 0 ? ScreenTexts.ahead(formatDistance(distance)) : ScreenTexts.now].join(', ');
     return GestureDetector(
       onTap: () => onOpen(r),
-      child: _strip(
+      child: WarningStrip(
         w.icon,
         w.text,
         w.fill,
@@ -354,47 +376,6 @@ class StatusStrips extends StatelessWidget {
               onOpen(r);
               controller.traffic.dismiss(r.event.id);
             },
-    );
-  }
-
-  Widget _strip(Widget icon, String text, Color fill, Color textColor, {String? detail, VoidCallback? onClose}) {
-    return Material(
-      color: fill,
-      borderRadius: BorderRadius.circular(12),
-      elevation: 3,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Padding(
-          padding: const EdgeInsets.only(left: 10),
-          child: Row(
-            children: [
-              icon,
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      text,
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: textColor),
-                    ),
-                    if (detail != null) Text(detail, style: TextStyle(fontSize: 14, color: textColor)),
-                  ],
-                ),
-              ),
-              if (onClose != null)
-                IconButton(
-                  icon: Icon(Icons.close, color: textColor),
-                  tooltip: Texts.close,
-                  onPressed: onClose,
-                )
-              else
-                const SizedBox(width: 10),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

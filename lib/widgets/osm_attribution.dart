@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../logic/road_data.dart';
 import '../services/format.dart';
 import '../texts.dart';
+import '../texts_caution.dart';
 import '../texts_road_data.dart';
 import '../texts_screen.dart';
 import '../traffic_models.dart';
@@ -79,6 +80,8 @@ Future<void> showSourcesDialog(BuildContext context) {
             const Text('${Texts.attributionOsm} · ${ScreenTexts.otherSources}'),
             const SizedBox(height: 8),
             const Text(trafficAttribution),
+            const SizedBox(height: 8),
+            const Text(CautionTexts.source),
             const SizedBox(height: 8),
             const SelectableText('https://www.${Texts.copyrightLink}'),
             ..._roadDataSource(),
