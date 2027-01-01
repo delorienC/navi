@@ -1,17 +1,21 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/camera_watch.dart';
 import 'package:navi/logic/game/road_sign.dart';
 import 'package:navi/logic/game/sign_kind.dart';
+import 'package:navi/logic/game/sign_run.dart';
 import 'package:navi/logic/game/sign_spots.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/voice_control.dart';
+import 'package:navi/services/overpass_service.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
 import 'package:navi/services/sign_reader/sign_plate.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart' show SignLook;
 
 import 'support/fake_camera.dart';
+import 'support/fakes.dart';
 import 'support/north_drive.dart';
 import 'support/sign_looks.dart';
 
@@ -21,7 +25,7 @@ void main() {
 
   late List<SignLook> seen;
 
-  void drive(void Function(NaviController c, NorthDrive d, FakeAsync a, CameraWatch w) body) {
+  void drive(void Function(NaviController c, NorthDrive d, FakeAsync a, CameraWatch w) body, {OverpassService? roads}) {
     final camera = FakeCamera()..road = () => seen;
     seen = [];
     northDrive((c, d, a) {
@@ -32,7 +36,7 @@ void main() {
       body(c, d, a, w);
       w.dispose();
       a.flushMicrotasks();
-    });
+    }, overpass: roads);
   }
 
   List<SignSpot> spots(NaviController c, {int max = 3}) => c.game.spotsNear(c.me!, 0, max: max);
@@ -61,16 +65,108 @@ void main() {
     });
   });
 
-  test('the priority road stays for a while behind its sign', () {
-    drive((c, d, a, w) {
+  test('signs about who goes first stay 200 m where no junction is known', () {
+    for (final (seen, kind) in [
+      (SeenSign.priorityRoad, SignKind.priorityRoad),
+      (SeenSign.priority, SignKind.priority),
+      (SeenSign.giveWay, SignKind.giveWay),
+      (SeenSign.stop, SignKind.stop),
+    ]) {
+      drive((c, d, a, w) {
+        pass(d, a, 700, shape(seen));
+        expect(kinds(c), [kind]);
+        d.to(900);
+        expect(kinds(c), [kind]);
+        d.to(960);
+        expect(kinds(c), isEmpty);
+      });
+    }
+  });
+
+  test('they go just behind the next junction', () {
+    Map<String, Object> way(int id, List<(double, double)> line) => {
+      'type': 'way',
+      'id': id,
+      'geometry': [
+        for (final (north, east) in line) {'lat': 50 + north / 111195, 'lon': 10 + east / 71475},
+      ],
+      'tags': {'highway': 'secondary'},
+    };
+    final roads = OverpassService(
+      client: MockClient(
+        (_) async => jsonResponse({
+          'elements': [
+            way(1, [(-500, 0), (820, 0), (3000, 0)]),
+            way(2, [(820, 0), (820, 200)]),
+          ],
+        }),
+      ),
+    );
+    drive(roads: roads, (c, d, a, w) {
       pass(d, a, 700, shape(SeenSign.priorityRoad));
       expect(c.mic.banner, 'Kamera: Vorfahrtsstraße');
       expect(kinds(c), [SignKind.priorityRoad]);
-      d.to(1180);
+      d.to(820);
       expect(kinds(c), [SignKind.priorityRoad]);
-      d.to(1260);
+      d.to(860);
       expect(kinds(c), isEmpty);
     });
+  });
+
+  test('a ban on overtaking stays until its end', () {
+    drive((c, d, a, w) {
+      pass(d, a, 700, shape(SeenSign.noOvertaking));
+      d.to(3000);
+      expect(kinds(c), [SignKind.noOvertaking]);
+      pass(d, a, 3100, shape(SeenSign.noOvertakingEnd));
+      expect(kinds(c), isNot(contains(SignKind.noOvertaking)));
+    });
+  });
+
+  test('a crossing ahead goes when the car is there', () {
+    final runs = SignRuns();
+    final crossing = RoadSign(id: 1, kind: SignKind.railCrossing, at: NorthDrive.at(0), bearing: 0);
+    void to(double m) => runs.drive(const [], NorthDrive.at(m), 0, speedMs: 20);
+    to(0);
+    runs.start(crossing);
+    to(100);
+    expect(runs.awaits, {SignKind.railCrossing});
+    runs.atPlaces(SignKind.railCrossing, [NorthDrive.at(150)]);
+    expect(runs.warnings, hasLength(1));
+    to(140);
+    runs.atPlaces(SignKind.trafficLightHere, [NorthDrive.at(150)]);
+    expect(runs.warnings, hasLength(1), reason: 'another kind');
+    runs.atPlaces(SignKind.railCrossing, [NorthDrive.at(150)]);
+    expect(runs.warnings, isEmpty);
+  });
+
+  test('a bend stays until it is driven, and no longer than 500 m', () {
+    final sign = RoadSign(id: 1, kind: SignKind.curveLeft, at: NorthDrive.at(0), bearing: 0);
+    SignRuns start() => SignRuns()
+      ..drive(const [], NorthDrive.at(0), 0, speedMs: 20)
+      ..start(sign);
+    final runs = start();
+    void to(double m, double heading) => runs.drive(const [], NorthDrive.at(m), heading, speedMs: 20);
+    for (var m = 10.0; m <= 200; m += 10) {
+      to(m, 0);
+    }
+    expect(runs.warnings, hasLength(1));
+    for (final (i, h) in [350.0, 330.0, 310.0, 300.0].indexed) {
+      to(210 + i * 10, h);
+    }
+    expect(runs.warnings, hasLength(1), reason: 'still in it');
+    for (var m = 250.0; m <= 290; m += 10) {
+      to(m, 300);
+    }
+    expect(runs.warnings, isEmpty);
+
+    final straight = start();
+    for (var m = 10.0; m <= 490; m += 10) {
+      straight.drive(const [], NorthDrive.at(m), 0, speedMs: 20);
+    }
+    expect(straight.warnings, hasLength(1));
+    straight.drive(const [], NorthDrive.at(510), 0, speedMs: 20);
+    expect(straight.warnings, isEmpty);
   });
 
   test('so does one that is saved already, until the road loses its priority', () {
@@ -95,7 +191,7 @@ void main() {
       seen = [];
       d.to(780);
       a.flushMicrotasks();
-      expect(kinds(c), isEmpty, reason: 'behind the junction nobody needs it');
+      expect(kinds(c), [SignKind.giveWay], reason: 'the junction is not known');
     });
   });
 

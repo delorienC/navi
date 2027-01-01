@@ -18,19 +18,12 @@ extension SignGameDrive on SignGame {
     _changed();
   }
 
-  /// The sign of [kind] at [at] is shown [meters] long, as nothing tells where its place is.
-  void showFor(SignKind kind, LatLng at, double? bearing, int meters) {
-    final sign = _signs.where((s) => s.kind == kind && s.isAt(at, bearing, within: SignGame.sameWithin)).lastOrNull;
-    if (sign == null) return;
-    _runs.start(sign, shownFor: meters);
-    _changed();
-  }
-
   /// One fix of [c]: counts down the signs with a length.
   void drive(NaviController c) {
     final pos = c.me;
     _speed = c.speed;
     if (!shows || pos == null) return;
+    _runs.junctionAfter = (at) => c.way.junctionAfter(at, c.limits.routeLimits?.ways ?? const []);
     _runs.drive(
       _signs,
       pos,
@@ -42,12 +35,17 @@ extension SignGameDrive on SignGame {
       wayId: c.limits.wayId(pos, c.heading),
       inTown: c.limits.inTown,
     );
-    if (_runs.awaitsLight) {
-      _runs.atLights([
-        for (final s in c.way.providedSigns(ownLimits: const [], ownSigns: const []))
-          if (s.kind == SignKind.trafficLightHere) s.at,
-        for (final s in _signs)
-          if (s.kind == SignKind.trafficLightHere) s.at,
+    final awaited = _runs.awaits;
+    if (awaited.isEmpty) return;
+    final provided = c.way.providedSigns(ownLimits: const [], ownSigns: const []);
+    for (final kind in awaited) {
+      _runs.atPlaces(kind, [
+        for (final s in provided)
+          if (s.kind == kind) s.at,
+        // The own light is the light itself, an own crossing only the sign before it.
+        if (kind == SignKind.trafficLightHere)
+          for (final s in _signs)
+            if (s.kind == kind) s.at,
       ]);
     }
   }

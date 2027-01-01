@@ -91,10 +91,6 @@ extension VoiceControlCamera on VoiceControl {
       }
       final ahead = beginsIn(what, plate), here = _actions.here(null);
       if (ahead != null && here != null) game.begins(kindOf(what.sign!)!, here.at, here.bearing, ahead);
-      // "Vorfahrt" counts until the junction; where none is known, as far as it may be.
-      if (what.sign == SeenSign.priority && here != null && _actions.junctionFor(SignKind.priority, here.at) == null) {
-        game.showFor(SignKind.priority, here.at, here.bearing, _actions.car.limits.inTown ? 50 : 250);
-      }
       final undo = _actions.undoSince(before);
       final made = {for (final e in inputs.entries) e.id}.difference(had);
       back = undo == null

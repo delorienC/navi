@@ -329,6 +329,7 @@ class DriveActions {
       window: window,
       signs: signs,
       onRoute: _c.engine != null,
+      seen: _limit.seenNow,
       at: me,
       heard: heard,
       said: said?.at,
@@ -350,7 +351,7 @@ class DriveActions {
   Future<void> _make(AheadPlan p, LatLng at, double? heading) async {
     switch (p.kind) {
       case PlanKind.limit:
-        _limit.setLimit(p.kmh!, toggle: false, window: p.window);
+        _limit.setLimit(p.kmh!, toggle: false, window: p.window, seen: p.seen);
       case PlanKind.liftLimit:
         _limit.setLimit(liftSign, toggle: false);
       case PlanKind.town:

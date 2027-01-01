@@ -163,7 +163,7 @@ void main() {
 
   test('the list leaves out a sign the camera put in when the car was beside it', () {
     drive((c, d, a, w, see) {
-      see(700, shape(SeenSign.noOvertaking));
+      see(700, shape(SeenSign.roundabout));
       final sign = c.game.signs.single;
       expect(c.game.spotsNear(sign.at, 0), isEmpty);
       expect(c.game.spotsNear(NorthDrive.at(780), 0), isEmpty);
@@ -174,7 +174,7 @@ void main() {
   test('a sign the driver says stays in the list for a while', () {
     drive((c, d, a, w, see) {
       d.to(700);
-      c.game.add([SignKind.noOvertaking], NorthDrive.at(700), 0);
+      c.game.add([SignKind.roundabout], NorthDrive.at(700), 0);
       a.flushMicrotasks();
       expect(c.game.spotsNear(NorthDrive.at(700), 0), hasLength(1));
       expect(c.game.spotsNear(NorthDrive.at(780), 0), hasLength(1));
@@ -457,6 +457,45 @@ void main() {
         see(720, sign(70, x: 260));
         w.use(false);
         expect(c.tripInputs.entries.single.kind, TripKind.asked);
+      });
+    });
+
+    group('on the way up to a motorway', () {
+      Map<String, Object> part(int id, String kind, int kmh, double from, double to) =>
+          way(id, kind, [(from, 0), (to, 0)])..['tags'] = {'highway': kind, 'maxspeed': '$kmh', 'oneway': 'yes'};
+      final ramp = OverpassService(
+        client: MockClient(
+          (_) async => jsonResponse({
+            'elements': [
+              part(1, 'secondary', 70, -500, 1000),
+              part(2, 'motorway_link', 70, 1000, 1400),
+              part(3, 'motorway', 120, 1400, 4000),
+            ],
+          }),
+        ),
+      );
+
+      test('70, 50 and 30 on the left count without a question, the last one up to the motorway', () {
+        drive(roads: ramp, (c, d, a, w, see) {
+          for (final (i, kmh) in [70, 50, 30].indexed) {
+            see(600 + i * 120, sign(kmh, x: 60));
+            expect((c.mic.bannerAsks, c.limits.shownLimit), (null, kmh));
+          }
+          d.to(1340);
+          expect(c.limits.shownLimit, 30, reason: 'on the ramp');
+          d.to(1600);
+          expect(c.limits.shownLimit, 120);
+        });
+      });
+
+      test('a limit the sign below announces ends with the ramp as well', () {
+        drive(roads: ramp, (c, d, a, w, see) {
+          see(700, sign(30, x: 60, plate: (kind: PlateKind.distance, value: 200)));
+          d.to(1100);
+          expect(c.limits.shownLimit, 30);
+          d.to(1600);
+          expect(c.limits.shownLimit, 120);
+        });
       });
     });
 
