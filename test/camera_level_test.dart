@@ -160,6 +160,22 @@ void main() {
     expect(p.level.endAt(90), _near(_road(8, 5), .035));
   });
 
+  test('turning right after driving off is the car, not the hand of the driver', () {
+    for (final late in [0, 1, 2]) {
+      final p = _Phone(left: 8)
+        ..drive(5)
+        ..drive(8, faster: 1.6)
+        ..drive(8, faster: -1.6)
+        ..drive(8);
+      final before = p.level.endAt(90)!;
+      p
+        ..drive(4, faster: 1.5, rate: -.35, late: late)
+        ..drive(5, late: late);
+      expect(p.level.found, isTrue, reason: 'late $late');
+      expect((p.level.endAt(90)! - before).distance, lessThan(.03), reason: 'late $late');
+    }
+  });
+
   test('put back another way all begins anew; put back as before it is known again', () {
     final p = _Phone(left: 10)
       ..drive(5)

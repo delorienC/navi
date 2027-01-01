@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:latlong2/latlong.dart';
 
 import '../../models.dart';
@@ -66,10 +68,12 @@ class SignRuns {
   bool get awaitsLight => _runs.values.any((r) => r.guessed && r.kind == SignKind.trafficLight);
 
   /// The car is at [lights]: nobody has to be warned of them any more.
+  /// One right behind the sign is not the one it warns of.
   void atLights(Iterable<LatLng> lights) {
     final pos = _pos;
     if (pos == null || !lights.any((l) => distanceMeters(l, pos) <= _atLight)) return;
-    _runs.removeWhere((_, r) => r.guessed && r.kind == SignKind.trafficLight);
+    bool there(_Run r) => r.driven >= math.max(2 * _atLight, (r.begins ?? 0) / 2);
+    _runs.removeWhere((_, r) => r.guessed && r.kind == SignKind.trafficLight && there(r));
   }
 
   /// [sign] holds from its place on; the car may have driven on already. [begins]: what
@@ -88,7 +92,8 @@ class SignRuns {
     final driven = pos == null ? 0.0 : distanceMeters(sign.at, pos);
     if (driven >= length) return;
     _runs[sign.id] = _Run(sign.kind, length, driven, guessed: begins != null || known == null, begins: begins);
-    _turns.markStart();
+    // A turn that has begun still ends a sign with a length that holds already.
+    if (_runs.values.every((r) => r.guessed) || !_runs[sign.id]!.guessed) _turns.markStart();
   }
 
   /// The bans that [kind] lifts hold no longer. Where all end, so do the warnings.

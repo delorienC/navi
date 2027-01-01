@@ -55,6 +55,8 @@ class CameraLevel {
   /// was turned since.
   Axes? _stoodUp;
   double _byHand = 0;
+  final _halts = <({Duration at, Axes up, double? aside, double byHand})>[];
+  static const _late = Duration(seconds: 3);
   bool _feelsTurns = false;
 
   /// How far (radians) to the left of the camera the car drives; null while unknown.
@@ -109,7 +111,7 @@ class CameraLevel {
     }
     final upright = up;
     if (upright == null) return;
-    stands ? _turnedByHand(turn, dt) : _stoodUp = null;
+    if (stands) _turnedByHand(t, turn, dt);
     _reuse(upright);
     final u = upright.unit;
     _feltNow += felt * dt;
@@ -117,22 +119,40 @@ class CameraLevel {
     _turned += turn.dot(u) * dt;
   }
 
-  /// The driver moves the phone in the car that stands: the road goes along.
-  void _turnedByHand(Axes turn, double dt) {
-    final before = _stoodUp ??= _up!;
+  /// The driver moves the phone in the car that stands: the road goes along. It counts
+  /// for good only if the car still stands [_late] after it: when it drives off and turns
+  /// at once, the GPS tells later.
+  void _turnedByHand(Duration t, Axes turn, double dt) {
+    if (_halts.isEmpty || t - _halts.last.at >= const Duration(seconds: 1)) {
+      _halts.add((at: t, up: _up!, aside: _aside, byHand: _byHand));
+    }
+    while (_halts.length > 1 && t - _halts[1].at >= _late) {
+      _halts.removeAt(0);
+    }
+    final old = _halts.first, before = _stoodUp ??= _up!;
+    final far = math.max(old.up.apart(before), old.byHand.abs() * 180 / math.pi);
+    if (far > _taken) return _restart(_now!);
+    if (far > _slight) {
+      for (final f in _finders) {
+        f.clear();
+      }
+    }
     if (turn.size < _noise) return;
     final around = turn.dot(_up!.unit) * dt;
     _up = _up! + _up!.cross(turn) * dt;
     if (_aside case final aside?) _aside = aside - around;
     _byHand += around;
-    final far = math.max(_up!.apart(before), _byHand.abs() * 180 / math.pi);
-    if (far > _taken) {
-      _restart(_now!);
-    } else if (far > _slight) {
-      for (final f in _finders) {
-        f.clear();
-      }
-    }
+  }
+
+  /// The car drives: what was taken for the hand of the driver just now was the car.
+  void _droveOff() {
+    if (_halts.isEmpty) return;
+    final old = _halts.first;
+    _up = old.up;
+    _aside = old.aside;
+    _halts.clear();
+    _stoodUp = null;
+    _byHand = 0;
   }
 
   void _restart(Axes now) {
@@ -185,7 +205,7 @@ class CameraLevel {
       _push(faster / seconds, mean * toLeft / seconds, seconds);
     }
     _speed = ms;
-    if (ms >= .5) _byHand = 0;
+    if (ms >= .5) _droveOff();
     final before = _before;
     _before = null;
     if (last == null || seconds > 2 || up == null) return;
@@ -246,6 +266,7 @@ class CameraLevel {
     _pushAhead = _pushLeft = 0;
     _fresh = _pushed = false;
     tried = 0;
+    _halts.clear();
     for (final f in _finders) {
       f.clear();
     }

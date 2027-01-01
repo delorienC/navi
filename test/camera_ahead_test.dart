@@ -118,6 +118,17 @@ void main() {
     });
   });
 
+  test('a light right behind the warning is not the one it warns of', () {
+    drive((c, d, a, w) {
+      c.game.add([SignKind.trafficLightHere], NorthDrive.at(740), 0);
+      pass(d, a, 700, shape(SeenSign.trafficLight, plate: (kind: PlateKind.distance, value: 200)));
+      bool warned() => spots(c).any((s) => s.signs.any((g) => g.kind == SignKind.trafficLight));
+      expect(warned(), isTrue);
+      d.to(880);
+      expect(warned(), isTrue);
+    });
+  });
+
   test('"200 m" below other warnings: they begin there and hold for a while', () {
     drive((c, d, a, w) {
       pass(d, a, 700, shape(SeenSign.unevenRoad, plate: (kind: PlateKind.distance, value: 200)));

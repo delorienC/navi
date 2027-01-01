@@ -151,6 +151,7 @@ class CameraWatch extends ChangeNotifier {
     _forget();
     _missing = 0;
     if (!hidden) _c?.tripInputs.dropOldPictures();
+    if (_running) hidden ? _pose.stop() : unawaited(_pose.start());
     notifyListeners();
   }
 
