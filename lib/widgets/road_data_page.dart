@@ -9,7 +9,8 @@ import 'map_menu.dart';
 import 'road_data_questions.dart';
 import 'road_data_whole.dart';
 
-/// The page with all states: what is on the phone, load and delete.
+/// The page with all states: what is on the phone, load and delete. Where
+/// nothing can be loaded it has only the states on the phone, to delete them.
 class RoadDataPage extends StatelessWidget {
   const RoadDataPage({super.key});
 
@@ -24,7 +25,12 @@ class RoadDataPage extends StatelessWidget {
       body: ListenableBuilder(
         listenable: data,
         builder: (context, _) {
-          final states = [...data.states]..sort((a, b) => a.name.compareTo(b.name));
+          final states = [
+            if (data.enabled)
+              ...data.states
+            else
+              for (final id in data.present.keys) data.state(id) ?? StateInfo(id, id, 0, const []),
+          ]..sort((a, b) => a.name.compareTo(b.name));
           final used = data.present.values.fold<int>(0, (a, s) => a + s.size);
           return ListView(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.paddingOf(context).bottom),
@@ -42,7 +48,8 @@ class RoadDataPage extends StatelessWidget {
     final have = data.present[s.id];
     final loading = data.loading == s.id;
     final waiting = !loading && data.queue.contains(s.id);
-    final whole = data.complete(s.id);
+    // What cannot be loaded is not missing either.
+    final whole = data.complete(s.id) || (!data.enabled && have != null);
     final size = whole ? have!.size : data.missingOf(s);
     final sizeText = size > 0 ? formatSize(size) : '?';
     final text = loading
@@ -53,6 +60,8 @@ class RoadDataPage extends StatelessWidget {
         ? RoadDataTexts.stateNotLoaded(s.name, sizeText)
         : !whole
         ? RoadDataTexts.stateMapMissing(s.name, sizeText)
+        : !data.complete(s.id)
+        ? RoadDataTexts.stateNoMap(s.name, sizeText)
         : RoadDataTexts.stateLoaded(s.name, sizeText, formatMonth(have.date));
     // While the whole country is loaded there is one place to stop it, above.
     final Widget? action = (loading || waiting) && data.wholeWanted
@@ -119,16 +128,16 @@ class RoadDataPage extends StatelessWidget {
     final yes = await askRoadData(
       context,
       RoadDataTexts.deleteConfirmTitle(s.name),
-      RoadDataTexts.deleteConfirmBody,
+      data.enabled ? RoadDataTexts.deleteConfirmBody : RoadDataTexts.deleteForGoodBody,
       RoadDataTexts.deleteConfirmYes,
     );
     if (yes) await data.delete(s.id);
   }
 }
 
-/// The last entry of the map menu, only while loading is on.
+/// The last entry of the map menu, while there is something to load or delete.
 List<MapMenuEntry> roadDataMenuEntries(BuildContext context) => [
-  if (RoadData.instance.enabled)
+  if (RoadData.instance.useful)
     MapMenuEntry(
       icon: Icons.download_for_offline_outlined,
       tooltip: RoadDataTexts.title,

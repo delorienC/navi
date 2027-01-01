@@ -43,6 +43,10 @@ abstract class SpeechListener {
 
   /// True while a Bluetooth headset is the microphone.
   ValueListenable<bool> get headset;
+
+  /// Hear through a connected Bluetooth headset or hands-free kit? The driver's
+  /// choice; works at once, also while the microphone is on.
+  set headsetAllowed(bool on);
 }
 
 /// The speech recognition of Android and iOS through the speech_to_text
@@ -60,6 +64,14 @@ class PlatformSpeechListener implements SpeechListener {
   final HeadsetMic _headset;
   @override
   ValueListenable<bool> get headset => _headset.used;
+  bool _headsetAllowed = false;
+  @override
+  set headsetAllowed(bool on) {
+    if (on == _headsetAllowed) return;
+    _headsetAllowed = on;
+    if (_active) unawaited(on ? _headset.use() : _headset.release());
+  }
+
   bool _active = false;
   bool _hearing = false;
   final ListenChoice _choice = ListenChoice();
@@ -122,7 +134,7 @@ class PlatformSpeechListener implements SpeechListener {
     }
     _active = true;
     _beep.open();
-    unawaited(_headset.use());
+    if (_headsetAllowed) unawaited(_headset.use());
     _backoff.reset();
     _choice.reset();
     _health.worked();

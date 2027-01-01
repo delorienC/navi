@@ -246,6 +246,30 @@ void main() {
     expect([...data.question, ...host.asked], isEmpty);
   });
 
+  test(
+    'without a base address the states on the phone are known and can be deleted, still without a request',
+    () async {
+      for (final id in ['bayern', 'hessen', 'sachsen']) {
+        File('${folder.path}/$id.roads').writeAsBytesSync(pack('2026-12-01'));
+      }
+      SharedPreferences.setMockInitialValues({
+        'roadData.consent': true,
+        'roadData.wanted': ['bayern'],
+      });
+      final data = build(at: '');
+      expect(data.useful, isFalse, reason: 'not looked yet');
+      var told = 0;
+      data.addListener(() => told++);
+      await data.init();
+      expect((data.useful, data.present.length, told), (true, 3, 1));
+      await data.delete('hessen');
+      expect(data.present.keys, unorderedEquals(['bayern', 'sachsen']));
+      await data.deleteAll();
+      expect((data.useful, folder.listSync().length), (false, 0));
+      expect([...data.question, ...data.queue, ...data.offer, ...host.asked], isEmpty);
+    },
+  );
+
   test('asks first, requests nothing before the yes, then installs the whole state', () async {
     File('${folder.path}/hessen.roads').writeAsBytesSync(pack('2026-12-23'));
     final data = build();

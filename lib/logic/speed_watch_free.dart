@@ -119,6 +119,20 @@ extension SpeedWatchFree on SpeedWatch {
       for (final s in rememberedStretches(route.points, route.cumulative, trails, steps: route.steps))
         if (!_isTownStretch(s.trail, gates)) s,
     ];
+    _carryMemory(route);
+  }
+
+  /// A new route while a remembered limit holds: its stretch is found again,
+  /// with the metres of this route, so the next turn on it does not end it.
+  void _carryMemory(RouteResult route) {
+    final m = _fromMemory, key = m?.trail.encode();
+    if (m == null || !own.active) return;
+    final again =
+        _remembered.where((s) => s.trail.encode() == key).firstOrNull ??
+        restOfStretch(m.trail, route.points, route.cumulative);
+    if (again == null) return;
+    _fromMemory = again;
+    if (!_remembered.contains(again)) _remembered = [..._remembered, again];
   }
 
   /// Sets the limit of a remembered stretch when it begins and takes it away

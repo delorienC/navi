@@ -139,10 +139,10 @@ class StatusStrips extends StatelessWidget {
           along: along,
         ),
       if (limit != null) _limitWarning(limit, large: large),
-      if (caution != null) _cautionWarning(caution),
       if (junction != null) _junctionWarning(junction),
       if (jam != null) _jamWarning(jam, along, large: large),
       if (ownJam != null) _ownWarning(ownJam, Texts.jam, hazardRed, Colors.white),
+      if (caution != null) _cautionWarning(caution),
       if (c.rerouteFailed)
         const _Warning(
           Icon(Icons.cloud_off, color: ink, size: 22),

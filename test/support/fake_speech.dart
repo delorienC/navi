@@ -17,6 +17,9 @@ class FakeSpeech implements SpeechListener {
   final ValueNotifier<bool> headset = ValueNotifier(false);
 
   @override
+  bool headsetAllowed = false;
+
+  @override
   Future<bool> hasPermission() async => permitted;
 
   @override

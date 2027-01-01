@@ -24,7 +24,8 @@ enum RoadNews { done, interrupted, corrupt, failed, updated, declined }
 typedef LocalState = ({String date, int size, bool land});
 
 /// The road data of the states: which are on the phone, which are loaded next,
-/// and the two questions to the driver. Off without a base address.
+/// and the two questions to the driver. Without a base address nothing is
+/// loaded or asked; states already on the phone can still be deleted.
 class RoadData extends ChangeNotifier with _Queue {
   static RoadData instance = RoadData();
 
@@ -69,7 +70,11 @@ class RoadData extends ChangeNotifier with _Queue {
        _list = list ?? (() => rootBundle.loadString('assets/roads/states.json')),
        now = now ?? DateTime.now;
 
+  /// States can be loaded.
   bool get enabled => base.isNotEmpty;
+
+  /// There is something to do on the page: load, or delete what is there.
+  bool get useful => enabled || present.isNotEmpty;
 
   StateInfo? state(String id) => states.where((s) => s.id == id).firstOrNull;
   String nameOf(String id) => state(id)?.name ?? id;
@@ -79,11 +84,11 @@ class RoadData extends ChangeNotifier with _Queue {
   Future<void> init() => _ready ??= _init();
 
   Future<void> _init() async {
-    if (!enabled) return;
     try {
       states = StateInfo.parse(await _list());
     } catch (_) {} // without the list no state is offered
     await scan();
+    if (!enabled) return _changed();
     final prefs = await SharedPreferences.getInstance();
     consent = prefs.getBool('roadData.consent');
     _changed();

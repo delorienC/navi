@@ -34,12 +34,22 @@ class MicTexts {
   static const tipSeveral =
       'Mehrere Schilder an einer Stelle sagst du ohne Pause hintereinander, zum Beispiel „Ortschaft Tempo 50 Spurrillen Überholverbot“.';
 
+  static const bluetoothTitle = 'Über Bluetooth hören';
+  static const bluetoothNote =
+      'Navi hört über ein verbundenes Headset oder die Freisprechanlage statt über das Handy. '
+      'Musik kann dann wie beim Telefonieren klingen oder verstummen, das Auto kann „Anruf“ zeigen.';
+  static const bluetoothSemantics =
+      'Über Bluetooth hören. Navi hört über ein verbundenes Headset oder die Freisprechanlage. '
+      'Ausgeschaltet hört es über das Handy.';
+
   static const permissionTitle = 'Mikrofon erlauben';
   // The second sentence ("Navi speichert keine Aufnahmen") is true: the app
   // keeps nothing. Sentence 1 had to say who recognises the speech: with a
   // missing offline pack Android and iOS may use their online service.
   static const permissionBody =
-      'Navi hört nur zu, solange das Mikrofon an ist. Dein Handy erkennt, was du sagst: '
+      'Navi hört nur zu, solange das Mikrofon an ist. '
+      'Ist ein Headset oder eine Freisprechanlage verbunden, kann Navi darüber hören, auch was andere in der Nähe sagen. '
+      'Dein Handy erkennt, was du sagst: '
       'meist über das Internet beim Anbieter der Spracherkennung (Google oder Apple), '
       'ohne Netz auf dem Gerät. Navi speichert keine Aufnahmen.';
   static const permissionYes = 'Erlauben';

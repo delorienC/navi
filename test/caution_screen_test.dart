@@ -70,6 +70,28 @@ FakeServers _falling() => FakeServers()
   ..routeRef = 'L 3001'
   ..overpassWays = [_way(1, 0, 600, '100'), _way(2, 600, 1200, '60')];
 
+/// A jam from 800 to 1000 metres.
+Map<String, Object> _jam() => {
+  'warning': [
+    {
+      'identifier': 'TEST_JAM_1',
+      'isBlocked': 'false',
+      'future': false,
+      'title': 'A8 | Teststrecke',
+      'subtitle': ' Süd -> Nord',
+      'abnormalTrafficType': 'QUEUING_TRAFFIC',
+      'coordinate': {'lat': 50 + 800 * _metre, 'long': 10.0},
+      'description': ['Ereignismeldung:', '- Im Stillstand'],
+      'geometry': {
+        'type': 'LineString',
+        'coordinates': [
+          for (final m in [800, 900, 1000]) [10.0, 50 + m * _metre],
+        ],
+      },
+    },
+  ],
+};
+
 /// The screen of the app with roads that are kept in memory only.
 class NaviMemoryApp extends StatefulWidget {
   final bool dark;
@@ -243,6 +265,31 @@ void main() {
       },
     );
   });
+
+  for (final (size, seen) in [(portrait, 2), (landscape, 1)]) {
+    testWidgets('a jam stands before the accidents, the limit first: ${size.width.toInt()}', (tester) async {
+      AccidentSpots.instance = accidentSpots(const [LatLng(50.0060, 10)]);
+      await run(
+        tester,
+        size,
+        servers: _falling()
+          ..routeRef = 'A 8'
+          ..autobahn['A8/warning'] = _jam(),
+        to: 476,
+        speed: 28,
+        then: () async {
+          await _shot(tester, 'stau_${size.width.toInt()}');
+          final strips = size == portrait
+              ? [for (final s in tester.widgetList<WarningStrip>(find.byType(WarningStrip))) s.text]
+              : [for (final s in tester.widgetList<StripCapsule>(find.byType(StripCapsule))) s.text];
+          expect(strips, hasLength(seen));
+          expect(strips.first, contains('60'));
+          if (seen == 2) expect(strips.last, contains('Stau'));
+          expect(find.text(CautionTexts.title), findsNothing);
+        },
+      );
+    });
+  }
 
   for (final (dark, on) in [(false, true), (true, false)]) {
     testWidgets('the switch in the map sheet, dark $dark', (tester) async {

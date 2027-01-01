@@ -18,6 +18,16 @@ class RoadDataTexts {
   static const deleteConfirmNo = 'Abbrechen';
   static String deletedBanner(String land) => '$land gelöscht';
 
+  // A version without an address to load from: only deleting is left
+  static const onlyDelete =
+      'Diese Fassung kann keine Bundesländer laden oder aktualisieren. Die geladenen funktionieren weiter. Was du löschst, kannst du in dieser Fassung nicht zurückholen.';
+  static const onlyDeleteEmpty = 'Kein Bundesland mehr geladen. Diese Fassung kann keins laden.';
+  static String stateNoMap(String land, String groesse) => '$land: ohne Karte, $groesse';
+  static const deleteForGoodBody =
+      'Die Daten werden vom Handy gelöscht. In dieser Fassung kannst du sie nicht wieder laden.';
+  static String deleteAllForGoodBody(String groesse) =>
+      '$groesse werden vom Handy gelöscht. Ohne Netz hast du dann keine Karte, keine Tempolimits und keine neuen Routen. In dieser Fassung kannst du nichts davon wieder laden.';
+
   // The whole country at once
   static const whole = 'Ganz Deutschland';
   static String loadAll(String groesse) => 'Ganz Deutschland laden, $groesse';

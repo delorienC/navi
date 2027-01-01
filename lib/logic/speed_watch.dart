@@ -262,10 +262,10 @@ class SpeedWatch {
   }
 
   /// Ends the own limit without a tap: the stretch closes at [at].
-  void _endBy(LatLng? at, {bool notice = true}) {
+  void _endBy(LatLng? at, {bool notice = true, bool turned = false}) {
     own.clear();
     if (notice) _lift.show();
-    _ended(at);
+    _ended(at, turned: turned);
   }
 
   /// The route says whether the car is off it. Leaving the route (turning

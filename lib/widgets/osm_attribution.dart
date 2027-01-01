@@ -50,10 +50,10 @@ class OsmAttribution extends StatelessWidget {
   }
 }
 
-/// The licence of the loaded road files (ODbL), only while loading is on.
+/// The licence of the loaded road files (ODbL), while loading is on or a state is there.
 List<Widget> _roadDataSource() {
   final data = RoadData.instance;
-  if (!data.enabled) return const [];
+  if (!data.useful) return const [];
   final stand = {for (final s in data.present.values) formatMonth(s.date)}.join(', ');
   return [
     const SizedBox(height: 8),

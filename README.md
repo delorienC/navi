@@ -77,7 +77,7 @@ Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von u
 
 **Sprache und eigene Schilder**
 - Tempolimits, Baustellen und Schilder per Sprache merken, zum Beispiel „Tempolimit 50“; eigene Angaben gehen vor denen der Karte und bleiben auf dem Handy
-- Mikrofon über ein Bluetooth-Headset: Ist eines verbunden, hört Navi von selbst darüber (Android ab Version 12). Solange das Mikrofon an ist, klingen Musik und Ansagen im Headset wie beim Telefonieren
+- Mikrofon über Bluetooth (Android ab Version 12, ab Werk aus): Mit „Über Bluetooth hören“ hört Navi über ein verbundenes Headset oder die Freisprechanlage. Solange es darüber hört, klingen Musik und Ansagen dort wie beim Telefonieren; im Auto kann „Anruf“ stehen und die Musik verstummen
 - Testmodus: schreibt mit, was Navi hört, versteht und tut, damit sich eine Fahrt danach auswerten lässt. Aus, bis man ihn einschaltet
 - Akkuverbrauch je Fahrt, auch getrennt nach Ansicht und Mikrofon. Gemessen wird das ganze Handy, nicht Navi allein; am Ladekabel wird nicht gemessen. Nur Android
 
@@ -165,7 +165,7 @@ Damit Karte, Suche, Route, Tempolimits und Verkehrsmeldungen funktionieren, gehe
 - **Ziel per langem Drücken:** die genaue Stelle auf der Karte
 - **Route:** Start und Ziel, genau
 - **Tempolimits und Straßendaten (Overpass):** die Gegend um deine Position und entlang deiner geplanten Route
-- **Spracheingabe:** Navi nutzt die Spracherkennung des Handys. Sie kann deine Stimme an den Anbieter dieser Erkennung schicken, zum Beispiel Google oder Apple. Navi selbst speichert keinen Ton. Das Mikrofon ist aus, bis du es antippst. Es kann auch hören, was andere im Auto sagen: Sag ihnen vorher Bescheid.
+- **Spracheingabe:** Navi nutzt die Spracherkennung des Handys. Sie kann deine Stimme an den Anbieter dieser Erkennung schicken, zum Beispiel Google oder Apple. Navi selbst speichert keinen Ton. Das Mikrofon ist aus, bis du es antippst. Navi hört über das Handy. Ab Android 12 kannst du unter „Kartenansicht“ den Schalter „Über Bluetooth hören“ einschalten, dann hört es über ein verbundenes Headset oder die Freisprechanlage. Auf dem iPhone kann das System selbst ein solches Gerät als Mikrofon wählen. Es kann auch hören, was andere im Auto sagen: Sag ihnen vorher Bescheid.
 - **Autobahn-Meldungen (verkehr.autobahn.de):** welche Autobahnen abgefragt werden; die Antwort enthält Meldungen, keine Daten über dich
 
 Nur auf dem Handy bleiben deine gemerkten Schilder, Tempolimits und Strecken, dein Parkausweis-Gebiet, der Akkuverbrauch der letzten 20 Fahrten (mit Datum und Dauer, ohne Ort, löschbar) und das Testprotokoll; Navi verschickt sie nicht. Das Protokoll ist aus, bis du es einschaltest. Es enthält Zeiten, Standorte, Tempo, Fahrtrichtung, Akkustand, Routen, angezeigte Schilder, Gemerktes und alles, was die Spracherkennung verstanden hat, auch Worte von Mitfahrern, aber keinen Ton. Bis zu 20 Protokolle bleiben, bis du sie löschst. Ab Android 11 kann ein Rechner sie auslesen, dem du das Debugging erlaubt hast, andere Apps kommen nicht heran. Bis Android 10 liegen sie im internen Speicher der App, den weder andere Apps noch so ein Rechner lesen können. Wer sie weitergibt, auch an eine KI zur Auswertung, gibt diese Angaben mit.

@@ -7,9 +7,11 @@ import '../logic/note_center.dart';
 import '../logic/note_settings.dart';
 import '../logic/road_data.dart';
 import '../services/format.dart';
+import '../services/headset_mic.dart';
 import '../texts.dart';
 import '../texts_battery.dart';
 import '../texts_caution.dart';
+import '../texts_mic.dart';
 import '../texts_road_data.dart';
 import 'app_theme.dart';
 import 'battery_page.dart';
@@ -72,6 +74,15 @@ class MapViewPanel extends StatefulWidget {
 class _MapViewPanelState extends State<MapViewPanel> {
   late MapViewSettings _s = widget.settings;
   late NoteSettings _n = widget.notes;
+  bool _bluetooth = false; // this phone can switch to a headset
+
+  @override
+  void initState() {
+    super.initState();
+    PlatformHeadsetMic.supported().then((can) {
+      if (mounted && can) setState(() => _bluetooth = true);
+    });
+  }
 
   void _set(MapViewSettings s) {
     setState(() => _s = s);
@@ -203,13 +214,17 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     (v) => _set(_s.copyWith(appearance: v)),
                   ),
                   _note(Texts.appearanceNote),
-                  if (RoadData.instance.enabled)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.download_for_offline_outlined),
-                      title: const Text(RoadDataTexts.title),
-                      onTap: () => RoadDataPage.open(context),
-                    ),
+                  ListenableBuilder(
+                    listenable: RoadData.instance,
+                    builder: (context, _) => !RoadData.instance.useful
+                        ? const SizedBox.shrink()
+                        : ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.download_for_offline_outlined),
+                            title: const Text(RoadDataTexts.title),
+                            onTap: () => RoadDataPage.open(context),
+                          ),
+                  ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.battery_std_outlined),
@@ -241,6 +256,15 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     ),
                   ),
                   _note(CautionTexts.switchNote),
+                  if (_bluetooth) ...[
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(MicTexts.bluetoothTitle, semanticsLabel: MicTexts.bluetoothSemantics),
+                      value: _s.bluetoothMic,
+                      onChanged: (v) => _set(_s.copyWith(bluetoothMic: v)),
+                    ),
+                    _note(MicTexts.bluetoothNote),
+                  ],
                   if (widget.onNotes != null && NoteCenter.enabled)
                     NoteSettingsGroup(
                       settings: _n,

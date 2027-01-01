@@ -38,8 +38,8 @@ class _RoadDataGateState extends State<RoadDataGate> {
   @override
   void initState() {
     super.initState();
-    if (!_data.enabled) return;
     unawaited(_data.init());
+    if (!_data.enabled) return;
     _c.addListener(_later);
     _data.addListener(_later);
     _later();

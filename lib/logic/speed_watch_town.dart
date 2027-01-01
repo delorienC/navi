@@ -112,10 +112,10 @@ extension SpeedWatchTown on SpeedWatch {
     if (_town && own.sign == townKmh) {
       if (step == null || !_leavesTown(step)) return false;
       _town = false;
-      _endBy(at);
+      _endBy(at, turned: true);
       return true;
     }
-    _endBy(at, notice: notice);
+    _endBy(at, notice: notice, turned: true);
     if (_town) _setTown();
     return true;
   }

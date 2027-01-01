@@ -32,13 +32,16 @@ const beforeTurn = 80.0;
 
 /// True if [t] was over so soon that it was not a limit of the road it began
 /// on: said just before an exit or a turn, which then ended it. If another
-/// limit took its place there ([all]), it was one.
+/// limit took its place there ([all]), or if the drive was over, it was one.
 bool saidForTurn(OwnTrail t, Iterable<OwnTrail> all) {
   final from = t.from, to = t.to;
-  if (from == null || to == null || t.length != null || t.exit) return false;
+  if (from == null || to == null || t.length != null || t.exit || t.turned == false) return false;
   // The way recorded runs on a little past the turn at [to].
   final line = [from, ...t.path], end = line.length < 2 ? null : projectOnLine(to, line, cumulativeDistances(line));
-  if ((end == null ? distanceMeters(from, to) : end.along + end.offset) >= beforeTurn) return false;
+  final driven = end == null ? distanceMeters(from, to) : end.along + end.offset;
+  if (driven >= beforeTurn) return false;
+  // Saved before it was noted what ended it: only the way driven can tell.
+  if (t.turned == null && driven >= rememberNear && !_ledAway(line, end?.along ?? 0)) return false;
   return !all.any(
     (o) =>
         !identical(o, t) &&
@@ -46,6 +49,18 @@ bool saidForTurn(OwnTrail t, Iterable<OwnTrail> all) {
         distanceMeters(o.from!, to) <= 30 &&
         o.startedAt.difference(t.endedAt).abs() < const Duration(minutes: 2),
   );
+}
+
+/// True if the way driven shows a turn: it goes on past the end of the limit
+/// at [end] metres, where the turn was, or it bends off.
+bool _ledAway(List<LatLng> line, double end) {
+  final way = [line.first];
+  for (final p in line.skip(1)) {
+    if (distanceMeters(way.last, p) >= 3) way.add(p); // closer ones have no direction
+  }
+  if (way.length < 2) return false;
+  if (cumulativeDistances(way).last > end + 5) return true;
+  return angleBetween(bearingDegrees(way[0], way[1]), bearingDegrees(way[way.length - 2], way.last)) > 40;
 }
 
 /// True if the route leaves the road at [at].
@@ -78,6 +93,22 @@ List<RememberedStretch> rememberedStretches(
     found.add(RememberedStretch(a.along, length == null ? end : a.along + length, t, followed: end));
   }
   return found;
+}
+
+/// The rest of the stretch [t], in force while a new route begins on it: up to
+/// where the route follows the way driven then. Null if the route begins off it.
+RememberedStretch? restOfStretch(OwnTrail t, List<LatLng> points, List<double> cumulative) {
+  final line = [?t.from, ...t.path];
+  if (line.length < 2 || points.isEmpty) return null;
+  final lengths = cumulativeDistances(line), here = projectOnLine(points.first, line, lengths);
+  if (here.offset > rememberNear) return null;
+  final ahead = [
+    for (var i = 0; i < line.length; i++)
+      if (lengths[i] > here.along) line[i],
+  ];
+  final end = _endByPath(0, t.copyWith(path: ahead), points, cumulative);
+  if (end == null || end <= 0) return null;
+  return RememberedStretch(0, t.length == null ? end : double.infinity, t, followed: end); // a length is counted
 }
 
 /// True if the route follows the way driven down the exit, not only its

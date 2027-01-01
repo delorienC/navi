@@ -126,6 +126,7 @@ extension SpeedWatchBack on SpeedWatch {
       window: last.window,
       length: last.length,
       exit: last.exit,
+      turned: false, // the limit that moved ends it
     );
     _saved = [..._saved.take(_saved.length - 1), cut];
     unawaited(_storage.removeOwnTrail(last).then((_) => _afterStorage(_storage.addOwnTrail(cut))));
