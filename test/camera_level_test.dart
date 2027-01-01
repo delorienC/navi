@@ -49,6 +49,7 @@ class _Phone {
     int late = 0,
     double shake = .6,
     bool gaps = false,
+    bool told = true,
   }) {
     for (var s = 0; s < seconds; s++) {
       for (var i = 0; i < 20; i++) {
@@ -60,7 +61,7 @@ class _Phone {
         level.sample(t, _felt(car), _felt((x: n() * .01, y: rate + n() * .01, z: n() * .01)));
       }
       _told.add(speed);
-      if (gaps && noise.nextInt(3) == 0) continue;
+      if (!told || gaps && noise.nextInt(3) == 0) continue;
       level.speed(t, _told[math.max(0, _told.length - 1 - late)], speed > 1 ? course % 360 : null);
     }
   }
@@ -160,6 +161,38 @@ void main() {
       ..drive(6, faster: 1.5)
       ..drive(30, rate: -.15);
     expect(p.level.endAt(90), _near(_road(10, 0), .04));
+  });
+
+  test('speeding up in the same gentle curve again and again does not bend it', () {
+    final p = _Phone(left: 10)..speed = 8;
+    for (var i = 0; i < 8; i++) {
+      for (var s = 0; s < 6; s++) {
+        p.drive(1, faster: 1.2, rate: .2 / p.speed);
+      }
+      p
+        ..drive(6)
+        ..drive(6, faster: -1.2)
+        ..drive(6);
+    }
+    expect(p.level.found, isTrue);
+    expect(p.level.endAt(90), _near(_road(10, 0), .04));
+  });
+
+  test('driving off into a curve while the GPS says nothing loses nothing', () {
+    // In a garage it is slow and silent for long.
+    for (final (silent, faster) in [(5, .8), (20, .15)]) {
+      final p = _Phone(left: 8)
+        ..drive(5)
+        ..drive(8, faster: 1.6)
+        ..drive(8, faster: -1.6)
+        ..drive(8);
+      final before = p.level.endAt(90)!;
+      p
+        ..drive(silent, faster: faster, rate: -.3, told: false)
+        ..drive(6);
+      expect(p.level.found, isTrue, reason: 'silent for $silent s');
+      expect((p.level.endAt(90)! - before).distance, lessThan(.03), reason: 'silent for $silent s');
+    }
   });
 
   test('constant speed tells nothing', () {

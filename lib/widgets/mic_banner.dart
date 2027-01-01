@@ -10,7 +10,8 @@ import 'cue_sign.dart';
 import 'palette.dart';
 
 /// What the microphone understood (green) or did not (amber), at the top of
-/// the screen for a few seconds; in dark what the camera only read. The reasons in red
+/// the screen for a few seconds; in dark what the camera only read
+/// and how it is aligned. The reasons in red
 /// stay under the microphone, see `MicPills`.
 class MicBanner extends StatelessWidget {
   final VoiceControl mic;
@@ -26,6 +27,7 @@ class MicBanner extends StatelessWidget {
       if (text == null) return const SizedBox.shrink();
       final unclear = mic.bannerUnclear;
       final asks = mic.bannerAsks;
+      final camera = mic.bannerRead != null || mic.bannerAim;
       return TweenAnimationBuilder<double>(
         key: ValueKey(text),
         tween: Tween(begin: 0.3, end: 1),
@@ -36,10 +38,10 @@ class MicBanner extends StatelessWidget {
             : mic.bannerSeen
             ? _seen(text)
             : MicPill(
-                icon: mic.bannerRead != null ? Icons.photo_camera : (unclear ? Icons.help_outline : Icons.check),
+                icon: camera ? Icons.photo_camera : (unclear ? Icons.help_outline : Icons.check),
                 text: text,
                 // Dark: it changed nothing.
-                color: mic.bannerRead != null ? ink : (unclear ? unclearAmber : navGreen),
+                color: camera ? ink : (unclear ? unclearAmber : navGreen),
                 maxLines: unclear ? 4 : null,
                 fontSize: fontSize,
                 minHeight: 44,

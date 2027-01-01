@@ -622,6 +622,28 @@ void main() {
     await _shot(tester, 'ausrichten-schlecht');
   });
 
+  testWidgets('a word on the camera itself is dark, without the tick of an input', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final c = NaviController(
+      location: TestLocation(),
+      storage: StorageService(),
+      voice: TestVoice(),
+      speech: FakeSpeech(),
+      keepAwake: TestKeepAwake(),
+    );
+    addTearDown(c.dispose);
+    await tester.pumpWidget(corner(MicBanner(mic: c.mic)));
+    for (final text in [CameraTexts.aimed, CameraTexts.aimLater]) {
+      expect(c.mic.tellAim(text), isTrue);
+      await tester.pumpAndSettle();
+      final pill = tester.widget<MicPill>(find.widgetWithText(MicPill, text));
+      expect((pill.icon, pill.color), (Icons.photo_camera, ink));
+      await _shot(tester, 'banner-${text == CameraTexts.aimed ? 'ausgerichtet' : 'im-stand'}');
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byType(MicPill), findsNothing);
+    }
+  });
+
   for (final (width, scale, look) in [(360.0, 1.0, Brightness.light), (240.0, 2.0, Brightness.dark)]) {
     testWidgets('the banner asks about a sign and "Gilt" puts it in: $width x$scale', (tester) async {
       final handle = tester.ensureSemantics();

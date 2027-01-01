@@ -32,9 +32,13 @@ extension VoiceControlCamera on VoiceControl {
   /// A word on the camera itself. False while something else is told: it can wait.
   bool tellAim(String text) {
     if (_banner != null) return false;
+    _aimTold = text;
     _show(text, stays: readFor);
     return true;
   }
+
+  /// The banner tells of the camera itself, and no input was understood.
+  bool get bannerAim => _banner != null && _banner == _aimTold;
 
   void _clearBanner() {
     _bannerTimer?.cancel();

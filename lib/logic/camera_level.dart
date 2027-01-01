@@ -112,13 +112,14 @@ class CameraLevel {
   }
 
   /// The driver moves the phone in the car that stands: the road goes along. It counts
-  /// for good only if the car still stands [_late] after it: when it drives off and turns
-  /// at once, the GPS tells later.
+  /// for good only if the GPS tells [_late] after it that the car still stands: when it
+  /// drives off and turns at once, the GPS tells later, and in a garage not at all.
   void _turnedByHand(Duration t, Axes turn, double dt) {
     if (_halts.isEmpty || t - _halts.last.at >= const Duration(seconds: 1)) {
       _halts.add((at: t, up: _up!, aside: _aside, byHand: _byHand));
     }
-    while (_halts.length > 1 && t - _halts[1].at >= _late) {
+    final told = _speedAt ?? Duration.zero;
+    while (_halts.length > 1 && told - _halts[1].at >= _late) {
       _halts.removeAt(0);
     }
     final old = _halts.first, before = _stoodUp ??= _up!;
@@ -200,7 +201,7 @@ class CameraLevel {
     if (best == null || best.error > _sure || now == null) return;
     final u = now.unit, look = _look(u);
     if (look == null) return;
-    final aside = math.atan2(best.ahead.dot(u.cross(look)), best.ahead.dot(look));
+    final aside = math.atan2(best.ahead.dot(u.cross(look)), best.ahead.dot(look)) - best.bent;
     if (aside.abs() > _widest) return;
     _aside = aside;
     _fresh = true;
@@ -224,8 +225,8 @@ class CameraLevel {
         if (up case final u?) ...[short(u.x), short(u.y), short(u.z)],
       ],
       'aside': _aside == null ? null : short(_aside!),
-      if (_search.found case (:final ahead, :final error, :final rest)?)
-        'found': [short(ahead.size), short(error), short(rest)],
+      if (_search.found case (:final ahead, :final error, :final rest, :final bent)?)
+        'found': [short(ahead.size), short(error), short(rest), short(bent)],
     };
   }
 
