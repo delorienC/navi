@@ -43,7 +43,7 @@ extension VoiceControlCamera on VoiceControl {
       text,
       stays: seenFor,
       asks: what,
-      question: SeenQuestion(_now(), yes: enter, no: refuse, enters: true),
+      question: SeenQuestion(_now(), _actions.inputs, yes: enter, no: refuse, enters: true),
     );
   }
 
@@ -59,12 +59,22 @@ extension VoiceControlCamera on VoiceControl {
 
   /// "Ja" or "Nein", said by the driver. Only what the camera told or asked when they
   /// began to speak is answered; at any other time the word is just talk.
-  Future<void> _answered(Answer answer, String sentence) async {
+  Future<void> _answered(Answer answer) async {
     final asked = _questions.take(_now(), _speechAt);
-    if (asked == null || _repeated('$answer', sentence)) return;
-    // A newer sign holds by now: an older one must not replace it.
-    if (answer.yes && asked.enters && asked.replaced) return;
-    await (answer.yes ? asked.yes : asked.no)();
+    if (asked == null) return;
+    // Once the message has gone, a newer input may hold: an older sign must neither
+    // replace it nor bring back what held before.
+    final changes = answer.yes == asked.enters, newer = asked.inputs != _actions.inputs;
+    if (changes && asked.gone != null && (newer || answer.yes && asked.replaced)) return;
+    final act = answer.yes ? asked.yes : asked.no;
+    if (!asked.replaced || _banner == null) return act();
+    _seeing = true; // what is told by now stays on the screen
+    try {
+      await act();
+    } finally {
+      _seeing = false;
+    }
+    _changed();
   }
 
   /// Tells what the camera changed and asks about later. A sign that was put in goes first.
@@ -154,7 +164,7 @@ extension VoiceControlCamera on VoiceControl {
     if (identical(_cue, wasThere)) _cue = VoiceCue(++_cueCount, CueKind.liftLimit, null, null, true);
     final name = seenName(what, plate), takeBack = back;
     Future<void> reject() async {
-      _clearBanner();
+      if (!_seeing) _clearBanner();
       _cue = null;
       _changed();
       await takeBack();
@@ -165,7 +175,13 @@ extension VoiceControlCamera on VoiceControl {
       agreed ? CameraTexts.agreed(name) : CameraTexts.entered(name),
       stays: agreed ? VoiceControl.bannerFor : seenFor,
       back: reject,
-      question: SeenQuestion(_now(), yes: () async => _show(CameraTexts.stays(name)), no: reject, enters: false),
+      question: SeenQuestion(
+        _now(),
+        _actions.inputs,
+        yes: () async => _show(CameraTexts.stays(name)),
+        no: reject,
+        enters: false,
+      ),
     );
     return true;
   }

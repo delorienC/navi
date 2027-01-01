@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/voice_command.dart';
@@ -92,6 +93,16 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final on in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('the answers for the camera stand only where there is one: $on', (tester) async {
+      debugDefaultTargetPlatformOverride = on;
+      await tester.pumpWidget(app(Brightness.light));
+      await tester.pumpAndSettle();
+      expect(find.text('„Ja“'), on == TargetPlatform.android ? findsOneWidget : findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    });
   }
 
   testWidgets('each card is one semantics node', (tester) async {

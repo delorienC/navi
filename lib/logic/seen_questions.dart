@@ -7,11 +7,14 @@ class SeenQuestion {
   /// "Yes" puts the sign in; else it is in already and stays.
   final bool enters;
 
+  /// How many inputs there were when it came.
+  final int inputs;
+
   /// When it went from the screen, and whether another message took its place.
   DateTime? gone;
   bool replaced = false;
 
-  SeenQuestion(this.shown, {required this.yes, required this.no, required this.enters});
+  SeenQuestion(this.shown, this.inputs, {required this.yes, required this.no, required this.enters});
 }
 
 /// Which message of the camera a spoken "ja" or "nein" belongs to: the one that stood

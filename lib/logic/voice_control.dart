@@ -229,7 +229,7 @@ class VoiceControl extends ChangeNotifier {
       }
     }
     if (testRun.waiting && command is! TestCall) return; // only the test word counts
-    if (command is Answer) return _answered(command, sentence);
+    if (command is Answer) return _answered(command);
     if (command == null && (isLimitWordAlone(sentence) || (_actions.game.on && isSignWordAlone(sentence)))) {
       return _awaitRest(sentence);
     }

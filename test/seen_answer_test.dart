@@ -4,7 +4,6 @@ import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/seen_questions.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/logic/voice_control.dart';
-import 'package:navi/services/sign_reader/seen_sign.dart';
 import 'package:navi/services/sign_reader/sign_plate.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 import 'package:navi/texts_camera.dart';
@@ -39,7 +38,7 @@ void main() {
   group('which message is meant', () {
     final t0 = DateTime(2027);
     DateTime at(int ms) => t0.add(Duration(milliseconds: ms));
-    SeenQuestion asked(int ms) => SeenQuestion(at(ms), yes: () async {}, no: () async {}, enters: true);
+    SeenQuestion asked(int ms) => SeenQuestion(at(ms), 0, yes: () async {}, no: () async {}, enters: true);
 
     test('the one on the screen, but not if it has only just come', () {
       final q = SeenQuestions(), a = asked(0);
@@ -166,18 +165,55 @@ void main() {
       });
     });
 
-    test('"falsch" is for the sign that stood there, not for the one that has just come', () {
+    test('a late "falsch" for an older sign leaves the newer limit alone', () {
       drive((c, d, a) {
-        c.mic.enterSeen((kmh: null, sign: SeenSign.stop));
+        c.limits.tapSign(100);
+        d.to(440);
+        c.mic.enterSeen((kmh: 70, sign: null));
         a.flushMicrotasks();
+        d.to(480);
+        d.speech.hearing(true); // the driver begins to speak
+        c.mic.enterSeen(tempo50);
+        a.flushMicrotasks();
+        d.speech.say('Falsch');
+        a.flushMicrotasks();
+        expect((c.limits.shownLimit, c.mic.banner, c.mic.bannerSeen), (50, 'Kamera: Tempo 50', true));
+      });
+    });
+
+    test('an answer to an older message does not take the newer one from the screen', () {
+      drive((c, d, a) {
+        var refused = 0;
+        c.mic.askSeen(tempo50, glimpsed: true, no: () => refused++);
         d.to(440);
         d.speech.hearing(true);
         c.mic.enterSeen(tempo30);
         a.flushMicrotasks();
+        d.speech.say('Nein');
+        a.flushMicrotasks();
+        expect((refused, c.limits.shownLimit, c.mic.banner), (1, 30, 'Kamera: Tempo 30'));
+      });
+      drive((c, d, a) {
+        c.mic.enterSeen(tempo50);
+        a.flushMicrotasks();
+        d.to(440);
+        d.speech.hearing(true);
+        c.mic.askSeen(tempo30, glimpsed: true);
         d.speech.say('Falsch');
         a.flushMicrotasks();
-        expect(c.limits.shownLimit, 30);
-        expect(c.mic.banner, startsWith('Zurückgenommen: '));
+        expect((c.limits.shownLimit, c.mic.bannerAsks), (null, tempo30));
+      });
+    });
+
+    test('two questions shortly after each other each get their "nein"', () {
+      drive((c, d, a) {
+        final refused = <int>[];
+        for (final what in [tempo50, tempo30]) {
+          c.mic.askSeen(what, glimpsed: true, no: () => refused.add(what.kmh!));
+          d.to(d.driven + 40);
+          say(d, a, 'Nein');
+        }
+        expect(refused, [50, 30]);
       });
     });
   });
