@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:latlong2/latlong.dart';
 
+import '../services/geo_math.dart';
+
 /// What the driver reports on the road.
 enum ReportKind { roadworks, closure, jam }
 
@@ -43,6 +45,14 @@ class RoadReport {
 
   /// Roadworks the driver is still in.
   bool get open => kind == ReportKind.roadworks && end == null && !ahead;
+
+  /// Made on the opposite carriageway for a car driving to [heading]. Without a
+  /// saved direction, start and end tell it; false if nothing does.
+  bool isOtherSide(double? heading) {
+    final to = end;
+    final along = bearing ?? (to != null && distanceMeters(position, to) >= 20 ? bearingDegrees(position, to) : null);
+    return heading != null && along != null && angleBetween(heading, along) > 120;
+  }
 
   RoadReport copyWith({int? kmh, bool clearKmh = false, LatLng? end, bool? ahead, DateTime? madeAt}) => RoadReport(
     id: id,

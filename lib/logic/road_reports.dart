@@ -275,7 +275,8 @@ class RoadReports {
   /// The roadworks the driver means by "Baustelle weg": the nearest one at the
   /// car, a little ahead (up to [lookAhead] m, in the driving direction) or
   /// behind ([lookBehind] m), also anywhere along stretches that go on or
-  /// were ended here. Null if there is none.
+  /// were ended here. Those of the opposite carriageway are not meant. Null if
+  /// there is none.
   RoadReport? nearestWorks(
     LatLng pos,
     double? heading, {
@@ -289,6 +290,7 @@ class RoadReports {
     for (final r in _list) {
       if (r.kind != ReportKind.roadworks) continue;
       if (freshFor != null && _now().difference(r.madeAt) <= freshFor) continue; // said just now
+      if (!r.open && r.isOtherSide(heading)) continue;
       var score = double.infinity;
       final end = r.end;
       if (r.open) {
