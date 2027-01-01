@@ -38,6 +38,7 @@ class StorageService {
   static const _noteQueueKey = 'note_queue';
   static const _gameKey = 'sign_game';
   static const _absentKey = 'absent_points';
+  static const _platesKey = 'plates_added';
   static const _batteryKey = 'battery_drives';
   static const _tripInputsKey = 'trip_inputs';
   static const maxOwnTrails = 500, maxTownGates = 500;
@@ -47,6 +48,10 @@ class StorageService {
   /// Signs of OpenStreetMap that do not exist, as the driver said.
   Future<List<String>> absentPoints() async => (await _p).getStringList(_absentKey) ?? const [];
   Future<void> setAbsentPoints(List<String> v) async => (await _p).setStringList(_absentKey, v);
+
+  /// What the driver has added below signs, see PlateMemory.
+  Future<List<String>> platesAdded() async => (await _p).getStringList(_platesKey) ?? const [];
+  Future<void> setPlatesAdded(List<String> v) async => (await _p).setStringList(_platesKey, v);
 
   /// What the battery lost on the last drives, the newest first.
   Future<List<DriveUse>> batteryDrives() async => [

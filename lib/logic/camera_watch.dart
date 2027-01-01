@@ -154,7 +154,7 @@ class CameraWatch extends ChangeNotifier {
     _hidden = hidden;
     _forget();
     _missing = 0;
-    if (!hidden) _c?.tripInputs.dropOldPictures();
+    if (!hidden) _c?.tripInputs.dropOld();
     if (_running) hidden ? _pose.stop() : unawaited(_pose.start());
     notifyListeners();
   }
@@ -338,6 +338,7 @@ class CameraWatch extends ChangeNotifier {
       heading: heading,
       aside: view.aside,
       cut: (look) => view.cuts[look],
+      photo: view.photoOf,
     );
     _tally.signs += noticed.length;
     _tally.lost += lost.length;
@@ -346,7 +347,9 @@ class CameraWatch extends ChangeNotifier {
       _works.signs(read, lost);
       noticed.forEach(_sight.noticed);
       _sight.inView(_sightings.open, lost);
-      gone.forEach(_entry.add);
+      for (final s in gone) {
+        _entry.add(s..photo = _camera.photo(s.photoId));
+      }
       final c = _c;
       if (c != null) {
         for (final s in lost) {

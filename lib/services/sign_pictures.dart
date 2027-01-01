@@ -6,12 +6,13 @@ import 'dart:ui' as ui;
 
 import 'package:path_provider/path_provider.dart';
 
-/// The small pictures of signs the camera has read, until the driver has checked them.
+/// The pictures of signs the camera has read, for a week: the sign itself and the whole
+/// photo, in which the road was blurred before it came here.
 /// They lie in the app's own folder, are never sent and never written to a log. Their
 /// names tell neither place nor time.
 class SignPictures {
   /// The size of a picture, as the reader cuts it (kNaviCutWide and kNaviCutTall).
-  static const width = 96, height = 144;
+  static const width = 192, height = 288;
 
   /// Also left out of the move to a new phone, see data_extraction_rules.xml.
   static const folder = 'sign_pictures';
@@ -28,10 +29,26 @@ class SignPictures {
       .then((_) async => run(Directory('${(await _support()).path}/$folder')))
       .catchError((Object _) {}); // without it the driver still has the map
 
+  String _name() => [for (var i = 0; i < 4; i++) _random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0')].join();
+
+  /// Keeps the whole photo (JPEG) as soon as it is there and gives its name at once.
+  String savePhoto(Future<Uint8List?> photo) {
+    final name = _name();
+    unawaited(
+      _then((folder) async {
+        final jpeg = await photo;
+        if (jpeg == null) return;
+        await folder.create(recursive: true);
+        await File('${folder.path}/$name').writeAsBytes(jpeg);
+      }),
+    );
+    return name;
+  }
+
   /// Keeps [rgba] and gives its name at once; null if it is no such picture.
   String? save(Uint8List rgba) {
     if (rgba.length != width * height * 4) return null;
-    final name = [for (var i = 0; i < 4; i++) _random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0')].join();
+    final name = _name();
     unawaited(
       _then((folder) async {
         final png = await _png(rgba);

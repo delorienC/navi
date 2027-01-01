@@ -207,7 +207,7 @@ class SignRuns {
     final along = cumulativeDistances(line);
     if (along.last < 1) return;
     for (final s in signs) {
-      if ((s.length == null && s.kind.ends.isEmpty && s.kind.stays == null) ||
+      if ((s.length == null && s.begins == null && s.kind.ends.isEmpty && s.kind.stays == null) ||
           _passed.containsKey(s.id) ||
           !RoadSign.sameWay(s.bearing, heading)) {
         continue;
@@ -218,7 +218,7 @@ class SignRuns {
       if (off > 5 && angleBetween(bearingDegrees(from, to), bearingDegrees(to, s.at)) < 90) continue;
       if (projectOnLine(s.at, line, along).offset > reach) continue;
       if (s.kind.ends.isEmpty) {
-        start(s);
+        start(s, begins: s.begins);
       } else {
         _passed[s.id] = s.at;
         _end(s.kind);

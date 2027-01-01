@@ -4,15 +4,18 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/navi_controller.dart';
+import '../logic/trip_extras.dart';
 import '../logic/trip_line.dart';
-import '../logic/trip_moves.dart';
 import '../logic/trip_questions.dart';
 import '../logic/trip_review.dart';
 import '../services/street_name.dart';
 import '../texts_review.dart';
 import 'palette.dart';
 import 'review_choices.dart';
+import 'review_extra_sheet.dart';
 import 'review_map.dart';
+import 'review_move.dart';
+import 'review_picture.dart';
 import 'review_place.dart';
 import 'review_preview.dart';
 import 'review_question.dart';
@@ -20,7 +23,8 @@ import 'trip_score_window.dart';
 
 /// "Schilder prüfen": a question for every input of the drive, one below the other as in
 /// a messenger, to confirm, delete, move or correct. The next one to answer shows its
-/// place on a map. Only while the car stands: it goes when the car drives off, and
+/// place on a map. Below them stand those of the last days that are answered, to look at
+/// and to change. Only while the car stands: it goes when the car drives off, and
 /// nothing is lost.
 class ReviewPage extends StatefulWidget {
   final NaviController controller;
@@ -41,7 +45,10 @@ class ReviewPage extends StatefulWidget {
 class _Row {
   TripItem item;
   Undo? undo;
-  _Row(this.item);
+
+  /// Answered before the page was opened.
+  final bool old;
+  _Row(this.item, {required this.old});
   final key = GlobalKey();
   bool get open => undo == null && !item.checked;
 }
@@ -49,14 +56,16 @@ class _Row {
 class _ReviewPageState extends State<ReviewPage> {
   late final _c = widget.controller;
   late final _review = TripReview(_c);
-  late final List<_Row> _rows = [
-    for (final i in _review.items())
-      if (!i.checked) _Row(i),
-  ];
+  late final List<_Row> _rows = () {
+    final rows = [for (final i in _review.items()) _Row(i, old: i.checked)];
+    // The answered ones behind, the newest first.
+    final old = rows.where((r) => r.old).toList()..sort((a, b) => b.item.entry.when.compareTo(a.item.entry.when));
+    return [...rows.where((r) => !r.old), ...old];
+  }();
   final _scroll = ScrollController();
 
   /// The question with the map; -1 when all are answered.
-  late int _at = _rows.isEmpty ? -1 : 0;
+  late int _at = _rows.indexWhere((r) => r.open);
   LatLng? _moving;
   Timer? _leave;
 
@@ -82,7 +91,9 @@ class _ReviewPageState extends State<ReviewPage> {
     }
     _leave ??= Timer(ReviewPage.leaveAfter, () {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(ReviewTexts.keptHint)));
+      if (_rows.any((r) => r.open)) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(ReviewTexts.keptHint)));
+      }
       _close();
     });
   }
@@ -146,6 +157,22 @@ class _ReviewPageState extends State<ReviewPage> {
     _next();
   }
 
+  /// "Ergänzen": a second sign gets a row of its own below.
+  Future<void> _extra(int n) async {
+    final row = _rows[n];
+    final extra = await chooseExtra(context, row.item);
+    if (extra == null || !mounted) return;
+    _review.complete(row.item, extra);
+    _refresh();
+    final shown = {for (final r in _rows) r.item.id};
+    _rows.insertAll(n + 1, [
+      for (final i in _review.items())
+        if (!i.stale && !shown.contains(i.id)) _Row(i, old: false),
+    ]);
+    _at = n;
+    _next();
+  }
+
   final _streets = <LatLng, String?>{};
 
   /// Looked up once per place; shown when it is there.
@@ -195,63 +222,32 @@ class _ReviewPageState extends State<ReviewPage> {
         _moving = row.item.at;
       }),
       onWrong: () => _change(n),
+      onExtra: () => _extra(n),
+      old: row.old,
     );
   }
 
   Widget _preview(_Row row) => ReviewPlace(
     key: ValueKey((row.item.id, row.item.at)),
     inputs: _c.tripInputs,
-    picture: row.undo == null ? row.item.entry.picture : null,
+    entry: row.undo == null ? row.item.entry : null,
+    name: whatName(row.item.what),
     map: ReviewPreview(row.item, now: _c.tripInputs.clock, street: _street(row.item.at)),
   );
 
-  Widget _moveControls(_Row row) {
-    void shift(double m) => setState(() => _moving = pointAhead(_moving!, row.item.entry.bearing ?? 0, m));
-    const size = Size(0, 56);
-    const text = TextStyle(fontSize: 18, fontWeight: FontWeight.w700);
-    Widget button(String label, VoidCallback onTap, {Color? color}) => Expanded(
-      child: FilledButton(
-        style: FilledButton.styleFrom(
-          minimumSize: size,
-          backgroundColor: color ?? neutralGrey,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.all(6),
-        ),
-        onPressed: onTap,
-        child: Text(label, textAlign: TextAlign.center, style: text),
-      ),
-    );
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          const Text(ReviewTexts.moveHint, textAlign: TextAlign.center, style: TextStyle(fontSize: 16)),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              button(ReviewTexts.back10, () => shift(-10)),
-              const SizedBox(width: 8),
-              button(ReviewTexts.forward10, () => shift(10)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              button(ReviewTexts.here, () {
-                _review.move(row.item, _moving!);
-                setState(() {
-                  _moving = null;
-                  _refresh();
-                });
-              }, color: navGreen),
-              const SizedBox(width: 8),
-              button(ReviewTexts.cancel, () => setState(() => _moving = null)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _moveControls(_Row row) => ReviewMove(
+    at: _moving!,
+    bearing: row.item.entry.bearing,
+    onMoving: (at) => setState(() => _moving = at),
+    onHere: () {
+      _review.move(row.item, _moving!);
+      setState(() {
+        _moving = null;
+        _refresh();
+      });
+    },
+    onCancel: () => setState(() => _moving = null),
+  );
 
   Widget _intro() {
     final sure = _rows.where((r) => r.open && r.item.plain).length;
@@ -297,18 +293,33 @@ class _ReviewPageState extends State<ReviewPage> {
     itemBuilder: (_, i) {
       if (i == 0) return _intro();
       final n = i - 1, question = _question(n, mapInside: mapInside);
-      if (!_rows[n].item.stale || (n > 0 && _rows[n - 1].item.stale)) return question;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text(ReviewTexts.staleHeader, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          ),
-          question,
-        ],
-      );
+      final row = _rows[n], before = n == 0 ? null : _rows[n - 1];
+      if (row.item.stale && !(before?.item.stale ?? false)) return _under(ReviewTexts.staleHeader, null, question);
+      if (row.old && !_rows.take(n).any((r) => r.old)) {
+        final photos = _rows.any((r) => r.old && r.item.entry.hasPicture);
+        return _under(ReviewTexts.answered, photos ? ReviewTexts.answeredNote : null, question);
+      }
+      return question;
     },
+  );
+
+  static Widget _under(String header, String? note, Widget question) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Semantics(
+          header: true,
+          child: Text(header, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        ),
+      ),
+      if (note != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: Text(note, style: const TextStyle(fontSize: 16)),
+        ),
+      question,
+    ],
   );
 
   Widget _bar() {

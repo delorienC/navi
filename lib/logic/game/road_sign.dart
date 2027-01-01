@@ -18,12 +18,19 @@ class RoadSign {
   /// How far the sign holds from its place on, in metres ("Wild 1,2 km").
   final int? length;
 
-  const RoadSign({required this.id, required this.kind, required this.at, this.bearing, this.length});
+  /// What it tells of begins so far (m) behind it, as the driver added; null: unknown.
+  final int? begins;
+
+  const RoadSign({required this.id, required this.kind, required this.at, this.bearing, this.length, this.begins});
 
   RoadSign movedTo(LatLng to, [double? heading]) =>
-      RoadSign(id: id, kind: kind, at: to, bearing: heading ?? bearing, length: length);
+      RoadSign(id: id, kind: kind, at: to, bearing: heading ?? bearing, length: length, begins: begins);
 
-  RoadSign lasting(int meters) => RoadSign(id: id, kind: kind, at: at, bearing: bearing, length: meters);
+  RoadSign lasting(int meters) => withPlate(length: meters, begins: begins);
+
+  /// The same with what the plate below it says.
+  RoadSign withPlate({int? length, int? begins}) =>
+      RoadSign(id: id, kind: kind, at: at, bearing: bearing, length: length, begins: begins);
 
   /// True if [a] and [b] point the same way, or one direction is unknown.
   static bool sameWay(double? a, double? b, {double within = 60}) =>
@@ -40,6 +47,7 @@ class RoadSign {
     'lon': at.longitude,
     'bearing': ?bearing,
     'length': ?length,
+    'begins': ?begins,
   });
 
   /// Null for a broken entry or a kind this version does not know.
@@ -54,6 +62,7 @@ class RoadSign {
         at: LatLng((m['lat'] as num).toDouble(), (m['lon'] as num).toDouble()),
         bearing: (m['bearing'] as num?)?.toDouble(),
         length: m['length'] as int?,
+        begins: m['begins'] as int?,
       );
     } catch (_) {
       // a broken saved entry is left out

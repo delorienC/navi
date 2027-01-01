@@ -28,6 +28,10 @@ abstract class SignCamera {
   /// [all]. [end]: where the road ends, see SignArch. Null if there is no picture.
   Future<SignView?> look({required bool all, Offset end = Offset.zero});
 
+  /// The whole photo with the number [id] as JPEG, see SignView.photo; the road in it is
+  /// blurred already. Only the last ones are there; null for one that is gone.
+  Future<Uint8List?> photo(int? id);
+
   /// How the next pictures shall be taken; what is null the camera decides by itself.
   Future<void> tune({int? nanos, int? iso, double? focus});
 
@@ -96,6 +100,16 @@ class PlatformSignCamera implements SignCamera {
   }
 
   @override
+  Future<Uint8List?> photo(int? id) async {
+    if (!_android || id == null) return null;
+    try {
+      return await _channel.invokeMethod<Uint8List>('photo', {'id': id});
+    } catch (_) {
+      return null; // the small picture is there
+    }
+  }
+
+  @override
   Future<void> tune({int? nanos, int? iso, double? focus}) async {
     if (!_android) return;
     try {
@@ -108,6 +122,7 @@ class PlatformSignCamera implements SignCamera {
     final looks = m['looks'], width = m['width'], height = m['height'], rotation = m['rotation'];
     final light = m['light'], sharp = m['sharp'], ms = m['ms'], nanos = m['nanos'], iso = m['iso'], lens = m['lens'];
     final grain = m['grain'], cuts = m['cuts'], cpu = m['cpu'], heat = m['heat'], saver = m['saver'];
+    final photo = m['photo'];
     if (looks is! Float32List || width is! int || height is! int || rotation is! int || light is! double) return null;
     if (width <= 0 || height <= 0) return null;
     final read = looksFrom(looks);
@@ -121,6 +136,7 @@ class PlatformSignCamera implements SignCamera {
       sharp: sharp is double && sharp >= 0 ? sharp : null,
       grain: grain is double ? grain : null,
       cuts: cuts is List ? cutsFrom(read, looks, cuts) : const {},
+      photo: photo is int ? photo : null,
       ms: ms is int ? ms : 0,
       cpu: cpu is int ? cpu : null,
       heat: heat is int ? heat : null,

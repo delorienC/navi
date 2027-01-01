@@ -1,8 +1,10 @@
 import 'texts_length.dart';
+import 'texts_timed.dart';
 
 /// The words of the page "Schilder prüfen". Nothing here is spoken.
 class ReviewTexts {
   static const title = 'Schilder prüfen';
+  static const recent = 'Schilder der letzten 7 Tage';
   static String menuLine(int open) => '$open noch ungeprüft';
 
   // Mini window after the drive
@@ -17,6 +19,8 @@ class ReviewTexts {
   static const intro = 'Tippe bei jeder Frage auf eine Antwort.';
   static const allAnswered = 'Alle Fragen beantwortet';
   static const done = 'Fertig';
+  static const answered = 'Beantwortet, letzte 7 Tage';
+  static const answeredNote = 'Nach 7 Tagen löscht Navi die Fotos.';
 
   // Where, when and which way
   static String time(String time, {String? date}) => date == null ? '$time Uhr' : '$date $time Uhr';
@@ -36,6 +40,8 @@ class ReviewTexts {
       'Karte: Hier bist du $towards gefahren. ${street == null ? '' : '$street, '}$time.';
   static String mapPlaceSemantics(String time, String? street) =>
       'Karte: ${street == null ? '' : '$street, '}$time. $towardsUnknown.';
+
+  static const wayNote = 'Blaue Linie: so bist du gefahren. Die Pfeilspitzen zeigen die Richtung.';
 
   // Entry
   static String heard(String h) => 'Gehört: „$h“';
@@ -100,4 +106,38 @@ class ReviewTexts {
   static const works = 'Baustelle';
   static const worksNoted = 'Baustelle (vorgemerkt)';
   static const unclear = 'Unklar gehört';
+}
+
+/// "Ergänzen": what else stands below a sign.
+class ExtraTexts {
+  static const button = 'Ergänzen';
+  static const buttonSemantics = 'Eintrag ergänzen. Was noch unter dem Schild stand.';
+  static const title = 'Was stand noch darunter?';
+  static const take = 'Übernehmen';
+
+  static const second = 'Zweites Schild';
+  static const noSecond = 'Zweites Schild entfernen';
+  static const hours = TimedTexts.name;
+  static const from = 'von';
+  static const to = 'bis';
+  static const noHours = 'Uhrzeit entfernen';
+  static const length = 'Gilt für …';
+  static const lengthSemantics = 'Länge: gilt für eine Strecke, zum Beispiel 2 Kilometer';
+  static const begins = 'Beginnt in …';
+  static const beginsSemantics = 'Beginnt erst später, zum Beispiel in 200 Metern';
+  static const left = 'Pfeil links';
+  static const leftSemantics = 'Zusatz: Pfeil nach links';
+  static const right = 'Pfeil rechts';
+  static const rightSemantics = 'Zusatz: Pfeil nach rechts';
+  static const wet = 'Bei Nässe';
+  static const lorries = 'Nur Lkw';
+  static const lorriesSemantics = 'Nur für Lastwagen';
+
+  // What was added, in one line at the entry
+  static String lasts(String length) => 'Gilt für $length';
+  static String beginsIn(String distance) => 'Beginnt in $distance';
+  static String below(String name) => '$second: $name';
+
+  static const unread = 'Zusatz nicht gelesen';
+  static const unreadSemantics = 'Unter dem Schild steht ein Zusatz, den die Kamera nicht gelesen hat.';
 }

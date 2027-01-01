@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/trip_line.dart';
 import '../logic/trip_review.dart';
+import '../logic/trip_way.dart';
 import '../texts_camera.dart';
 import '../texts_review.dart';
 import 'app_theme.dart';
@@ -15,7 +17,10 @@ class ReviewQuestion extends StatelessWidget {
 
   /// The place on a map, null where it is shown beside the list.
   final Widget? map;
-  final VoidCallback onRight, onNo, onDelete, onMove, onWrong, onUndo, onTap;
+  final VoidCallback onRight, onNo, onDelete, onMove, onWrong, onExtra, onUndo, onTap;
+
+  /// Answered before the page was opened: only its name, place and time, until it is tapped.
+  final bool old;
 
   /// Where, when and which way the car drove.
   final String line;
@@ -31,9 +36,11 @@ class ReviewQuestion extends StatelessWidget {
     required this.onDelete,
     required this.onMove,
     required this.onWrong,
+    required this.onExtra,
     required this.onUndo,
     required this.onTap,
     this.map,
+    this.old = false,
   });
 
   static const _height = 56.0, mapHeight = 180.0;
@@ -43,17 +50,19 @@ class ReviewQuestion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unclear = item.what.kind == TripKind.unclear;
+    final unclear = item.what.kind == TripKind.unclear, short = old && !active && !deleted;
     final name = switch (item.entry.kind) {
+      TripKind.asked when item.checked && !active => CameraTexts.notEntered(whatName(item.what)),
       TripKind.asked => ReviewTexts.askedQuestion(item.what.limit!),
       TripKind.gone => ReviewTexts.goneQuestion,
+      TripKind.aside => CameraTexts.notEntered(whatName(item.what)),
       _ => item.stale ? ReviewTexts.staleQuestion : whatName(item.what, noted: item.noted),
     };
     final heard = item.entry.heard, seen = heard == CameraTexts.heard;
-    final origin = item.stale || item.entry.kind == TripKind.gone
+    final origin = item.stale || short || item.entry.kind == TripKind.gone
         ? null
         : heard != null
-        ? (seen ? heard : ReviewTexts.heard(heard))
+        ? (seen ? readLine(item) ?? heard : ReviewTexts.heard(heard))
         : (item.entry.tapped ? ReviewTexts.tapped : ReviewTexts.automatic);
     final map = this.map;
     return Material(
@@ -72,6 +81,14 @@ class ReviewQuestion extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 8),
                   child: SizedBox(height: mapHeight, child: map),
                 ),
+              if (active && map != null && drivenWay(item).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  // The map says it, too.
+                  child: ExcludeSemantics(
+                    child: Text(ReviewTexts.wayNote, style: TextStyle(fontSize: 14, color: context.softTextColor)),
+                  ),
+                ),
               // An answered one keeps its place; a tap brings its buttons back.
               if (deleted || active || !item.checked)
                 ..._buttons(context, unclear, seen, MediaQuery.textScalerOf(context).scale(10) / 10 >= _largeText),
@@ -84,6 +101,9 @@ class ReviewQuestion extends StatelessWidget {
 
   Widget _head(BuildContext context, String name, String? origin, bool unclear) {
     final soft = TextStyle(fontSize: 16, color: context.softTextColor);
+    final second = item.entry.extra?.second;
+    final extra = extraLine(item.entry.extra, second: second == null ? null : whatName(second));
+    final unread = item.entry.plateUnread;
     final state = deleted ? ReviewTexts.deleted : (item.checked ? ReviewTexts.checked : null);
     return Semantics(
       container: true,
@@ -94,6 +114,8 @@ class ReviewQuestion extends StatelessWidget {
             ? ReviewTexts.staleSemantics(item.weeks!)
             : ReviewTexts.entrySemantics(name, item.checked),
         ?origin,
+        if (unread) ExtraTexts.unreadSemantics,
+        ?extra,
         line,
       ].join(' '),
       excludeSemantics: true,
@@ -125,6 +147,12 @@ class ReviewQuestion extends StatelessWidget {
                   ),
                   Text(line, style: soft),
                   if (origin != null) Text(origin, style: soft),
+                  if (extra != null)
+                    Text(
+                      extra,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.textColor),
+                    ),
+                  if (unread) _unread(context),
                   if (state != null)
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -148,6 +176,24 @@ class ReviewQuestion extends StatelessWidget {
       ),
     );
   }
+
+  Widget _unread(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 20,
+        height: 20,
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: warnAmber),
+        child: const Icon(Icons.question_mark, size: 14, color: ink),
+      ),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          ExtraTexts.unread,
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.textColor),
+        ),
+      ),
+    ],
+  );
 
   List<Widget> _buttons(BuildContext context, bool unclear, bool seen, bool below) => [
     const SizedBox(height: 8),
@@ -185,6 +231,10 @@ class ReviewQuestion extends StatelessWidget {
               : _quiet(ReviewTexts.wrong, ReviewTexts.wrongSemantics, onWrong),
         ),
       ],
+    ],
+    if (!deleted && item.completable) ...[
+      const SizedBox(height: 8),
+      _quiet(ExtraTexts.button, ExtraTexts.buttonSemantics, onExtra, icon: Icons.add),
     ],
   ];
 
@@ -228,9 +278,10 @@ class ReviewQuestion extends StatelessWidget {
     child: _label(ReviewTexts.delete, item.stale ? ReviewTexts.staleDeleteSemantics : ReviewTexts.deleteSemantics),
   );
 
-  Widget _quiet(String label, String semantics, VoidCallback? onTap) => FilledButton.tonal(
+  Widget _quiet(String label, String semantics, VoidCallback? onTap, {IconData? icon}) => FilledButton.tonalIcon(
     style: FilledButton.styleFrom(minimumSize: _size, padding: _pad),
     onPressed: onTap,
-    child: _label(label, semantics),
+    icon: icon == null ? null : Icon(icon),
+    label: _label(label, semantics),
   );
 }

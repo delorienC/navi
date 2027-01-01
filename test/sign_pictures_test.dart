@@ -52,7 +52,13 @@ void main() {
   group('the picture goes with its entry', () {
     TripInputs inputs([DateTime Function()? now]) =>
         TripInputs(storage: StorageService(), pictures: pictures, now: now ?? () => DateTime(2026, 5, 4));
-    void add(TripInputs i) => i.add(TripKind.asked, _here, 0, sign: 70, picture: _cut);
+    void add(TripInputs i) => i.add(
+      TripKind.asked,
+      _here,
+      0,
+      sign: 70,
+      picture: (cut: _cut, photo: Future.value(_cut), box: null, reading: null),
+    );
 
     /// What is on the disk once all that was begun is done.
     Future<Set<String>> left() async {
@@ -61,7 +67,6 @@ void main() {
     }
 
     final ways = <String, void Function(TripInputs i)>{
-      'answered': (i) => i.put(i.entries.first.copyWith(checked: true)),
       'deleted': (i) => i.drop(i.entries.first.id),
       'changed into something else': (i) =>
           i.put(TripEntry(id: i.entries.first.id, kind: TripKind.limit, at: _here, when: DateTime(2026, 5, 4))),
@@ -78,7 +83,7 @@ void main() {
         await i.loaded;
         add(i);
         final before = i.entries.single;
-        expect(await left(), {before.picture});
+        expect(await left(), {before.picture, before.photo});
         way(i);
         expect(await left(), isEmpty);
         i.put(before); // "Rückgängig"
@@ -91,12 +96,27 @@ void main() {
       final i = inputs(() => now);
       await i.loaded;
       add(i);
-      i.dropOldPictures();
-      expect(await left(), hasLength(1));
+      i.dropOld();
+      expect(await left(), hasLength(2));
       now = now.add(const Duration(days: 7));
-      i.dropOldPictures();
+      i.dropOld();
       expect(await left(), isEmpty);
       expect(i.entries, hasLength(1), reason: 'the question stays');
+    });
+
+    test('answered it stays a week, then the entry goes, too', () async {
+      var now = DateTime(2026, 5, 4);
+      final i = inputs(() => now);
+      await i.loaded;
+      add(i);
+      i.put(i.entries.single.copyWith(checked: true));
+      now = now.add(const Duration(days: 6));
+      i.dropOld();
+      expect(await left(), hasLength(2));
+      now = now.add(const Duration(days: 1));
+      i.dropOld();
+      expect(await left(), isEmpty);
+      expect(i.entries, isEmpty);
     });
 
     test('at the next start: what is too old or belongs to nothing', () async {
@@ -107,12 +127,12 @@ void main() {
       now = now.add(const Duration(days: 3));
       add(first);
       pictures.save(_cut); // Navi was closed before its entry was saved
-      expect(await left(), hasLength(3));
+      expect(await left(), hasLength(5));
       now = now.add(const Duration(days: 4));
       final again = inputs(() => now);
       await again.loaded;
       expect([for (final e in again.entries) e.picture != null], [false, true]);
-      expect(await left(), {again.entries.last.picture});
+      expect(await left(), {again.entries.last.picture, again.entries.last.photo});
     });
   });
 
@@ -128,12 +148,12 @@ void main() {
         final f = picture([Placed(limitSign('70'), 160, 80, 60)], rotation: rotation);
         final look = reader.look(f, all: false).reduce((a, b) => a.chance > b.chance ? a : b);
         final cut = reader.cut(f, look.ring);
-        // The red ring, 0.9 of the radius from the middle (48, 48), each way.
-        for (final (x, y) in [(48 - 29, 48), (48 + 29, 48), (48, 48 - 29), (48, 48 + 29)]) {
+        // The red ring, 0.9 of the radius from the middle (96, 96), each way.
+        for (final (x, y) in [(96 - 58, 96), (96 + 58, 96), (96, 96 - 58), (96, 96 + 58)]) {
           final (r, g, _) = at(cut, x, y);
           expect(r - g, greaterThan(50), reason: '$x, $y');
         }
-        final (r, g, _) = at(cut, 48, 130);
+        final (r, g, _) = at(cut, 96, 260);
         expect((r - g).abs(), lessThan(40), reason: 'below it is the plate or the road');
       });
 

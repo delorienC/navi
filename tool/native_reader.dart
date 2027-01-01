@@ -150,6 +150,39 @@ typedef _Patch = void Function(
   Pointer<Float>,
 );
 
+typedef _PhotoSizeC = Void Function(Int32, Int32, Int32, Pointer<Int32>, Pointer<Int32>);
+typedef _PhotoSize = void Function(int, int, int, Pointer<Int32>, Pointer<Int32>);
+typedef _PhotoC = Void Function(
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+  Int32,
+  Pointer<Double>,
+  Pointer<Float>,
+  Int32,
+  Pointer<Uint8>,
+);
+typedef _Photo = void Function(
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  Pointer<Uint8>,
+  int,
+  int,
+  int,
+  int,
+  int,
+  int,
+  Pointer<Double>,
+  Pointer<Float>,
+  int,
+  Pointer<Uint8>,
+);
+
 const _most = 80;
 
 /// Numbers per plane of a patch.
@@ -180,6 +213,8 @@ class NativeReader {
   final _Signs _signs;
   final _Sight _sight;
   final _Cut _cutOf;
+  final _PhotoSize _photoSize;
+  final _Photo _photoOf;
   final _Places _places;
   final _Patch _patchOf;
   final Pointer<Void> Function(int) _take;
@@ -189,6 +224,8 @@ class NativeReader {
     : _signs = lib.lookupFunction<_SignsC, _Signs>('navi_signs'),
       _sight = lib.lookupFunction<_SightC, _Sight>('navi_sight'),
       _cutOf = lib.lookupFunction<_CutC, _Cut>('navi_cut'),
+      _photoSize = lib.lookupFunction<_PhotoSizeC, _PhotoSize>('navi_photo_size'),
+      _photoOf = lib.lookupFunction<_PhotoC, _Photo>('navi_photo'),
       _places = lib.lookupFunction<_PlacesC, _Places>('navi_places'),
       _patchOf = lib.lookupFunction<_PatchC, _Patch>('navi_patch'),
       _take = c.lookupFunction<Pointer<Void> Function(Size), Pointer<Void> Function(int)>('malloc'),
@@ -241,6 +278,43 @@ class NativeReader {
     final bytes = Uint8List.fromList(out.asTypedList(size));
     _give(out.cast());
     return bytes;
+  });
+
+  /// The upright whole photo (NV21), the road in coarse squares, the signs [at] left clear.
+  ({int wide, int tall, Uint8List bytes}) photo(
+    CameraFrame f, {
+    required List<double> arch,
+    List<SignSpot> at = const [],
+  }) => _with(f, arch, (y, u, v, where) {
+    final size = _take(8).cast<Int32>();
+    _photoSize(f.width, f.height, f.rotation, size, size + 1);
+    final wide = size[0], tall = size[1], bytes = wide * tall * 3 ~/ 2;
+    final out = _take(bytes).cast<Uint8>(), looks = _take((at.length + 1) * 9 * 4).cast<Float>();
+    for (final (i, s) in at.indexed) {
+      for (final (k, n) in [s.x, s.y, s.radius, 5.0, 1.0, 1.0, 1.0, -1.0, 0.0].indexed) {
+        looks[i * 9 + k] = n;
+      }
+    }
+    _photoOf(
+      y,
+      u,
+      v,
+      f.yStride,
+      f.uvStride,
+      f.uvPixelStride,
+      f.width,
+      f.height,
+      f.rotation,
+      where,
+      looks,
+      at.length,
+      out,
+    );
+    final r = (wide: wide, tall: tall, bytes: Uint8List.fromList(out.asTypedList(bytes)));
+    _give(out.cast());
+    _give(looks.cast());
+    _give(size.cast());
+    return r;
   });
 
   /// How bright (0 to 255), how sharp (0 to 1) and how grainy the picture is.

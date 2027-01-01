@@ -26,10 +26,21 @@ __attribute__((visibility("default"))) void navi_sight(const uint8_t *y, const u
                 int32_t width, int32_t height, int32_t rotation, const double *arch, float *out);
 
 /// The size of the small picture of a sign.
-constexpr int kNaviCutWide = 96, kNaviCutTall = 144;
+constexpr int kNaviCutWide = 192, kNaviCutTall = 288;
 
 /// Writes the small upright picture (RGBA) of the sign at [x], [y] with the plate below it.
 __attribute__((visibility("default"))) void navi_cut(const uint8_t *y, const uint8_t *u, const uint8_t *v, int32_t yStride, int32_t uvStride,
               int32_t uvStep, int32_t width, int32_t height, int32_t rotation, float atX, float atY, float radius,
               uint8_t *out);
+
+/// The size of the whole photo of a picture that is [width] x [height] large, upright.
+__attribute__((visibility("default"))) void navi_photo_size(int32_t width, int32_t height, int32_t rotation,
+                                                            int32_t *wide, int32_t *tall);
+
+/// Writes the upright photo (NV21, half as large) of the part where signs are looked for.
+/// The road is in coarse squares: no number plate can be read. The signs in [looks] (n
+/// times [kNaviLook] numbers) stay as they are.
+__attribute__((visibility("default"))) void navi_photo(const uint8_t *y, const uint8_t *u, const uint8_t *v, int32_t yStride, int32_t uvStride,
+                int32_t uvStep, int32_t width, int32_t height, int32_t rotation, const double *arch,
+                const float *looks, int32_t n, uint8_t *out);
 }

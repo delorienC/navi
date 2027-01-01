@@ -87,6 +87,7 @@ class CameraFrames :
 
     @Volatile
     private var pace: ReadingPace? = null
+    private val photos = SignPhotos()
     private var provider: ProcessCameraProvider? = null
     private var analysis: ImageAnalysis? = null
     private var bound: SessionConfig? = null
@@ -177,6 +178,7 @@ class CameraFrames :
             }
             "frame" -> ask(Asked(result, (call.argument<Int>("step") ?: 1).coerceIn(1, 8)))
             "look" -> ask(Asked(result, 1, call.argument<DoubleArray>("arch"), call.argument<Boolean>("all") == true))
+            "photo" -> result.success(photos.get(call.argument<Int>("id")!!))
             "tune" -> tune(call, result)
             "focus" -> focusAt(call.argument<Double>("x")!!, call.argument<Double>("y")!!, result)
             else -> result.notImplemented()
@@ -368,6 +370,7 @@ class CameraFrames :
     private fun stop() {
         starting++
         unbind()
+        photos.clear()
         update()
         answerFrame(null)
         answerStart("failed") // only if a start was still under way
@@ -461,6 +464,7 @@ class CameraFrames :
         return mapOf(
             "looks" to looks,
             "cuts" to cuts,
+            "photo" to photos.take(image, rotation, arch, numbers),
             "light" to numbers[0].toDouble(),
             "sharp" to numbers[1].toDouble(),
             "grain" to numbers[2].toDouble(),

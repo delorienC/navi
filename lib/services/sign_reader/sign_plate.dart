@@ -45,6 +45,15 @@ class PlateVotes {
     _times[plate] = (_times[plate] ?? 0) + 1;
   }
 
+  /// There is a plate, but nobody knows what it says.
+  bool get unread {
+    final known = best;
+    if (known != null) return known.kind == PlateKind.other;
+    var some = 0.0, none = 0.0;
+    _for.forEach((plate, sure) => plate.kind == PlateKind.none ? none += sure : some += sure);
+    return _times.values.fold(0, (a, b) => a + b) >= 2 && some > none;
+  }
+
   /// Null if there is none, or if the pictures do not agree.
   SignPlate? get best {
     if (_for.isEmpty) return null;
