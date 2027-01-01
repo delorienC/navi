@@ -15,6 +15,7 @@ import 'package:navi/widgets/sign_icon.dart';
 import 'package:navi/widgets/speed_widgets.dart';
 
 import 'support/harness.dart';
+import 'support/known_roads.dart';
 
 Position _at(int second) => Position(
   latitude: 50.0 + second * 0.00012,
@@ -49,6 +50,9 @@ final _inList = find.descendant(of: find.byType(SignColumn), matching: find.byTy
 final _menu = find.byKey(const ValueKey('map-menu-toggle'));
 
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   for (final navigating in [false, true]) {
     for (final (size, scale, sign) in [
       (const Size(760, 360), 1.0, 56.0),

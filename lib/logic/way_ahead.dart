@@ -38,11 +38,11 @@ class WayAhead {
   LatLng pointAt(double m) => pointAlong(line, _lengths, m);
 
   /// Metres along the line of a sign at [at] seen when driving [bearing] (null:
-  /// unknown); null if it does not stand on this way in this direction.
-  double? along(LatLng at, double? bearing, {double within = beside}) {
+  /// unknown); null if it does not stand on this way in this direction, give or take [turn] degrees.
+  double? along(LatLng at, double? bearing, {double within = beside, double turn = sameWay}) {
     bool leads(double m) {
       final a = pointAlong(line, _lengths, math.max(0, m - 10)), b = pointAlong(line, _lengths, m + 10);
-      return distanceMeters(a, b) < 1 || angleBetween(bearing!, bearingDegrees(a, b)) <= sameWay;
+      return distanceMeters(a, b) < 1 || angleBetween(bearing!, bearingDegrees(a, b)) <= turn;
     }
 
     return _strip.along(

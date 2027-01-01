@@ -11,10 +11,14 @@ import 'package:navi/services/accident_spots.dart';
 import 'package:navi/texts_caution.dart';
 
 import 'support/accident_file.dart';
+import 'support/known_roads.dart';
 import 'support/north_drive.dart';
 
 /// The hint to be especially careful, in a free drive due north at 72 km/h.
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(() => AccidentSpots.instance = AccidentSpots());
 

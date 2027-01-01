@@ -47,7 +47,7 @@ extension SignGameDrive on SignGame {
         for (final s in c.way.providedSigns(ownLimits: const [], ownSigns: const []))
           if (s.kind == SignKind.trafficLightHere) s.at,
         for (final s in _signs)
-          if (s.kind == SignKind.trafficLightHere) s.at,
+          if (s.kind == SignKind.trafficLightHere && RoadSign.sameWay(s.bearing, c.heading)) s.at,
       ]);
     }
   }

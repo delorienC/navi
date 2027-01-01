@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models.dart';
@@ -27,9 +28,16 @@ class WayWatch {
   /// Looks again after this way (m), or when the car is off the likely way.
   static const every = 300.0;
 
-  /// Straight on this far (m) while the roads are not known: as far as the
-  /// signs are shown off the motorway.
-  static const straight = 500.0;
+  /// Straight on this far (m) while the road is not known: signs farther on may stand
+  /// on another one.
+  static const straight = 100.0;
+
+  /// And so far behind the end of the likely way: that is a junction, and nobody knows
+  /// where the car goes there.
+  static const beyond = 20.0;
+
+  /// Off the likely way it looks again after this way (m).
+  static const again = 15.0;
 
   final OverpassService _service;
   final void Function() _changed;
@@ -43,6 +51,10 @@ class WayWatch {
     Future<List<String>> Function()? files,
   }) : _run = run ?? _inBackground,
        _files = files ?? RoadLibrary.instance.paths;
+
+  /// The roads of a test, where nothing runs in the background: gives the likely way.
+  @visibleForTesting
+  static List<LatLng> Function(LatLng me, double heading)? testRoads;
 
   static Future<List<LatLng>> _inBackground(LikelyWayJob job) => Isolate.run(job);
 
@@ -129,7 +141,7 @@ class WayWatch {
       _driven.removeAt(0);
     }
     final rest = _restOfLikely(me, heading);
-    final tail = rest ?? [pointAhead(me, heading, straight)];
+    final tail = rest ?? [pointAhead(me, heading, _atEnd(me) ? beyond : straight)];
     final before = [
       for (final p in _driven)
         if (distanceMeters(p, me) > 5) p,
@@ -137,11 +149,14 @@ class WayWatch {
     _way = WayAhead([...before, me, ...tail]);
     _along = cumulativeDistances([...before, me]).last;
     final looked = _lookedAt;
-    if (_busy || (looked != null && distanceMeters(looked, me) < (rest == null ? 50 : every))) return;
+    if (_busy || (looked != null && distanceMeters(looked, me) < (rest == null ? again : every))) return;
     _busy = true;
     _lookedAt = me;
     unawaited(_look(me, heading));
   }
+
+  /// True at the junction where the likely way ends.
+  bool _atEnd(LatLng me) => _likely.isNotEmpty && distanceMeters(_likely.last, me) <= WayAhead.beside;
 
   /// What is left of the likely way in front of the car; null when the car is
   /// not on it (any more).
@@ -160,9 +175,9 @@ class WayWatch {
 
   Future<void> _look(LatLng me, double heading) async {
     try {
-      final saved = await _service.savedAround(me, radius: 2000);
-      final found = await _run(_job(await _files(), saved, me, heading));
+      final found = testRoads?.call(me, heading) ?? await _find(me, heading);
       if (_lookedAt == null) return;
+      if (found.isEmpty) return; // perhaps one bad fix: the car may come back to the way
       _likely = found;
       _changed();
     } catch (_) {
@@ -170,6 +185,11 @@ class WayWatch {
     } finally {
       _busy = false;
     }
+  }
+
+  Future<List<LatLng>> _find(LatLng me, double heading) async {
+    final saved = await _service.savedAround(me, radius: 2000);
+    return _run(_job(await _files(), saved, me, heading));
   }
 
   /// Made here so that the background job holds nothing else.

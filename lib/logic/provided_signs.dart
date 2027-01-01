@@ -19,8 +19,11 @@ class ProvidedSign {
   final int? kmh;
   final SignKind? kind;
 
-  const ProvidedSign.limit(this.at, int this.kmh) : kind = null;
-  const ProvidedSign.sign(this.at, SignKind this.kind) : kmh = null;
+  /// The direction of travel it is for, null for all or an unknown one.
+  final double? bearing;
+
+  const ProvidedSign.limit(this.at, int this.kmh) : kind = null, bearing = null;
+  const ProvidedSign.sign(this.at, SignKind this.kind, {this.bearing}) : kmh = null;
 
   bool sameAs(ProvidedSign other) => kmh == other.kmh && kind == other.kind;
 }
@@ -40,6 +43,9 @@ class ProvidedSigns {
 
   /// A light this far from the way stands on another road (m).
   static const onWay = 8.0;
+
+  /// A light up to this far (degrees) from the way is for it: its direction is a rough one.
+  static const _turn = 70.0;
 
   /// An own limit or an own sign replaces the provided one this close (m).
   static const ownLimitNear = 150.0, ownSignNear = 50.0;
@@ -133,7 +139,7 @@ class ProvidedSigns {
   }
 
   static double? _metres(WayAhead way, double along, ProvidedSign s) {
-    final m = way.along(s.at, null);
+    final m = way.along(s.at, s.bearing, turn: _turn);
     return m == null ? null : m - along;
   }
 
@@ -180,14 +186,14 @@ class ProvidedSigns {
       north: lats.reduce(math.max),
       east: lons.reduce(math.max),
     )) {
-      final m = way.along(p.at, null, within: onWay);
+      final m = way.along(p.at, p.bearing, within: onWay, turn: _turn);
       if (m == null || m < along || m > along + ahead + every) continue;
       final kind = switch (p.kind) {
         OsmPointKind.light => SignKind.trafficLightHere,
         OsmPointKind.zebra => SignKind.zebra,
         OsmPointKind.railCrossing => SignKind.railCrossing,
       };
-      found.add((m, ProvidedSign.sign(p.at, kind)));
+      found.add((m, ProvidedSign.sign(p.at, kind, bearing: p.bearing)));
     }
     found.sort((a, b) => a.$1.compareTo(b.$1));
     return [for (final (_, s) in found) s];
