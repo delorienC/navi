@@ -8,8 +8,10 @@ import '../logic/note_settings.dart';
 import '../logic/road_data.dart';
 import '../services/format.dart';
 import '../texts.dart';
+import '../texts_battery.dart';
 import '../texts_road_data.dart';
 import 'app_theme.dart';
+import 'battery_page.dart';
 import 'note_settings_group.dart';
 import 'permit_row.dart';
 import 'road_data_page.dart';
@@ -207,6 +209,12 @@ class _MapViewPanelState extends State<MapViewPanel> {
                       title: const Text(RoadDataTexts.title),
                       onTap: () => RoadDataPage.open(context),
                     ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.battery_std_outlined),
+                    title: const Text(BatteryTexts.title),
+                    onTap: () => BatteryPage.open(context),
+                  ),
                   PermitRow(me: widget.me),
                   Semantics(
                     label: Texts.fineSwitchSemantics,

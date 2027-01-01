@@ -135,7 +135,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
     _hadDest = _c.dest != null;
     if (_searching && (closed || !_c.free.active)) _searching = false;
     if (closed && _c.free.active) _c.recenter(); // driving on: back to the drive view
-    if (!_c.navigating) _menu.close(); // a new drive starts with a closed menu
+    if (!_driving) _menu.close(); // a new drive starts with a closed menu
   }
 
   void _onHints() => mounted ? setState(() {}) : null;

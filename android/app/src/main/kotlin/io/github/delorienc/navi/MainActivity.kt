@@ -1,7 +1,10 @@
 package io.github.delorienc.navi
 
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioManager
 import android.net.ConnectivityManager
+import android.os.BatteryManager
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -33,6 +36,11 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "sdk") result.success(Build.VERSION.SDK_INT) else result.notImplemented()
             }
+        // The battery of the whole phone; an app is not told its own share.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "navi/battery")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "read") result.success(battery()) else result.notImplemented()
+            }
         // Road data is loaded without asking only if the connection costs nothing.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "navi/road_data")
             .setMethodCallHandler { call, result ->
@@ -45,6 +53,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun battery(): Map<String, Any?> {
+        val manager = getSystemService(BATTERY_SERVICE) as BatteryManager
+        // The system keeps the last message: nothing stays registered.
+        val now = applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return mapOf(
+            "percent" to manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
+            "chargeUah" to manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER),
+            "currentUa" to manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW),
+            "milliVolt" to now?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0),
+            "tenthsCelsius" to now?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0),
+            "plugged" to ((now?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0),
+        )
     }
 
     private fun mute() {

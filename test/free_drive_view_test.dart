@@ -99,6 +99,17 @@ void main() {
     });
   });
 
+  testWidgets('the open menu stays open while the car drives on', (tester) async {
+    await runNavi(tester, const Size(412, 915), FakeServers(), (gps, settle) async {
+      await _freeDrive(gps, settle);
+      await openMenu(tester, settle);
+      expect(find.text(Texts.menuMapView), findsOneWidget);
+      gps.positions.add(_at(50.0 + 14 * 0.00012, 14));
+      await settle();
+      expect(find.text(Texts.menuMapView), findsOneWidget);
+    });
+  });
+
   testWidgets('the search button opens the search without ending the free drive', (tester) async {
     await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
       await _freeDrive(gps, settle);
