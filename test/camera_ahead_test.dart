@@ -73,6 +73,18 @@ void main() {
     });
   });
 
+  test('so does one that is saved already, until the road loses its priority', () {
+    drive((c, d, a, w) {
+      c.game
+        ..add([SignKind.priorityRoad], NorthDrive.at(700), 0)
+        ..add([SignKind.priorityRoadEnd], NorthDrive.at(900), 0);
+      d.to(860);
+      expect(kinds(c), contains(SignKind.priorityRoad));
+      d.to(930);
+      expect(kinds(c), isNot(contains(SignKind.priorityRoad)));
+    });
+  });
+
   test('a sign is shown as soon as it is read, before the car is beside it', () {
     drive((c, d, a, w) {
       d.to(660);

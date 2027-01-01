@@ -14,7 +14,6 @@ import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../texts_camera.dart';
 import 'game/sign_game.dart';
 import 'game/sign_kind.dart';
-import 'game/sign_run.dart';
 import 'seen_signs.dart';
 import '../texts_mic.dart';
 import '../texts_signs.dart';

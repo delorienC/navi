@@ -209,8 +209,9 @@ enum SignKind {
     greenArrow,
   }.contains(this);
 
-  /// Warns of something on the next stretch: it still matters when the sign is passed.
+  /// Tells of the next stretch: it still matters when the sign is passed.
   bool get warns => const {
+    priorityRoad,
     trafficLight,
     zebra,
     railCrossing,
@@ -237,9 +238,10 @@ enum SignKind {
     chippings,
   }.contains(this);
 
-  /// The bans that end here.
+  /// What ends here.
   Set<SignKind> get ends => switch (this) {
     allEnd => const {noOvertaking, noOvertakingTrucks},
+    priorityRoadEnd => const {priorityRoad},
     noOvertakingEnd => const {noOvertaking},
     noOvertakingTrucksEnd => const {noOvertakingTrucks},
     _ => const {},
