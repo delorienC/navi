@@ -71,7 +71,7 @@ class MicBanner extends StatelessWidget {
               child: Wrap(
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 16, // "Ja" and "Nein" are hit while driving
+                spacing: 16,
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -86,8 +86,18 @@ class MicBanner extends StatelessWidget {
                       child: Text(text, style: _words(ink)),
                     ),
                   ),
-                  _button(CameraTexts.accept, CameraTexts.acceptSemantics(seenName(what)), ink, mic.acceptSeen),
-                  _button(CameraTexts.refuse, CameraTexts.refuseSemantics(seenName(what)), ink, mic.refuseSeen),
+                  // Always side by side, also where they do not fit beside the question.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 16, // they are hit while driving
+                      children: [
+                        _button(CameraTexts.accept, CameraTexts.acceptSemantics(seenName(what)), ink, mic.acceptSeen),
+                        _button(CameraTexts.refuse, CameraTexts.refuseSemantics(seenName(what)), ink, mic.refuseSeen),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -199,6 +209,9 @@ class MicPill extends StatelessWidget {
   /// Letters from which a message counts as long.
   static const longText = 48;
 
+  /// Letters larger than this leave no room for the icon.
+  static const largeText = 24.0;
+
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: BoxConstraints(maxWidth: maxWidth, minHeight: minHeight),
@@ -215,8 +228,11 @@ class MicPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // A long message gets the room of the icon: fewer lines.
-              if (text.length <= longText) ...[Icon(icon, color: Colors.white, size: 20), const SizedBox(width: 6)],
+              // A long message and large letters get the room of the icon: fewer lines.
+              if (text.length <= longText && MediaQuery.textScalerOf(context).scale(fontSize) <= largeText) ...[
+                Icon(icon, color: Colors.white, size: 20),
+                const SizedBox(width: 6),
+              ],
               Flexible(
                 child: Text(
                   text,

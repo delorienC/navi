@@ -679,6 +679,7 @@ void main() {
       expect(button.width, greaterThanOrEqualTo(64));
       expect(button.height, greaterThanOrEqualTo(56));
       final last = tester.getRect(find.widgetWithText(TextButton, CameraTexts.refuse));
+      expect(last.top, button.top, reason: 'side by side');
       expect(banner.right - last.right, closeTo(12, .1), reason: '"Nein" stands on every question');
       expect(button.overlaps(tester.getRect(find.text(CameraTexts.unsure('Tempo 60')))), isFalse);
       await _shot(tester, 'banner-frage-${width.toInt()}-$scale');
@@ -696,6 +697,7 @@ void main() {
       final no = tester.getRect(find.widgetWithText(TextButton, CameraTexts.refuse));
       expect(yes.inflate(7.9).overlaps(no.inflate(7.9)) && yes.top == no.top, isFalse, reason: 'apart');
       expect(no.shortestSide, greaterThanOrEqualTo(56));
+      expect(no.top, yes.top, reason: 'side by side');
       await _shot(tester, 'banner-kurz-gesehen-${width.toInt()}-$scale');
       await tester.tap(find.bySemanticsLabel(CameraTexts.refuseSemantics('Tempo 30')));
       await tester.pump();
