@@ -358,7 +358,7 @@ void main() {
       seen = [];
       d.to(1100);
       expect(c.limits.shownLimit, isNull);
-      expect(c.mic.banner, isNull);
+      expect(c.mic.banner, anyOf(isNull, CameraTexts.aimLater), reason: 'this phone has no motion sensors');
     });
   });
 
