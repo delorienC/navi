@@ -68,10 +68,17 @@ class _ReviewPlaceState extends State<ReviewPlace> {
 
   Widget _pictures(Uint8List? cut, Uint8List? photo) {
     if (photo == null) {
-      return Semantics(label: CameraTexts.pictureSemantics, image: true, child: _picture(cut!, ReviewPlace.size));
+      return Semantics(
+        container: true,
+        label: CameraTexts.pictureSemantics,
+        image: true,
+        child: _picture(cut!, ReviewPlace.size),
+      );
     }
     void open() => ReviewPhotoPage.open(context, photo, widget.name, widget.entry?.box);
+    // A node of its own: else a screen reader takes the whole entry for the picture.
     return Semantics(
+      container: true,
       label: CameraTexts.pictureOpens,
       image: true,
       button: true,

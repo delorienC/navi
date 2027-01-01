@@ -685,6 +685,21 @@ void main() {
       await tester.pump();
       expect(mic.bannerAsks, isNull, reason: 'answered');
       await tester.pump(const Duration(seconds: 30));
+
+      // Seen only shortly: "Nein" is an answer, too, and not hit by mistake.
+      var refused = false;
+      mic.askSeen((kmh: 30, sign: null), no: () => refused = true);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final yes = tester.getRect(find.widgetWithText(TextButton, CameraTexts.accept));
+      final no = tester.getRect(find.widgetWithText(TextButton, CameraTexts.refuse));
+      expect(yes.inflate(7.9).overlaps(no.inflate(7.9)) && yes.top == no.top, isFalse, reason: 'apart');
+      expect(no.shortestSide, greaterThanOrEqualTo(56));
+      await _shot(tester, 'banner-kurz-gesehen-${width.toInt()}-$scale');
+      await tester.tap(find.bySemanticsLabel(CameraTexts.refuseSemantics('Tempo 30')));
+      await tester.pump();
+      expect((refused, mic.bannerAsks), (true, null));
+      await tester.pump(const Duration(seconds: 30));
       handle.dispose();
     });
   }

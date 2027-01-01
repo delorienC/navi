@@ -309,6 +309,7 @@ class _ReviewPageState extends State<ReviewPage> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Semantics(
+          container: true,
           header: true,
           child: Text(header, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),

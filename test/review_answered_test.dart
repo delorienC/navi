@@ -147,6 +147,7 @@ void main() {
         expect(reviewMenuEntries(c).single.note, '1 noch ungeprüft');
         final header = tester.getTopLeft(find.text('Beantwortet, letzte 7 Tage')).dy;
         expect(find.text('Nach 7 Tagen löscht Navi die Fotos.'), findsOneWidget);
+        expect(tester.getSemantics(find.text('Beantwortet, letzte 7 Tage')).label, 'Beantwortet, letzte 7 Tage');
         double top(int id) => tester.getTopLeft(question(id)).dy;
         expect([top(2) < header, header < top(1), top(1) < top(0)], everyElement(isTrue));
         Finder inside(String text) => find.descendant(of: question(1), matching: find.text(text));
@@ -194,7 +195,9 @@ void main() {
       expect(tester.getSize(small), ReviewPlace.size);
       expect(tester.getRect(small).left, place.left);
       expect(find.byIcon(Icons.zoom_in), findsOneWidget);
-      expect(find.bySemanticsLabel(CameraTexts.pictureOpens), findsOneWidget);
+      // A screen reader takes only the picture for the picture, not the whole entry.
+      expect(tester.getSemantics(small).rect.size, ReviewPlace.size);
+      expect(tester.getSemantics(small).label, CameraTexts.pictureOpens);
       await tester.tap(small);
       await settle(tester);
       await show(tester);
@@ -205,6 +208,12 @@ void main() {
       // The frame has the size of the photo, so that it lies around the sign.
       final frame = tester.getSize(find.byKey(const ValueKey('sign-frame')));
       expect(frame.width / frame.height, closeTo(1.5, .01));
+      // Lying, "Schließen" takes no height from the photo.
+      tester.view.physicalSize = const Size(915, 412) * tester.view.devicePixelRatio;
+      await settle(tester);
+      expect(tester.getSize(find.byType(InteractiveViewer)).height, greaterThan(300));
+      tester.view.physicalSize = const Size(412, 915) * tester.view.devicePixelRatio;
+      await settle(tester);
       await tester.tap(find.byTooltip('Schließen'));
       await settle(tester);
       expect(find.byType(ReviewPage), findsOneWidget);

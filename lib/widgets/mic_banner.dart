@@ -71,7 +71,7 @@ class MicBanner extends StatelessWidget {
               child: Wrap(
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
+                spacing: 16, // "Gilt" and "Nein" are hit while driving
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),

@@ -31,30 +31,38 @@ class ReviewPhotoPage extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IconButton(
-                style: IconButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size.square(56)),
-                icon: const Icon(Icons.close, size: 30),
-                tooltip: Texts.close,
-                onPressed: () => Navigator.pop(context),
-              ),
-            ),
             Expanded(
-              child: InteractiveViewer(
-                maxScale: 8,
-                child: Center(
-                  child: CustomPaint(
-                    key: const ValueKey('sign-frame'),
-                    foregroundPainter: box == null ? null : _Frame(box),
-                    child: Image.memory(
-                      photo,
-                      fit: BoxFit.contain,
-                      semanticLabel: CameraTexts.photoSemantics,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: InteractiveViewer(
+                      maxScale: 8,
+                      child: Center(
+                        child: CustomPaint(
+                          key: const ValueKey('sign-frame'),
+                          foregroundPainter: box == null ? null : _Frame(box),
+                          child: Image.memory(
+                            photo,
+                            fit: BoxFit.contain,
+                            semanticLabel: CameraTexts.photoSemantics,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  // Over the photo: lying, the phone has no height to spare.
+                  IconButton(
+                    style: IconButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.black54,
+                      minimumSize: const Size.square(56),
+                    ),
+                    icon: const Icon(Icons.close, size: 30),
+                    tooltip: Texts.close,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
               ),
             ),
             Padding(

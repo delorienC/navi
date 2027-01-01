@@ -18,8 +18,8 @@ Future<SignExtra?> chooseExtra(BuildContext context, TripItem item) => showModal
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) => FractionallySizedBox(
-    heightFactor: 0.85,
+  builder: (context) => FractionallySizedBox(
+    heightFactor: MediaQuery.orientationOf(context) == Orientation.landscape ? 1 : 0.85,
     child: SafeArea(child: ReviewExtraSheet(item.entry.extra ?? SignExtra.of(item.entry.reading))),
   ),
 );
