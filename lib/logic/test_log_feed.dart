@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models.dart';
 import '../services/error_trace.dart';
 import '../services/map_tiles.dart';
+import 'listed_spots.dart';
 import 'navi_controller.dart';
 import 'test_log.dart';
 
@@ -14,8 +15,8 @@ NaviController loggedController() {
   return c;
 }
 
-/// Writes the drive into the test log: the way, the route, the limit in force
-/// and what was shown to the driver; at the start and at the end what is saved.
+/// Writes the drive into the test log: the way, the route, the limit in force,
+/// the signs ahead with their distance and what was shown to the driver; at the start and at the end what is saved.
 class TestLogFeed {
   /// The saved things that a drive changes.
   static const kept = ['own_trails', 'town_gates', 'road_reports', 'sign_game', 'trip_inputs'];
@@ -28,6 +29,8 @@ class TestLogFeed {
   bool _driving = false;
   bool _logging = false;
   (int?, bool)? _limit;
+  (int, int, bool)? _limitAhead;
+  List<String> _signs = const [];
 
   TestLogFeed(this._c, this._log) {
     _c.addListener(_feed);
@@ -44,8 +47,9 @@ class TestLogFeed {
     }
     if (!_logging) {
       _logging = true;
-      _at = _banner = _route = _limit = null;
+      _at = _banner = _route = _limit = _limitAhead = null;
       _driving = false;
+      _signs = const [];
     }
     final driving = _c.navigating || _c.free.active;
     if (driving != _driving) {
@@ -54,6 +58,7 @@ class TestLogFeed {
       _snapshot();
     }
     _position();
+    _signsAhead();
     final limit = (_c.limits.shownLimit, _c.limits.inTown);
     if (limit != _limit) {
       _limit = limit;
@@ -87,6 +92,25 @@ class TestLogFeed {
       if (MapTiles.missing.value) 'coarse': true,
       if (_c.navigating) 'along': _c.along.round(),
     });
+  }
+
+  /// The list of signs, whenever a distance in it changes: the limit ahead and
+  /// the nearest signs (less than 0: passed). Lines of their own, because the
+  /// place is known before the list has counted on.
+  void _signsAhead() {
+    final l = _c.ahead.listed;
+    final limit = l == null ? null : (l.kmh, l.left.round(), l.own);
+    if (limit != _limitAhead) {
+      _limitAhead = limit;
+      _log.add('limit_ahead', limit == null ? const {} : {'kmh': limit.$1, 'm': limit.$2, 'own': limit.$3});
+    }
+    final signs = [
+      for (final spot in listedSpots(_c, 2))
+        for (final s in spot.signs) '${s.kind.name} ${(spot.behind ? -spot.meters : spot.meters).round()}',
+    ];
+    if (signs.join() == _signs.join()) return;
+    _signs = signs;
+    _log.add('signs_ahead', {'list': signs});
   }
 
   Future<void> _snapshot() async {

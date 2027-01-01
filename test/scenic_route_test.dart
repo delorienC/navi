@@ -357,6 +357,28 @@ void main() {
     expect(ask(const []), isEmpty, reason: 'nothing to see here');
   });
 
+  test('a motorway beside it, many times faster, does not win after leaving the scenic route', () {
+    final tmp = Directory.systemTemp.createTempSync('navi_scenic');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    writePack('${tmp.path}/a.pack', const [
+      TestWay(3, [(-300, 0), (0, 0)], tags: {'highway': 'residential'}),
+      TestWay(4, [(6000, 0), (6300, 0)], tags: {'highway': 'residential'}),
+      TestWay(1, [(0, 0), (6000, 0)], tags: {'highway': 'motorway', 'maxspeed': '130'}),
+      TestWay(2, [(0, 0), (0, 600), (6000, 600), (6000, 0)], tags: {'highway': 'residential', 'maxspeed': '30'}),
+    ]);
+    final r = OfflineRouter.calculateWishes(
+      ['${tmp.path}/a.pack'],
+      WishJob(
+        [at(-200, 0), at(6200, 0)],
+        const [RouteWish.outing],
+        scenery: sceneryBytes(),
+        start: DateTime.utc(2026, 6, 21, 11),
+        keep: [at(0, 300), at(0, 600), at(6000, 600), at(6000, 0)],
+      ),
+    ).single;
+    expect(projectOnLine(at(3000, 600), r.points, r.cumulative).offset, lessThan(20));
+  });
+
   test('signs for the map: spread over the way, monuments first', () {
     SightOnWay sight(double km, [SightKind kind = SightKind.castle, String? name]) =>
         SightOnWay(kind: kind, name: name ?? '$km', at: at(km * 10, 0), along: km * 1000);

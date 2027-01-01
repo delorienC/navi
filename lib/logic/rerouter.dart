@@ -193,7 +193,6 @@ class Rerouter {
     required RouteResult like,
   }) async {
     if (!mode.motor) return null;
-    final old = rules.old;
     final found = await _router.wished(
       from,
       to,
@@ -203,12 +202,7 @@ class Rerouter {
       avoid: avoid,
       refused: rules.driven?.refused ?? const [],
       back: rules.driven?.back ?? const [],
-      keep: rules.wish.isNice
-          ? [
-              for (var i = 0; i < old.points.length; i++)
-                if (old.cumulative[i] >= rules.leaveAlong) old.points[i],
-            ]
-          : const [],
+      keep: rules.restOfChosen(from),
     );
     return found.firstOrNull?.copyWith(offline: like.offline);
   }
