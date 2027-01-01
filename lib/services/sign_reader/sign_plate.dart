@@ -19,6 +19,10 @@ enum PlateKind {
 
   /// Anything else.
   other,
+
+  /// An arrow to the left or to the right: for those who turn off there.
+  left,
+  right,
 }
 
 /// The plate below a sign: [value] is the metres, or for the hours from * 100 + to.

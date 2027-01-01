@@ -121,7 +121,7 @@ void readShape(const float *patch, float *out);
 struct Plate {
     /// 0: there is none, 1: how far the sign holds, 2: how far away it begins (both with
     /// the metres), 3: the hours (from * 100 + to), 4: when wet, 5: for lorries only,
-    /// 6: something else.
+    /// 6: something else, 7 and 8: an arrow to the left and to the right.
     int kind = 0, value = 0;
     float sure = 0;
 };
