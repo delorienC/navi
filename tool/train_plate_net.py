@@ -2,10 +2,12 @@
 """Teaches the net that reads the plate below a sign and writes plate_weights.inc.
 
     python3 tool/train_plate_net.py <GTSDB folder> <folder with the DINish fonts> [steps] [--more] [--last]
+        [--photos <folder>]
 
 Needs numpy, Pillow and torch (none of them is part of the app). It learns from drawn
 plates (tool/draw_plates.py) on photos of the German Traffic Sign Detection Benchmark,
-and from the places below its signs that have no plate, see tool/plates.json.
+and from the places below its signs that have no plate, see tool/plates.json. With
+--photos also from real ones with the answers of the driver, see tool/real_plates.py.
 """
 import json
 import random
@@ -19,12 +21,14 @@ from PIL import Image
 from torch import nn
 
 from draw_plates import ALPHABET, FROM, SIDE, TALL, TO, WIDE, as_patch, blurred, draw, fonts_in
+from real_plates import answers
 from train_sign_net import folded
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "android/app/src/main/cpp/plate_weights.inc"
 KINDS = len(ALPHABET) + 1  # 0: nothing here
 LAST = 599  # the photos after it are only for measuring
+OWN = .15  # the share of the pictures that come from the photos of the driver
 
 
 def below(photo, box):
@@ -43,7 +47,7 @@ def boxes(photos):
 
 
 def _some(job):
-    seed, count, photos, fonts = job
+    seed, count, photos, fonts, own = job
     random.seed(seed)
     np.random.seed(seed)
     signs, plates = boxes(photos), json.loads((HERE / "plates.json").read_text())
@@ -57,8 +61,14 @@ def _some(job):
         for k, box in enumerate(signs.get(n, [])):
             if box[3] - box[1] >= 24 and "%d.%d" % (n, k) not in plates:
                 bare.append(below(photo, box))
+    own = [(below(Image.open(path).convert("L"), sign), text) for path, sign, text in random.sample(own, min(len(own), 200))]
     xs, ys = [], []
     for _ in range(count):
+        if own and random.random() < OWN:
+            part, text = random.choice(own)
+            xs.append(blurred(part.resize((WIDE * 3, TALL * 3))))
+            ys.append(text)
+            continue
         kind = random.random()
         if kind < .1 and bare:
             xs.append(blurred(random.choice(bare).resize((WIDE * 3, TALL * 3))))
@@ -104,6 +114,27 @@ def measure(model, x, y, name):
     return got
 
 
+def driven(model, held):
+    """How it reads the photos of the driver that it has never learned from."""
+    if held:
+        xs = [as_patch(np.asarray(below(Image.open(path).convert("L"), sign), float)) for path, sign, _ in held]
+        measure(model, np.array(xs), [text for *_, text in held], "own photos, held back")
+
+
+def go_on(model, old):
+    """Takes over the net [old]; letters that are new since then begin with nothing."""
+    now = model.state_dict()
+    for name, of in old.items():
+        if now[name].shape != of.shape:
+            now[name].zero_()
+            now[name][:of.shape[0]] = of
+            if name.endswith("bias"):
+                now[name][of.shape[0]:] = -6
+        else:
+            now[name] = of
+    model.load_state_dict(now)
+
+
 def real(model, photos, first, last):
     """How it reads the real plates of the photos [first] to [last], and the signs without one."""
     plates = json.loads((HERE / "plates.json").read_text())
@@ -146,19 +177,20 @@ def write(model):
 def main():
     photos, fonts = sys.argv[1], fonts_in(sys.argv[2])
     steps = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 8000
+    learn, held = answers(sys.argv[sys.argv.index("--photos") + 1], ALPHABET) if "--photos" in sys.argv else ([], [])
     torch.manual_seed(1)
-    torch.set_num_threads(10)
+    torch.set_num_threads(6)
     model, batch, rate = net(), 128, 4e-3
     if "--more" in sys.argv:  # goes on with the net of the last time
-        model.load_state_dict(torch.load(Path(sys.argv[2]) / "plate_net.pt"))
+        go_on(model, torch.load(Path(sys.argv[2]) / "plate_net.pt"))
         rate = 1.5e-3
     best = torch.optim.AdamW(model.parameters(), 2e-3, weight_decay=1e-3)
     plan = torch.optim.lr_scheduler.OneCycleLR(best, rate, total_steps=steps)
     lose = nn.CTCLoss(zero_infinity=True)
-    with Pool(6) as pool:
-        tx, ty = _some((10 ** 6, 2000, photos, fonts))
+    with Pool(4) as pool:
+        tx, ty = _some((10 ** 6, 2000, photos, fonts, []))
         first = 10 ** 5 * ("--more" in sys.argv)  # other pictures than the last time
-        jobs = ((first + k, 2048, photos, fonts) for k in range(steps * batch // 2048 + 1))
+        jobs = ((first + k, 2048, photos, fonts, learn) for k in range(steps * batch // 2048 + 1))
         at = 0
         for x, y in pool.imap_unordered(_some, jobs):
             for part in range(0, len(y), batch):
@@ -175,12 +207,14 @@ def main():
                 best.step()
                 plan.step()
                 at += 1
-                if at % 1000 == 0:
+                if at % 500 == 0:
                     print(at, "loss %.3f" % loss.item(), flush=True)
+                    torch.save(model.state_dict(), Path(sys.argv[2]) / "plate_net.pt")  # nothing is lost if it is stopped
                     measure(model.eval(), tx, ty, "drawn")
     model.eval()
     torch.save(model.state_dict(), Path(sys.argv[2]) / "plate_net.pt")
     write(model)
+    driven(model, held)
     real(model, photos, 0, LAST)
     if "--last" in sys.argv:  # only for the net that is kept
         real(model, photos, LAST + 1, 899)

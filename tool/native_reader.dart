@@ -4,7 +4,6 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:navi/services/sign_pictures.dart';
 import 'package:navi/services/sign_reader/camera_frame.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 
@@ -185,6 +184,13 @@ typedef _Photo = void Function(
 
 const _most = 80;
 
+/// A number of the reader, e.g. the size of a small picture. Not taken from SignPictures:
+/// that needs Flutter, and the tools run without it.
+int _number(String name) => int.parse(
+  RegExp('$name = (\\d+)').firstMatch(File('android/app/src/main/cpp/sign_reader.h').readAsStringSync())![1]!,
+);
+final _cutSize = _number('kNaviCutWide') * _number('kNaviCutTall') * 4;
+
 /// Numbers per plane of a patch.
 const _patch = 32 * 32;
 
@@ -258,8 +264,7 @@ class NativeReader {
 
   /// The small upright picture (RGBA) of the sign at [at] with its plate.
   Uint8List cut(CameraFrame f, SignSpot at) => _with(f, null, (y, u, v, _) {
-    const size = SignPictures.width * SignPictures.height * 4;
-    final out = _take(size).cast<Uint8>();
+    final size = _cutSize, out = _take(size).cast<Uint8>();
     _cutOf(
       y,
       u,
