@@ -183,7 +183,7 @@ urheberrechtlich geschützt ist, ist offen; die Lizenz unten gilt, soweit Schutz
 Navi steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE.md). Kurz gesagt, maßgeblich ist der Lizenztext:
 
 - **Erlaubt:** nutzen, ändern und weitergeben für nicht kommerzielle Zwecke. Dazu gehören privates Lernen, Hobby, Forschung und Test sowie die Nutzung durch gemeinnützige Organisationen, Bildungs- und Forschungseinrichtungen und Behörden.
-- **Nicht erlaubt:** verkaufen oder für kommerzielle Zwecke nutzen, zum Beispiel im Geschäftsbetrieb eines Unternehmens oder für bezahlte Aufträge. Das geht nur nach schriftlicher Erlaubnis.
+- **Nicht erlaubt:** verkaufen oder für kommerzielle Zwecke nutzen, zum Beispiel im Geschäftsbetrieb eines Unternehmens oder für bezahlte Aufträge. Eine Erlaubnis dafür biete ich nicht an, Navi ist mein privates Experiment.
 - **Beim Weitergeben:** Der Lizenztext oder sein Link und der Vermerk „Required Notice“ bleiben dabei. Bitte gib Navi nicht als dein eigenes Werk aus. Name „Navi“ und Bilder sind nicht mitlizenziert.
 
 Required Notice: Copyright (c) 2026 delorienC (https://github.com/delorienC)
