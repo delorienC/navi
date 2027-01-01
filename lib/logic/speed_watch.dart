@@ -237,7 +237,8 @@ class SpeedWatch {
     _lastAlong = along;
     final freeMode = _route == null || _leftRoute;
     final freeTurn = freeMode && _freeTurn(position, speedMs, heading);
-    final turned = own.active && (freeMode ? freeTurn && _turnEnds(position) : _endOnTurn(along));
+    final turned =
+        own.active && (freeMode ? freeTurn && !_followsMemory(position) && _turnEnds(position) : _endOnTurn(along));
     _refresh();
     plans.feed(position, speedMs, heading);
     _feedExit(limits, position, heading);
@@ -248,11 +249,13 @@ class SpeedWatch {
 
   /// The own limit ends by itself when the car has passed a turn, an exit, a
   /// ramp or a roundabout of the route that lay ahead when the limit began.
-  /// Nothing is said. Returns true if it ended.
+  /// Nothing is said. Returns true if it ended. A remembered limit goes on
+  /// through the turns of the drive it was saved on.
   bool _endOnTurn(double along) {
     final route = _route;
     if (route == null) return false;
-    final since = _since ??= along;
+    final memory = _fromMemory, known = memory != null && _remembered.contains(memory);
+    final since = math.max(_since ??= along, known ? memory.followed : 0.0);
     final step = passedTurn(route.steps, since, along);
     if (step == null) return false;
     return _turnEnds(step.maneuver.location, step: step.maneuver);

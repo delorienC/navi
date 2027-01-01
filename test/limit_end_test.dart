@@ -268,7 +268,7 @@ void main() {
       expect(watch.own.sign, isNull); // no limits loaded without a route: nothing to set
     });
 
-    test('a remembered stretch of an earlier drive ends at a turn as well', () async {
+    test('a remembered stretch goes on through a turn it was driven through, up to its end', () async {
       watch.start(_routeWith('depart'));
       await _settle();
       drive(300);
@@ -282,6 +282,8 @@ void main() {
       drive(400);
       expect(watch.own.sign, 30);
       drive(1030);
+      expect(watch.own.sign, 30);
+      drive(1850);
       expect(watch.own.active, isFalse);
     });
 
