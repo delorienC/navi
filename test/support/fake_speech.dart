@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:navi/logic/listen_health.dart';
 import 'package:navi/services/speech_listener.dart';
 
@@ -11,6 +12,9 @@ class FakeSpeech implements SpeechListener {
   void Function()? _failure;
   @override
   void Function(MicTrouble? trouble, String error)? onTrouble;
+
+  @override
+  final ValueNotifier<bool> headset = ValueNotifier(false);
 
   @override
   Future<bool> hasPermission() async => permitted;

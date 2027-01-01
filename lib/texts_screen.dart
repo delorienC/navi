@@ -57,6 +57,8 @@ class ScreenTexts {
   static const centre = 'Zentrieren';
   static const micHearsWord = 'Mikrofon hört ein Wort';
   static const micListens = 'Mikrofon hört zu';
+  static const headsetHearsWord = 'Headset hört ein Wort';
+  static const headsetListens = 'Headset hört zu';
 
   // Head-up view.
   static const showNormal = 'Normal anzeigen';

@@ -77,6 +77,7 @@ Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von u
 
 **Sprache und eigene Schilder**
 - Tempolimits, Baustellen und Schilder per Sprache merken, zum Beispiel „Tempolimit 50“; eigene Angaben gehen vor denen der Karte und bleiben auf dem Handy
+- Mikrofon über ein Bluetooth-Headset: Ist eines verbunden, hört Navi von selbst darüber (Android ab Version 12). Solange das Mikrofon an ist, klingen Musik und Ansagen im Headset wie beim Telefonieren
 - Testmodus: schreibt mit, was Navi hört, versteht und tut, damit sich eine Fahrt danach auswerten lässt. Aus, bis man ihn einschaltet
 - Akkuverbrauch je Fahrt, auch getrennt nach Ansicht und Mikrofon. Gemessen wird das ganze Handy, nicht Navi allein; am Ladekabel wird nicht gemessen. Nur Android
 

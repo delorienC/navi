@@ -32,12 +32,13 @@ class MicStatus extends StatelessWidget {
 
   Widget _sign() {
     return ListenableBuilder(
-      listenable: mic,
+      listenable: Listenable.merge([mic, mic.headset]),
       builder: (context, _) {
         final problem = mic.problem;
         if (!mic.on && problem == null) return const SizedBox.shrink();
         final hearing = mic.state == MicState.hearing;
         final deaf = mic.trouble != null;
+        final headset = mic.headset.value;
         final ring = problem != null || deaf ? hazardRed : (hearing ? navGreen : Colors.white);
         return Padding(
           padding: EdgeInsets.only(left: mirrored ? 0 : 8, right: mirrored ? 8 : 0),
@@ -47,8 +48,8 @@ class MicStatus extends StatelessWidget {
                 (deaf
                     ? MicTexts.deafState
                     : hearing
-                    ? ScreenTexts.micHearsWord
-                    : ScreenTexts.micListens),
+                    ? (headset ? ScreenTexts.headsetHearsWord : ScreenTexts.micHearsWord)
+                    : (headset ? ScreenTexts.headsetListens : ScreenTexts.micListens)),
             excludeSemantics: true,
             child: AnimatedContainer(
               key: const ValueKey('mic-indicator'),
@@ -61,7 +62,7 @@ class MicStatus extends StatelessWidget {
                 border: Border.all(color: ring, width: hearing ? 5 : 3),
               ),
               child: Icon(
-                problem != null ? Icons.mic_off : Icons.mic,
+                problem != null ? Icons.mic_off : (headset ? Icons.headset_mic : Icons.mic),
                 color: problem != null ? hazardRed : Colors.white,
                 size: 22,
               ),

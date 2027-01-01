@@ -20,6 +20,7 @@ class MainActivity : FlutterActivity() {
         AudioManager.STREAM_SYSTEM,
     )
     private val mutedByUs = mutableListOf<Int>()
+    private var headset: HeadsetMic? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -31,6 +32,16 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        val headsetChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "navi/headset_mic")
+        val mic = HeadsetMic(applicationContext) { headsetChannel.invokeMethod("used", it) }
+        headset = mic
+        headsetChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "use" -> { mic.want(true); result.success(null) }
+                "release" -> { mic.want(false); result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
         // Which folder is safe for the test log depends on the version.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "navi/device")
             .setMethodCallHandler { call, result ->
@@ -93,6 +104,22 @@ class MainActivity : FlutterActivity() {
             }
         }
         mutedByUs.clear()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        headset?.show(true)
+    }
+
+    override fun onStop() {
+        headset?.show(false)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        headset?.close()
+        headset = null
+        super.onDestroy()
     }
 
     override fun onPause() {
