@@ -209,6 +209,34 @@ enum SignKind {
     greenArrow,
   }.contains(this);
 
+  /// Warns of something on the next stretch: it still matters when the sign is passed.
+  bool get warns => const {
+    trafficLight,
+    zebra,
+    railCrossing,
+    children,
+    wildlife,
+    curve,
+    slippery,
+    uphill,
+    downhill,
+    skid,
+    danger,
+    rockfall,
+    oncoming,
+    pedestrians,
+    narrow,
+    narrowRight,
+    narrowLeft,
+    curveRight,
+    curveLeft,
+    doubleCurveRight,
+    doubleCurveLeft,
+    jamDanger,
+    unevenRoad,
+    chippings,
+  }.contains(this);
+
   /// The bans that end here.
   Set<SignKind> get ends => switch (this) {
     allEnd => const {noOvertaking, noOvertakingTrucks},

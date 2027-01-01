@@ -62,8 +62,14 @@ abstract final class SignArch {
   /// picture. Too close to an edge it stays as near as it may be, and [off] tells where.
   static ({Offset end, RoadOff? off}) endAt(Offset at, double width, double height) {
     final (:whole, :long) = _size(width, height);
-    final x = (at.dx - .5) * width / long, y = (at.dy * height - whole / 2) / long;
-    final aside = width / 2 / long - beside;
+    return within(Offset((at.dx - .5) * width / long, (at.dy * height - whole / 2) / long), width, height);
+  }
+
+  /// The same for an [end] of the road that is known already.
+  static ({Offset end, RoadOff? off}) within(Offset wanted, double width, double height) {
+    final (:whole, :long) = _size(width, height);
+    final Offset(dx: x, dy: y) = wanted;
+    final aside = math.max(0.0, width / 2 / long - beside);
     final highest = gapUp - whole / 2 / long, lowest = (down - below) * whole / long;
     final end = Offset(x.clamp(-aside, aside), y.clamp(highest, lowest));
     final off = x < -aside

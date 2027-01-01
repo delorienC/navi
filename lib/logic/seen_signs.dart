@@ -49,6 +49,8 @@ TimeWindow? hoursOf(SignPlate? plate) {
 String seenName(Seen what, [SignPlate? plate]) {
   final name = _nameOf(what), kmh = what.kmh, hours = hoursOf(plate);
   if (kmh != null && hours != null) return LengthTexts.limitName(kmh, hours.label);
+  final ahead = beginsIn(what, plate);
+  if (ahead != null) return CameraTexts.ahead(name, LengthTexts.shown(ahead));
   return switch (plate) {
     (kind: PlateKind.length, :final value) => CameraTexts.lasting(name, LengthTexts.shown(value)),
     (kind: PlateKind.distance, :final value) when _begins(what) => CameraTexts.ahead(name, LengthTexts.shown(value)),
@@ -57,7 +59,25 @@ String seenName(Seen what, [SignPlate? plate]) {
 }
 
 /// Signs that stand before the place they tell of, if the plate says how far.
-bool _begins(Seen what) => what.kmh != null || what.sign == SeenSign.roadworks;
+bool _begins(Seen what) => what.kmh != null || what.sign == SeenSign.roadworks || _tellsAhead(what);
+
+bool _tellsAhead(Seen what) => switch (what.sign) {
+  final sign? => switch (kindOf(sign)) {
+    final kind? => kind.warns || kind == SignKind.giveWay || kind == SignKind.stop,
+    null => false,
+  },
+  null => false,
+};
+
+/// A light has no length: "↑ 200 m ↑" below it was read wrongly and is how far it is.
+bool _onePlace(Seen what) => what.sign != null && (kindOf(what.sign!)?.atOnePlace ?? false);
+
+/// How far (m) ahead of the sign [what] is what it tells of, null if [plate] does not say.
+int? beginsIn(Seen what, SignPlate? plate) => switch (plate) {
+  (kind: PlateKind.distance, :final value) when _tellsAhead(what) => value,
+  (kind: PlateKind.length, :final value) when _onePlace(what) && _tellsAhead(what) => value,
+  _ => null,
+};
 
 String _nameOf(Seen what) => switch (what) {
   (kmh: final kmh?, sign: _) => CameraTexts.limit(kmh),
@@ -74,7 +94,7 @@ List<VoiceCommand> commandsFor(Seen what, {SignPlate? plate, required bool inRoa
   return switch (plate) {
     (kind: PlateKind.lorries, value: _) => const [],
     (kind: PlateKind.hours, value: _) when kmh != null => [SetLimit(kmh, hoursOf(plate))],
-    (kind: PlateKind.length, :final value) => [
+    (kind: PlateKind.length, :final value) when !_onePlace(what) => [
       for (final c in plain)
         if (c is StartRoadworks)
           StartRoadworks(null, value)

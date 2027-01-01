@@ -303,6 +303,10 @@ class _Spot extends StatelessWidget {
     final names = spot.signs.map((s) => s.kind.semantics).join(GameTexts.and);
     final left = spot.left;
     if (left != null) return LengthTexts.restSemantics(names, restSpokenMeters(left));
+    // See signSpotsNear: 0 m stands for what holds here, and for what is read right now.
+    if (spot.behind && spot.meters == 0) {
+      return spot.signs.first.id < 0 ? GameTexts.signComesSemantics(names) : GameTexts.signHoldsSemantics(names);
+    }
     return spot.behind
         ? GameTexts.signMapBehindSemantics(names)
         : GameTexts.signMapSemantics(names, formatDistance(spot.meters));

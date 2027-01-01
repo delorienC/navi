@@ -29,6 +29,13 @@ extension VoiceControlCamera on VoiceControl {
     if (!bannerSeen) _show(text, stays: seenFor);
   }
 
+  /// A word on the camera itself. False while something else is told: it can wait.
+  bool tellAim(String text) {
+    if (_banner != null) return false;
+    _show(text, stays: readFor);
+    return true;
+  }
+
   void _clearBanner() {
     _bannerTimer?.cancel();
     _banner = _seenBack = null;
@@ -77,6 +84,12 @@ extension VoiceControlCamera on VoiceControl {
         final end = c is EndRoadworks ? _worksBack() : null;
         await _actions.car.tripInputs.heardFrom(CameraTexts.heard, () => _run(c), picture: cut);
         if (end != null) _actions.remember(end);
+      }
+      final ahead = beginsIn(what, plate), here = _actions.here(null);
+      if (ahead != null && here != null) game.begins(kindOf(what.sign!)!, here.at, here.bearing, ahead);
+      // "Vorfahrt" counts until the junction; where none is known, as far as it may be.
+      if (what.sign == SeenSign.priority && here != null && _actions.junctionFor(SignKind.priority, here.at) == null) {
+        game.showFor(SignKind.priority, here.at, here.bearing, _actions.car.limits.inTown ? 50 : 250);
       }
       final undo = _actions.undoSince(before);
       final made = {for (final e in inputs.entries) e.id}.difference(had);

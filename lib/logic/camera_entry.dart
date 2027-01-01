@@ -8,7 +8,9 @@ import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../services/speed_way.dart';
 import '../texts_camera.dart';
 import 'camera_side.dart';
+import 'game/sign_kind.dart';
 import 'navi_controller.dart';
+import 'seen_signs.dart';
 import 'sign_sightings.dart';
 import 'trip_inputs.dart';
 import 'voice_control.dart';
@@ -78,6 +80,15 @@ class CameraEntry {
     final ahead = (_pixelMetres / sign.last.ring.diameter).clamp(0.0, _farthest);
     _waiting.add((sign: sign, at: at, ahead: ahead));
   }
+
+  /// The signs that were read and are not put in yet: those [open] in view and those the
+  /// car is not beside. Limits are not among them: they hold from their place on.
+  List<SignKind> coming(Iterable<SignSighting> open) => {
+    for (final s in open.followedBy(_waiting.map((w) => w.sign)))
+      if (s.what?.sign case final sign?
+          when !CameraSide.elsewhere(s) && !s.follows && s.plate?.kind != PlateKind.lorries)
+        ?kindOf(sign),
+  }.toList();
 
   /// The car is at a new place.
   void drive(NaviController c) {

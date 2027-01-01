@@ -427,7 +427,7 @@ void main() {
         // Shares of the picture as it stands, not as the sensor gave it.
         final (w, h) = (wide ? 360.0 : 240.0, wide ? 162.0 : 192.0);
         expect(arch.arch, SignArch.of(w, h), reason: 'the road ends in the middle at first');
-        expect(find.text(CameraTexts.alignHint), findsOneWidget);
+        expect(find.textContaining('Tippen stellt scharf'), findsOneWidget);
         expect(find.text(CameraTexts.saw('Tempo 30')), findsOneWidget);
         expect(find.text(CameraTexts.focusFree), findsOneWidget);
         // Upright on the screen the sign is on the right, in the upper part.
@@ -501,7 +501,10 @@ void main() {
         await settle();
         tester.takeException(); // the other way round is another test
         expect(tester.widget<CameraPicture>(find.byType(CameraPicture)).pulling, isFalse);
-        expect((await SharedPreferences.getInstance()).getStringList('camera_ends')!.single, startsWith('$rotation '));
+        expect(
+          (await SharedPreferences.getInstance()).getStringList('camera_ends_held')!.single,
+          startsWith('$rotation '),
+        );
         await again.up();
         tester.view.physicalSize = size;
         await settle();
@@ -614,7 +617,7 @@ void main() {
       watch.change(() => watch.sight = poor);
       await tester.pump();
       expect(find.text(words), findsOneWidget);
-      expect(find.text(CameraTexts.alignHint), findsNothing);
+      expect(find.textContaining('Tippen stellt scharf'), findsNothing);
     }
     await _shot(tester, 'ausrichten-schlecht');
   });

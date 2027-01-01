@@ -12,10 +12,12 @@ import 'camera_aim.dart';
 import 'camera_entry.dart';
 import 'camera_marks.dart';
 import 'camera_notes.dart';
+import 'camera_pose.dart';
 import 'camera_sight.dart';
 import 'camera_tally.dart';
 import 'camera_told.dart';
 import 'camera_tuning.dart';
+import 'game/sign_game.dart';
 import 'navi_controller.dart';
 import 'sign_sightings.dart';
 import 'test_log.dart';
@@ -23,6 +25,7 @@ import 'voice_control.dart';
 import 'works_gone.dart';
 
 export 'camera_marks.dart' show SignMark;
+export 'camera_pose.dart' show AimState;
 
 part 'camera_watch_align.dart';
 
@@ -34,7 +37,7 @@ enum CameraTrouble { denied, failed }
 /// is kept until it is checked (SignPictures).
 class CameraWatch extends ChangeNotifier {
   /// The one of the app; the screens read it.
-  static CameraWatch instance = CameraWatch(PlatformSignCamera(), log: TestLog.instance);
+  static CameraWatch instance = CameraWatch(PlatformSignCamera(), log: TestLog.instance, pose: CameraPose.device());
 
   /// The time from picture to picture; above [fast] (m/s) a sign is soon gone.
   static const slowly = Duration(milliseconds: 250), quickly = Duration(milliseconds: 125);
@@ -99,6 +102,16 @@ class CameraWatch extends ChangeNotifier {
 
   /// How the last picture of the camera lay, in degrees.
   int _rotation = 0;
+  double _wide = 0, _high = 0; // of an upright picture
+
+  final CameraPose _pose;
+  Object? _fixed; // the last place: a new one is a new fix
+  AimState? _aimWas;
+  DateTime? _aimSince;
+  bool _aimTold = false;
+
+  /// So long the arch does not fit before the driver is told.
+  static const troubleFor = Duration(seconds: 30);
 
   CameraTrouble? trouble;
   bool _dismissed = false;
@@ -109,7 +122,9 @@ class CameraWatch extends ChangeNotifier {
   /// The signs in it.
   final marks = ValueNotifier<List<SignMark>>(const []);
 
-  CameraWatch(this._camera, {this._log, DateTime Function()? now}) : _now = now ?? DateTime.now;
+  CameraWatch(this._camera, {this._log, DateTime Function()? now, CameraPose? pose})
+    : _now = now ?? DateTime.now,
+      _pose = pose ?? CameraPose.blind(now ?? DateTime.now);
 
   /// False on a phone without this test.
   bool get available => _camera.available;
@@ -183,13 +198,19 @@ class CameraWatch extends ChangeNotifier {
     final driving = (c.navigating || c.free.active) && !arrived && !c.simulating;
     if (driving != _driving) {
       _driving = driving;
-      _dismissed = false;
+      _dismissed = _aimTold = false;
       if (driving) trouble = null; // a new drive, a new try
       _forget();
     }
     if (_running && !_aligning && !_hidden) {
       _entry.drive(c);
       _works.drive(c);
+      _showComing();
+    }
+    if (_running) {
+      if (!c.simulating && !identical(c.me, _fixed)) _pose.speed(c.speed, c.heading);
+      _fixed = c.me;
+      _tellAim(c);
     }
     // The page and the sheet look whether the car stands.
     if (_aligning || standing != _stood) notifyListeners();
@@ -212,7 +233,9 @@ class CameraWatch extends ChangeNotifier {
     _tally = CameraTally();
     _log?.add('camera', {'state': how.name});
     notifyListeners();
-    if (_running) unawaited(_look(++_round));
+    if (!_running) return;
+    unawaited(_pose.start());
+    unawaited(_look(++_round));
   }
 
   static CameraTrouble? _troubleOf(CameraStart how) => switch (how) {
@@ -229,15 +252,20 @@ class CameraWatch extends ChangeNotifier {
     trouble = why;
     _forget();
     marks.value = const [];
+    _pose.stop();
     unawaited(_camera.stop());
     _log?.add('camera', {'state': why == null ? 'off' : 'failed', ..._tally.toJson()});
     if (!_disposed) notifyListeners();
   }
 
+  /// The list shows what was read before the car is beside it.
+  void _showComing() => _c?.game.inSight = _entry.coming(_sightings.open);
+
   /// What was seen so far does not count any more.
   void _forget() {
     _sightings.clear();
     _entry.clear();
+    if (_c case final c? when !c.isDisposed) c.game.inSight = const [];
     _works.clear();
     _notes.clear();
     _sight.clear();
@@ -267,7 +295,7 @@ class CameraWatch extends ChangeNotifier {
   Future<void> _flow(int round) async {
     final small = await _camera.frame(step: _previewStep);
     if (!_came(small, round)) return;
-    if (small != null) _rotation = small.rotation;
+    if (small != null) _sized(small.width, small.height, small.rotation);
     if (_aligning) preview.value = small;
     final last = _lookedAt;
     if (last != null && _now().difference(last) < _lookEvery) return;
@@ -292,7 +320,7 @@ class CameraWatch extends ChangeNotifier {
     if (all) _allAt = _now();
     final view = await _camera.look(all: all, end: roadEnd);
     if (!_came(view, round) || view == null) return;
-    _rotation = view.rotation;
+    _sized(view.width, view.height, view.rotation);
     _judge(view, all);
     final (:noticed, :read, :gone, :lost) = _sightings.add(
       view.looks,
@@ -312,6 +340,7 @@ class CameraWatch extends ChangeNotifier {
       gone.forEach(_entry.add);
       final c = _c;
       if (c != null) _entry.drive(c); // the car may be beside it by now
+      _showComing();
       return;
     }
     noticed.forEach(_notes.noticed);

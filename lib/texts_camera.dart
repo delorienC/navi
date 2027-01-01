@@ -53,7 +53,18 @@ class CameraTexts {
   static const wrongSemantics = 'Falsch erkannt. Du wählst das richtige Schild oder die richtige Zahl.';
 
   static const align = 'Kamera ausrichten';
-  static const alignHint = 'Zieh den Strich ans Ende der Straße. Tippen stellt scharf.';
+
+  /// Where the arch is, above the picture: found by the phone, by the driver, or not.
+  static const aimHeight = 'Höhe passt, die Seite folgt beim Fahren. Tippen stellt scharf.';
+  static const aimDone = 'Kamera ist ausgerichtet. Tippen stellt scharf.';
+  static const aimFailed = 'Geht nicht von selbst. Zieh den Strich ans Straßenende. Tippen stellt scharf.';
+  static const aimByHand = 'Von Hand eingestellt. Gilt, solange das Handy so steht. Tippen stellt scharf.';
+  static const aimBlind = 'Neigung nicht messbar. Zieh den Strich ans Straßenende. Tippen stellt scharf.';
+  static const aimFlat = 'Handy liegt flach. Stell es aufrecht, mit der Kamera zur Straße.';
+
+  /// The same in short, once on a drive.
+  static const aimed = 'Kamera ist ausgerichtet';
+  static const aimLater = 'Kamera im Stand ausrichten';
 
   /// Actions of a screen reader that move the handle by a step.
   static const moveLeft = 'Strich nach links';
@@ -73,7 +84,7 @@ class CameraTexts {
   static const sharp = 'Scharfgestellt. Bleibt so für alle Fahrten.';
   static const notSharp = 'Nicht scharf geworden. Tippe noch einmal.';
   static const focusFree = 'Schärfe: auf die Ferne';
-  static const aimBySelf = 'Zurück auf Mitte und Ferne';
+  static const aimBySelf = 'Wieder selbst ausrichten';
 
   /// What the sign of the camera says to a screen reader, one per state.
   static const runs = 'Schilder-Kamera läuft.';

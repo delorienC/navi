@@ -12,8 +12,9 @@ import 'camera_badges.dart';
 import 'camera_picture.dart';
 
 /// Shows what Navi looks at, with a frame around each sign, and lets the driver
-/// choose what is sharp, with a tap, and pull the arch to where the road ends. Only while the car stands: as soon as it rolls the page
-/// closes.
+/// choose what is sharp, with a tap. The phone finds by itself where the road ends; the
+/// driver may pull the arch there, too. Only while the car stands: as soon as it rolls
+/// the page closes.
 class CameraAlignPage extends StatefulWidget {
   const CameraAlignPage({super.key});
 
@@ -173,26 +174,39 @@ class _CameraAlignPageState extends State<CameraAlignPage> {
     ),
   );
 
-  /// What to do, that the road ends too close to an edge, or why the camera sees poorly.
+  static const _calm = {AimState.aligned, AimState.height, AimState.byHand};
+
+  /// How the arch is aligned, that the road ends too close to an edge, or why the camera sees poorly.
   /// As high as the longest of them, so that the picture does not jump.
   Widget _hint() {
-    final off = _off, poor = _watch.poor;
-    final now = off != null ? _offText(off) : (poor != null ? _reason(poor) : CameraTexts.alignHint);
-    final texts = {CameraTexts.alignHint, ...RoadOff.values.map(_offText), ...PoorSight.values.map(_reason)}.toList();
+    final off = _off ?? _watch.aimOff, poor = _watch.poor, state = _watch.aimState;
+    final now = off != null ? _offText(off) : (poor != null ? _reason(poor) : _stateText(state));
+    final calm = off == null && poor == null && _calm.contains(state);
+    final texts = {
+      ...AimState.values.map(_stateText),
+      ...RoadOff.values.map(_offText),
+      ...PoorSight.values.map(_reason),
+    }.toList();
     return Semantics(
-      liveRegion: off != null || poor != null,
+      liveRegion: !calm || state == AimState.aligned,
       child: IndexedStack(
         index: texts.indexOf(now),
         children: [
           for (final text in texts)
-            Text(
-              text,
-              style: TextStyle(fontSize: 16, fontWeight: text == CameraTexts.alignHint ? null : FontWeight.w600),
-            ),
+            Text(text, style: TextStyle(fontSize: 16, fontWeight: calm ? null : FontWeight.w600)),
         ],
       ),
     );
   }
+
+  static String _stateText(AimState state) => switch (state) {
+    AimState.byHand => CameraTexts.aimByHand,
+    AimState.aligned => CameraTexts.aimDone,
+    AimState.height => CameraTexts.aimHeight,
+    AimState.edge || AimState.failed => CameraTexts.aimFailed,
+    AimState.flat => CameraTexts.aimFlat,
+    AimState.blind => CameraTexts.aimBlind,
+  };
 
   static String _offText(RoadOff off) => switch (off) {
     RoadOff.left => CameraTexts.offLeft,

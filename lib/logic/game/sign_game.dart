@@ -15,6 +15,7 @@ import 'sign_run.dart';
 import 'sign_spots.dart';
 import '../way_ahead.dart';
 
+part 'sign_game_drive.dart';
 part 'sign_game_kept.dart';
 part 'sign_game_points.dart';
 
@@ -108,6 +109,8 @@ class SignGame extends ChangeNotifier {
     _changed();
   }
 
+  List<RoadSign> _inSight = const [];
+
   /// What the column next to the speed shows at [me]; empty while off.
   List<SignSpot> spotsNear(
     LatLng me,
@@ -124,28 +127,13 @@ class SignGame extends ChangeNotifier {
           inTown: inTown,
           max: max,
           left: _runs.left,
+          warnings: _runs.warnings,
+          inSight: _inSight,
           said: {..._fresh.keys}..removeAll(_unscored),
           showFrom: before,
           onWay: onWay,
         )
       : const [];
-
-  /// One fix of [c]: counts down the signs with a length.
-  void drive(NaviController c) {
-    final pos = c.me;
-    _speed = c.speed;
-    if (!shows || pos == null) return;
-    _runs.drive(
-      _signs,
-      pos,
-      c.heading,
-      speedMs: c.speed,
-      route: c.engine?.route,
-      along: c.along,
-      offRoute: c.nav?.offRoute ?? false,
-      wayId: c.limits.wayId(pos, c.heading),
-    );
-  }
 
   /// The sign of [kind] saved at [at] holds [meters] from its place on, from
   /// now and on later passes. Returns how it was before, null if there is none.
