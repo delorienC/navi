@@ -62,6 +62,7 @@ extension SpeedWatchTrails on SpeedWatch {
   /// The own limit is off: close its stretch and forget the saved value.
   void _ended(LatLng? at, {bool turned = false}) {
     _since = null;
+    _seen.clear();
     _closeTrail(at, turned: turned);
     _length = null;
     unawaited(_storage.clearOwnLimit());

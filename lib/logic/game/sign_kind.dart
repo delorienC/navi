@@ -238,6 +238,15 @@ enum SignKind {
     chippings,
   }.contains(this);
 
+  /// How long it stays in the list behind its place, null for not at all.
+  SignStay? get stays => switch (this) {
+    curve || curveRight || curveLeft || doubleCurveRight || doubleCurveLeft => SignStay.bend,
+    priority || priorityRoad || giveWay || stop => SignStay.junction,
+    trafficLight || zebra || railCrossing => SignStay.place,
+    noOvertaking => SignStay.ban,
+    _ => warns ? SignStay.stretch : null,
+  };
+
   /// What ends here.
   Set<SignKind> get ends => switch (this) {
     allEnd => const {noOvertaking, noOvertakingTrucks},
@@ -249,4 +258,22 @@ enum SignKind {
 
   /// Name for screen readers.
   String get semantics => _spoken ?? label;
+}
+
+/// How long a sign without a length is shown behind its place.
+enum SignStay {
+  /// For a while: nothing tells where it ends.
+  stretch,
+
+  /// Until the bend is driven.
+  bend,
+
+  /// Until the car is past the next junction.
+  junction,
+
+  /// Until the car is at what it tells of.
+  place,
+
+  /// Until its end sign, or a turn.
+  ban,
 }

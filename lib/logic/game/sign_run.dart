@@ -6,12 +6,13 @@ import '../../models.dart';
 import '../../services/geo_math.dart';
 import '../limit_turn.dart';
 import '../turn_detector.dart';
+import 'bend_watch.dart';
 import 'road_sign.dart';
 import 'sign_kind.dart';
 
 class _Run {
   final SignKind kind;
-  final int length;
+  int length;
   double driven;
 
   /// Nothing tells how long it holds: [length] is only how long it is shown.
@@ -19,15 +20,24 @@ class _Run {
 
   /// What it warns of begins so far (m) behind the sign, null if nothing tells.
   final int? begins;
-  _Run(this.kind, this.length, this.driven, {this.guessed = false, this.begins});
+
+  /// Where the sign stands, until the junction behind it is known; null for other signs.
+  LatLng? before;
+  final BendWatch? bend;
+  _Run(this.kind, this.length, this.driven, {this.guessed = false, this.begins, this.before, this.bend});
+
+  /// What it tells of, if that is a place the map may know.
+  SignKind? get place => guessed && kind.stays == SignStay.place
+      ? (kind == SignKind.trafficLight ? SignKind.trafficLightHere : kind)
+      : null;
 }
 
 /// The signs with a length that hold now ("Wild 1,2 km"): each begins at its
 /// sign, counts down with the way driven and ends after its length, at a turn
 /// or when the route is left, like a limit. One per kind.
 ///
-/// A warning without a length is shown for a while, too: it stands before what it
-/// warns of.
+/// Others without a length are shown as long as they matter, see [SignStay]: until the
+/// bend is driven, the junction passed or the crossing reached, else for a while.
 class SignRuns {
   /// A sign passed within this distance (m) begins to hold.
   static const reach = 30.0;
@@ -38,8 +48,21 @@ class SignRuns {
   /// How far (m) a warning without a length is shown behind its sign.
   static const warned = 500, warnedInTown = 200;
 
-  /// The warned light is reached within this distance (m).
-  static const _atLight = 20.0;
+  /// So far (m) behind its sign a bend is driven, a junction passed: if nothing tells.
+  static const bendWithin = 500, junctionWithin = 200;
+
+  /// The car is past a junction this far (m) behind its middle.
+  static const pastJunction = 20;
+
+  /// Nobody is told farther than this (m) behind its sign that overtaking is forbidden:
+  /// the end may have been missed.
+  static const banned = 10000;
+
+  /// A warned place is reached within this distance (m).
+  static const _atPlace = 20.0;
+
+  /// The metres from a place on the way to the next junction, null if none is known.
+  double? Function(LatLng at)? junctionAfter;
 
   final _runs = <int, _Run>{};
   final _passed = <int, LatLng>{};
@@ -64,26 +87,30 @@ class SignRuns {
         },
   };
 
-  /// True while the car looks for the light it was warned of.
-  bool get awaitsLight => _runs.values.any((r) => r.guessed && r.kind == SignKind.trafficLight);
+  /// The places the car was warned of and looks for: lights and crossings.
+  Set<SignKind> get awaits => {for (final r in _runs.values) ?r.place};
 
-  /// The car is at [lights]: nobody has to be warned of them any more.
-  /// One right behind the sign is not the one it warns of.
-  void atLights(Iterable<LatLng> lights) {
+  /// The car comes to places of [kind]: nobody has to be warned of them any more.
+  /// A light right behind the sign is not the one it warns of; a crossing is.
+  void atPlaces(SignKind kind, Iterable<LatLng> places) {
     final pos = _pos;
-    if (pos == null || !lights.any((l) => distanceMeters(l, pos) <= _atLight)) return;
-    bool there(_Run r) => r.driven >= math.max(2 * _atLight, (r.begins ?? 0) / 2);
-    _runs.removeWhere((_, r) => r.guessed && r.kind == SignKind.trafficLight && there(r));
+    if (pos == null || !places.any((l) => distanceMeters(l, pos) <= _atPlace)) return;
+    final least = kind == SignKind.trafficLightHere ? 2 * _atPlace : 0.0;
+    _runs.removeWhere((_, r) => r.place == kind && r.driven >= math.max(least, (r.begins ?? 0) / 2));
   }
 
   /// [sign] holds from its place on; the car may have driven on already. [begins]: what
   /// it tells of is so far (m) ahead of it, as the plate below it says.
-  /// [shownFor]: how long it is shown, if nothing else tells.
-  void start(RoadSign sign, {int? begins, int? shownFor}) {
-    final known = sign.length;
-    final shown = shownFor ?? (_inTown ? warnedInTown : warned);
+  void start(RoadSign sign, {int? begins}) {
+    final known = sign.length, stays = sign.kind.stays;
+    final shown = switch (stays) {
+      SignStay.junction => junctionWithin,
+      SignStay.bend => bendWithin,
+      SignStay.ban => banned,
+      _ => _inTown ? warnedInTown : warned,
+    };
     final length = begins == null
-        ? known ?? (sign.kind.warns || shownFor != null ? shown : null)
+        ? known ?? (stays == null ? null : shown)
         : begins + (sign.kind.atOnePlace ? 0 : known ?? shown);
     if (length == null) return;
     _runs.removeWhere((_, r) => r.kind == sign.kind);
@@ -91,7 +118,16 @@ class SignRuns {
     final pos = _pos;
     final driven = pos == null ? 0.0 : distanceMeters(sign.at, pos);
     if (driven >= length) return;
-    _runs[sign.id] = _Run(sign.kind, length, driven, guessed: begins != null || known == null, begins: begins);
+    final guessed = begins != null || known == null;
+    _runs[sign.id] = _Run(
+      sign.kind,
+      length,
+      driven,
+      guessed: guessed,
+      begins: begins,
+      before: known == null && begins == null && stays == SignStay.junction ? sign.at : null,
+      bend: guessed && stays == SignStay.bend ? BendWatch(sign.kind) : null,
+    );
     // A turn that has begun still ends a sign with a length that holds already.
     if (_runs.values.every((r) => r.guessed) || !_runs[sign.id]!.guessed) _turns.markStart();
   }
@@ -104,10 +140,10 @@ class SignRuns {
   /// [reach]; one still ahead ends the bans when the car is there.
   void said(RoadSign sign) {
     final pos = _pos, bearing = sign.bearing;
-    if ((sign.kind.ends.isEmpty && !sign.kind.warns) || pos == null) return;
+    if ((sign.kind.ends.isEmpty && sign.kind.stays == null) || pos == null) return;
     final ahead = bearing != null && angleBetween(bearing, bearingDegrees(pos, sign.at)) < 90;
     if (ahead && distanceMeters(pos, sign.at) > 5) return;
-    if (sign.kind.warns) return start(sign);
+    if (sign.kind.stays != null) return start(sign);
     _passed[sign.id] = sign.at;
     _end(sign.kind);
   }
@@ -149,6 +185,8 @@ class SignRuns {
     final step = last == null ? 0.0 : distanceMeters(last, pos);
     _runs.removeWhere((_, r) {
       r.driven += step;
+      _untilJunction(r);
+      if (r.bend?.drive(step, heading) ?? false) return true;
       if (r.driven >= r.length || turned || leftRoute) return true;
       return onRoute && passedTurn(route.steps, along - r.driven, along) != null;
     });
@@ -156,12 +194,20 @@ class SignRuns {
     if (last != null) _pass(signs, last, pos, heading);
   }
 
+  /// The roads may be known only some way behind the sign.
+  void _untilJunction(_Run r) {
+    final at = r.before, far = at == null ? null : junctionAfter?.call(at);
+    if (far == null) return;
+    r.before = null;
+    r.length = math.min(r.length, far.round() + pastJunction);
+  }
+
   void _pass(List<RoadSign> signs, LatLng from, LatLng to, double? heading) {
     final line = [from, to];
     final along = cumulativeDistances(line);
     if (along.last < 1) return;
     for (final s in signs) {
-      if ((s.length == null && s.kind.ends.isEmpty && !s.kind.warns) ||
+      if ((s.length == null && s.kind.ends.isEmpty && s.kind.stays == null) ||
           _passed.containsKey(s.id) ||
           !RoadSign.sameWay(s.bearing, heading)) {
         continue;

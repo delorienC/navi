@@ -75,6 +75,12 @@ class WayWatch {
     return way == null ? null : JunctionsAhead.place(kind, at, way, ways);
   }
 
+  /// Metres from [at] to the next junction of the way with [ways]; null if none is known.
+  double? junctionAfter(LatLng at, Iterable<SpeedWay> ways) {
+    final way = _way;
+    return way == null ? null : JunctionsAhead.after(at, way, ways);
+  }
+
   bool get busy => _busy;
 
   /// Metres from the car to a sign on the way (negative once passed), null if
