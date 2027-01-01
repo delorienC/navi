@@ -7,6 +7,7 @@ import '../logic/hearing_gate.dart';
 import '../logic/listen_backoff.dart';
 import '../logic/listen_choice.dart';
 import '../logic/listen_health.dart';
+import '../logic/listen_turn.dart';
 import '../logic/sentence_collector.dart';
 import '../logic/test_log.dart';
 import '../logic/voice_command.dart';
@@ -44,8 +45,9 @@ abstract class SpeechListener {
 /// and, in a dead spot, the one on the device. Android ends every listening after a
 /// pause, so it is started again at once; only final sentences are taken.
 class PlatformSpeechListener implements SpeechListener {
-  final SpeechToText _stt = SpeechToText();
+  final SpeechToText _stt;
   final ListenBackoff _backoff = ListenBackoff();
+  final ListenTurn _turn;
   final SentenceCollector _sentences = SentenceCollector();
   final HearingGate _gate = HearingGate();
   Timer? _settle;
@@ -68,8 +70,10 @@ class PlatformSpeechListener implements SpeechListener {
   void Function()? _onFailure;
 
   /// [voice]: listening never starts while it speaks.
-  PlatformSpeechListener({VoiceService? voice, BeepMuter? muter})
-    : _beep = BeepGuard(muter ?? PlatformBeepMuter(), () => voice?.speaking ?? false);
+  PlatformSpeechListener({VoiceService? voice, BeepMuter? muter, SpeechToText? recogniser, DateTime Function()? now})
+    : _stt = recogniser ?? SpeechToText(),
+      _turn = ListenTurn(now: now),
+      _beep = BeepGuard(muter ?? PlatformBeepMuter(), () => voice?.speaking ?? false);
 
   @override
   Future<bool> hasPermission() async {
@@ -118,6 +122,7 @@ class PlatformSpeechListener implements SpeechListener {
     if (!_active) return;
     if (_stt.isListening) return _scheduleRestart(const Duration(seconds: 2)); // never give up on it
     _choice.begins();
+    final clears = _turn.begins();
     _watch?.cancel();
     _watch = Timer(hangsAfter, _unhang);
     try {
@@ -126,7 +131,9 @@ class PlatformSpeechListener implements SpeechListener {
           onResult: (r) {
             _alternates = [for (final a in r.alternates) a.recognizedWords];
             _trace('words', {'text': r.recognizedWords, 'final': r.finalResult});
+            if (r.finalResult) _answered();
             if (r.recognizedWords.isNotEmpty) {
+              _turn.heard();
               _choice.heard();
               _worked();
             }
@@ -151,6 +158,8 @@ class PlatformSpeechListener implements SpeechListener {
           ),
         ),
       );
+      // A stuck recogniser only lets go of what it does when a start is taken back.
+      if (clears && _active) await _stt.cancel();
     } catch (_) {
       // _failed tells the driver
       _failed();
@@ -169,8 +178,14 @@ class PlatformSpeechListener implements SpeechListener {
       _settle?.cancel();
       _deliver(_sentences.ended());
       _gate.reset();
-      _scheduleRestart(ListenBackoff.afterNormalEnd);
+      _scheduleRestart(_turn.pause(ListenBackoff.afterNormalEnd));
     }
+  }
+
+  /// The final result: if the listening is over already, the next may begin.
+  void _answered() {
+    _turn.answered();
+    if (!_stt.isListening) _scheduleRestart(ListenBackoff.afterNormalEnd);
   }
 
   Future<void> _unhang() async {
@@ -216,12 +231,18 @@ class PlatformSpeechListener implements SpeechListener {
     // Nobody talking is no failure: go on after a second, not at once.
     final quiet = e.errorMsg == 'error_no_match' || e.errorMsg == 'error_speech_timeout';
     if (quiet) {
+      if (_turn.quiet()) _backoff.reset(); // it listened: the next failure is a first one again
       _choice.quiet();
       _worked();
       _scheduleRestart(ListenBackoff.afterQuiet);
-    } else {
-      _failed(e.errorMsg);
+      return;
     }
+    if (e.errorMsg == 'error_client' || e.errorMsg == 'error_busy') {
+      final pause = _turn.refused();
+      if (!_turn.failing) return _scheduleRestart(pause);
+    }
+    _turn.answered();
+    _failed(e.errorMsg);
   }
 
   void _failed([String error = 'error_unknown']) {
