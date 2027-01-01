@@ -41,7 +41,21 @@ class CameraEntry {
 
   /// Signs that may be for those who turn off, and until when the car may still do so.
   static const _mayTurnOff = Duration(seconds: 20);
-  ({Seen what, SignPlate? plate, DateTime at, LatLng place, double? heading, NaviController c, Uint8List? cut})? _asked;
+  ({
+    Seen what,
+    SignPlate? plate,
+    DateTime at,
+    LatLng place,
+    double? heading,
+    NaviController c,
+    Uint8List? cut,
+    bool glimpsed,
+  })?
+  _asked;
+
+  /// Limits that were seen too shortly to be sure are asked about so often at most.
+  static const _glimpseEvery = Duration(seconds: 15);
+  DateTime? _glimpsedAt;
 
   final _waiting = <({SignSighting sign, LatLng at, double ahead})>[];
   Future<void> _running = Future.value();
@@ -71,6 +85,28 @@ class CameraEntry {
     );
   }
 
+  /// [sign] went by before it could be read surely: better a question than nothing.
+  void glimpsed(NaviController c, SignSighting sign) {
+    final what = sign.glimpse, place = sign.place, now = c.limits.clock, last = _glimpsedAt;
+    if (what == null || place == null || sign.follows || what.kmh == c.limits.shownLimit) return;
+    if (CameraSide.turnedAway(sign) || _asked != null) return;
+    if (last != null && now.difference(last) < _glimpseEvery) return;
+    if (_waiting.any((w) => w.sign.what == what)) return;
+    if (_entered.entries.any((e) => e.key.$1 == what && now.difference(e.value) < _twice)) return;
+    _glimpsedAt = now;
+    _asked = (
+      what: what,
+      plate: null,
+      at: now,
+      place: place,
+      heading: sign.heading,
+      c: c,
+      cut: sign.cut,
+      glimpsed: true,
+    );
+    c.mic.askSeen(what, cut: sign.cut, no: () => _asked = null);
+  }
+
   /// [sign] is read and out of view; it goes in as soon as the car is beside it.
   void add(SignSighting sign) {
     final at = sign.place;
@@ -97,7 +133,7 @@ class CameraEntry {
     final asked = _asked;
     if (asked != null && c.limits.clock.difference(asked.at) > _mayTurnOff) {
       _askLater();
-    } else if (asked != null && c.limits.routeLimits?.onSlipRoad == true) {
+    } else if (asked != null && !asked.glimpsed && c.limits.routeLimits?.onSlipRoad == true) {
       _asked = null; // the car took the exit: the sign was for it
       _running = _running
           .then((_) => c.mic.enterSeen(asked.what, asked.plate, asked.cut))
@@ -136,8 +172,17 @@ class CameraEntry {
       _askLater(); // the one before
       _asked = wet || c.me == null
           ? null
-          : (what: what, plate: plate, at: c.limits.clock, place: c.me!, heading: c.heading, c: c, cut: sign.cut);
-      c.mic.askSeen(what, plate, sign.cut);
+          : (
+              what: what,
+              plate: plate,
+              at: c.limits.clock,
+              place: c.me!,
+              heading: c.heading,
+              c: c,
+              cut: sign.cut,
+              glimpsed: false,
+            );
+      c.mic.askSeen(what, plate: plate, cut: sign.cut);
       return _done(sign, SeenAs.asked);
     }
     if (what.kmh != null) _askLater(); // a newer limit: no answer on the road any more

@@ -25,8 +25,13 @@ class SignView {
   /// How much the colour differs from place to place: grain in the dark.
   final double? grain;
 
-  /// How long reading took.
+  /// How long reading took, and how long the phone really worked on it. Null: unknown.
   final int ms;
+  final int? cpu;
+
+  /// How hot the phone is (0 to 6), and whether it saves power.
+  final int? heat;
+  final bool? saver;
 
   /// How the picture was taken: the time it was exposed, the sensitivity, and the
   /// distance of the lens in dioptres. Null: the camera does not tell.
@@ -44,6 +49,9 @@ class SignView {
     this.grain,
     this.cuts = const {},
     this.ms = 0,
+    this.cpu,
+    this.heat,
+    this.saver,
     this.nanos,
     this.iso,
     this.lens,

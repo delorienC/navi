@@ -23,8 +23,8 @@ class CameraTuning {
   /// Measured with photos that were blurred: at .28 most signs are read, at .24 few.
   static const blurred = .26;
 
-  /// A picture that takes longer (ms): most signs are gone before the third one.
-  static const slow = 600;
+  /// A picture that takes longer (ms): of signs close behind each other some are missed.
+  static const slow = 350;
 
   static const _every = Duration(milliseconds: 800);
 

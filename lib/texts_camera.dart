@@ -32,6 +32,16 @@ class CameraTexts {
   /// A limit for wet roads only: "Nur bei Nässe: Tempo 80". Not put in.
   static String wet(String name) => 'Nur bei Nässe: $name';
   static String wetSemantics(String name) => '$name gilt nur bei Nässe. Nicht eingetragen.';
+
+  /// A limit that was seen too shortly to be sure: "Tempo 30?". Not put in.
+  static String glimpsed(String name) => '$name?';
+  static String glimpsedSemantics(String name) => 'Die Kamera hat $name nur kurz gesehen. Noch nicht eingetragen.';
+  static const refuse = 'Nein';
+  static String refuseSemantics(String name) => '$name nicht eintragen';
+
+  /// Reading takes so long that signs go by.
+  static const slow = 'Kamera startet neu. Schilder können fehlen.';
+  static const slowSemantics = 'Die Kamera ist zu langsam und startet neu. Schilder können fehlen.';
   static const accept = 'Gilt';
   static String acceptSemantics(String name) => '$name eintragen';
 

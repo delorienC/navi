@@ -38,6 +38,7 @@ class MicBanner extends StatelessWidget {
             : mic.bannerSeen
             ? _seen(text)
             : MicPill(
+                semantics: text == CameraTexts.slow ? CameraTexts.slowSemantics : null,
                 icon: camera ? Icons.photo_camera : (unclear ? Icons.help_outline : Icons.check),
                 text: text,
                 // Dark: it changed nothing.
@@ -76,7 +77,9 @@ class MicBanner extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Semantics(
                       liveRegion: true,
-                      label: mic.bannerPlate?.kind == PlateKind.wet
+                      label: mic.bannerGlimpsed
+                          ? CameraTexts.glimpsedSemantics(seenName(what))
+                          : mic.bannerPlate?.kind == PlateKind.wet
                           ? CameraTexts.wetSemantics(seenName(what))
                           : CameraTexts.unsureSemantics(seenName(what, mic.bannerPlate)),
                       excludeSemantics: true,
@@ -84,6 +87,8 @@ class MicBanner extends StatelessWidget {
                     ),
                   ),
                   _button(CameraTexts.accept, CameraTexts.acceptSemantics(seenName(what)), ink, mic.acceptSeen),
+                  if (mic.bannerGlimpsed)
+                    _button(CameraTexts.refuse, CameraTexts.refuseSemantics(seenName(what)), ink, mic.refuseSeen),
                 ],
               ),
             ),
@@ -174,6 +179,9 @@ class MicPill extends StatelessWidget {
   final double fontSize;
   final double minHeight;
 
+  /// Read out instead of [text].
+  final String? semantics;
+
   const MicPill({
     super.key,
     required this.icon,
@@ -183,6 +191,7 @@ class MicPill extends StatelessWidget {
     this.maxLines,
     this.fontSize = 16,
     this.minHeight = 0,
+    this.semantics,
   });
 
   /// Widest a pill gets.
@@ -196,7 +205,7 @@ class MicPill extends StatelessWidget {
     constraints: BoxConstraints(maxWidth: maxWidth, minHeight: minHeight),
     child: Semantics(
       liveRegion: true,
-      label: text,
+      label: semantics ?? text,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,

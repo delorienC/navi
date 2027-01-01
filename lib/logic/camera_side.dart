@@ -36,6 +36,9 @@ abstract final class CameraSide {
     return sign.aside < -_left && _rightOfWay.contains(what);
   }
 
+  /// It faces another road, or stands too far beside this one.
+  static bool turnedAway(SignSighting sign) => sign.last.wide < _turned || sign.aside.abs() > _aside;
+
   /// Whether a limit may be only for those who turn off or take the exit. When in doubt
   /// it is: a wrong limit is worse than a question.
   ///
@@ -49,7 +52,7 @@ abstract final class CameraSide {
     List<LatLng>? route,
   }) {
     if (sign.what?.kmh == null) return false;
-    if (sign.last.wide < _turned || sign.aside.abs() > _aside) return true;
+    if (turnedAway(sign)) return true;
     if (sign.aside < 0) return false; // exits are on the right
     return ways.any((w) => w.kind.endsWith('_link') && _exitAt(w, at, heading) && !_takes(route, w));
   }

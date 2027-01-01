@@ -60,6 +60,17 @@ struct Place {
     float score;
 };
 
+/// The strip behind a sign that was found, towards the end of the road: the next signs of
+/// the same side stand there, in the free middle of the arch.
+struct Behind {
+    Place sign;
+    /// Where the road ends, in pixels of the y plane.
+    float endX, endY;
+    Area area(int width, int height) const;
+    /// Whether a place lies on the strip and is as large as a sign there.
+    bool fits(const Place &p) const;
+};
+
 /// One value for a square of pixels, of a part of the picture.
 struct Plane {
     std::vector<uint8_t> of;

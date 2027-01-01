@@ -12,6 +12,7 @@ import 'camera_aim.dart';
 import 'camera_entry.dart';
 import 'camera_marks.dart';
 import 'camera_notes.dart';
+import 'camera_pace.dart';
 import 'camera_pose.dart';
 import 'camera_sight.dart';
 import 'camera_tally.dart';
@@ -28,6 +29,7 @@ export 'camera_marks.dart' show SignMark;
 export 'camera_pose.dart' show AimState;
 
 part 'camera_watch_align.dart';
+part 'camera_watch_pace.dart';
 
 /// Why the camera does not run although it is switched on.
 enum CameraTrouble { denied, failed }
@@ -77,6 +79,8 @@ class CameraWatch extends ChangeNotifier {
   int _choices = 0; // grows with each: an older one does not undo it
   var _tally = CameraTally();
   final _tuning = CameraTuning();
+  final _pace = CameraPace();
+  bool _slowToTell = false;
   DateTime? _lookedAt, _allAt;
   final _sightings = SignSightings();
   late final _notes = CameraNotes(_changed, _now);
@@ -200,6 +204,8 @@ class CameraWatch extends ChangeNotifier {
     if (driving != _driving) {
       _driving = driving;
       _dismissed = _aimTold = false;
+      _pace.start();
+      _slowToTell = false;
       if (driving) trouble = null; // a new drive, a new try
       _forget();
     }
@@ -284,7 +290,8 @@ class CameraWatch extends ChangeNotifier {
         await _search(round);
       }
       if (round != _round) return;
-      final took = _now().difference(began), least = took * rest;
+      // With a sign in view there is no rest: the next one may stand close behind it.
+      final took = _now().difference(began), least = _sightings.open.isEmpty ? took * rest : Duration.zero;
       final left = (_aligning && !_hidden ? _flowing : (speed > fast ? quickly : slowly)) - took;
       final next = Completer<void>();
       _wait = Timer(left > least ? left : least, next.complete);
@@ -321,6 +328,7 @@ class CameraWatch extends ChangeNotifier {
     if (all) _allAt = _now();
     final view = await _camera.look(all: all, end: roadEnd);
     if (!_came(view, round) || view == null) return;
+    if (!_aligning) _keepPace(view);
     _sized(view.width, view.height, view.rotation);
     _judge(view, all);
     final (:noticed, :read, :gone, :lost) = _sightings.add(
@@ -340,7 +348,12 @@ class CameraWatch extends ChangeNotifier {
       _sight.inView(_sightings.open, lost);
       gone.forEach(_entry.add);
       final c = _c;
-      if (c != null) _entry.drive(c); // the car may be beside it by now
+      if (c != null) {
+        for (final s in lost) {
+          _entry.glimpsed(c, s);
+        }
+        _entry.drive(c); // the car may be beside it by now
+      }
       _showComing();
       return;
     }
@@ -359,26 +372,6 @@ class CameraWatch extends ChangeNotifier {
     if (_focusing) return;
     final next = _tuning.next(view, _now(), chosen: focusChosen, staysBlurred: poor == PoorSight.blurred);
     if (next != null) unawaited(_tune(next));
-  }
-
-  void _noted(SignSighting sign, SeenAs how) {
-    _told.noted(sign, how);
-    _log?.add('camera_sign', {
-      'seen': sign.what!.kmh ?? sign.what!.sign!.name,
-      'as': how.name,
-      if (sign.plate case (:final kind, :final value)?) 'plate': '${kind.name} $value',
-      'known': _c?.limits.shownLimit,
-      'score': double.parse(sign.score.toStringAsFixed(2)),
-      'px': sign.last.ring.diameter,
-      'pictures': sign.pictures,
-      'aside': sign.aside.round(),
-      'wide': double.parse(sign.last.wide.toStringAsFixed(2)),
-      'late': _now().difference(sign.seenAt).inMilliseconds, // since it was last in view
-    });
-  }
-
-  void _sawAgain(Seen what) {
-    if (!_disposed && _running) _sight.sawAgain(what);
   }
 
   @override

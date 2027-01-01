@@ -13,7 +13,6 @@ import android.hardware.camera2.TotalCaptureResult
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Range
 import android.util.Size
 import androidx.annotation.OptIn
@@ -46,7 +45,6 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
@@ -86,6 +84,9 @@ class CameraFrames :
     private var binding: ActivityPluginBinding? = null
     private var registry = LifecycleRegistry(this)
     private var executor: ExecutorService? = null
+
+    @Volatile
+    private var pace: ReadingPace? = null
     private var provider: ProcessCameraProvider? = null
     private var analysis: ImageAnalysis? = null
     private var bound: SessionConfig? = null
@@ -136,7 +137,9 @@ class CameraFrames :
         binding = activity
         registry = LifecycleRegistry(this)
         registry.currentState = Lifecycle.State.CREATED
-        executor = Executors.newSingleThreadExecutor()
+        val reading = ReadingPace(activity.activity.applicationContext)
+        pace = reading
+        executor = reading.thread()
         activity.addRequestPermissionsResultListener(this)
         activity.activity.application.registerActivityLifecycleCallbacks(this)
     }
@@ -147,8 +150,10 @@ class CameraFrames :
         old.removeRequestPermissionsResultListener(this)
         old.activity.application.unregisterActivityLifecycleCallbacks(this)
         registry.currentState = Lifecycle.State.DESTROYED
+        pace?.let { old -> executor?.execute(old::close) }
         executor?.shutdown()
         executor = null
+        pace = null
         provider = null
         visible = false
         binding = null
@@ -442,8 +447,11 @@ class CameraFrames :
     /// The signs in the picture, and how it was taken. Their places are those in the part
     /// that [copy] gives.
     private fun look(image: ImageProxy, arch: DoubleArray, all: Boolean, rotation: Int): Map<String, Any?>? {
-        val began = SystemClock.elapsedRealtime()
-        val numbers = SignReader.look(image, rotation, arch, all) ?: return null
+        val (read, pace) = (pace ?: return null).measure {
+            val numbers = SignReader.look(image, rotation, arch, all) ?: return@measure null
+            numbers to SignReader.cuts(image, rotation, numbers)
+        }
+        val (numbers, cuts) = read ?: return null
         val cut = upper(image.width, image.height, rotation)
         val looks = numbers.copyOfRange(SignReader.SIGHT, numbers.size)
         for (i in looks.indices step SignReader.LOOK) {
@@ -452,18 +460,17 @@ class CameraFrames :
         }
         return mapOf(
             "looks" to looks,
-            "cuts" to SignReader.cuts(image, rotation, numbers),
+            "cuts" to cuts,
             "light" to numbers[0].toDouble(),
             "sharp" to numbers[1].toDouble(),
             "grain" to numbers[2].toDouble(),
             "width" to cut.width,
             "height" to cut.height,
             "rotation" to rotation,
-            "ms" to (SystemClock.elapsedRealtime() - began).toInt(),
             "nanos" to exposed?.nanos,
             "iso" to exposed?.iso,
             "lens" to lens?.toDouble(),
-        )
+        ) + pace
     }
 
     private fun copy(image: ImageProxy, step: Int, rotation: Int): Map<String, Any> {

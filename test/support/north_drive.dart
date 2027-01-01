@@ -28,6 +28,9 @@ class NorthDrive {
 
   static LatLng at(double m) => LatLng(50 + m * _metre, 10);
 
+  /// Metres driven so far.
+  double get driven => _at;
+
   void _fix(double ms) {
     now = now.add(const Duration(seconds: 1));
     c.applyPosition(at(_at), speed: ms, accuracy: 5, heading: 0, time: now);

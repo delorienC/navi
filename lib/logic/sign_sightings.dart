@@ -68,6 +68,15 @@ class SignSighting {
     _clearest = max(_clearest, look.sure);
   }
 
+  /// What it may have been when it went by too quickly to be read: one sign only, and no
+  /// poor picture of it. Null if nothing can be said.
+  Seen? get glimpse {
+    if (what != null || _for.isEmpty || last.ring.diameter < 24) return null;
+    final best = _for.entries.reduce((a, b) => b.value > a.value ? b : a);
+    final others = _for.values.fold(0.0, (s, v) => s + v) - best.value;
+    return best.key.kmh != null && _clearest >= .85 && others <= best.value * .35 ? best.key : null;
+  }
+
   /// It moves along with the car: a sticker on a lorry, not a sign at the road. A sign
   /// gets clearly larger within [_grows] metres and is out of view within [_most].
   bool get follows {
@@ -101,6 +110,9 @@ class SignSightings {
   static const gone = Duration(milliseconds: 900);
 
   final _open = <SignSighting>[];
+
+  /// From here on a number counts as read in a single picture.
+  static const _sure = .7;
 
   /// Signs in view.
   Iterable<SignSighting> get open => _open;
@@ -158,10 +170,14 @@ class SignSightings {
 
   static double _apart(SignLook a, SignLook b) => max((a.ring.x - b.ring.x).abs(), (a.ring.y - b.ring.y).abs());
 
-  /// A sign comes nearer from picture to picture: it moves and grows a little.
+  /// A sign comes nearer from picture to picture: it moves and grows a little. Another
+  /// limit that is smaller, both read surely, is the next sign behind the first: it comes
+  /// to where that one has been. As large or larger it is the same sign, read wrongly once.
   static bool _same(SignLook a, SignLook b) {
     if ((a.what.kmh == null) != (b.what.kmh == null)) return false;
     final grown = b.ring.radius / a.ring.radius;
+    final sure = a.what.kmh != null && a.sure >= _sure && b.sure >= _sure;
+    if (sure && a.what != b.what && grown < .97) return false;
     return grown > .6 && grown < 2 && _apart(a, b) < max(a.ring.radius, b.ring.radius) * 6;
   }
 }

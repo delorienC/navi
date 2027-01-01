@@ -107,7 +107,7 @@ class PlatformSignCamera implements SignCamera {
     if (m == null) return null;
     final looks = m['looks'], width = m['width'], height = m['height'], rotation = m['rotation'];
     final light = m['light'], sharp = m['sharp'], ms = m['ms'], nanos = m['nanos'], iso = m['iso'], lens = m['lens'];
-    final grain = m['grain'], cuts = m['cuts'];
+    final grain = m['grain'], cuts = m['cuts'], cpu = m['cpu'], heat = m['heat'], saver = m['saver'];
     if (looks is! Float32List || width is! int || height is! int || rotation is! int || light is! double) return null;
     if (width <= 0 || height <= 0) return null;
     final read = looksFrom(looks);
@@ -122,6 +122,9 @@ class PlatformSignCamera implements SignCamera {
       grain: grain is double ? grain : null,
       cuts: cuts is List ? cutsFrom(read, looks, cuts) : const {},
       ms: ms is int ? ms : 0,
+      cpu: cpu is int ? cpu : null,
+      heat: heat is int ? heat : null,
+      saver: saver is bool ? saver : null,
       nanos: nanos is int ? nanos : null,
       iso: iso is int ? iso : null,
       lens: lens is double ? lens : null,

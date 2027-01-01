@@ -30,6 +30,26 @@ Arch archOf(int width, int height, int rotation, const double *n) {
     return {area(n[0], n[1], n[2], 0, 0), area(n[3], n[4], n[2], n[5], n[6]), rotation};
 }
 
+/// The end of the road in the picture as the sensor gave it, see archOf.
+void roadEnd(int width, int height, int rotation, const double *n, float &x, float &y) {
+    const bool lies = rotation == 90 || rotation == 270;
+    const double w = lies ? height : width, h = lies ? width : height, whole = std::max(w, h);
+    const double ux = w / 2 + n[5] * whole, uy = h / 2 + n[6] * whole;
+    x = float(rotation == 90 ? uy : rotation == 180 ? w - ux : rotation == 270 ? h - uy : ux);
+    y = float(rotation == 90 ? w - ux : rotation == 180 ? h - uy : rotation == 270 ? ux : uy);
+}
+
+/// Signs found in the arch from this size on (half the width) show where the next ones
+/// stand, and at most so many: each strip takes time.
+constexpr float kLeads = 14;
+constexpr size_t kMostStrips = 2;
+/// So many plates are read in one picture: each takes as long as the rest of it.
+constexpr int kMostPlates = 2;
+
+bool covers(const Place &a, const Place &b) {
+    return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y)) < std::max(a.radius, b.radius);
+}
+
 struct Shape {
     Place at;
     int sign;
@@ -64,28 +84,58 @@ int32_t navi_signs(const uint8_t *y, const uint8_t *u, const uint8_t *v, int32_t
                    float *out, int32_t most) {
     const Frame f{y, u, v, width, height, yStride, uvStride, uvStep, rotation};
     const Arch where = archOf(width, height, rotation, arch);
-    int n = 0;
+    int n = 0, plates = kMostPlates;
     auto tell = [&](const Place &p, int sign, float sure, float chance, float wide) {
         if (n == most) return;
         Plate below;
-        const bool near = p.radius >= kPlateRadius && chance >= .5f && sure >= .4f;
+        const bool near = p.radius >= kPlateRadius && chance >= .5f && sure >= .4f && plates-- > 0;
         if (near) below = readPlate(f, p);
         const float look[kNaviLook] = {p.x, p.y, p.radius, float(sign), sure, chance, wide,
                                        near ? float(below.kind * 100000 + below.value) : -1.f, below.sure};
         std::copy(look, look + kNaviLook, out + kNaviLook * n++);
     };
     if (std::min(where.outer.width(), where.outer.height()) < 48) return 0;
-    const Plane red = redness(f, where);
     float patch[2 * kPatch * kPatch], x[kLimits];
-    for (const Place &ring : findRings(red, where.outer)) {
-        ringPatch(f, ring, patch);
-        readLimit(patch, x);
-        const int best = int(std::max_element(x + 1, x + kLimits) - x);
-        const float chance = 1 - x[0];
-        tell(ring, best, x[best], chance, chance < .5f ? 1 : facing(red, where.outer, ring, rotation));
+    std::vector<Place> signs;  // those that are one, the surest first
+    auto limits = [&](const Arch &in, const Behind *strip) {
+        const Plane red = redness(f, in);
+        for (const Place &ring : findRings(red, in.outer)) {
+            const bool known = std::any_of(signs.begin(), signs.end(), [&](auto &s) { return covers(s, ring); });
+            if (strip && (known || !strip->fits(ring))) continue;
+            ringPatch(f, ring, patch);
+            readLimit(patch, x);
+            const int best = int(std::max_element(x + 1, x + kLimits) - x);
+            const float chance = 1 - x[0];
+            tell(ring, best, x[best], chance, chance < .5f ? 1 : facing(red, in.outer, ring, rotation));
+            if (chance >= .5f && x[best] >= .6f) signs.push_back(ring);
+        }
+    };
+    auto others = [&](const Arch &in, const Behind *strip) {
+        for (const Shape &s : shapesIn(f, in)) {
+            const bool known = std::any_of(signs.begin(), signs.end(), [&](auto &o) { return covers(o, s.at); });
+            if (strip && (known || !strip->fits(s.at))) continue;
+            tell(s.at, 100 + s.sign, s.sure, s.chance, 1);
+            if (s.sure >= .6f) signs.push_back(s.at);
+        }
+    };
+    limits(where, nullptr);
+    const bool also = all && std::min(where.outer.width(), where.outer.height()) >= 96;
+    if (also) others(where, nullptr);
+    if (!arch) return n;
+    // In the same picture on to the signs behind those found: the nearest lead.
+    std::vector<Place> leads;
+    for (const Place &s : signs) {
+        if (s.radius >= kLeads) leads.push_back(s);
     }
-    if (all && std::min(where.outer.width(), where.outer.height()) >= 96) {
-        for (const Shape &s : shapesIn(f, where)) tell(s.at, 100 + s.sign, s.sure, s.chance, 1);
+    std::stable_sort(leads.begin(), leads.end(), [](auto &a, auto &b) { return a.radius > b.radius; });
+    if (leads.size() > kMostStrips) leads.resize(kMostStrips);
+    for (const Place &lead : leads) {
+        Behind strip{lead, 0, 0};
+        roadEnd(width, height, rotation, arch, strip.endX, strip.endY);
+        const Arch in{strip.area(width, height), {}, rotation};
+        if (std::min(in.outer.width(), in.outer.height()) < 48) continue;
+        limits(in, &strip);
+        if (also && std::min(in.outer.width(), in.outer.height()) >= 96) others(in, &strip);
     }
     return n;
 }

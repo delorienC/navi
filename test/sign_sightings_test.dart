@@ -202,4 +202,47 @@ void main() {
       });
     });
   });
+
+  /// 70, 50 and 30 on the left, [gap] m apart, passed at 60 km/h with a picture every [ms].
+  /// The first is read from 24 m on, those behind it as long as one before them is in view.
+  List<int> row(int ms, double phase, {double gap = 10}) {
+    final s = SignSightings(), read = <int>[];
+    for (var t = phase * ms; t < 12000; t += ms) {
+      final x = 16.7 * t / 1000;
+      final away = {70: 80 - x, 50: 80 + gap - x, 30: 80 + 2 * gap - x};
+      bool inArch(double d) => d > 6 && d < 24;
+      bool behind(double d) => away.values.any((a) => inArch(a) && a < d && d * .28 < a);
+      final looks = [
+        for (final MapEntry(key: kmh, value: d) in away.entries)
+          if (inArch(d) || behind(d)) sign(kmh, x: 1632 - 2333 * 4 / d, y: 700 - 2333 / d, px: 1400 / d),
+      ];
+      final got = s.add(looks, start.add(Duration(microseconds: (t * 1000).round())));
+      read.addAll([for (final r in got.read) r.what!.kmh!]);
+    }
+    return read;
+  }
+
+  test('three signs close behind each other are three signs', () {
+    for (final gap in [10.0, 15.0, 25.0]) {
+      for (final ms in [125, 180, 320]) {
+        for (var k = 0; k < 20; k++) {
+          expect(row(ms, k / 20, gap: gap).toSet(), {70, 50, 30}, reason: '$gap m, $ms ms, phase $k');
+        }
+      }
+    }
+  });
+
+  test('with two pictures a second the last of them is still read', () {
+    for (var k = 0; k < 20; k++) {
+      expect(row(450, k / 20), contains(30), reason: 'phase $k');
+    }
+  });
+
+  test('a limit seen once, and clearly, is a glimpse; what is read or poor is none', () {
+    SignSighting only(SignLook look) =>
+        SignSightings().add([look], start).read.firstOrNull ?? SignSighting(look, start, null);
+    expect(only(sign(30, sure: .9, px: 30)).glimpse?.kmh, 30);
+    expect(only(sign(30, sure: .8, px: 30)).glimpse, isNull);
+    expect(only(sign(30, sure: .9, px: 20)).glimpse, isNull);
+  });
 }

@@ -16,12 +16,29 @@ extension VoiceControlCamera on VoiceControl {
   SignPlate? get bannerPlate => bannerAsks == null ? null : _askedPlate;
 
   /// Tells of the sign [what] without putting it in. A sign that was put in goes first.
-  void askSeen(Seen what, [SignPlate? plate, Uint8List? cut]) {
+  /// With [no] it was seen too shortly to be sure: "Nein" is an answer, too.
+  void askSeen(Seen what, {SignPlate? plate, Uint8List? cut, void Function()? no}) {
     if (bannerSeen) return;
     final name = seenName(what, plate), wet = plate?.kind == PlateKind.wet;
     _askedPlate = plate;
     _askedCut = cut;
-    _show(wet ? CameraTexts.wet(name) : CameraTexts.unsure(name), stays: seenFor, asks: what);
+    _askedNo = no;
+    final text = no != null
+        ? CameraTexts.glimpsed(name)
+        : wet
+        ? CameraTexts.wet(name)
+        : CameraTexts.unsure(name);
+    _show(text, stays: seenFor, asks: what);
+  }
+
+  /// The question is about a sign that was seen only shortly.
+  bool get bannerGlimpsed => bannerAsks != null && _askedNo != null;
+
+  /// "Nein" in the banner: there was no such sign, nobody asks again.
+  void refuseSeen() {
+    _askedNo?.call();
+    _clearBanner();
+    _changed();
   }
 
   /// Tells what the camera changed and asks about later. A sign that was put in goes first.

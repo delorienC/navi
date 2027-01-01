@@ -9,10 +9,13 @@ import 'package:navi/logic/camera_watch.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/map_view.dart';
 import 'package:navi/logic/test_log.dart';
+import 'package:navi/logic/trip_entry.dart';
+import 'package:navi/logic/voice_control.dart';
 import 'package:navi/services/sign_camera.dart';
 import 'package:navi/services/sign_reader/sign_arch.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 import 'package:navi/services/test_log_store.dart';
+import 'package:navi/texts_camera.dart';
 
 import 'support/fake_camera.dart';
 import 'support/north_drive.dart';
@@ -380,6 +383,84 @@ void main() {
       a.flushMicrotasks();
       expect(camera.running, isFalse);
       expect(w.preview.value, isNull);
+    });
+  });
+
+  test('a phone that has become slow at reading: the camera starts anew, later with a word', () {
+    drive((c, d, a, w) {
+      w.use(true);
+      d.to(600);
+      expect(camera.starts, 1);
+      camera.ms = 900;
+      d.to(1000);
+      expect((camera.starts, camera.running), (2, true));
+      expect(c.mic.banner, isNull);
+      final before = camera.frames;
+      d.to(1200);
+      expect(camera.frames, greaterThan(before), reason: 'it goes on looking');
+      final told = <String?>{};
+      while (camera.starts < 3 || told.length < 2) {
+        d.to(d.driven + 20);
+        told.add(c.mic.banner);
+      }
+      expect(told, contains(CameraTexts.slow));
+      expect([for (final l in lines.of('camera_slow')) l['ms']], everyElement(greaterThan(350)));
+    });
+  });
+
+  test('with a sign in view the phone does not rest', () {
+    int between(bool seen) {
+      late int frames;
+      drive((c, d, a, w) {
+        camera.takes = const Duration(milliseconds: 200);
+        w.use(true);
+        d.to(1000);
+        if (seen) road = [sign(50, sure: .6)];
+        final before = camera.frames;
+        d.to(1400);
+        frames = camera.frames - before;
+      });
+      return frames;
+    }
+
+    expect(between(true), greaterThan(between(false) * 1.3));
+  });
+
+  group('a limit that went by after a glimpse', () {
+    void glimpse(void Function(NaviController c, NorthDrive d, FakeAsync a) then) => drive((c, d, a, w) {
+      w.use(true);
+      d.to(400);
+      road = [sign(30, sure: .9)];
+      pictures = 1;
+      d.to(460);
+      then(c, d, a);
+    });
+
+    test('is asked about and not put in; "Gilt" puts it in', () {
+      glimpse((c, d, a) {
+        expect(c.mic.banner, CameraTexts.glimpsed('Tempo 30'));
+        expect(c.limits.shownLimit, isNot(30));
+        c.mic.acceptSeen();
+        d.to(500);
+        expect(c.limits.shownLimit, 30);
+      });
+    });
+
+    test('"Nein": nobody asks again after the drive', () {
+      glimpse((c, d, a) {
+        c.mic.refuseSeen();
+        expect(c.mic.banner, isNull);
+        d.to(1200);
+        expect(c.tripInputs.entries, isEmpty);
+      });
+    });
+
+    test('no answer: the question comes after the drive', () {
+      glimpse((c, d, a) {
+        d.to(1200);
+        expect(c.tripInputs.entries.single.kind, TripKind.asked);
+        expect(c.limits.shownLimit, isNot(30));
+      });
     });
   });
 }
