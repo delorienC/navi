@@ -124,6 +124,7 @@ class _CommandCard extends StatelessWidget {
     RemoveTown(:final end) => TownSign(width: 36, ended: end),
     EndTown() => const TownSign(width: 36, ended: true),
     TestCall() => const Icon(Icons.campaign),
+    Answer() => const Icon(Icons.photo_camera),
     SetGame() => const Icon(Icons.emoji_events),
     Advance() => const Icon(Icons.arrow_upward),
     ReportSigns() || RemoveSign() => const Icon(Icons.signpost),

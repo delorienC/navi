@@ -97,7 +97,7 @@ void main() {
         d.to(640);
         expect(c.limits.shownLimit, 30);
         say(d, a, 'Falsch');
-        expect((c.limits.shownLimit, c.mic.banner), (50, 'Zurückgenommen: Tempo 30'));
+        expect((c.limits.shownLimit, c.mic.banner), (50, 'Gelöscht: Tempo 30'));
       });
     });
 

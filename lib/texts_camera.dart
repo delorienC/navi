@@ -30,7 +30,7 @@ class CameraTexts {
 
   /// After the driver's answer, tapped or said.
   static String stays(String name) => 'Bleibt: $name';
-  static String takenBack(String name) => 'Zurückgenommen: $name';
+  static String takenBack(String name) => 'Gelöscht: $name';
   static String agreed(String name) => 'Eingetragen: $name';
   static const refused = 'Nicht eingetragen';
   static String limit(int kmh) => 'Tempo $kmh';
@@ -47,7 +47,7 @@ class CameraTexts {
       'Solange die Meldung der Kamera steht: Eine Frage wird eingetragen, ein Eintrag bleibt. Sag das Wort allein.';
   static const noTitle = 'Kamera: nein';
   static const noEffect =
-      'Solange die Meldung der Kamera steht: Eine Frage wird nicht eingetragen, ein Eintrag wird zurückgenommen. '
+      'Solange die Meldung der Kamera steht: Eine Frage wird nicht eingetragen, ein Eintrag wird gelöscht. '
       'Sag das Wort allein.';
 
   // The questions: "Ja" always puts the sign in. What is read aloud never ends on "Ja"

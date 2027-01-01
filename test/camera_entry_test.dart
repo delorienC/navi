@@ -86,7 +86,7 @@ void main() {
       c.mic.rejectSeen();
       a.flushMicrotasks();
       expect(c.limits.shownLimit, 80);
-      expect((c.mic.banner, c.mic.bannerSeen), ('Zurückgenommen: Tempo 120', false));
+      expect((c.mic.banner, c.mic.bannerSeen), ('Gelöscht: Tempo 120', false));
     });
   });
 
