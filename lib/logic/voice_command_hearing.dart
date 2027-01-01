@@ -6,6 +6,7 @@ const _heardForms = {
   'baustelle': {'baustele', 'bausteller', 'baustellen', 'bau stelle', 'baustelle.', 'baustehle', 'bauchstelle'},
   'tempolimit': {'tempolimmit', 'tempolimitt', 'tempolimet'},
   'ortschaft': {'ortschafft', 'ortschaften', 'ortschaf'},
+  'rollsplitt': {'rollsplit', 'goldsplitt', 'goldsplit'},
   'voraus': {'vorraus', 'voraus.', 'vorauss', 'vor aus'},
   'meter': {'metter', 'metar', 'meta'},
   'metern': {'mettern', 'metarn'},
