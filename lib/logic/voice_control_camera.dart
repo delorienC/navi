@@ -15,31 +15,56 @@ extension VoiceControlCamera on VoiceControl {
   /// What the plate below that sign says.
   SignPlate? get bannerPlate => bannerAsks == null ? null : _askedPlate;
 
-  /// Tells of the sign [what] without putting it in. A sign that was put in goes first.
-  /// With [no] it was seen too shortly to be sure: "Nein" is an answer, too. That one
-  /// stands behind the sign that was put in and is asked about at once.
-  void askSeen(Seen what, {SignPlate? plate, SignShot? cut, void Function()? no}) {
-    if (bannerSeen && no == null) return;
+  /// Asks about the sign [what] without putting it in. A sign that was put in goes first,
+  /// but one that was only [glimpsed] stands behind that and is asked about at once.
+  /// [no] is told of a "Nein".
+  void askSeen(Seen what, {SignPlate? plate, SignShot? cut, bool glimpsed = false, void Function()? no}) {
+    if (bannerSeen && !glimpsed) return;
     final name = seenName(what, plate), wet = plate?.kind == PlateKind.wet;
     _askedPlate = plate;
-    _askedCut = cut;
-    _askedNo = no;
-    final text = no != null
+    _glimpsed = glimpsed;
+    final text = glimpsed
         ? CameraTexts.glimpsed(name)
         : wet
         ? CameraTexts.wet(name)
         : CameraTexts.unsure(name);
-    _show(text, stays: seenFor, asks: what);
+    Future<void> enter() async {
+      if (!await enterSeen(what, plate, cut, true)) _show(CameraTexts.stays(name));
+    }
+
+    Future<void> refuse() async {
+      no?.call();
+      _show(CameraTexts.refused);
+    }
+
+    _acceptAsked = enter;
+    _refuseAsked = refuse;
+    _show(
+      text,
+      stays: seenFor,
+      asks: what,
+      question: SeenQuestion(_now(), yes: enter, no: refuse, enters: true),
+    );
   }
 
   /// The question is about a sign that was seen only shortly.
-  bool get bannerGlimpsed => bannerAsks != null && _askedNo != null;
+  bool get bannerGlimpsed => bannerAsks != null && _glimpsed;
 
-  /// "Nein" in the banner: there was no such sign, nobody asks again.
-  void refuseSeen() {
-    _askedNo?.call();
+  /// "Nein" in the banner: nothing goes in, nobody asks again.
+  Future<void> refuseSeen() async {
+    if (bannerAsks == null) return;
     _clearBanner();
-    _changed();
+    await _refuseAsked?.call();
+  }
+
+  /// "Ja" or "Nein", said by the driver. Only what the camera told or asked when they
+  /// began to speak is answered; at any other time the word is just talk.
+  Future<void> _answered(Answer answer, String sentence) async {
+    final asked = _questions.take(_now(), _speechAt);
+    if (asked == null || _repeated('$answer', sentence)) return;
+    // A newer sign holds by now: an older one must not replace it.
+    if (answer.yes && asked.enters && asked.replaced) return;
+    await (answer.yes ? asked.yes : asked.no)();
   }
 
   /// Tells what the camera changed and asks about later. A sign that was put in goes first.
@@ -61,6 +86,7 @@ extension VoiceControlCamera on VoiceControl {
   void _clearBanner() {
     _bannerTimer?.cancel();
     _banner = _seenBack = null;
+    _questions.clear();
   }
 
   /// How long a sign is told that was only read.
@@ -80,17 +106,17 @@ extension VoiceControlCamera on VoiceControl {
     _show(text, stays: readFor, reads: what);
   }
 
-  /// "Gilt" in the banner: the sign holds.
+  /// "Ja" in the banner: the sign holds.
   Future<void> acceptSeen() async {
-    final what = bannerAsks, plate = bannerPlate;
-    if (what == null) return;
+    if (bannerAsks == null) return;
     _clearBanner();
     _changed();
-    await enterSeen(what, plate, _askedCut);
+    await _acceptAsked?.call();
   }
 
   /// Puts in what stands on the sign [what] at the car. False if it is there already.
-  Future<bool> enterSeen(Seen what, [SignPlate? plate, SignShot? cut]) async {
+  /// [agreed]: the driver has said so.
+  Future<bool> enterSeen(Seen what, [SignPlate? plate, SignShot? cut, bool agreed = false]) async {
     final before = _actions.inputs, game = _actions.game;
     final inputs = _actions.car.tripInputs, had = {for (final e in inputs.entries) e.id};
     final spoke = _speechAt, said = _lastSigns;
@@ -126,21 +152,27 @@ extension VoiceControlCamera on VoiceControl {
     if (back == null) return false;
     // A sign that is saved already brings no new picture.
     if (identical(_cue, wasThere)) _cue = VoiceCue(++_cueCount, CueKind.liftLimit, null, null, true);
-    _show(CameraTexts.entered(seenName(what, plate)), stays: seenFor, back: back);
+    final name = seenName(what, plate), takeBack = back;
+    Future<void> reject() async {
+      _clearBanner();
+      _cue = null;
+      _changed();
+      await takeBack();
+      _show(CameraTexts.takenBack(name));
+    }
+
+    _show(
+      agreed ? CameraTexts.agreed(name) : CameraTexts.entered(name),
+      stays: agreed ? VoiceControl.bannerFor : seenFor,
+      back: reject,
+      question: SeenQuestion(_now(), yes: () async => _show(CameraTexts.stays(name)), no: reject, enters: false),
+    );
     return true;
   }
 
   /// "Falsch" in the banner: what the camera has just put in goes, and what held before
   /// comes back.
-  Future<void> rejectSeen() async {
-    final back = _seenBack;
-    if (back == null) return;
-    _clearBanner();
-    _cue = null;
-    _changed();
-    await back();
-    _changed();
-  }
+  Future<void> rejectSeen() async => _seenBack?.call();
 
   /// The roadworks as they are now, with their limit.
   Future<void> Function() _worksBack() {

@@ -26,6 +26,13 @@ class CameraTexts {
 
   /// What it put in on the drive: "Kamera: Tempo 70", with a button that takes it back.
   static String entered(String name) => 'Kamera: $name';
+  static String enteredSemantics(String text) => text.startsWith(agreed('')) ? text : '$text eingetragen.';
+
+  /// After the driver's answer, tapped or said.
+  static String stays(String name) => 'Bleibt: $name';
+  static String takenBack(String name) => 'Zurückgenommen: $name';
+  static String agreed(String name) => 'Eingetragen: $name';
+  static const refused = 'Nicht eingetragen';
   static String limit(int kmh) => 'Tempo $kmh';
 
   /// With what the plate below the sign says: "Tempo 80 für 2 km" and "Tempo 80 in 2 km".
@@ -34,25 +41,37 @@ class CameraTexts {
   static const reject = 'Falsch';
   static const rejectSemantics = 'Falsch. Eintrag der Kamera zurücknehmen.';
 
-  /// It may only be for those who turn off: "Für Abbieger? Tempo 60". Not put in.
-  static String unsure(String name) => 'Für Abbieger? $name';
-  static String unsureSemantics(String name) =>
-      '$name gilt vielleicht nur zum Abbiegen oder für die Ausfahrt. Nicht eingetragen.';
+  /// On the page of the voice commands.
+  static const yesTitle = 'Kamera: ja';
+  static const yesEffect =
+      'Solange die Meldung der Kamera steht: Eine Frage wird eingetragen, ein Eintrag bleibt. Sag das Wort allein.';
+  static const noTitle = 'Kamera: nein';
+  static const noEffect =
+      'Solange die Meldung der Kamera steht: Eine Frage wird nicht eingetragen, ein Eintrag wird zurückgenommen. '
+      'Sag das Wort allein.';
 
-  /// A limit for wet roads only: "Nur bei Nässe: Tempo 80". Not put in.
-  static String wet(String name) => 'Nur bei Nässe: $name';
-  static String wetSemantics(String name) => '$name gilt nur bei Nässe. Nicht eingetragen.';
+  // The questions: "Ja" always puts the sign in. What is read aloud never ends on "Ja"
+  // or "Nein": the microphone would take that for the answer.
+
+  /// It may only be for those who turn off: "Tempo 60 für dich?". Not put in.
+  static String unsure(String name) => '$name für dich?';
+  static String unsureSemantics(String name) =>
+      '$name gilt vielleicht nur zum Abbiegen oder für die Ausfahrt. Für dich eintragen?';
+
+  /// A limit for wet roads only: "Bei Nässe 80. Eintragen?". Not put in.
+  static String wet(String name) => 'Bei Nässe ${name.replaceFirst('Tempo ', '')}. Eintragen?';
+  static String wetSemantics(String name) => '$name gilt nur bei Nässe. Eintragen?';
 
   /// A limit that was seen too shortly to be sure: "Tempo 30?". Not put in.
   static String glimpsed(String name) => '$name?';
-  static String glimpsedSemantics(String name) => 'Die Kamera hat $name nur kurz gesehen. Noch nicht eingetragen.';
+  static String glimpsedSemantics(String name) => 'Die Kamera hat $name nur kurz gesehen. Eintragen?';
   static const refuse = 'Nein';
   static String refuseSemantics(String name) => '$name nicht eintragen';
 
   /// Reading takes so long that signs go by.
   static const slow = 'Kamera startet neu. Schilder können fehlen.';
   static const slowSemantics = 'Die Kamera ist zu langsam und startet neu. Schilder können fehlen.';
-  static const accept = 'Gilt';
+  static const accept = 'Ja';
   static String acceptSemantics(String name) => '$name eintragen';
 
   /// Saved roadworks the camera did not see any more; asked about after the drive.

@@ -112,4 +112,12 @@ extension VoiceControlInputs on VoiceControl {
     }
     _show(MicTexts.heardBack(shown, meters));
   }
+
+  /// "Keine Baustelle": the roadworks noted here go.
+  void _worksGone() {
+    final before = _actions.inputs;
+    if (!_actions.roadworksGone()) return _show(AheadVoiceTexts.roadworksNoneBanner);
+    _show(AheadVoiceTexts.roadworksGoneBanner);
+    unawaited(_game.correction(before));
+  }
 }

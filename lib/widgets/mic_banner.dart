@@ -71,7 +71,7 @@ class MicBanner extends StatelessWidget {
               child: Wrap(
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 16, // "Gilt" and "Nein" are hit while driving
+                spacing: 16, // "Ja" and "Nein" are hit while driving
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -87,8 +87,7 @@ class MicBanner extends StatelessWidget {
                     ),
                   ),
                   _button(CameraTexts.accept, CameraTexts.acceptSemantics(seenName(what)), ink, mic.acceptSeen),
-                  if (mic.bannerGlimpsed)
-                    _button(CameraTexts.refuse, CameraTexts.refuseSemantics(seenName(what)), ink, mic.refuseSeen),
+                  _button(CameraTexts.refuse, CameraTexts.refuseSemantics(seenName(what)), ink, mic.refuseSeen),
                 ],
               ),
             ),
@@ -134,7 +133,7 @@ class MicBanner extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
               child: Semantics(
                 liveRegion: true,
-                label: text,
+                label: CameraTexts.enteredSemantics(text),
                 excludeSemantics: true,
                 child: Text(text, style: _words(Colors.white)),
               ),

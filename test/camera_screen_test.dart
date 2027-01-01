@@ -645,7 +645,7 @@ void main() {
   });
 
   for (final (width, scale, look) in [(360.0, 1.0, Brightness.light), (240.0, 2.0, Brightness.dark)]) {
-    testWidgets('the banner asks about a sign and "Gilt" puts it in: $width x$scale', (tester) async {
+    testWidgets('the banner asks about a sign and "Ja" puts it in: $width x$scale', (tester) async {
       final handle = tester.ensureSemantics();
       SharedPreferences.setMockInitialValues({});
       final c = NaviController(
@@ -678,7 +678,8 @@ void main() {
       expect(sign.width, lessThanOrEqualTo(40));
       expect(button.width, greaterThanOrEqualTo(64));
       expect(button.height, greaterThanOrEqualTo(56));
-      expect(banner.right - button.right, closeTo(12, .1));
+      final last = tester.getRect(find.widgetWithText(TextButton, CameraTexts.refuse));
+      expect(banner.right - last.right, closeTo(12, .1), reason: '"Nein" stands on every question');
       expect(button.overlaps(tester.getRect(find.text(CameraTexts.unsure('Tempo 60')))), isFalse);
       await _shot(tester, 'banner-frage-${width.toInt()}-$scale');
       await tester.tap(find.bySemanticsLabel(CameraTexts.acceptSemantics('Tempo 60')));
@@ -688,7 +689,7 @@ void main() {
 
       // Seen only shortly: "Nein" is an answer, too, and not hit by mistake.
       var refused = false;
-      mic.askSeen((kmh: 30, sign: null), no: () => refused = true);
+      mic.askSeen((kmh: 30, sign: null), glimpsed: true, no: () => refused = true);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final yes = tester.getRect(find.widgetWithText(TextButton, CameraTexts.accept));

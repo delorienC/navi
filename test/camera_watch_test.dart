@@ -436,7 +436,7 @@ void main() {
       then(c, d, a);
     });
 
-    test('is asked about and not put in; "Gilt" puts it in', () {
+    test('is asked about and not put in; "Ja" puts it in', () {
       glimpse((c, d, a) {
         expect(c.mic.banner, CameraTexts.glimpsed('Tempo 30'));
         expect(c.limits.shownLimit, isNot(30));
@@ -469,7 +469,7 @@ void main() {
     test('"Nein": nobody asks again after the drive', () {
       glimpse((c, d, a) {
         c.mic.refuseSeen();
-        expect(c.mic.banner, isNull);
+        expect(c.mic.banner, 'Nicht eingetragen');
         d.to(1200);
         expect(c.tripInputs.entries, isEmpty);
       });

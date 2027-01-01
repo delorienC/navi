@@ -68,6 +68,14 @@ class CameraEntry {
     _askLater();
   }
 
+  /// "Nein" to the question just put, and only to that one: nobody asks again.
+  void Function() _refused() {
+    final mine = _asked;
+    return () {
+      if (_asked == mine) _asked = null;
+    };
+  }
+
   /// The driver did not answer: the question comes again after the drive. One with a
   /// plate does not, as a saved limit would hold without what the plate says.
   void _askLater() {
@@ -117,7 +125,7 @@ class CameraEntry {
       cut: sign.cut,
       glimpsed: true,
     );
-    c.mic.askSeen(what, cut: sign.cut, no: () => _asked = null);
+    c.mic.askSeen(what, cut: sign.cut, glimpsed: true, no: _refused());
   }
 
   /// [sign] is read and out of view; it goes in as soon as the car is beside it.
@@ -210,7 +218,7 @@ class CameraEntry {
               cut: sign.cut,
               glimpsed: false,
             );
-      c.mic.askSeen(what, plate: plate, cut: sign.cut);
+      c.mic.askSeen(what, plate: plate, cut: sign.cut, no: _refused());
       return _done(sign, SeenAs.asked);
     }
     if (what.kmh != null) _askLater(); // a newer limit: no answer on the road any more

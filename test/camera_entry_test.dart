@@ -86,7 +86,7 @@ void main() {
       c.mic.rejectSeen();
       a.flushMicrotasks();
       expect(c.limits.shownLimit, 80);
-      expect((c.mic.banner, c.mic.bannerSeen), (null, false));
+      expect((c.mic.banner, c.mic.bannerSeen), ('Zurückgenommen: Tempo 120', false));
     });
   });
 
@@ -430,7 +430,7 @@ void main() {
       ),
     );
 
-    test('a sign on the right is only asked about, "Gilt" puts it in', () {
+    test('a sign on the right is only asked about, "Ja" puts it in', () {
       drive(roads: roads, (c, d, a, w, see) {
         final before = c.limits.shownLimit;
         see(720, sign(70, x: 260));

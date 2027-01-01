@@ -13,6 +13,7 @@ import '../services/sign_reader/sign_reader.dart' show Seen;
 import '../texts_camera.dart';
 import 'game/sign_game.dart';
 import 'game/sign_kind.dart';
+import 'seen_questions.dart';
 import 'seen_signs.dart';
 import 'sign_reading.dart';
 import '../texts_mic.dart';
@@ -228,6 +229,7 @@ class VoiceControl extends ChangeNotifier {
       }
     }
     if (testRun.waiting && command is! TestCall) return; // only the test word counts
+    if (command is Answer) return _answered(command, sentence);
     if (command == null && (isLimitWordAlone(sentence) || (_actions.game.on && isSignWordAlone(sentence)))) {
       return _awaitRest(sentence);
     }
@@ -337,24 +339,19 @@ class VoiceControl extends ChangeNotifier {
       case RoadworksAhead(:final meters, :final tooFar, :final kmh):
         _worksAhead(meters, tooFar, kmh);
       case RoadworksGone():
-        final before = _actions.inputs;
-        if (_actions.roadworksGone()) {
-          _show(AheadVoiceTexts.roadworksGoneBanner);
-          unawaited(_game.correction(before));
-        } else {
-          _show(AheadVoiceTexts.roadworksNoneBanner);
-        }
+        _worksGone();
+      case Answer():
+        break; // answered before
     }
   }
 
   /// What the camera has just put in, else null, and how to take it back.
-  Future<void> Function()? _seenBack;
+  Future<void> Function()? _seenBack, _acceptAsked, _refuseAsked;
   Seen? _asked, _read;
   SignPlate? _askedPlate;
-  SignShot? _askedCut;
   String? _aimTold;
-  void Function()? _askedNo;
-  bool _seeing = false, _readKnown = false;
+  final _questions = SeenQuestions();
+  bool _seeing = false, _readKnown = false, _glimpsed = false;
 
   void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign, _seeing);
 
@@ -367,8 +364,10 @@ class VoiceControl extends ChangeNotifier {
     Future<void> Function()? back,
     Seen? asks,
     Seen? reads,
+    SeenQuestion? question,
   }) {
     if (_seeing) return; // the camera has its own words
+    _questions.next(question, _now());
     _seenBack = back;
     _asked = asks;
     _read = reads;
@@ -378,6 +377,7 @@ class VoiceControl extends ChangeNotifier {
     _bannerTimer?.cancel();
     _bannerTimer = Timer(stays ?? (unclear ? VoiceControlAdvance.unclearFor : bannerFor), () {
       _banner = _seenBack = null;
+      _questions.ends(_now());
       _changed();
     });
     _changed();

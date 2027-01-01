@@ -32,6 +32,7 @@ void main() {
     final kinds = {for (final e in CommandTexts.entries) e.result.runtimeType};
     expect(kinds, {
       UndoLast,
+      Answer,
       SetLimit,
       LiftLimit,
       StartRoadworks,
