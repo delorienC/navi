@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'axes_math.dart';
 import 'drive_hints.dart' show Axes;
-import 'forward_finder.dart';
+import 'forward_search.dart';
 
 /// Where the road ends in the picture, from how the phone is held: gravity tells how
 /// high, also while the car stands; speeding up and braking on a straight road tell how
@@ -33,20 +33,12 @@ class CameraLevel {
   /// that shall see the road.
   static const _sure = .07, _widest = 1.0;
 
-  /// A curve pushes the phone aside: such seconds do not count (m/s2).
-  static const _straight = .4;
-
-  static const _nothing = (x: 0.0, y: 0.0, z: 0.0);
-
   Axes? _up, _now;
   double _seconds = 0;
   Duration? _last, _movedSince;
 
-  // For the second that runs and the two before it: the GPS may be late.
-  final _finders = [ForwardFinder(), ForwardFinder(), ForwardFinder()];
-  final _before = <Axes>[]; // the newest first
-  Axes _feltNow = _nothing;
-  double _felt = 0, _turned = 0;
+  final _search = ForwardSearch();
+  double _turned = 0;
   double _speed = 0;
   Duration? _speedAt;
   double? _heading;
@@ -63,8 +55,8 @@ class CameraLevel {
   double? _aside;
   bool _fresh = false;
 
-  /// How many seconds of speeding up and braking were looked at.
-  int tried = 0;
+  /// How many stretches of speeding up and braking were looked at.
+  int get tried => _search.tried;
 
   /// The mean push (m/s2) of speeding up and of curves, in the same seconds as [_up]: it
   /// bends what was felt as gravity.
@@ -114,9 +106,9 @@ class CameraLevel {
     if (stands) _turnedByHand(t, turn, dt);
     _reuse(upright);
     final u = upright.unit;
-    _feltNow += felt * dt;
-    _felt += dt;
-    _turned += turn.dot(u) * dt;
+    final spin = turn.dot(u);
+    _turned += spin * dt;
+    _search.sample(t, felt, spin, dt);
   }
 
   /// The driver moves the phone in the car that stands: the road goes along. It counts
@@ -133,9 +125,7 @@ class CameraLevel {
     final far = math.max(old.up.apart(before), old.byHand.abs() * 180 / math.pi);
     if (far > _taken) return _restart(_now!);
     if (far > _slight) {
-      for (final f in _finders) {
-        f.clear();
-      }
+      _search.clear();
     }
     if (turn.size < _noise) return;
     final around = turn.dot(_up!.unit) * dt;
@@ -192,11 +182,10 @@ class CameraLevel {
     final last = _speedAt;
     if (last != null && t - last < const Duration(milliseconds: 900)) return;
     final faster = ms - _speed, seconds = last == null ? 0.0 : (t - last).inMicroseconds / 1e6;
-    final old = _heading, here = _felt < .5 ? null : _feltNow * (1 / _felt), spun = _turned, turned = spun.abs();
+    final old = _heading, spun = _turned, turned = spun.abs();
     _speedAt = t;
     _heading = heading;
-    _feltNow = _nothing;
-    _felt = _turned = 0;
+    _turned = 0;
     final mean = ms + faster.abs() / 2;
     final bend = old == null || heading == null ? 0.0 : ((heading - old + 540) % 360 - 180) * math.pi / 180;
     if (last != null && seconds <= 3) {
@@ -206,22 +195,10 @@ class CameraLevel {
     }
     _speed = ms;
     if (ms >= .5) _droveOff();
-    final before = [..._before];
-    _before.clear();
-    if (last == null || seconds > 3 || here == null || up == null) return;
-    if (math.max(turned, bend.abs()) / seconds * mean > _straight) return;
-    _before.addAll([here, ...before.take(1)]);
-    if (ms < .5 && faster.abs() < .5) return; // standing tells nothing
-    for (final (i, felt) in [here, ...before].indexed) {
-      _finders[i].add(faster / seconds, felt);
-    }
-    if (faster.abs() > .5) tried++;
-    final best = _finders
-        .map((f) => f.found)
-        .nonNulls
-        .fold<({Axes ahead, double error})?>(null, (a, b) => a == null || b.error < a.error ? b : a);
-    if (best == null || best.error > _sure) return;
-    final u = up!.unit, look = _look(u);
+    _search.fix(t, ms, heading);
+    final best = _search.found, now = up;
+    if (best == null || best.error > _sure || now == null) return;
+    final u = now.unit, look = _look(u);
     if (look == null) return;
     final aside = math.atan2(best.ahead.dot(u.cross(look)), best.ahead.dot(look));
     if (aside.abs() > _widest) return;
@@ -247,11 +224,8 @@ class CameraLevel {
         if (up case final u?) ...[short(u.x), short(u.y), short(u.z)],
       ],
       'aside': _aside == null ? null : short(_aside!),
-      for (final (i, f) in _finders.indexed)
-        'late$i': switch (f.found) {
-          (:final ahead, :final error) => [short(ahead.size), short(error)],
-          null => null,
-        },
+      if (_search.found case (:final ahead, :final error, :final rest)?)
+        'found': [short(ahead.size), short(error), short(rest)],
     };
   }
 
@@ -279,15 +253,12 @@ class CameraLevel {
   /// Nothing is known any more; the phone may sit another way now.
   void clear() {
     _up = _now = _last = _movedSince = _speedAt = _heading = _aside = _stoodUp = null;
-    _seconds = _felt = _turned = _speed = _byHand = 0;
-    _feltNow = _nothing;
+    _seconds = _turned = _speed = _byHand = 0;
     _pushAhead = _pushLeft = 0;
     _fresh = _pushed = false;
-    tried = 0;
     _halts.clear();
-    _before.clear();
-    for (final f in _finders) {
-      f.clear();
-    }
+    _search
+      ..clear()
+      ..tried = 0;
   }
 }

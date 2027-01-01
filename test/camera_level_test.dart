@@ -41,7 +41,15 @@ class _Phone {
   /// Drives [seconds] with [faster] (m/s2) more speed, on a [slope] (share) and turning
   /// by [rate] (rad/s, to the left). The GPS is [late] by so many seconds.
   final _told = <double>[];
-  void drive(int seconds, {double faster = 0, double slope = 0, double rate = 0, int late = 0, double shake = .6}) {
+  void drive(
+    int seconds, {
+    double faster = 0,
+    double slope = 0,
+    double rate = 0,
+    int late = 0,
+    double shake = .6,
+    bool gaps = false,
+  }) {
     for (var s = 0; s < seconds; s++) {
       for (var i = 0; i < 20; i++) {
         t += const Duration(milliseconds: 50);
@@ -52,6 +60,7 @@ class _Phone {
         level.sample(t, _felt(car), _felt((x: n() * .01, y: rate + n() * .01, z: n() * .01)));
       }
       _told.add(speed);
+      if (gaps && noise.nextInt(3) == 0) continue;
       level.speed(t, _told[math.max(0, _told.length - 1 - late)], speed > 1 ? course % 360 : null);
     }
   }
@@ -99,10 +108,21 @@ void main() {
           ..drive(20, late: late)
           ..drive(6, faster: -1.5, late: late);
         expect(p.level.found, isTrue, reason: 'late $late');
-        expect(p.level.endAt(90), _near(_road(left, 4)), reason: 'late $late');
+        expect(p.level.endAt(90), _near(_road(left, 4), .04), reason: 'late $late');
       }
     });
   }
+
+  test('fixes that come now and then are enough', () {
+    final p = _Phone(left: -12)..drive(5);
+    for (var i = 0; i < 4; i++) {
+      p
+        ..drive(7, faster: 1.6, late: 1, gaps: true)
+        ..drive(7, faster: -1.5, late: 1, gaps: true);
+    }
+    expect(p.level.found, isTrue);
+    expect(p.level.endAt(90), _near(_road(-12, 0), .04));
+  });
 
   test('lying across, and upside down the other way', () {
     final p = _Phone(left: 15, up: 3, landscape: true)
