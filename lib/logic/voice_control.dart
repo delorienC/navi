@@ -15,6 +15,7 @@ import '../texts_camera.dart';
 import 'game/sign_game.dart';
 import 'game/sign_kind.dart';
 import 'seen_signs.dart';
+import 'sign_reading.dart';
 import '../texts_mic.dart';
 import '../texts_signs.dart';
 import '../texts_voice_ahead.dart';
@@ -351,7 +352,7 @@ class VoiceControl extends ChangeNotifier {
   Future<void> Function()? _seenBack;
   Seen? _asked, _read;
   SignPlate? _askedPlate;
-  Uint8List? _askedCut;
+  SignShot? _askedCut;
   String? _aimTold;
   bool _seeing = false, _readKnown = false;
 

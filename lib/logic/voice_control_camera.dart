@@ -16,7 +16,7 @@ extension VoiceControlCamera on VoiceControl {
   SignPlate? get bannerPlate => bannerAsks == null ? null : _askedPlate;
 
   /// Tells of the sign [what] without putting it in. A sign that was put in goes first.
-  void askSeen(Seen what, [SignPlate? plate, Uint8List? cut]) {
+  void askSeen(Seen what, [SignPlate? plate, SignShot? cut]) {
     if (bannerSeen) return;
     final name = seenName(what, plate), wet = plate?.kind == PlateKind.wet;
     _askedPlate = plate;
@@ -72,7 +72,7 @@ extension VoiceControlCamera on VoiceControl {
   }
 
   /// Puts in what stands on the sign [what] at the car. False if it is there already.
-  Future<bool> enterSeen(Seen what, [SignPlate? plate, Uint8List? cut]) async {
+  Future<bool> enterSeen(Seen what, [SignPlate? plate, SignShot? cut]) async {
     final before = _actions.inputs, game = _actions.game;
     final inputs = _actions.car.tripInputs, had = {for (final e in inputs.entries) e.id};
     final spoke = _speechAt, said = _lastSigns;

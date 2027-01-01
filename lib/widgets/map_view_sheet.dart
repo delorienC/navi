@@ -21,8 +21,10 @@ import 'battery_page.dart';
 import 'camera_switch.dart';
 import 'note_settings_group.dart';
 import 'permit_row.dart';
+import 'review_menu_entry.dart';
 import 'road_data_page.dart';
 import 'signs_reset_group.dart';
+import 'training_switch.dart';
 
 /// The sheet to set the map view: three rows
 /// of segmented buttons, every choice works at once, the map stays visible.
@@ -50,6 +52,7 @@ Future<void> showMapViewSheet(
       me: c.me,
       notes: c.noteSettings,
       onNotes: c.setNoteSettings,
+      review: ReviewSheetButton(c),
       reset: SignsResetGroup(SignsReset(c)),
     ),
   );
@@ -67,6 +70,9 @@ class MapViewPanel extends StatefulWidget {
   final NoteSettings notes;
   final ValueChanged<NoteSettings>? onNotes;
 
+  /// Leads to the signs of the last days.
+  final ReviewSheetButton? review;
+
   /// Forgets what was marked; the last thing in the sheet.
   final SignsResetGroup? reset;
 
@@ -78,6 +84,7 @@ class MapViewPanel extends StatefulWidget {
     this.me,
     this.notes = const NoteSettings(),
     this.onNotes,
+    this.review,
     this.reset,
   });
 
@@ -278,9 +285,14 @@ class _MapViewPanelState extends State<MapViewPanel> {
                   ],
                   CameraSwitch(
                     on: _s.cameraTest,
-                    onChanged: (v) => _set(_s.copyWith(cameraTest: v)),
+                    onChanged: (v) => _set(_s.copyWith(cameraTest: v, training: v && _s.training)),
                     all: _s.allSigns,
                     onAll: (v) => _set(_s.copyWith(allSigns: v)),
+                    training: TrainingSwitch(
+                      on: _s.training,
+                      onChanged: (v) => _set(_s.copyWith(training: v)),
+                      note: _note,
+                    ),
                     note: _note,
                   ),
                   if (widget.onNotes != null && NoteCenter.enabled)
@@ -291,6 +303,7 @@ class _MapViewPanelState extends State<MapViewPanel> {
                         widget.onNotes!(n);
                       },
                     ),
+                  ?widget.review,
                   ?widget.reset,
                 ],
               ),

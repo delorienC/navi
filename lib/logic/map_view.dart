@@ -56,6 +56,9 @@ class MapViewSettings {
   /// Tell also of signs the camera has read that are known already.
   final bool allSigns;
 
+  /// Put photos of signs where a computer can fetch them.
+  final bool training;
+
   const MapViewSettings({
     this.zoom = MapZoom.normal,
     this.orientation = MapOrientation.heading,
@@ -68,6 +71,7 @@ class MapViewSettings {
     this.bluetoothMic = false,
     this.cameraTest = false,
     this.allSigns = false,
+    this.training = false,
   });
 
   MapViewSettings copyWith({
@@ -82,6 +86,7 @@ class MapViewSettings {
     bool? bluetoothMic,
     bool? cameraTest,
     bool? allSigns,
+    bool? training,
   }) => MapViewSettings(
     zoom: zoom ?? this.zoom,
     orientation: orientation ?? this.orientation,
@@ -94,6 +99,7 @@ class MapViewSettings {
     bluetoothMic: bluetoothMic ?? this.bluetoothMic,
     cameraTest: cameraTest ?? this.cameraTest,
     allSigns: allSigns ?? this.allSigns,
+    training: training ?? this.training,
   );
 
   String encode() => jsonEncode({
@@ -108,6 +114,7 @@ class MapViewSettings {
     'bluetoothMic': bluetoothMic,
     'cameraTest': cameraTest,
     'allSigns': allSigns,
+    'training': training,
   });
 
   /// Reads saved settings; anything unknown falls back to the default.
@@ -133,6 +140,7 @@ class MapViewSettings {
       bluetoothMic: m['bluetoothMic'] == true,
       cameraTest: m['cameraTest'] == true,
       allSigns: m['allSigns'] == true,
+      training: m['training'] == true,
     );
   }
 }

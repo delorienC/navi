@@ -11,9 +11,11 @@ import '../texts_review.dart';
 import 'osm_attribution.dart';
 import 'palette.dart';
 import 'review_picture.dart';
+import 'review_way.dart';
 
 /// Shows where a question is about: the sign on a small map that is turned as the car
-/// drove, and an arrow where the car came from. It cannot be moved.
+/// drove, with the way it took. An older entry without that way has an arrow where the car
+/// came from. It cannot be moved.
 class ReviewPreview extends StatelessWidget {
   final TripItem item;
 
@@ -32,10 +34,14 @@ class ReviewPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final bearing = item.entry.bearing, time = tripTime(item, now: now);
     LatLng back(double metres) => bearing == null ? item.at : pointAhead(item.at, bearing, -metres);
+    final way = wayLayers(item);
     return Semantics(
-      label: bearing == null
-          ? ReviewTexts.mapPlaceSemantics(time, street)
-          : ReviewTexts.mapSemantics(towards(bearing), time, street),
+      label: [
+        bearing == null
+            ? ReviewTexts.mapPlaceSemantics(time, street)
+            : ReviewTexts.mapSemantics(towards(bearing), time, street),
+        if (way.isNotEmpty) ReviewTexts.wayNote,
+      ].join(' '),
       container: true,
       child: Stack(
         children: [
@@ -55,10 +61,11 @@ class ReviewPreview extends StatelessWidget {
                   tileProvider: MapTiles.shared.provider,
                   reset: MapTiles.shared.reset,
                 ),
+                ...way,
                 MarkerLayer(
                   rotate: true, // upright, however the map is turned
                   markers: [
-                    if (bearing != null)
+                    if (bearing != null && item.entry.way.length < 2)
                       Marker(
                         key: const ValueKey('came-from'),
                         point: back(before),

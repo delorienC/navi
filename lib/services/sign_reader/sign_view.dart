@@ -3,6 +3,10 @@ import 'dart:typed_data';
 import 'sign_arch.dart';
 import 'sign_reader.dart';
 
+/// Where a sign is in the upright picture: its middle in shares of the width and the height,
+/// its radius in shares of the width.
+typedef SignBox = ({double x, double y, double r});
+
 /// What the camera saw in one picture: the signs, and how good the picture was.
 class SignView {
   final List<SignLook> looks;
@@ -25,6 +29,9 @@ class SignView {
   /// How much the colour differs from place to place: grain in the dark.
   final double? grain;
 
+  /// The number of the whole photo that was taken of this picture, null for none.
+  final int? photo;
+
   /// How long reading took.
   final int ms;
 
@@ -43,11 +50,25 @@ class SignView {
     this.sharp,
     this.grain,
     this.cuts = const {},
+    this.photo,
     this.ms = 0,
     this.nanos,
     this.iso,
     this.lens,
   });
+
+  /// The whole photo this sign is in, and where; null if none was taken.
+  ({int id, SignBox box})? photoOf(SignLook look) {
+    final id = photo, ring = look.ring;
+    if (id == null) return null;
+    final (x, y) = switch (rotation) {
+      90 => (1 - ring.y / height, ring.x / width),
+      180 => (1 - ring.x / width, 1 - ring.y / height),
+      270 => (ring.y / height, 1 - ring.x / width),
+      _ => (ring.x / width, ring.y / height),
+    };
+    return (id: id, box: (x: x, y: y, r: ring.radius / (rotation % 180 == 0 ? width : height)));
+  }
 
   /// How far (m) the sign stands to the right of where the road ends; less than 0: to the
   /// left. A sign is taken to be 60 cm wide.

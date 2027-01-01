@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:latlong2/latlong.dart';
 
 import '../services/geo_math.dart';
@@ -11,6 +9,7 @@ import 'camera_side.dart';
 import 'game/sign_kind.dart';
 import 'navi_controller.dart';
 import 'seen_signs.dart';
+import 'sign_reading.dart';
 import 'sign_sightings.dart';
 import 'trip_inputs.dart';
 import 'voice_control.dart';
@@ -41,7 +40,7 @@ class CameraEntry {
 
   /// Signs that may be for those who turn off, and until when the car may still do so.
   static const _mayTurnOff = Duration(seconds: 20);
-  ({Seen what, SignPlate? plate, DateTime at, LatLng place, double? heading, NaviController c, Uint8List? cut})? _asked;
+  ({Seen what, SignPlate? plate, DateTime at, LatLng place, double? heading, NaviController c, SignShot? cut})? _asked;
 
   final _waiting = <({SignSighting sign, LatLng at, double ahead})>[];
   Future<void> _running = Future.value();
@@ -126,9 +125,18 @@ class CameraEntry {
     return CameraSide.maybeForOthers(sign, at: at, heading: heading, ways: ways, route: c.engine?.route.points);
   }
 
+  static SignPlate? _added(NaviController c, Seen what) {
+    final me = c.me, kind = what.sign == null ? null : kindOf(what.sign!);
+    if (me == null || (what.kmh == null && kind == null)) return null;
+    final known = kind == null ? TripWhat.limit(what.kmh!) : TripWhat.sign(kind);
+    return c.tripInputs.plates.at(known, me, c.heading);
+  }
+
   Future<void> _enter(NaviController c, SignSighting sign, bool others) async {
     if (c.isDisposed) return;
-    final what = sign.what!, plate = sign.plate;
+    final what = sign.what!;
+    // What the driver has added here counts like read.
+    final plate = _added(c, what) ?? sign.plate;
     if (plate?.kind == PlateKind.lorries) return _done(sign, SeenAs.elsewhere);
     final wet = plate?.kind == PlateKind.wet && what.kmh != null;
     if ((others || wet) && what.kmh != c.limits.shownLimit) {

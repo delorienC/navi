@@ -55,6 +55,31 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_io_github_delorienc_navi_SignReade
     return answer;
 }
 
+extern "C" JNIEXPORT jboolean JNICALL Java_io_github_delorienc_navi_SignReader_photo(
+    JNIEnv *env, jobject, jobject y, jobject u, jobject v, jint yStride, jint uvStride, jint uvStep, jint width,
+    jint height, jint rotation, jdoubleArray arch, jfloatArray looks, jobject out) {
+    Planes p;
+    int32_t wide, tall;
+    navi_photo_size(width, height, rotation, &wide, &tall);
+    auto *to = static_cast<uint8_t *>(env->GetDirectBufferAddress(out));
+    if (env->GetArrayLength(arch) != kArch || !to || env->GetDirectBufferCapacity(out) < jlong(wide) * tall * 3 / 2 ||
+        !p.all(env, y, u, v, yStride, uvStride, uvStep, width, height)) {
+        return false;
+    }
+    std::array<jdouble, kArch> where;
+    env->GetDoubleArrayRegion(arch, 0, kArch, where.data());
+    std::array<float, kMost * kNaviLook> signs;
+    const jsize numbers = std::min<jsize>(env->GetArrayLength(looks) - kNaviSight, signs.size());
+    if (numbers > 0) env->GetFloatArrayRegion(looks, kNaviSight, numbers, signs.data());
+    try {
+        navi_photo(p.y, p.u, p.v, yStride, uvStride, uvStep, width, height, rotation, where.data(), signs.data(),
+                   std::max<jsize>(0, numbers) / kNaviLook, to);
+    } catch (...) {
+        return false;
+    }
+    return true;
+}
+
 extern "C" JNIEXPORT jbyteArray JNICALL Java_io_github_delorienc_navi_SignReader_cut(
     JNIEnv *env, jobject, jobject y, jobject u, jobject v, jint yStride, jint uvStride, jint uvStep, jint width,
     jint height, jint rotation, jfloat atX, jfloat atY, jfloat radius) {

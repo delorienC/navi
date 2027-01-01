@@ -8,7 +8,9 @@ import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/navi_controller.dart';
 import 'package:navi/logic/own_limit.dart';
 import 'package:navi/logic/seen_signs.dart';
+import 'package:navi/logic/sign_extra.dart';
 import 'package:navi/logic/speed_watch.dart';
+import 'package:navi/logic/trip_extras.dart';
 import 'package:navi/logic/trip_questions.dart';
 import 'package:navi/logic/trip_review.dart';
 import 'package:navi/logic/voice_command.dart';
@@ -44,7 +46,8 @@ void main() {
   }) {
     final camera = FakeCamera()
       ..road = (() => seen)
-      ..cut = cut;
+      ..cut = cut
+      ..photograph = cut;
     seen = [];
     northDrive((c, d, a) {
       c.game.setOn(game);
@@ -253,7 +256,7 @@ void main() {
     });
   });
 
-  test('the picture of a sign stays with its entry until "Weg", an answer, or for 7 days', () {
+  test('the picture of a sign stays with its entry until "Weg" or for 7 days, also after an answer', () {
     final cut = Uint8List(SignPictures.width * SignPictures.height * 4);
     drive(cut: cut, game: true, (c, d, a, w, see) {
       see(700, sign(80));
@@ -261,15 +264,33 @@ void main() {
       see(1100, sign(60));
       List<bool> has() => [for (final e in c.tripInputs.entries) e.picture != null];
       expect(has(), [true, true, true]);
+      final first = c.tripInputs.entries.first;
+      expect((first.photo != null, first.reading!.what.kmh), (true, 80));
+      expect((first.box!.x, first.box!.y), (.5, .5), reason: 'where the sign is in the photo');
       c.mic.rejectSeen();
       a.flushMicrotasks();
       expect(has(), [true, true, false], reason: '"Weg"');
       final review = TripReview(c);
       review.confirm(review.items().first);
-      expect(has().take(2), [false, true], reason: 'answered');
+      expect(has().take(2), [true, true], reason: 'answered');
       d.now = d.now.add(const Duration(days: 7));
       c.tripInputs.add(TripKind.unclear, NorthDrive.at(0), 0);
       expect(has().any((x) => x), isFalse, reason: 'too old');
+    });
+  });
+
+  test('what the driver added below a sign counts the next time the camera sees it', () {
+    drive((c, d, a, w, see) {
+      see(700, sign(80));
+      expect(c.limits.shownLimit, 80);
+      final review = TripReview(c);
+      review.complete(review.items().single, const SignExtra(lorries: true));
+      a.flushMicrotasks();
+      expect(c.limits.shownLimit, isNull);
+      d.restart();
+      see(700, sign(80));
+      expect(c.limits.shownLimit, isNull, reason: 'for lorries only');
+      expect(c.tripInputs.entries, hasLength(1));
     });
   });
 

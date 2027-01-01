@@ -102,8 +102,8 @@ void main() {
       expect(c.tripInputs.asking, isTrue);
       r.confirmAll();
       expect(r.open, 1);
-      c.tripInputs.dropChecked();
-      expect(c.tripInputs.entries.single.kind, TripKind.unclear);
+      expect(r.any, isTrue, reason: 'the answered one stays to be looked at');
+      expect(r.items().where((i) => !i.checked).single.what, const TripWhat.unclear());
     });
   });
 

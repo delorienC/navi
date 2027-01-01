@@ -9,6 +9,7 @@ import '../texts_review.dart';
 import 'osm_attribution.dart';
 import 'palette.dart';
 import 'review_picture.dart';
+import 'review_way.dart';
 
 /// The map on which the sign [chosen] is moved to [moving]: the finger drags the sign
 /// (shown above the finger) or the map (the sign keeps its place on it). It is turned as
@@ -104,6 +105,7 @@ class _ReviewMapState extends State<ReviewMap> {
             tileProvider: MapTiles.shared.provider,
             reset: MapTiles.shared.reset,
           ),
+          ...wayLayers(widget.chosen),
           MarkerLayer(rotate: true, markers: [for (final i in widget.others) _marker(i)]),
         ],
       ),

@@ -69,6 +69,22 @@ class OwnTrail {
     turned: to == null || to == this.to ? turned : false,
   );
 
+  /// The same stretch with what stands below its sign.
+  OwnTrail withPlate({TimeWindow? window, int? length}) => OwnTrail(
+    sign: sign,
+    kmh: kmh,
+    roadClass: roadClass,
+    from: from,
+    to: to,
+    startedAt: startedAt,
+    endedAt: endedAt,
+    path: path,
+    window: window,
+    length: length,
+    exit: exit,
+    turned: turned,
+  );
+
   /// A 50 on a motorway that nobody drove as one, or that was over at once:
   /// the 50 of a town that once went on there, not a limit the driver gave.
   bool get isTownLeftover {

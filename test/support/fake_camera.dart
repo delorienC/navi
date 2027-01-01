@@ -20,6 +20,9 @@ class FakeCamera implements SignCamera {
   Uint8List? cut;
   double? grain;
 
+  /// The whole photo of each picture, null for none.
+  Uint8List? photograph;
+
   /// How the pictures are.
   double light = 110;
   double? sharp = .6;
@@ -77,6 +80,9 @@ class FakeCamera implements SignCamera {
   }
 
   @override
+  Future<Uint8List?> photo(int? id) async => id == null ? null : photograph;
+
+  @override
   Future<void> tune({int? nanos, int? iso, double? focus}) async => tuned.add((nanos: nanos, iso: iso, focus: focus));
 
   @override
@@ -91,6 +97,7 @@ class FakeCamera implements SignCamera {
     return SignView(
       looks,
       cuts: cuts,
+      photo: photograph == null ? null : frames,
       grain: grain,
       width: 320,
       height: 180,

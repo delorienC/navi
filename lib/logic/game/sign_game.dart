@@ -147,6 +147,16 @@ class SignGame extends ChangeNotifier {
     return before;
   }
 
+  /// What the driver added on the check page: how far [sign] holds and where what it
+  /// tells of begins. It counts from the next time on.
+  void setPlate(RoadSign sign, {int? length, int? begins}) {
+    final i = _signs.indexWhere((s) => s.id == sign.id);
+    if (i < 0) return;
+    _signs[i] = _signs[i].withPlate(length: length, begins: begins);
+    _changed();
+    _save();
+  }
+
   /// "zurück" after a new length at a sign saved before.
   void unlengthen(RoadSign before) {
     final i = _signs.indexWhere((s) => s.id == before.id);
@@ -290,6 +300,7 @@ class SignGame extends ChangeNotifier {
       at: _signs[i].at,
       bearing: _signs[i].bearing,
       length: _signs[i].length,
+      begins: _signs[i].begins,
     );
     _runs.remove(sign.id);
     _changed();

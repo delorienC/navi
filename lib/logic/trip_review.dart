@@ -38,6 +38,10 @@ class TripReview {
 
   /// Hooks the places where inputs end up.
   void listen() {
+    _c.addListener(() {
+      final me = _c.me;
+      if (me != null && _c.speed > 1) inputs.drove(me);
+    });
     _c.limits.onGate = (gate, inward) =>
         inputs.add(TripKind.town, gate.at, inward ? gate.inward : (gate.inward + 180) % 360, townStart: inward);
     _c.limits.onGateMoved = (from, to) {
@@ -105,6 +109,9 @@ class TripReview {
   /// How many wait to be checked.
   int get open => items().where((i) => !i.checked).length;
 
+  /// Something is there to look at, also if it is answered.
+  bool get any => items().isNotEmpty;
+
   TripItem? resolve(TripEntry e) => switch (e.kind) {
     TripKind.sign => _sign(e),
     TripKind.limit => _limit(e),
@@ -113,6 +120,7 @@ class TripReview {
     TripKind.unclear => TripItem(e, const TripWhat.unclear(), e.at),
     TripKind.asked => TripItem(e, TripWhat.limit(e.sign ?? 0), e.at),
     TripKind.gone => TripItem(e, const TripWhat.works(), e.at),
+    TripKind.aside => TripItem(e, e.shows ?? const TripWhat.unclear(), e.at),
   };
 
   RoadSign? signOf(TripEntry e) => _c.game.signs.where((s) => '${s.id}' == e.ref).firstOrNull;
@@ -125,8 +133,10 @@ class TripReview {
   TripItem? _limit(TripEntry e) {
     final open = openOf(e);
     final at = open != null ? open.from : trailOf(e)?.from;
-    if (open == null && trailOf(e) == null) return null;
-    return TripItem(e, TripWhat.limit(e.sign ?? 0), at ?? e.at);
+    // Another drive has replaced the stretch: the photo still tells what it was.
+    if (open == null && trailOf(e) == null && !(e.checked && e.hasPicture)) return null;
+    // The sign stands where it was read, also if its limit begins later.
+    return TripItem(e, TripWhat.limit(e.sign ?? 0), e.extra?.begins == null ? at ?? e.at : e.at);
   }
 
   bool _close(DateTime a, DateTime b) => a.difference(b).abs() <= sameTime;
@@ -237,7 +247,7 @@ class TripReview {
         for (final key in ['works ${r.kmh}', 'works ahead']) {
           revoke(key);
         }
-      case TripKind.unclear || TripKind.asked || TripKind.gone:
+      case TripKind.unclear || TripKind.asked || TripKind.gone || TripKind.aside:
         break;
     }
     return () {
@@ -261,6 +271,12 @@ class TripReview {
         t,
   ];
 
+  /// Where the limit of a sign at [at] begins.
+  LatLng startOf(TripEntry e, LatLng at) => switch (e.extra?.begins) {
+    null => at,
+    final begins => pointAhead(at, e.bearing ?? 0, begins.toDouble()),
+  };
+
   /// The finger put [item] at [to].
   void move(TripItem item, LatLng to) {
     final e = item.entry;
@@ -269,11 +285,12 @@ class TripReview {
         final s = signOf(e);
         if (s != null) _c.game.move(s, to, s.bearing);
       case TripKind.limit:
-        final open = openOf(e), t = trailOf(e);
+        final open = openOf(e), t = trailOf(e), start = startOf(e, to);
         if (open != null) {
-          open.from = to;
+          open.from = start;
         } else if (t != null) {
-          _c.limits.swapTrails([t], [movedStart(t, to)]);
+          // Its plate goes with the sign.
+          _c.limits.swapTrails([t], [movedStart(t, start).withPlate(window: t.window, length: t.length)]);
         }
       case TripKind.town:
         final g = gateOf(e);
@@ -283,7 +300,7 @@ class TripReview {
         if (trails.isNotEmpty) _c.limits.swapTrails(trails, [for (final t in trails) movedStart(t, to)]);
       case TripKind.works:
         if (e.ref != null) _c.reports.move(e.ref!, to);
-      case TripKind.unclear || TripKind.asked || TripKind.gone:
+      case TripKind.unclear || TripKind.asked || TripKind.gone || TripKind.aside:
         break;
     }
     inputs.put(e.copyWith(at: to));
@@ -296,15 +313,18 @@ class TripReview {
     final sign = e.kind == TripKind.sign ? signOf(e) : null;
     if (sign != null && what.signKind != null) {
       game.relabel(sign, what.signKind!);
-      return confirm(item);
+      return inputs.put(e.become(what, ref: e.ref, at: item.at));
     }
     remove(item, keepPoint: true);
     if (e.kind == TripKind.unclear && game.on) game.grant();
-    String? ref;
-    final at = item.at;
+    inputs.put(e.become(what, ref: place(what, e, item.at), at: item.at));
+  }
+
+  /// Saves [what] at [at] as if it had been put in there on the drive of [e]; gives its id.
+  String? place(TripWhat what, TripEntry e, LatLng at) {
     switch (what.kind) {
       case TripKind.sign:
-        ref = '${game.insert(what.signKind!, at, e.bearing).id}';
+        return '${_c.game.insert(what.signKind!, at, e.bearing).id}';
       case TripKind.limit:
         _c.limits.swapTrails(const [], [_trail(e, at, what.limit!)]);
       case TripKind.town:
@@ -313,25 +333,11 @@ class TripReview {
           withGate(_c.limits.townGates, TownGate(at, what.townStart ? bearing : (bearing + 180) % 360)),
         );
       case TripKind.works:
-        ref = _c.reports.add(ReportKind.roadworks, at, announced: true).id;
-      case TripKind.unclear || TripKind.asked || TripKind.gone:
+        return _c.reports.add(ReportKind.roadworks, at, announced: true).id;
+      case TripKind.unclear || TripKind.asked || TripKind.gone || TripKind.aside:
         break;
     }
-    inputs.put(
-      TripEntry(
-        id: e.id,
-        kind: what.kind,
-        at: at,
-        bearing: e.bearing,
-        when: e.when,
-        ref: ref,
-        sign: what.limit,
-        townStart: what.townStart,
-        heard: e.heard,
-        tapped: e.tapped,
-        checked: true,
-      ),
-    );
+    return null;
   }
 
   /// A limit as if it had been driven from [at] on, so it shows on the next pass.

@@ -45,6 +45,12 @@ class _Pictures extends SignPictures {
   }
 
   @override
+  String savePhoto(Future<Uint8List?> photo) {
+    photo.then((p) => kept['b'] = p!);
+    return 'b';
+  }
+
+  @override
   Future<Uint8List?> read(String name) async => kept[name];
   @override
   Future<void> delete(String name) async => kept.remove(name);
@@ -149,7 +155,7 @@ void main() {
       expect(find.byType(ReviewPreview), findsOneWidget);
       await _answer(tester, 'Stopp', 'Stimmt');
       // It keeps its place, without its buttons; the next one has the map.
-      expect(find.text('Geprüft'), findsOneWidget);
+      expect(find.text('Geprüft', skipOffstage: false), findsOneWidget);
       expect(_button('Stopp', 'Stimmt'), findsNothing);
       expect(_active(tester, 'Zebrastreifen'), isTrue);
       expect(find.byType(ReviewPreview), findsOneWidget);
@@ -166,9 +172,10 @@ void main() {
       await _tap(tester, 'Fertig');
       expect(find.byType(ReviewPage), findsNothing);
       expect(c.game.signs.map((s) => s.kind), [SignKind.stop]);
-      expect(c.tripInputs.entries, isEmpty);
+      expect(c.tripInputs.entries.single.checked, isTrue);
       expect(find.text('1 Punkt'), findsOneWidget);
-      expect(reviewMenuEntries(c), isEmpty);
+      expect(reviewMenuEntries(c).single.tooltip, 'Schilder der letzten 7 Tage');
+      expect(reviewMenuEntries(c).single.note, isNull, reason: 'nothing is open');
     });
   });
 
@@ -314,10 +321,17 @@ void main() {
   });
 
   for (final size in const [Size(412, 915), Size(915, 412)]) {
-    testWidgets('the picture of the sign stands beside the map until the answer, $size', (tester) async {
+    testWidgets('the picture of the sign stands beside the map while it is asked, $size', (tester) async {
       final pictures = _Pictures();
       await _run(tester, size: size, pictures: pictures, (c) async {
-        c.tripInputs.add(TripKind.asked, _here, 0, sign: 70, heard: CameraTexts.heard, picture: _png);
+        c.tripInputs.add(
+          TripKind.asked,
+          _here,
+          0,
+          sign: 70,
+          heard: CameraTexts.heard,
+          picture: (cut: _png, photo: null, box: null, reading: null),
+        );
         await _end(tester, c);
         await _tap(tester, 'Prüfen');
         final picture = find.byType(Image), map = find.byType(ReviewPreview);
@@ -325,12 +339,12 @@ void main() {
         expect(picture, findsNothing, reason: 'the first two were said');
         await _tap(tester, 'Alle stimmen (2)');
         expect(tester.getSize(picture), ReviewPlace.size);
-        expect(tester.widget<Image>(picture).semanticLabel, CameraTexts.pictureSemantics);
+        expect(find.bySemanticsLabel(CameraTexts.pictureSemantics), findsOneWidget);
         expect(tester.getSize(map).width, closeTo(alone - 128, 1));
         expect(tester.getRect(map).left - tester.getRect(picture).right, 8);
         await _answer(tester, 'Galt Tempo 70 für dich?', 'Nein');
         expect(picture, findsNothing);
-        expect(pictures.kept, isEmpty);
+        expect(pictures.kept, hasLength(1), reason: 'kept for a week');
       });
     });
   }
@@ -388,7 +402,7 @@ void main() {
         await _answer(tester, 'Zebrastreifen', 'Stimmt');
         await _tap(tester, 'Fertig');
         expect(find.byType(ReviewPage), findsNothing);
-        expect(c.tripInputs.entries.where((e) => e.kind == TripKind.sign), isEmpty);
+        expect(c.tripInputs.entries.every((e) => e.checked), isTrue);
       });
     });
   }

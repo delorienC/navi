@@ -32,7 +32,14 @@ extension SignGameKept on SignGame {
       bool same(RoadSign x) => x.kind == s.kind && x.isAt(s.at, s.bearing, within: SignGame.sameWithin);
       if (_signs.any(same) || back.any(same)) continue;
       back.add(
-        RoadSign(id: ids.add(s.id) ? s.id : _nextId++, kind: s.kind, at: s.at, bearing: s.bearing, length: s.length),
+        RoadSign(
+          id: ids.add(s.id) ? s.id : _nextId++,
+          kind: s.kind,
+          at: s.at,
+          bearing: s.bearing,
+          length: s.length,
+          begins: s.begins,
+        ),
       );
     }
     _signs.insertAll(0, back);

@@ -6,6 +6,8 @@ import 'package:latlong2/latlong.dart';
 import '../services/geo_math.dart';
 import '../services/sign_reader/sign_plate.dart';
 import '../services/sign_reader/sign_reader.dart';
+import '../services/sign_reader/sign_view.dart';
+import 'sign_reading.dart';
 
 /// Something that may be a sign, followed from picture to picture.
 class SignSighting {
@@ -28,13 +30,37 @@ class SignSighting {
   double aside = 0;
 
   /// The best small picture of it, for the driver to look at after the drive.
-  Uint8List? cut;
+  Uint8List? _cut;
   double _cutWorth = 0;
+
+  /// The number of the whole photo it was seen best in, see SignCamera.photo.
+  int? photoId;
+  SignBox? _box;
+  double _photoWorth = 0;
+
+  /// That photo, asked for once the sign is out of view.
+  Future<Uint8List?>? photo;
+
+  /// For the check page, with what was read.
+  SignShot get cut => (
+    cut: _cut,
+    photo: photo,
+    box: _box,
+    reading: what == null ? null : SignReading(what!, plate: plate, unread: _plates.unread),
+  );
+
+  void _photographed(({int id, SignBox box})? shot) {
+    final worth = last.sure * last.ring.radius;
+    if (shot == null || worth <= _photoWorth) return;
+    photoId = shot.id;
+    _box = shot.box;
+    _photoWorth = worth;
+  }
 
   void _keep(Uint8List? picture) {
     final worth = last.sure * last.ring.radius;
     if (picture == null || worth <= _cutWorth) return;
-    cut = picture;
+    _cut = picture;
     _cutWorth = worth;
   }
 
@@ -117,6 +143,7 @@ class SignSightings {
     double? heading,
     double Function(SignLook look)? aside,
     Uint8List? Function(SignLook look)? cut,
+    ({int id, SignBox box})? Function(SignLook look)? photo,
   }) {
     final lost = <SignSighting>[];
     final noticed = <SignSighting>[], read = <SignSighting>[], passed = <SignSighting>[];
@@ -129,7 +156,8 @@ class SignSightings {
         _open.add(
           SignSighting(look, now, place, heading)
             ..aside = aside?.call(look) ?? 0
-            .._keep(cut?.call(look)),
+            .._keep(cut?.call(look))
+            .._photographed(photo?.call(look)),
         );
         continue;
       }
@@ -140,6 +168,7 @@ class SignSightings {
         ..place = place
         ..heading = heading
         .._keep(cut?.call(look))
+        .._photographed(photo?.call(look))
         ..aside = aside?.call(look) ?? 0;
       if (same.pictures == 2) noticed.add(same);
     }

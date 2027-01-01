@@ -15,6 +15,9 @@ class CameraSwitch extends StatelessWidget {
   final bool all;
   final ValueChanged<bool> onAll;
 
+  /// The switch below that one.
+  final Widget training;
+
   /// A line in the style of the sheet.
   final Widget Function(String text) note;
   const CameraSwitch({
@@ -23,6 +26,7 @@ class CameraSwitch extends StatelessWidget {
     required this.onChanged,
     required this.all,
     required this.onAll,
+    required this.training,
     required this.note,
   });
 
@@ -75,6 +79,7 @@ class CameraSwitch extends StatelessWidget {
                 onChanged: onAll,
               ),
               note(CameraTexts.allNote),
+              training,
             ],
           ],
         );

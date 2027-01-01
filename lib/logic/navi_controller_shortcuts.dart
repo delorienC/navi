@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:geolocator/geolocator.dart';
@@ -103,5 +104,6 @@ extension NaviControllerShortcuts on NaviController {
     mic.headsetAllowed = v.bluetoothMic;
     CameraWatch.instance.use(v.cameraTest, tellAll: v.allSigns);
     game.seeing = v.cameraTest;
+    unawaited(tripInputs.train(v.training));
   }
 }

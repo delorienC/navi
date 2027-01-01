@@ -5,11 +5,21 @@ class CameraTexts {
       'Ein Versuch: Die Kamera trägt Schilder selbst ein, ändert damit auch dein Limit und kann sich irren. '
       'Als Zusatz liest sie Länge, Entfernung, Uhrzeit und „bei Nässe“. Andere Zusätze, z. B. „Mo–Fr“, liest sie '
       'nicht. Schilder nur für Lkw lässt sie weg. Braucht mehr Akku. '
-      'Navi speichert nur den Bildausschnitt mit dem Schild auf dem Handy, bis du antwortest, sonst 7 Tage. '
-      'Nichts wird gesendet.';
+      'Navi speichert Foto und Ausschnitt 7 Tage auf dem Handy, die Fahrbahn unscharf. Nichts wird gesendet.';
 
   /// The small picture of the sign on the check page.
   static const pictureSemantics = 'Kamerabild des Schilds';
+  static const pictureOpens = '$pictureSemantics. Doppeltippen zeigt das ganze Foto.';
+
+  /// The whole photo.
+  static const photoSemantics = 'Ganzes Foto der Kamera. Die Fahrbahn ist unscharf.';
+  static const photoNote = 'Die Fahrbahn ist absichtlich unscharf.';
+
+  /// The photos for a computer.
+  static const trainingTitle = 'Fotos für das Training bereitstellen';
+  static const trainingNote =
+      'Die Fotos bleiben auf dem Handy, können aber per Kabel oder Debug-Verbindung geholt werden. '
+      'Darauf können Menschen und Kennzeichen zu sehen sein. Navi löscht sie nach 7 Tagen oder beim Ausschalten.';
   static const semantics =
       'Schilder-Kamera. Ein Versuch: Die Kamera trägt Schilder selbst ein, '
       'ändert auch dein Limit und kann sich irren.';
@@ -49,6 +59,7 @@ class CameraTexts {
 
   /// In the place of the words that were heard, on the page "Schilder prüfen".
   static const heard = 'Von der Kamera erkannt';
+  static String heardAs(String name) => '$heard: $name';
   static const wrong = 'Falsch erkannt';
   static const wrongSemantics = 'Falsch erkannt. Du wählst das richtige Schild oder die richtige Zahl.';
 
