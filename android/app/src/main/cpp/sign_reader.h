@@ -38,7 +38,8 @@ __attribute__((visibility("default"))) void navi_photo_size(int32_t width, int32
                                                             int32_t *wide, int32_t *tall);
 
 /// Writes the upright photo (NV21, half as large) of the part where signs are looked for.
-/// The road is in coarse squares: no number plate can be read. The signs in [looks] (n
+/// The road ahead is in coarse squares, so that number plates there cannot be read; at
+/// the sides they may be. The signs in [looks] (n
 /// times [kNaviLook] numbers) stay as they are.
 __attribute__((visibility("default"))) void navi_photo(const uint8_t *y, const uint8_t *u, const uint8_t *v, int32_t yStride, int32_t uvStride,
                 int32_t uvStep, int32_t width, int32_t height, int32_t rotation, const double *arch,

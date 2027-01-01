@@ -12,9 +12,10 @@ constexpr double kGiven = .6;
 /// of about 15.
 constexpr int kSquare = 32;
 
-/// How far above the end of the road the squares begin and how wide they are there and
+/// How far above the end of the road the squares begin (the phone may be tilted a little
+/// more than it is known) and how wide they are there and
 /// at the bottom (half), in shares of the long side.
-constexpr double kAbove = .03, kFar = .1225, kNear = .42;
+constexpr double kAbove = .1, kFar = .1225, kNear = .42;
 
 struct Rect {
     int left, top, right, bottom;
@@ -60,7 +61,11 @@ void navi_photo(const uint8_t *y, const uint8_t *u, const uint8_t *v, int32_t yS
         }
     }
 
-    // The signs and the plates below them stay clear.
+    const double whole = std::max<double>(wide, tall / kGiven);
+    const double endX = wide / 2. + arch[5] * whole, endY = tall / kGiven / 2 + arch[6] * whole;
+
+    // The signs and the plates below them stay clear. Lower than the end of the road it
+    // may be a rear light: no more than the ring itself.
     std::vector<Rect> clear;
     for (int k = 0; k < n; k++) {
         const float *l = looks + k * kNaviLook;
@@ -70,11 +75,9 @@ void navi_photo(const uint8_t *y, const uint8_t *u, const uint8_t *v, int32_t yS
         if (rotation == 270) ux = l[1], uy = width - l[0];
         const float r = l[2] / 2, cx = ux / 2, cy = uy / 2;
         if (l[5] >= .5f && l[4] >= .4f) {
-            clear.push_back({int(cx - 1.3f * r), int(cy - 1.3f * r), int(cx + 1.3f * r), int(cy + 3.5f * r)});
+            clear.push_back({int(cx - 1.3f * r), int(cy - 1.3f * r), int(cx + 1.3f * r), int(cy + (cy < endY ? 3.5f : 1.3f) * r)});
         }
     }
-    const double whole = std::max<double>(wide, tall / kGiven);
-    const double endX = wide / 2. + arch[5] * whole, endY = tall / kGiven / 2 + arch[6] * whole;
     const double top = endY - kAbove * whole;
     for (int t = std::max(0, int(top) / kSquare * kSquare); t < tall; t += kSquare) {
         const double down = std::clamp((t + kSquare - top) / std::max(1., tall - top), 0., 1.);

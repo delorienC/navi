@@ -238,6 +238,25 @@ void main() {
     }
   });
 
+  test('another number in one picture of a sign: a higher one is no more than a glimpse', () {
+    List<SignSighting> after(int kmh, int then) {
+      final s = SignSightings(), all = <SignSighting>[];
+      for (final (i, looks) in [
+        [sign(kmh, px: 60)],
+        [sign(kmh, px: 60)],
+        [sign(then, sure: .99, px: 50)],
+        ...nothing,
+      ].indexed) {
+        final got = s.add(looks, start.add(Duration(milliseconds: 150 * i)));
+        all.addAll(got.gone.followedBy(got.lost));
+      }
+      return all;
+    }
+
+    expect([for (final s in after(30, 80)) (s.what?.kmh, s.glimpse?.kmh)], unorderedEquals([(30, null), (null, 80)]));
+    expect([for (final s in after(50, 30)) s.what?.kmh], unorderedEquals([50, 30]));
+  });
+
   test('a limit seen once, and clearly, is a glimpse; what is read or poor is none', () {
     SignSighting only(SignLook look) =>
         SignSightings().add([look], start).read.firstOrNull ?? SignSighting(look, start, null);

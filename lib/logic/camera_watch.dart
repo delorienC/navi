@@ -210,7 +210,7 @@ class CameraWatch extends ChangeNotifier {
       _forget();
     }
     if (_running && !_aligning && !_hidden) {
-      _entry.drive(c);
+      _entry.drive(c, _sightings.open);
       _works.drive(c);
       _showComing();
     }
@@ -352,10 +352,8 @@ class CameraWatch extends ChangeNotifier {
       }
       final c = _c;
       if (c != null) {
-        for (final s in lost) {
-          _entry.glimpsed(c, s);
-        }
-        _entry.drive(c); // the car may be beside it by now
+        lost.forEach(_entry.glimpsed);
+        _entry.drive(c, _sightings.open); // the car may be beside it by now
       }
       _showComing();
       return;

@@ -21,6 +21,10 @@ class SignSighting {
   LatLng? place;
   double? heading;
 
+  /// It was told from a lower limit close by only because its number is another: that
+  /// one may have been read wrongly here.
+  bool split = false;
+
   /// It is out of view.
   bool past = false;
 
@@ -124,7 +128,7 @@ class SignSighting {
     // The other signs come in more shapes: they need two pictures that are quite sure.
     final limit = best.key.kmh != null;
     if (_times[best.key]! >= 2 && best.value >= (limit ? (gone ? 1.0 : 1.3) : 1.6)) return best.key;
-    if (limit && gone && pictures == 1 && best.value >= .96 && last.ring.diameter >= 32) return best.key;
+    if (limit && gone && pictures == 1 && !split && best.value >= .96 && last.ring.diameter >= 32) return best.key;
     return null;
   }
 }
@@ -167,6 +171,7 @@ class SignSightings {
       if (same == null) {
         _open.add(
           SignSighting(look, now, place, heading)
+            ..split = _open.any((s) => s.last.what.kmh != null && _higher(look, s.last) && _near(s.last, look))
             ..aside = aside?.call(look) ?? 0
             .._keep(cut?.call(look))
             .._photographed(photo?.call(look)),
@@ -204,9 +209,15 @@ class SignSightings {
   /// to where that one has been. As large or larger it is the same sign, read wrongly once.
   static bool _same(SignLook a, SignLook b) {
     if ((a.what.kmh == null) != (b.what.kmh == null)) return false;
-    final grown = b.ring.radius / a.ring.radius;
     final sure = a.what.kmh != null && a.sure >= _sure && b.sure >= _sure;
-    if (sure && a.what != b.what && grown < .97) return false;
+    if (sure && a.what != b.what && b.ring.radius < a.ring.radius * .97) return false;
+    return _near(a, b);
+  }
+
+  static bool _higher(SignLook a, SignLook b) => (a.what.kmh ?? 0) > (b.what.kmh ?? 0);
+
+  static bool _near(SignLook a, SignLook b) {
+    final grown = b.ring.radius / a.ring.radius;
     return grown > .6 && grown < 2 && _apart(a, b) < max(a.ring.radius, b.ring.radius) * 6;
   }
 }

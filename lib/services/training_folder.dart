@@ -67,7 +67,9 @@ class TrainingFolder {
   }
 
   static Future<void> _write(File file, Uint8List bytes) async {
-    await file.writeAsBytes(bytes, flush: true);
-    await file.setLastModified(_noDate);
+    // Half a file, after a crash, has another name: it goes the next time.
+    final part = await File('${file.path}.part').writeAsBytes(bytes, flush: true);
+    await part.setLastModified(_noDate);
+    await part.rename(file.path);
   }
 }

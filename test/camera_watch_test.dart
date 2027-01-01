@@ -446,6 +446,26 @@ void main() {
       });
     });
 
+    test('a 50 before it that the car is not beside yet goes in first, then it is asked about', () {
+      drive((c, d, a, w) {
+        w.use(true);
+        d.to(400);
+        road = [sign(50, px: 30)];
+        pictures = 3;
+        d.to(420);
+        road = [sign(30, sure: .9, px: 28)];
+        pictures = 1;
+        while (c.limits.shownLimit != 50) {
+          expect(c.mic.banner, isNull, reason: 'not before the 50, at ${d.driven} m');
+          d.to(d.driven + 2);
+        }
+        expect(c.mic.banner, CameraTexts.glimpsed('Tempo 30'));
+        c.mic.acceptSeen();
+        d.to(600);
+        expect(c.limits.shownLimit, 30);
+      });
+    });
+
     test('"Nein": nobody asks again after the drive', () {
       glimpse((c, d, a) {
         c.mic.refuseSeen();

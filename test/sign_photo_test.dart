@@ -38,13 +38,26 @@ void main() {
 
   test('a sign over the road stays clear with the plate below it', () {
     final f = picture(const [], width: 1280, height: 960, background: stripes);
-    final photo = reader.photo(f, arch: SignArch.numbers(), at: const [SignSpot(640, 480, 40)]);
+    final photo = reader.photo(f, arch: SignArch.numbers(), at: const [SignSpot(640, 440, 40)]);
     int differs(int x, int y) => [
       for (var i = 0; i < 8; i++) (photo.bytes[y * photo.wide + x + i] - photo.bytes[y * photo.wide + x + i + 1]).abs(),
     ].reduce((a, b) => a + b);
-    expect(differs(316, 240), greaterThan(100), reason: 'the sign');
-    expect(differs(316, 275), greaterThan(100), reason: 'the plate');
+    expect(differs(316, 220), greaterThan(100), reason: 'the sign');
+    expect(differs(316, 255), greaterThan(100), reason: 'the plate');
     expect(differs(250, 275), lessThan(60), reason: 'the road beside it');
+  });
+
+  test('a ring on the road, such as a rear light, keeps nothing clear below it', () {
+    final f = picture(const [], width: 1280, height: 960, background: stripes);
+    final photo = reader.photo(f, arch: SignArch.numbers(), at: const [SignSpot(640, 490, 16)]);
+    final below = 262 * photo.wide + 316;
+    expect({for (var i = 0; i < 8; i++) photo.bytes[below + i]}.length, lessThan(3));
+  });
+
+  test('the squares begin well above the end of the road: the phone may be tilted', () {
+    final f = picture(const [], width: 1280, height: 960, background: stripes);
+    final photo = reader.photo(f, arch: SignArch.numbers());
+    expect({for (var i = 0; i < 8; i++) photo.bytes[190 * photo.wide + 322 + i]}, hasLength(1));
   });
 
   for (final (rotation, wide, tall, x, y) in const [

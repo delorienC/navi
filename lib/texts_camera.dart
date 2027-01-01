@@ -19,7 +19,7 @@ class CameraTexts {
   static const trainingTitle = 'Fotos für das Training bereitstellen';
   static const trainingNote =
       'Die Fotos bleiben auf dem Handy, können aber per Kabel oder Debug-Verbindung geholt werden. '
-      'Darauf können Menschen und Kennzeichen zu sehen sein. Navi löscht sie nach 7 Tagen oder beim Ausschalten.';
+      'Darauf können Menschen und Kennzeichen zu sehen sein. Navi löscht sie beim Ausschalten oder nach 7 Tagen (war Navi zu, beim nächsten Start).';
   static const semantics =
       'Schilder-Kamera. Ein Versuch: Die Kamera trägt Schilder selbst ein, '
       'ändert auch dein Limit und kann sich irren.';

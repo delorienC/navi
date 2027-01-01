@@ -59,8 +59,12 @@ class CameraEntry {
   final _waiting = <({SignSighting sign, LatLng at, double ahead})>[];
   Future<void> _running = Future.value();
 
+  /// Limits that went by before they could be read surely, not asked about yet.
+  final _glimpses = <SignSighting>[];
+
   void clear() {
     _waiting.clear();
+    _glimpses.clear();
     _askLater();
   }
 
@@ -85,7 +89,17 @@ class CameraEntry {
   }
 
   /// [sign] went by before it could be read surely: better a question than nothing.
-  void glimpsed(NaviController c, SignSighting sign) {
+  /// It is asked about once the limits that stand before it are in: see [drive].
+  void glimpsed(SignSighting sign) => _glimpses.add(sign);
+
+  /// Whether [a] is a limit that stands before [b]: seen earlier, or larger in the same picture.
+  static bool _before(SignSighting a, SignSighting b) {
+    if (a.last.what.kmh == null || a.follows) return false;
+    return a.since.isBefore(b.since) || (a.since == b.since && a.first.ring.radius > b.first.ring.radius);
+  }
+
+  void _askGlimpsed(NaviController c, SignSighting sign) {
+    if (c.isDisposed) return;
     final what = sign.glimpse, place = sign.place, now = c.limits.clock, last = _glimpsedAt;
     if (what == null || place == null || sign.follows || what.kmh == c.limits.shownLimit) return;
     if (CameraSide.turnedAway(sign) || _asked != null) return;
@@ -125,8 +139,8 @@ class CameraEntry {
         ?kindOf(sign),
   }.toList();
 
-  /// The car is at a new place.
-  void drive(NaviController c) {
+  /// The car is at a new place; [open] are the signs still in view.
+  void drive(NaviController c, Iterable<SignSighting> open) {
     final me = c.me;
     if (me == null) return;
     final asked = _asked;
@@ -150,6 +164,11 @@ class CameraEntry {
         // One after the other: each knows what the one before has changed.
         _running = _running.then((_) => _enter(c, w.sign, others)).catchError((Object _) {});
       }
+    }
+    for (final s in _glimpses.toList()) {
+      if (open.followedBy(_waiting.map((w) => w.sign)).any((o) => _before(o, s))) continue;
+      _glimpses.remove(s);
+      _running = _running.then((_) => _askGlimpsed(c, s)).catchError((Object _) {});
     }
   }
 
