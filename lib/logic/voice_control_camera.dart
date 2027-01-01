@@ -130,7 +130,7 @@ extension VoiceControlCamera on VoiceControl {
     return true;
   }
 
-  /// "Weg" in the banner: what the camera has just put in goes, and what held before
+  /// "Falsch" in the banner: what the camera has just put in goes, and what held before
   /// comes back.
   Future<void> rejectSeen() async {
     final back = _seenBack;

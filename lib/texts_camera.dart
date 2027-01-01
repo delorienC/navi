@@ -31,8 +31,8 @@ class CameraTexts {
   /// With what the plate below the sign says: "Tempo 80 für 2 km" and "Tempo 80 in 2 km".
   static String lasting(String name, String length) => '$name für $length';
   static String ahead(String name, String distance) => '$name in $distance';
-  static const reject = 'Weg';
-  static const rejectSemantics = 'Eintrag der Kamera löschen';
+  static const reject = 'Falsch';
+  static const rejectSemantics = 'Falsch. Eintrag der Kamera zurücknehmen.';
 
   /// It may only be for those who turn off: "Für Abbieger? Tempo 60". Not put in.
   static String unsure(String name) => 'Für Abbieger? $name';

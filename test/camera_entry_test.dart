@@ -68,7 +68,7 @@ void main() {
     }, overpass: roads);
   }
 
-  test('a limit the camera reads holds as if it had been said, "Weg" brings back what held before', () {
+  test('a limit the camera reads holds as if it had been said, "Falsch" brings back what held before', () {
     drive((c, d, a, w, see) {
       expect(c.mic.on, isFalse);
       see(700, sign(80));
@@ -256,7 +256,7 @@ void main() {
     });
   });
 
-  test('the picture of a sign stays with its entry until "Weg" or for 7 days, also after an answer', () {
+  test('the picture of a sign stays with its entry until "Falsch" or for 7 days, also after an answer', () {
     final cut = Uint8List(SignPictures.width * SignPictures.height * 4);
     drive(cut: cut, game: true, (c, d, a, w, see) {
       see(700, sign(80));
@@ -269,7 +269,7 @@ void main() {
       expect((first.box!.x, first.box!.y), (.5, .5), reason: 'where the sign is in the photo');
       c.mic.rejectSeen();
       a.flushMicrotasks();
-      expect(has(), [true, true, false], reason: '"Weg"');
+      expect(has(), [true, true, false], reason: '"Falsch"');
       final review = TripReview(c);
       review.confirm(review.items().first);
       expect(has().take(2), [true, true], reason: 'answered');

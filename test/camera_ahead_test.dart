@@ -278,7 +278,7 @@ void main() {
     });
   });
 
-  test('"Weg" takes the warning out of the list, the end of all bans, too', () {
+  test('"Falsch" takes the warning out of the list, the end of all bans, too', () {
     drive((c, d, a, w) {
       pass(d, a, 700, shape(SeenSign.skid));
       c.mic.rejectSeen();
