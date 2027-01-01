@@ -42,6 +42,9 @@ class FakeCamera implements SignCamera {
 
   /// The distance the next tap gets, null: it does not get sharp.
   double? distance = 0.2;
+
+  /// How long the lens searches.
+  Duration searches = Duration.zero;
   final taps = <(double, double)>[];
 
   /// How the pictures that are read lie, in degrees.
@@ -68,7 +71,9 @@ class FakeCamera implements SignCamera {
   @override
   Future<double?> focusAt(double x, double y) async {
     taps.add((x, y));
-    return distance;
+    final found = distance;
+    if (searches > Duration.zero) await Future<void>.delayed(searches);
+    return found;
   }
 
   @override

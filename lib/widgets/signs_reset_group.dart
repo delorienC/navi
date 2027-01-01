@@ -16,6 +16,10 @@ class SignsResetGroup extends StatefulWidget {
 
 class _SignsResetGroupState extends State<SignsResetGroup> {
   SignsReset get _reset => widget.reset;
+
+  /// Also around two lines of large letters.
+  static const _padding = EdgeInsets.symmetric(horizontal: 24, vertical: 12);
+
   DateTime? _savedAt;
   String? _result;
   bool _busy = false;
@@ -31,17 +35,18 @@ class _SignsResetGroupState extends State<SignsResetGroup> {
     if (mounted) setState(() => _savedAt = at);
   }
 
-  Future<void> _run(Future<bool> Function() what, String done, String failed) async {
+  /// [what] gives the text that tells how it went.
+  Future<void> _run(Future<String> Function() what) async {
     setState(() {
       _busy = true;
       _result = null;
     });
-    final well = await what();
+    final text = await what();
     await _look();
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _result = well ? done : failed;
+      _result = text;
     });
   }
 
@@ -66,8 +71,16 @@ class _SignsResetGroupState extends State<SignsResetGroup> {
         ],
       ),
     );
-    if (yes == true && mounted) await _run(_reset.reset, ResetTexts.done, ResetTexts.failed);
+    if (yes == true && mounted) await _run(_forget);
   }
+
+  Future<String> _forget() async => switch (await _reset.reset()) {
+    ResetEnd.done => ResetTexts.done,
+    ResetEnd.untouched => ResetTexts.failed,
+    ResetEnd.onlySaved => ResetTexts.notBroughtBack,
+  };
+
+  Future<String> _bringBack() async => await _reset.bringBack() ? ResetTexts.broughtBack : ResetTexts.notBroughtBack;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -83,6 +96,7 @@ class _SignsResetGroupState extends State<SignsResetGroup> {
           OutlinedButton(
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 56),
+              padding: _padding,
               foregroundColor: context.dangerColor,
               side: can ? BorderSide(color: context.dangerColor) : null,
             ),
@@ -92,8 +106,8 @@ class _SignsResetGroupState extends State<SignsResetGroup> {
           if (at != null) ...[
             const SizedBox(height: 8),
             OutlinedButton(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
-              onPressed: can ? () => _run(_reset.bringBack, ResetTexts.broughtBack, ResetTexts.notBroughtBack) : null,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56), padding: _padding),
+              onPressed: can ? () => _run(_bringBack) : null,
               child: Text(ResetTexts.bringBack(at), textAlign: TextAlign.center),
             ),
           ],

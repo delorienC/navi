@@ -58,9 +58,10 @@ class SignsSaved {
 }
 
 /// The one backup on the phone, in the app's own storage. It tells where the driver was:
-/// it is never sent and goes into no cloud backup.
+/// Navi never sends it. Android puts it
+/// into no cloud backup; an iPhone may, as with all that is marked.
 class SignsBackup {
-  static const _name = 'signs.json';
+  static const _name = 'signs.json', _asideName = 'signs_unreadable.json';
 
   final WayDir _dir;
   SignsBackup({WayDir? dir}) : _dir = dir ?? DiskWayDir(folder: 'signs_backup');
@@ -71,9 +72,19 @@ class SignsBackup {
     return text == null ? null : SignsSaved.decode(text);
   }
 
-  /// Adds [saved] to the backup and reads it again: throws unless it is safe.
+  /// Adds [saved] to the backup and reads it again: throws unless it is safe. A backup that
+  /// cannot be read is put aside, so that it does not stand in the way.
   Future<void> add(SignsSaved saved) async {
-    final text = ((await read())?.and(saved) ?? saved).encode();
+    final old = await _dir.read(_name);
+    var all = saved;
+    if (old != null) {
+      try {
+        all = SignsSaved.decode(old).and(saved);
+      } catch (_) {
+        await _dir.write(_asideName, old);
+      }
+    }
+    final text = all.encode();
     await _dir.write(_name, text);
     if (await _dir.read(_name) != text) throw const FormatException();
   }

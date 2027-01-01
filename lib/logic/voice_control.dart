@@ -350,7 +350,7 @@ class VoiceControl extends ChangeNotifier {
   Seen? _asked, _read;
   SignPlate? _askedPlate;
   Uint8List? _askedCut;
-  bool _seeing = false;
+  bool _seeing = false, _readKnown = false;
 
   void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign, _seeing);
 

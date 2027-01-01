@@ -12,7 +12,7 @@ class CameraTold {
   static const again = Duration(seconds: 30);
 
   final DateTime Function() _now;
-  final void Function(String text, Seen what) _tell;
+  final void Function(String text, Seen what, {required bool known}) _tell;
   CameraTold(this._now, this._tell);
 
   bool on = false;
@@ -25,6 +25,7 @@ class CameraTold {
     _last[key] = now;
     if (!on || how == SeenAs.entered || how == SeenAs.asked) return;
     final name = seenName(what, sign.plate);
-    _tell(how == SeenAs.known ? CameraTexts.known(name) : CameraTexts.notEntered(name), what);
+    final known = how == SeenAs.known;
+    _tell(known ? CameraTexts.known(name) : CameraTexts.notEntered(name), what, known: known);
   }
 }

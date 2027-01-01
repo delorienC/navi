@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navi/logic/camera_sight.dart';
 import 'package:navi/logic/camera_tuning.dart';
@@ -19,11 +18,9 @@ import 'package:navi/services/sign_reader/sign_arch.dart';
 import 'package:navi/services/sign_reader/seen_sign.dart';
 import 'package:navi/services/sign_reader/sign_reader.dart';
 import 'package:navi/services/storage_service.dart';
-import 'package:navi/services/town_gate.dart';
 import 'package:navi/texts.dart';
 import 'package:navi/texts_camera.dart';
 import 'package:navi/texts_caution.dart';
-import 'package:navi/texts_reset.dart';
 import 'package:navi/widgets/camera_align_page.dart';
 import 'package:navi/widgets/camera_badges.dart';
 import 'package:navi/widgets/camera_picture.dart';
@@ -238,81 +235,13 @@ void main() {
           await settle();
         }
         final mic = tester.widget<FreeDriveOverlay>(find.byType(FreeDriveOverlay)).controller.mic;
-        mic.tellRead(CameraTexts.known('Tempo 50'), (kmh: 50, sign: null));
+        mic.tellRead(CameraTexts.known('Tempo 50'), (kmh: 50, sign: null), known: true);
         await settle();
         expect(find.text('Schon bekannt: Tempo 50'), findsOneWidget);
         expect(find.byIcon(Icons.check), findsNothing);
         expect(find.byKey(const ValueKey('camera-banner')), findsNothing);
         expect(tester.takeException(), isNull);
         await _shot(tester, 'bekannt-${size.width.toInt()}x${size.height.toInt()}-$scale-${look.name}');
-        CameraWatch.instance.use(false);
-      });
-    });
-  }
-
-  for (final (size, scale, look) in [
-    (const Size(360, 640), 1.0, Appearance.light),
-    (const Size(412, 915), 1.0, Appearance.light),
-    (const Size(412, 915), 2.0, Appearance.dark),
-    (const Size(915, 412), 1.0, Appearance.light),
-  ]) {
-    testWidgets('the marked signs are forgotten after a question and come back $size x$scale', (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = scale;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      final name = '${size.width.toInt()}x${size.height.toInt()}-$scale-${look.name}';
-      final gate = TownGate(const LatLng(51, 10), 0).encode();
-      final marked = {
-        ...prefs(look: look),
-        'town_gates': [gate],
-      };
-      await runNavi(tester, size, FakeServers(), prefs: marked, (gps, settle) async {
-        Future<void> disk() async {
-          for (var i = 0; i < 40; i++) {
-            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-            await tester.pump(const Duration(milliseconds: 20));
-          }
-        }
-
-        Future<List<TownGate>> gates() => StorageService().townGates();
-        gps.positions.add(_at(0, speed: 0));
-        await settle();
-        await tester.tap(find.byIcon(Icons.tune).first);
-        await settle();
-        await disk();
-        final reset = find.widgetWithText(OutlinedButton, ResetTexts.button);
-        await tester.ensureVisible(reset);
-        await settle();
-        expect(tester.getSize(reset).height, greaterThanOrEqualTo(56));
-        await _shot(tester, 'zuruecksetzen-$name');
-        await tester.tap(reset);
-        await settle();
-        await _shot(tester, 'zuruecksetzen-frage-$name');
-        await tester.tap(find.text(ResetTexts.cancel));
-        await settle();
-        expect(await gates(), hasLength(1));
-        await tester.tap(reset);
-        await settle();
-        await tester.tap(find.text(ResetTexts.confirm));
-        await disk();
-        expect(await gates(), isEmpty);
-        expect(find.text(ResetTexts.done), findsOneWidget);
-        final back = find.textContaining('zurückholen');
-        await tester.ensureVisible(find.text(ResetTexts.done));
-        await settle();
-        await _shot(tester, 'zuruecksetzen-fertig-$name');
-        gps.positions.add(_at(1, speed: 9));
-        await settle();
-        expect(tester.widget<OutlinedButton>(reset).onPressed, isNull, reason: 'not while it rolls');
-        gps.positions.add(_at(1, speed: 0));
-        await settle();
-        await tester.ensureVisible(back);
-        await settle();
-        await tester.tap(back);
-        await disk();
-        expect((await gates()).single.encode(), gate);
-        expect(find.text(ResetTexts.broughtBack), findsOneWidget);
-        expect(back, findsNothing);
-        expect(tester.takeException(), isNull);
         CameraWatch.instance.use(false);
       });
     });

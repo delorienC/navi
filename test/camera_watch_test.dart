@@ -213,6 +213,32 @@ void main() {
     });
   });
 
+  test('a lens that is still searching does not undo a newer choice', () {
+    drive((c, d, a, w) {
+      d.park();
+      w.use(true);
+      w.align(true);
+      a.elapse(const Duration(seconds: 1));
+      camera.searches = const Duration(seconds: 2);
+      w.focusAt(const Offset(.4, .7));
+      a.elapse(const Duration(seconds: 1));
+      w.aimBySelf();
+      a.elapse(const Duration(seconds: 3));
+      expect((w.focusChosen, camera.tuned.last.focus), (false, CameraTuning.far));
+
+      camera.distance = null;
+      w.focusAt(const Offset(.4, .7));
+      a.elapse(const Duration(seconds: 1));
+      camera.distance = .3;
+      w.focusAt(const Offset(.5, .7));
+      camera.tuned.clear();
+      a.elapse(const Duration(milliseconds: 1500));
+      expect(camera.tuned.where((t) => t.focus == CameraTuning.far), isEmpty, reason: 'it searches for the second tap');
+      a.elapse(const Duration(seconds: 2));
+      expect((w.focusChosen, camera.tuned.last.focus), (true, .3));
+    });
+  });
+
   test('leaving the page while the lens still searches keeps the distance chosen before', () {
     drive((c, d, a, w) {
       d.park();

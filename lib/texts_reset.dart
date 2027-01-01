@@ -14,5 +14,5 @@ abstract final class ResetTexts {
       'Sicherung vom ${at.day.toString().padLeft(2, '0')}.${at.month.toString().padLeft(2, '0')}.${at.year} zurückholen';
   static const broughtBack = 'Zurückgeholt. Die alten Einträge sind zu den jetzigen dazugekommen.';
   static const notBroughtBack = 'Zurückholen ging nicht. Die Sicherung bleibt.';
-  static const onlyStanding = 'Geht nur im Stand und ohne laufende Fahrt.';
+  static const onlyStanding = 'Geht nur im Stand, wenn keine Fahrt läuft.';
 }

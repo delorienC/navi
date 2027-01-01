@@ -40,10 +40,15 @@ extension VoiceControlCamera on VoiceControl {
   /// The sign the banner tells of without having put it in, else null.
   Seen? get bannerRead => _banner == null ? null : _read;
 
+  /// The same, if it holds already: the head-up view has no words to say that it does not.
+  Seen? get bannerKnown => _readKnown ? bannerRead : null;
+
   /// Tells of [what], which the camera has read and which changes nothing. Only where
   /// nothing else is told.
-  void tellRead(String text, Seen what) {
-    if (_banner == null || _read != null) _show(text, stays: readFor, reads: what);
+  void tellRead(String text, Seen what, {required bool known}) {
+    if (_banner != null && _read == null) return;
+    _readKnown = known;
+    _show(text, stays: readFor, reads: what);
   }
 
   /// "Gilt" in the banner: the sign holds.

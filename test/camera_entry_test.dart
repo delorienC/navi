@@ -117,7 +117,7 @@ void main() {
 
       see(1100, sign(80));
       expect(c.mic.banner, CameraTexts.known('Tempo 80'));
-      expect(c.mic.bannerRead, (kmh: 80, sign: null));
+      expect((c.mic.bannerRead, c.mic.bannerKnown), ((kmh: 80, sign: null), (kmh: 80, sign: null)));
       expect((c.mic.bannerSeen, c.mic.bannerAsks), (false, null), reason: 'nothing to take back or to answer');
       a.elapse(const Duration(seconds: 5));
       expect(c.mic.banner, isNull);
@@ -126,7 +126,7 @@ void main() {
 
       a.elapse(const Duration(seconds: 40));
       see(1700, sign(120));
-      c.mic.tellRead('x', (kmh: 80, sign: null));
+      c.mic.tellRead('x', (kmh: 80, sign: null), known: true);
       expect(c.mic.banner, 'Kamera: Tempo 120', reason: 'with its button');
 
       a.elapse(const Duration(seconds: 40));
@@ -140,7 +140,8 @@ void main() {
     drive((c, d, a, w, see) {
       w.use(true, tellAll: true);
       see(700, sign(80, plate: (kind: PlateKind.lorries, value: 0)));
-      expect(c.mic.banner, CameraTexts.notEntered('Tempo 80 '.trim()));
+      expect(c.mic.banner, CameraTexts.notEntered('Tempo 80'));
+      expect(c.mic.bannerKnown, isNull, reason: 'the head-up view would show it as if it held');
       expect(c.limits.shownLimit, isNot(80));
     });
   });

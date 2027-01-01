@@ -10,6 +10,9 @@ import 'road_reports.dart';
 import 'speed_watch.dart';
 import 'game/sign_game.dart';
 
+/// How forgetting went: all gone, nothing touched, or some gone and only in the backup.
+enum ResetEnd { done, untouched, onlySaved }
+
 /// Forgets the limits, signs, town borders and roadworks the driver and the camera have
 /// marked, and brings them back. Favourites, routes, maps and points stay.
 class SignsReset {
@@ -32,15 +35,15 @@ class SignsReset {
     }
   }
 
-  /// Saves everything first. False if that failed; then nothing is forgotten.
-  Future<bool> reset() async {
-    if (!allowed) return false;
+  /// Saves everything first. If that fails nothing is forgotten.
+  Future<ResetEnd> reset() async {
+    if (!allowed) return ResetEnd.untouched;
     final SignsSaved now;
     try {
       now = await _now();
       if (!now.isEmpty) await _backup.add(now);
     } catch (_) {
-      return false;
+      return ResetEnd.untouched;
     }
     try {
       await _c.limits.changeMarks((_) => (limit: const [], length: const [], trails: const [], gates: const []));
@@ -48,10 +51,14 @@ class SignsReset {
       await _c.game.forgetAll();
       if (!(await _now()).isEmpty) throw const FormatException();
       await _c.tripInputs.forgetAll();
-      return true;
+      return ResetEnd.done;
     } catch (_) {
-      await _merge(now).catchError((Object _) {}); // as it was
-      return false;
+      try {
+        await _merge(now); // as it was
+        return ResetEnd.untouched;
+      } catch (_) {
+        return ResetEnd.onlySaved;
+      }
     }
   }
 
@@ -83,6 +90,7 @@ class SignsReset {
     );
   }
 
+  /// Throws unless all of it is on the phone afterwards.
   Future<void> _merge(SignsSaved old) async {
     await _c.limits.changeMarks((now) {
       final trails = now.trails.map(OwnTrail.decode).nonNulls.toList();
@@ -111,6 +119,8 @@ class SignsReset {
     });
     await _c.reports.bringBack(old.works);
     await _c.game.bringBack(old.signs);
+    final now = await _now(), works = _c.reports.all.where((r) => !r.blocks);
+    if (now.signs.length != _c.game.signs.length || now.works.length != works.length) throw const FormatException();
   }
 
   static List<String> _last(List<String> all, int most) => all.length > most ? all.sublist(all.length - most) : all;

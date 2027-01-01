@@ -36,8 +36,10 @@ extension CameraWatchAlign on CameraWatch {
   /// get sharp; then it is the distance.
   Future<bool> focusAt(Offset at) async {
     final spot = SignArch.lying(at, _rotation ~/ 90);
+    final mine = ++_choices;
     _focusing = true;
     final distance = await _camera.focusAt(spot.dx.clamp(0, 1), spot.dy.clamp(0, 1));
+    if (mine != _choices) return true; // another choice was made meanwhile
     _focusing = false;
     if (!_aligning) return true; // the page is closed: what was kept stays
     await _keepFocus(distance);
@@ -46,7 +48,10 @@ extension CameraWatchAlign on CameraWatch {
 
   /// Sharp in the distance again, and the road ends in the middle.
   Future<void> aimBySelf() {
+    _choices++;
+    _focusing = false;
     _aim.setEnd(_rotation, null, 1, 1);
+    _sightings.clear();
     return _keepFocus(null);
   }
 

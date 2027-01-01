@@ -15,7 +15,7 @@ Widget headUpViewOf(NaviController c, DriveHints hints) => ListenableBuilder(
 );
 
 Widget _view(NaviController c, DriveHints hints) {
-  final asks = c.mic.bannerAsks, read = c.mic.bannerRead, camera = CameraWatch.instance;
+  final asks = c.mic.bannerAsks, read = c.mic.bannerKnown, camera = CameraWatch.instance;
   return HeadUpView(
     nav: c.nav,
     mode: c.engine!.route.mode,

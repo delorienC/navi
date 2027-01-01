@@ -71,6 +71,7 @@ class CameraWatch extends ChangeNotifier {
   int _round = 0; // grows with every stop: an old loop ends
   int _missing = 0;
   bool _focusing = false;
+  int _choices = 0; // grows with each: an older one does not undo it
   var _tally = CameraTally();
   final _tuning = CameraTuning();
   DateTime? _lookedAt, _allAt;
@@ -78,7 +79,7 @@ class CameraWatch extends ChangeNotifier {
   late final _notes = CameraNotes(_changed, _now);
   late final _entry = CameraEntry(_noted, _sawAgain);
   late final _works = WorksGone(() => _c?.mic.tellSeen(CameraTexts.worksGone));
-  late final _told = CameraTold(_now, (text, what) => _c?.mic.tellRead(text, what));
+  late final _told = CameraTold(_now, (text, what, {required known}) => _c?.mic.tellRead(text, what, known: known));
   late final _sight = CameraSight(_changed, _now);
   Timer? _wait;
 

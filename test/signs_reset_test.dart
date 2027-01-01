@@ -27,6 +27,23 @@ OwnTrail _trail(double at, int kmh) => OwnTrail(
   endedAt: DateTime(2026, 5, 1, 12, 1),
 );
 
+/// A phone that has no room for the signs while [full].
+class _FullStorage extends StorageService {
+  @override
+  Future<void> setGame({
+    required bool on,
+    required List<String> signs,
+    required List<String> counted,
+    required String day,
+    required int points,
+  }) async {
+    if (full) throw StateError('full');
+    await super.setGame(on: on, signs: signs, counted: counted, day: day, points: points);
+  }
+}
+
+bool full = false;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late StorageService storage;
@@ -56,7 +73,7 @@ void main() {
       run().catchError((Object e, StackTrace s) => failed = '$e\n$s');
       a.flushTimers(timeout: const Duration(minutes: 1), flushPeriodicTimers: false);
       expect(failed, isNull);
-    });
+    }, storage: _FullStorage.new);
   }
 
   Future<(int, int, int, int, int)> kept(NaviController c) async => (
@@ -73,7 +90,7 @@ void main() {
       expect(await kept(c), (1, 1, 1, 1, 2));
       expect(c.limits.marks, isNotEmpty);
       expect(await reset.savedAt(), isNull);
-      expect(await reset.reset(), isTrue);
+      expect(await reset.reset(), ResetEnd.done);
       expect(await kept(c), (0, 0, 0, 0, 0));
       expect([...c.limits.marks, ...c.limits.townGates, ...c.game.signs, ...c.tripInputs.entries], isEmpty);
       expect(c.reports.all.single.kind, ReportKind.closure);
@@ -86,24 +103,28 @@ void main() {
   test('without a backup nothing is forgotten', () {
     parked((c, reset, dir) async {
       dir.failWrites = true;
-      expect(await reset.reset(), isFalse);
+      expect(await reset.reset(), ResetEnd.untouched);
       expect(await kept(c), (1, 1, 1, 1, 2));
-      dir
-        ..failWrites = false
-        ..files['signs.json'] = 'broken';
-      expect(await reset.reset(), isFalse, reason: 'an older backup is never overwritten');
-      expect(await kept(c), (1, 1, 1, 1, 2));
-      expect(dir.files['signs.json'], 'broken');
+    });
+  });
+
+  test('a backup that cannot be read is put aside', () {
+    parked((c, reset, dir) async {
+      dir.files['signs.json'] = 'broken';
+      expect(await reset.reset(), ResetEnd.done);
+      expect(dir.files['signs_unreadable.json'], 'broken');
+      expect(await reset.bringBack(), isTrue);
+      expect((await kept(c)).$1, 1);
     });
   });
 
   test('forgetting twice keeps both in the backup; bringing back adds to what is marked by now', () {
     parked((c, reset, dir) async {
-      expect(await reset.reset(), isTrue);
+      expect(await reset.reset(), ResetEnd.done);
       await storage.addOwnTrail(_trail(12000, 50));
       await c.game.add([SignKind.stop], NorthDrive.at(13000), 0);
-      expect(await reset.reset(), isTrue);
-      expect(await reset.reset(), isTrue, reason: 'nothing marked: the backup stays as it is');
+      expect(await reset.reset(), ResetEnd.done);
+      expect(await reset.reset(), ResetEnd.done, reason: 'nothing marked: the backup stays as it is');
 
       await storage.addOwnTrail(_trail(5000, 30)); // the same place, by now another limit
       await c.game.add([SignKind.stop, SignKind.priority], NorthDrive.at(8010), 0);
@@ -128,13 +149,27 @@ void main() {
     });
   });
 
+  test('what could not be saved keeps the backup', () {
+    parked((c, reset, dir) async {
+      final ids = {for (final s in c.game.signs) s.id};
+      expect(await reset.reset(), ResetEnd.done);
+      full = true;
+      expect(await reset.bringBack(), isFalse);
+      expect(dir.files, hasLength(1));
+      full = false;
+      expect(await reset.bringBack(), isTrue);
+      expect(dir.files, isEmpty);
+      expect({for (final s in c.game.signs) s.id}, ids, reason: 'the old numbers');
+    });
+  });
+
   test('not on a drive', () {
     northDrive((c, d, a) {
       final dir = MemoryDir(), reset = SignsReset(c, backup: SignsBackup(dir: dir));
-      bool? done;
+      ResetEnd? done;
       reset.reset().then((v) => done = v);
       a.flushMicrotasks();
-      expect((reset.allowed, done, dir.files.isEmpty), (false, false, true));
+      expect((reset.allowed, done, dir.files.isEmpty), (false, ResetEnd.untouched, true));
       d.park();
       expect(reset.allowed, isTrue);
     });

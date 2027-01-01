@@ -77,7 +77,7 @@ Vom 21. bis 26.12. habe ich Navi weiter ausgebaut, teils am Rechner, teils von u
 
 **Sprache und eigene Schilder**
 - Tempolimits, Baustellen und Schilder per Sprache merken, zum Beispiel „Tempolimit 50“; eigene Angaben gehen vor denen der Karte und bleiben auf dem Handy
-- „Gemerkte Schilder zurücksetzen“ löscht gemerkte Tempolimits, Schilder, Ortsgrenzen, Baustellen und offene Fragen zur Fahrt; alles außer den Fragen wird vorher auf dem Handy gesichert und lässt sich zurückholen
+- „Gemerkte Schilder zurücksetzen“ löscht gemerkte Tempolimits, Schilder, Ortsgrenzen, Baustellen und offene Fragen zur Fahrt; alles außer den Fragen wird vorher auf dem Handy gesichert und lässt sich zurückholen; bis dahin bleibt die Sicherung liegen
 - Mikrofon über Bluetooth (Android ab Version 12, ab Werk aus): Mit „Über Bluetooth hören“ hört Navi über ein verbundenes Headset oder die Freisprechanlage. Solange es darüber hört, klingen Musik und Ansagen dort wie beim Telefonieren; im Auto kann „Anruf“ stehen und die Musik verstummen
 - Testmodus: schreibt mit, was Navi hört, versteht und tut, damit sich eine Fahrt danach auswerten lässt. Aus, bis man ihn einschaltet
 - Akkuverbrauch je Fahrt, auch getrennt nach Ansicht, Mikrofon und Schilder-Kamera. Gemessen wird das ganze Handy, nicht Navi allein; am Ladekabel wird nicht gemessen. Nur Android
