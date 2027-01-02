@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12 and later. The entries of the driver tell where the driver was:
-     nothing goes into a cloud backup. There is no section for the transfer to a
-     new phone, so that stays allowed. -->
+     nothing goes into a cloud backup. The transfer to a new phone stays
+     allowed, but without the pictures of signs (sign_pictures.dart, training_folder.dart). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />
@@ -14,4 +14,8 @@
         <exclude domain="device_database" path="." />
         <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="sign_pictures/" />
+        <exclude domain="external" path="training/" />
+    </device-transfer>
 </data-extraction-rules>

@@ -115,6 +115,7 @@ extension SpeedWatchTown on SpeedWatch {
       _endBy(at, turned: true);
       return true;
     }
+    if (notice && _seenStays) return false;
     _endBy(at, notice: notice, turned: true);
     if (_town) _setTown();
     return true;

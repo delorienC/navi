@@ -43,6 +43,9 @@ class RoutingService {
   /// How long the servers have before the phone calculates itself.
   final Duration patience;
 
+  /// How many seconds longer a route of the servers takes, for what they do not know.
+  double Function(RouteResult route)? delay;
+
   RoutingService({http.Client? client, this.localRouter, this.patience = const Duration(seconds: 4)})
     : _client = BoundedClient(client ?? http.Client());
 
@@ -294,7 +297,7 @@ class RoutingService {
                 );
           continue;
         }
-        return parseOsrm(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>, mode);
+        return _delayed(parseOsrm(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>, mode));
       } on RoutingException catch (e) {
         lastError = e;
       } catch (e) {
@@ -302,6 +305,14 @@ class RoutingService {
       }
     }
     throw lastError ?? RoutingException(ErrorTexts.routeFailed);
+  }
+
+  /// [routes] with the time they really take, the fastest first.
+  List<RouteResult> _delayed(List<RouteResult> routes) {
+    final by = [for (final r in routes) delay?.call(r) ?? 0.0];
+    if (by.every((d) => d <= 0)) return routes;
+    return [for (final (i, r) in routes.indexed) r.copyWith(duration: r.duration + by[i])]
+      ..sort((a, b) => a.duration.compareTo(b.duration));
   }
 
   /// OSRM answers 400 with the reason in the body, also when there is no route.

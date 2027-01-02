@@ -1,5 +1,6 @@
 import 'logic/time_window.dart';
 import 'logic/voice_command.dart';
+import 'texts_camera.dart';
 import 'texts_commands_game.dart';
 import 'texts_game.dart';
 import 'texts_mic.dart';
@@ -71,6 +72,20 @@ class CommandTexts {
       alsoSay: ['Rückgängig', 'Abbrechen', 'Löschen'],
       effect: 'Navi nimmt deine letzte Eingabe zurück. Hast du dich vertan, sag „Zurück“.',
       result: UndoLast(),
+    ),
+    CommandEntry(
+      title: CameraTexts.yesTitle,
+      say: 'Ja',
+      alsoSay: ['Richtig'],
+      effect: CameraTexts.yesEffect,
+      result: Answer(true),
+    ),
+    CommandEntry(
+      title: CameraTexts.noTitle,
+      say: 'Nein',
+      alsoSay: ['Falsch'],
+      effect: CameraTexts.noEffect,
+      result: Answer(false),
     ),
     CommandEntry(
       title: 'Tempolimit setzen',

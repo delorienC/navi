@@ -7,9 +7,9 @@ import 'package:latlong2/latlong.dart';
 typedef FilePoint = ({int kind, LatLng at});
 
 /// Places of the whole country from a file in the app, in the format that
-/// tool/build_points.py describes; [magic] are its first eight letters.
+/// tool/build_points.py describes; its first eight letters are one of [magics].
 class PointFile {
-  final String magic;
+  final Set<String> magics;
   final Future<ByteData> Function() _open;
   Future<void>? _loading;
   Uint8List _bytes = Uint8List(0);
@@ -17,7 +17,7 @@ class PointFile {
   /// The square -> where its places begin in the file and how many they are.
   final _squares = <int, (int, int)>{};
 
-  PointFile(String asset, this.magic, {Future<ByteData> Function()? open})
+  PointFile(String asset, this.magics, {Future<ByteData> Function()? open})
     : _open = open ?? (() => rootBundle.load(asset));
 
   bool get ready => _squares.isNotEmpty;
@@ -29,7 +29,7 @@ class PointFile {
     try {
       final data = await _open();
       final b = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-      if (String.fromCharCodes(b.take(8)) != magic) return;
+      if (!magics.contains(String.fromCharCodes(b.take(8)))) return;
       var i = 12;
       int number() {
         var n = 0, shift = 0;

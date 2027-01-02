@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/voice_command.dart';
@@ -15,6 +16,9 @@ class VoiceCommandsScreen extends StatelessWidget {
   final VoiceControl? mic;
   const VoiceCommandsScreen({super.key, this.mic});
 
+  /// Only Android has the camera for signs, so only there is something to answer.
+  static bool get _camera => defaultTargetPlatform == TargetPlatform.android;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -29,8 +33,8 @@ class VoiceCommandsScreen extends StatelessWidget {
                 const Text(CommandTexts.intro, style: TextStyle(fontSize: 16)),
                 const SizedBox(height: 12),
                 if (mic != null) ...[TestCallPanel(mic: mic!), const SizedBox(height: 12)],
-                for (var i = 0; i < CommandTexts.entries.length; i++)
-                  _CommandCard(CommandTexts.entries[i], highlighted: i == 0),
+                for (final e in CommandTexts.entries)
+                  if (e.result is! Answer || _camera) _CommandCard(e, highlighted: e == CommandTexts.entries.first),
                 const SizedBox(height: 4),
                 Semantics(
                   header: true,
@@ -120,6 +124,7 @@ class _CommandCard extends StatelessWidget {
     RemoveTown(:final end) => TownSign(width: 36, ended: end),
     EndTown() => const TownSign(width: 36, ended: true),
     TestCall() => const Icon(Icons.campaign),
+    Answer() => const Icon(Icons.photo_camera),
     SetGame() => const Icon(Icons.emoji_events),
     Advance() => const Icon(Icons.arrow_upward),
     ReportSigns() || RemoveSign() => const Icon(Icons.signpost),

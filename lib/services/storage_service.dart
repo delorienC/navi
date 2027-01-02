@@ -14,6 +14,9 @@ import '../models.dart';
 import 'own_trail.dart';
 import 'town_gate.dart';
 
+/// The limit in force with its length, the stretches and the town borders, as saved.
+typedef SavedMarks = ({List<String> limit, List<String> length, List<String> trails, List<String> gates});
+
 /// What the app keeps on the phone: the last destinations, home and work, and
 /// what the driver marked.
 class StorageService {
@@ -35,6 +38,7 @@ class StorageService {
   static const _noteQueueKey = 'note_queue';
   static const _gameKey = 'sign_game';
   static const _absentKey = 'absent_points';
+  static const _platesKey = 'plates_added';
   static const _batteryKey = 'battery_drives';
   static const _tripInputsKey = 'trip_inputs';
   static const maxOwnTrails = 500, maxTownGates = 500;
@@ -44,6 +48,10 @@ class StorageService {
   /// Signs of OpenStreetMap that do not exist, as the driver said.
   Future<List<String>> absentPoints() async => (await _p).getStringList(_absentKey) ?? const [];
   Future<void> setAbsentPoints(List<String> v) async => (await _p).setStringList(_absentKey, v);
+
+  /// What the driver has added below signs, see PlateMemory.
+  Future<List<String>> platesAdded() async => (await _p).getStringList(_platesKey) ?? const [];
+  Future<void> setPlatesAdded(List<String> v) async => (await _p).setStringList(_platesKey, v);
 
   /// What the battery lost on the last drives, the newest first.
   Future<List<DriveUse>> batteryDrives() async => [
@@ -191,6 +199,23 @@ class StorageService {
     _trails = done.then((_) {}, onError: (_) {});
     return done;
   }
+
+  /// Changes all that is kept of limits and town borders at once, as it is saved: also
+  /// entries this version cannot read.
+  Future<void> changeMarks(SavedMarks Function(SavedMarks now) change) => _changeTrails(() {
+    final done = _gateChanges.then((_) async {
+      final p = await _p;
+      final keys = [_ownLimitKey, _limitLengthKey, _ownTrailsKey, _townGatesKey];
+      final [limit, length, trails, gates] = [for (final k in keys) p.getStringList(k) ?? const <String>[]];
+      final now = (limit: limit, length: length, trails: trails, gates: gates), to = change(now);
+      if (to == now) return; // only looked at
+      for (final (i, list) in [to.limit, to.length, to.trails, to.gates].indexed) {
+        list.isEmpty ? await p.remove(keys[i]) : await p.setStringList(keys[i], list);
+      }
+    });
+    _gateChanges = done.catchError((Object _) {});
+    return done;
+  });
 
   /// Forgets exactly this stretch and no other that lies about the same place.
   Future<void> dropOwnTrail(OwnTrail trail) => _changeTrails(() async {

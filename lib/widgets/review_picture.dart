@@ -15,7 +15,7 @@ String whatName(TripWhat what, {bool noted = false}) => switch (what.kind) {
   TripKind.limit => ReviewTexts.limit(what.limit!),
   TripKind.town => what.townStart ? ReviewTexts.town : ReviewTexts.townEnd,
   TripKind.works => noted ? ReviewTexts.worksNoted : ReviewTexts.works,
-  TripKind.unclear => ReviewTexts.unclear,
+  TripKind.unclear || TripKind.asked || TripKind.gone || TripKind.aside => ReviewTexts.unclear,
 };
 
 /// [what] as a sign of [size] dp; silent for screen readers.
@@ -52,7 +52,7 @@ class ReviewPicture extends StatelessWidget {
         return TownSign(width: size, ended: !what.townStart);
       case TripKind.works:
         return _disc(Icons.construction, warnAmber);
-      case TripKind.unclear:
+      case TripKind.unclear || TripKind.asked || TripKind.gone || TripKind.aside:
         return _disc(Icons.question_mark, Colors.white);
     }
   }

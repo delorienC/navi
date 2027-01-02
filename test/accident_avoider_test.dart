@@ -58,6 +58,8 @@ class _Router extends RoutingService {
 }
 
 class _Host implements ReporterHost {
+  @override
+  int? get ownLimit => null;
   double alongNow;
   RouteResult? adopted;
   final NavigationEngine? _engine;

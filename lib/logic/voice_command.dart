@@ -6,6 +6,7 @@ part 'voice_command_game.dart';
 part 'voice_command_time.dart';
 part 'voice_command_ahead.dart';
 part 'voice_command_advance.dart';
+part 'voice_command_answer.dart';
 part 'voice_command_exit.dart';
 part 'voice_command_hearing.dart';
 part 'voice_command_length.dart';
@@ -61,9 +62,12 @@ class LiftLimit extends VoiceCommand {
 /// "Baustelle 70", or "Baustelle" without a limit.
 class StartRoadworks extends VoiceCommand {
   final int? kmh;
-  const StartRoadworks([this.kmh]);
+
+  /// How long they are, as their sign says.
+  final int? meters;
+  const StartRoadworks([this.kmh, this.meters]);
   @override
-  bool operator ==(Object other) => other is StartRoadworks && other.kmh == kmh;
+  bool operator ==(Object other) => other is StartRoadworks && other.kmh == kmh && other.meters == meters;
   @override
   int get hashCode => Object.hash('works', kmh);
   @override
@@ -242,7 +246,10 @@ VoiceCommand? parseVoiceCommand(String heard) {
   if (ahead != null) return ahead;
   final back = _setBack(heard);
   if (back != null) return back;
-  final words = _plainRemoval(_words(heard));
+  final plain = _words(heard);
+  final answer = _answer(plain);
+  if (answer != null) return answer;
+  final words = _plainRemoval(plain);
   final exit = _exitLimit(words);
   if (exit != null) return exit;
   final none = _noWorksLeft(words);

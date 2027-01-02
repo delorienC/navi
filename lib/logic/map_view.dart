@@ -37,6 +37,9 @@ class MapViewSettings {
   final NightMap night;
   final Appearance appearance;
 
+  /// Show with dots on the map where signs stand.
+  final bool signDots;
+
   /// Show what being too fast would cost (the "fine" lines of the LED display).
   final bool showFine;
 
@@ -47,15 +50,28 @@ class MapViewSettings {
   /// first: a car may show a call and silence its music all the time.
   final bool bluetoothMic;
 
+  /// The camera looks for speed limit signs; only a test, off at first.
+  final bool cameraTest;
+
+  /// Tell also of signs the camera has read that are known already.
+  final bool allSigns;
+
+  /// Put photos of signs where a computer can fetch them.
+  final bool training;
+
   const MapViewSettings({
     this.zoom = MapZoom.normal,
     this.orientation = MapOrientation.heading,
     this.style = MapStyle.pale,
     this.night = NightMap.automatic,
     this.appearance = Appearance.system,
+    this.signDots = true,
     this.showFine = true,
     this.caution = true,
     this.bluetoothMic = false,
+    this.cameraTest = false,
+    this.allSigns = false,
+    this.training = false,
   });
 
   MapViewSettings copyWith({
@@ -64,18 +80,26 @@ class MapViewSettings {
     MapStyle? style,
     NightMap? night,
     Appearance? appearance,
+    bool? signDots,
     bool? showFine,
     bool? caution,
     bool? bluetoothMic,
+    bool? cameraTest,
+    bool? allSigns,
+    bool? training,
   }) => MapViewSettings(
     zoom: zoom ?? this.zoom,
     orientation: orientation ?? this.orientation,
     style: style ?? this.style,
     night: night ?? this.night,
     appearance: appearance ?? this.appearance,
+    signDots: signDots ?? this.signDots,
     showFine: showFine ?? this.showFine,
     caution: caution ?? this.caution,
     bluetoothMic: bluetoothMic ?? this.bluetoothMic,
+    cameraTest: cameraTest ?? this.cameraTest,
+    allSigns: allSigns ?? this.allSigns,
+    training: training ?? this.training,
   );
 
   String encode() => jsonEncode({
@@ -84,9 +108,13 @@ class MapViewSettings {
     'style': style.name,
     'night': night.name,
     'appearance': appearance.name,
+    'signDots': signDots,
     'showFine': showFine,
     'caution': caution,
     'bluetoothMic': bluetoothMic,
+    'cameraTest': cameraTest,
+    'allSigns': allSigns,
+    'training': training,
   });
 
   /// Reads saved settings; anything unknown falls back to the default.
@@ -106,9 +134,13 @@ class MapViewSettings {
       style: pick(MapStyle.values, m['style'], MapStyle.pale),
       night: pick(NightMap.values, m['night'], NightMap.automatic),
       appearance: pick(Appearance.values, m['appearance'], Appearance.system),
+      signDots: m['signDots'] is bool ? m['signDots'] as bool : true,
       showFine: m['showFine'] is bool ? m['showFine'] as bool : true,
       caution: m['caution'] is bool ? m['caution'] as bool : true,
       bluetoothMic: m['bluetoothMic'] == true,
+      cameraTest: m['cameraTest'] == true,
+      allSigns: m['allSigns'] == true,
+      training: m['training'] == true,
     );
   }
 }

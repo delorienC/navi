@@ -27,14 +27,14 @@ class DriveHints extends ChangeNotifier {
   Timer? _tick;
 
   DriveHints({Stream<Axes> Function()? accelerometer, Stream<Axes> Function()? gyroscope, Stopwatch? clock})
-    : _accelerometer = accelerometer ?? _deviceAccelerometer,
-      _gyroscope = gyroscope ?? _deviceGyroscope,
+    : _accelerometer = accelerometer ?? deviceAccelerometer,
+      _gyroscope = gyroscope ?? deviceGyroscope,
       _clock = clock ?? Stopwatch();
 
-  static Stream<Axes> _deviceAccelerometer() =>
+  static Stream<Axes> deviceAccelerometer() =>
       accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).map((e) => (x: e.x, y: e.y, z: e.z));
 
-  static Stream<Axes> _deviceGyroscope() =>
+  static Stream<Axes> deviceGyroscope() =>
       gyroscopeEventStream(samplingPeriod: SensorInterval.gameInterval).map((e) => (x: e.x, y: e.y, z: e.z));
 
   bool get running => _acc != null;

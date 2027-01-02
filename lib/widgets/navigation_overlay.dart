@@ -30,6 +30,7 @@ import 'speedometer.dart';
 import 'status_strips.dart';
 import 'top_corners.dart';
 import 'test_log_entry.dart';
+import 'camera_badges.dart';
 import 'voice_commands_entry.dart';
 import 'voice_cue_overlay.dart';
 import 'road_data_page.dart';
@@ -288,7 +289,7 @@ class NavigationOverlay extends StatelessWidget {
             child: TopRight(
               onHeight: (h) => reportTop(pad.top + 8 + h),
               messages: c.mic,
-              mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
+              mic: MicStatus(mic: c.mic, mirrored: true, beside: const DriveBadges()),
               menu: menuButton,
               below: [
                 StatusStrips(controller: c, onOpen: onTraffic, capsule: true, listSlots: column.slots),
@@ -355,7 +356,7 @@ class NavigationOverlay extends StatelessWidget {
                     messages: c.mic,
                     leading: EndButton(onEnd: c.stopNavigation, diameter: EndButton.compactSize),
                     leadingWidth: EndButton.compactSize,
-                    mic: MicStatus(mic: c.mic, mirrored: true, beside: const TestLogPill()),
+                    mic: MicStatus(mic: c.mic, mirrored: true, beside: const DriveBadges()),
                     pills: MicPills(mic: c.mic, align: CrossAxisAlignment.end),
                     menu: menuButton,
                     tight: tight,

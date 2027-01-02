@@ -24,6 +24,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        flutterEngine.plugins.add(CameraFrames()) // channel "navi/camera"
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "navi/beep_mute")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -105,6 +106,14 @@ class MainActivity : FlutterActivity() {
         }
         mutedByUs.clear()
     }
+
+    /// Back on the map leaves Navi running, like the home button: closing the window
+    /// would end the guidance.
+    override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
+
+    /// From Android 13 on the system would close the window by itself: Flutter always
+    /// gets the back key, and what it does not use ends up above.
+    override fun setFrameworkHandlesBack(frameworkHandlesBack: Boolean) = super.setFrameworkHandlesBack(true)
 
     override fun onStart() {
         super.onStart()

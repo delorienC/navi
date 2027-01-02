@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/camera_sight.dart';
+import '../logic/voice_cue.dart';
 import '../models.dart';
 import '../services/format.dart';
 import '../services/instructions.dart';
@@ -12,10 +14,14 @@ import '../texts_guidance.dart';
 import '../texts_offline.dart';
 import '../texts_screen.dart';
 import 'breathe.dart';
+import 'camera_badges.dart';
+import 'cue_sign.dart';
 import 'drive_hint_badge.dart';
 import 'maneuver_icon.dart';
 import 'palette.dart';
 import 'speed_widgets.dart';
+
+part 'head_up_guidance.dart';
 
 const _bright = Color(0xFF00E676);
 const _soft = Color(0xFFA5D6B8);
@@ -34,6 +40,18 @@ class HeadUpView extends StatefulWidget {
   /// Limit in km/h to show next to the speed; null shows nothing.
   final int? limit;
   final bool over;
+
+  /// The sign the camera has just put in, beside the arrow; a limit stands in its own place.
+  final VoiceCue? seen;
+
+  /// The sign the camera asks about, beside the arrow with a "?"; also a limit.
+  final VoiceCue? asked;
+
+  /// What the sign of the camera shows, top left; null while no camera runs.
+  final CameraState? camera;
+
+  /// The camera has just seen what holds already: a small tick beside the limit.
+  final bool agrees;
 
   /// After full braking: the hazard symbol, red on black.
   final bool brakeHint;
@@ -54,6 +72,10 @@ class HeadUpView extends StatefulWidget {
     required this.speed,
     this.limit,
     this.over = false,
+    this.seen,
+    this.asked,
+    this.camera,
+    this.agrees = false,
     this.brakeHint = false,
     required this.gpsLost,
     required this.rerouting,
@@ -119,7 +141,11 @@ class _HeadUpViewState extends State<HeadUpView> {
                 Positioned.fill(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 24, 24, 88),
-                    child: Transform.flip(key: const ValueKey('head-up-content'), flipY: _mirrored, child: _content()),
+                    child: Transform.flip(
+                      key: const ValueKey('head-up-content'),
+                      flipY: _mirrored,
+                      child: _withCamera(_content()),
+                    ),
                   ),
                 ),
                 Positioned(left: 24, bottom: 24, child: _button(Icons.close, Texts.close, widget.onClose)),
@@ -141,6 +167,27 @@ class _HeadUpViewState extends State<HeadUpView> {
     );
   }
 
+  /// [content] with the sign of the camera in its corner: mirrored with it, not to be tapped.
+  Widget _withCamera(Widget content) {
+    final camera = widget.camera;
+    if (camera == null) return content;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(child: content),
+        Positioned(
+          left: -16,
+          top: 0,
+          child: Semantics(
+            label: cameraStateText(camera, null),
+            excludeSemantics: true,
+            child: CameraBadge(camera, size: 32),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _content() {
     final nav = widget.nav;
     if (nav != null && nav.arrived) return _status(Icons.flag, GuidanceTexts.arrived, _bright);
@@ -151,12 +198,16 @@ class _HeadUpViewState extends State<HeadUpView> {
           ? _status(Icons.cloud_off, OfflineTexts.noReroute, _warning)
           : _status(Icons.sync, OfflineTexts.rerouting, _warning);
     }
+    if (nav.waiting) return _status(Icons.directions_car, GuidanceTexts.firstToStreet, _bright);
     final guidance = _Guidance(
       nav: nav,
       mode: widget.mode,
       speed: widget.speed,
       limit: widget.limit,
       over: widget.over,
+      seen: widget.asked ?? widget.seen,
+      asks: widget.asked != null,
+      agrees: widget.agrees,
     );
     if (!widget.brakeHint) return guidance;
     return Stack(
@@ -218,132 +269,6 @@ class _HeadUpViewState extends State<HeadUpView> {
             child: const Text(ScreenTexts.understood, style: TextStyle(color: _bright, fontSize: 22)),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Arrow, distance, road, speed and arrival, side by side in landscape.
-class _Guidance extends StatelessWidget {
-  final NavState nav;
-  final TravelMode mode;
-  final double speed;
-  final int? limit;
-  final bool over;
-
-  const _Guidance({
-    required this.nav,
-    required this.mode,
-    required this.speed,
-    required this.limit,
-    required this.over,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final step = nav.nextStep;
-    final eta = DateTime.now().add(Duration(seconds: nav.remainingDuration.round()));
-    final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
-
-    final arrow = FittedBox(child: ManeuverIcon(nav.quietNext ? null : step?.maneuver, size: 48, color: _bright));
-    final lines = [
-      Expanded(
-        flex: 20,
-        child: nav.quietNext
-            ? const SizedBox.shrink() // no distance to a turn that is not shown
-            : _Line(formatDistance(nav.distanceToNext), size: landscape ? 88 : 96, bold: true),
-      ),
-      Expanded(
-        flex: 15,
-        child: _Line(
-          nav.quietNext ? OfflineTexts.keepGoing : nextInstruction(step, mode: mode),
-          size: landscape ? 28 : 32,
-          color: _soft,
-          maxLines: 2,
-        ),
-      ),
-      Expanded(
-        flex: 12,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(
-              child: Breathe(
-                active: over,
-                low: 0.5,
-                child: _Line(
-                  ScreenTexts.kmh((speed * 3.6).round()),
-                  size: landscape ? 56 : 64,
-                  color: over ? _warning : _bright,
-                ),
-              ),
-            ),
-            if (limit != null) ...[
-              const SizedBox(width: 16),
-              Flexible(
-                child: FittedBox(
-                  child: SpeedLimitSign(kmh: limit!, size: landscape ? 64 : 72),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-      Expanded(
-        flex: 8,
-        child: _Line(
-          '${formatDuration(nav.remainingDuration)} · ${ScreenTexts.arrivalAt(formatClock(eta))}',
-          size: landscape ? 22 : 24,
-          color: _soft,
-        ),
-      ),
-    ];
-
-    if (landscape) {
-      return Row(
-        children: [
-          Expanded(flex: 45, child: SizedBox.expand(child: arrow)),
-          const SizedBox(width: 24),
-          Expanded(flex: 55, child: Column(children: lines)),
-        ],
-      );
-    }
-    return Column(
-      children: [
-        Expanded(flex: 40, child: arrow),
-        ...lines,
-      ],
-    );
-  }
-}
-
-/// Text that shrinks instead of running over the edge. The system text size is
-/// ignored on purpose: the sizes are already made for reading at a glance.
-class _Line extends StatelessWidget {
-  final String text;
-  final double size;
-  final Color color;
-  final bool bold;
-  final int maxLines;
-
-  const _Line(this.text, {required this.size, this.color = _bright, this.bold = false, this.maxLines = 1});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (_, box) => FittedBox(
-        fit: BoxFit.scaleDown,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxLines > 1 ? box.maxWidth : double.infinity),
-          child: Text(
-            text,
-            maxLines: maxLines,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(color: color, fontSize: size, fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
-          ),
-        ),
       ),
     );
   }

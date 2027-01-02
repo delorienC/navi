@@ -7,16 +7,16 @@ import '../texts_timed.dart';
 import 'tempo_sign.dart';
 import 'time_board.dart';
 
-/// Size of an own limit sign on the map.
+/// Size of an own limit sign.
 const double ownMarkSize = 32;
 
-/// Room one mark takes on the map: the sign and its outer ring and shadow.
+/// Room one mark takes: the sign and its outer ring and shadow.
 const double ownMarkBox = ownMarkSize + 8;
 
 /// Extra room above and below a mark with a board (hours) under it.
 const double ownMarkBoardRoom = 18;
 
-/// An own limit on the map: the sign as at the bottom, set by the driver
+/// An own limit in the legend: the sign as at the bottom, set by the driver
 /// (white, red ring, blue outer ring); the lifting sign for a lifted limit.
 /// Not tappable.
 class OwnMarkSign extends StatelessWidget {

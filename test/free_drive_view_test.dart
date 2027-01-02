@@ -12,7 +12,7 @@ import 'package:navi/widgets/free_drive_overlay.dart';
 import 'package:navi/widgets/osm_attribution.dart';
 import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/speedometer.dart';
-import 'package:navi/widgets/sign_groups_layer.dart';
+import 'package:navi/widgets/sign_dots_layer.dart';
 
 import 'package:navi/texts.dart';
 import 'package:navi/widgets/destination_sheet.dart';
@@ -90,12 +90,12 @@ void main() {
   testWidgets('the end button ends the free drive without asking; the signs layers go with it', (tester) async {
     await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
       await _freeDrive(gps, settle);
-      expect(find.byType(SignGroupsLayer), findsOneWidget);
+      expect(find.byType(SignDotsLayer), findsOneWidget);
       await tester.tap(find.byTooltip(FreeDriveTexts.endTooltip));
       await settle();
       expect(find.byType(FreeDriveOverlay), findsNothing);
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(SignGroupsLayer), findsNothing);
+      expect(find.byType(SignDotsLayer), findsNothing);
     });
   });
 
@@ -182,7 +182,7 @@ void main() {
     await runNavi(tester, const Size(360, 760), FakeServers(), (gps, settle) async {
       gps.positions.add(_at(50.0, 0, speed: 0));
       await settle();
-      expect(find.byType(SignGroupsLayer), findsNothing);
+      expect(find.byType(SignDotsLayer), findsNothing);
       expect(find.byType(FreeDriveOverlay), findsNothing);
     });
   });

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/camera_request.dart';
+import 'package:navi/logic/camera_watch.dart';
 import 'package:navi/logic/drive_hints.dart';
 import 'package:navi/logic/drive_hints_feed.dart';
 import 'package:navi/logic/navi_controller.dart';
@@ -18,6 +19,7 @@ import 'package:navi/services/storage_service.dart';
 import 'package:navi/texts_offline.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/fake_camera.dart';
 import 'support/fakes.dart';
 
 const _start = LatLng(50.0, 10.0);
@@ -251,6 +253,21 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 120));
       expect(c.navigating, isFalse);
       expect(c.dest, isNull);
+    });
+
+    test('the camera test ends with the arrival, not only when the navigation is ended', () async {
+      final camera = FakeCamera();
+      final watch = CameraWatch(camera)
+        ..attach(c)
+        ..use(true);
+      addTearDown(watch.dispose);
+      await startDriving();
+      driveTo(1000);
+      await idle();
+      expect(camera.running, isTrue);
+      driveTo(2000);
+      expect(c.nav!.arrived, isTrue);
+      expect(camera.running, isFalse);
     });
 
     test('before arriving nothing is slowed down', () async {

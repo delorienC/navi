@@ -172,13 +172,13 @@ class DriveActions {
 
   /// Roadworks at the car, with a limit or without. In running roadworks a
   /// value changes their limit.
-  void startRoadworks(int? kmh) {
+  void startRoadworks(int? kmh, [int? meters]) {
     final own = _c.limits.own;
     final limitBefore = own.active ? own.sign : null;
     final open = _c.reports.openRoadworks;
     final kmhBefore = open?.kmh;
     final before = _c.reports.all;
-    final ok = kmh == null ? _limit.startRoadworks() : _limit.setRoadworks(kmh);
+    final ok = kmh == null ? _limit.startRoadworks(meters) : _limit.setRoadworks(kmh);
     if (!ok) return;
     final made = _c.reports.openRoadworks;
     remember(() async {
@@ -329,6 +329,7 @@ class DriveActions {
       window: window,
       signs: signs,
       onRoute: _c.engine != null,
+      seen: _limit.seenNow,
       at: me,
       heard: heard,
       said: said?.at,
@@ -350,7 +351,7 @@ class DriveActions {
   Future<void> _make(AheadPlan p, LatLng at, double? heading) async {
     switch (p.kind) {
       case PlanKind.limit:
-        _limit.setLimit(p.kmh!, toggle: false, window: p.window);
+        _limit.setLimit(p.kmh!, toggle: false, window: p.window, seen: p.seen);
       case PlanKind.liftLimit:
         _limit.setLimit(liftSign, toggle: false);
       case PlanKind.town:
@@ -360,6 +361,20 @@ class DriveActions {
       case PlanKind.signs:
         await _c.game.add(p.signs, at, heading);
     }
+  }
+
+  /// How to take back what was put in since there were [before] inputs, and only that,
+  /// whatever is put in later. Null if it cannot be taken back.
+  Future<void> Function()? undoSince(int before) {
+    final n = inputs - before;
+    if (n <= 0 || n > _undo.length) return null;
+    final mine = _undo.sublist(_undo.length - n);
+    return () async {
+      for (final back in mine.reversed) {
+        if (_undo.remove(back)) await back();
+      }
+      _move = null;
+    };
   }
 
   /// Takes back the last input; false if there was none.

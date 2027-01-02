@@ -25,6 +25,7 @@ import 'own_limit.dart';
 import 'own_marks.dart';
 import 'speed_display.dart';
 import 'remembered_limits.dart';
+import 'seen_limit.dart';
 import 'time_window.dart';
 import 'town_gate_detector.dart';
 import 'town_leave.dart';
@@ -44,6 +45,7 @@ part 'speed_watch_trails.dart';
 part 'speed_watch_gates.dart';
 part 'speed_watch_handover.dart';
 part 'speed_watch_hours.dart';
+part 'speed_watch_seen.dart';
 part 'speed_watch_length.dart';
 part 'speed_watch_town.dart';
 
@@ -65,6 +67,7 @@ class SpeedWatch {
   final void Function()? _onOwnCleared;
   final void Function(int kmh)? _onReplaced;
   late final OwnLimit own;
+  final _seen = SeenLimit();
 
   /// Told when the driver marked a town border, or moved one.
   void Function(TownGate gate, bool inward)? onGate;
@@ -238,6 +241,7 @@ class SpeedWatch {
     final freeMode = _route == null || _leftRoute;
     final freeTurn = freeMode && _freeTurn(position, speedMs, heading);
     final turned =
+        _seenEnds(limits, position, driven) ||
         own.active && (freeMode ? freeTurn && !_followsMemory(position) && _turnEnds(position) : _endOnTurn(along));
     _refresh();
     plans.feed(position, speedMs, heading);
@@ -257,7 +261,7 @@ class SpeedWatch {
     final memory = _fromMemory, known = memory != null && _remembered.contains(memory);
     final since = math.max(_since ??= along, known ? memory.followed : 0.0);
     final step = passedTurn(route.steps, since, along);
-    if (step == null) return false;
+    if (step == null || _slipRoadBegins) return false;
     return _turnEnds(step.maneuver.location, step: step.maneuver);
   }
 
@@ -283,12 +287,13 @@ class SpeedWatch {
     _onChange();
   }
 
-  /// The driver taps a sign ([liftSign] for lifting).
-  void tapSign(int sign, {TimeWindow? window}) {
+  /// The driver taps a sign ([liftSign] for lifting), or the camera has [seen] it.
+  void tapSign(int sign, {TimeWindow? window, bool seen = false}) {
     if (_limits == null || (window == null && _townTap(sign))) return;
     final before = own.sign, hours = own.window;
     if (!own.tap(sign, _osm, window: window)) return;
     final moved = own.sign != before || own.window != hours;
+    seen && own.active && sign != liftSign ? _seen.begin(sign) : _seen.clear();
     final memory = _fromMemory;
     if (memory != null && moved) {
       _fromMemory = null;

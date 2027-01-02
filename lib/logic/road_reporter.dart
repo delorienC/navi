@@ -17,6 +17,7 @@ import 'road_report.dart';
 import 'road_reports.dart';
 import 'route_claim.dart';
 import 'works_ahead.dart';
+import 'works_line.dart';
 
 /// What the reporter needs to know of the navigation, and how it hands over a
 /// new route.
@@ -26,6 +27,9 @@ abstract class ReporterHost {
   LatLng? get destination;
   double? get heading;
   double get along;
+
+  /// The limit in km/h that the driver or the camera set and that holds now.
+  int? get ownLimit;
   bool get disposed;
 
   /// The navigation goes on along [route].
@@ -69,7 +73,9 @@ class RoadReporter {
        _host = navigation,
        _onChange = onChange {
     reports = RoadReports(storage: storage, now: now, onChange: onChange, onRemoved: onRemoved);
-    works = WorksAhead(reports, onChange);
+    works = WorksAhead(reports, onChange, () => _host.ownLimit);
+    // Those nobody confirmed for long may be gone.
+    routing.delay = (route) => worksDelay(reports.all.where((r) => !reports.isStale(r)), route);
     accidents = AccidentAvoider(routing, navigation, (t) => say?.call(t), (n) {
       notice = n;
       onChange();

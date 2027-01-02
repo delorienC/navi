@@ -21,6 +21,12 @@ class ControllerReporterHost implements ReporterHost {
   @override
   double get along => _c.along;
   @override
+  int? get ownLimit {
+    final own = _c.limits.own, sign = own.sign;
+    return own.active && sign != null && sign > 0 ? sign : null;
+  }
+
+  @override
   bool get disposed => _c.isDisposed;
   @override
   void adopt(RouteResult route) => _c.session.adoptSingle(route);

@@ -74,6 +74,10 @@ class GameTexts {
 
   // Signs on the map
   static String signMapSemantics(String name, String dist) => 'Schild auf der Karte: $name, $dist voraus.';
+
+  /// A warning the car has passed, and a sign the camera reads right now.
+  static String signHoldsSemantics(String name) => 'Schild: $name, gilt hier.';
+  static String signComesSemantics(String name) => 'Schild voraus: $name.';
   static String signMapBehindSemantics(String name) => 'Schild auf der Karte: $name, schon passiert.';
 
   // Page "Sprachbefehle"

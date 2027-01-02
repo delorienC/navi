@@ -25,6 +25,7 @@ import 'package:navi/widgets/warning_strip.dart';
 import 'support/accident_file.dart';
 import 'support/flutter_fonts.dart';
 import 'support/harness.dart';
+import 'support/known_roads.dart';
 
 final _shots = Platform.environment['NAVI_SHOTS'];
 
@@ -122,6 +123,9 @@ class _NaviMemoryAppState extends State<NaviMemoryApp> {
 
 /// The hints to be careful on the whole screen of the app.
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   setUp(() {
     const base = 'dev.fluttercommunity.plus/sensors/';
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

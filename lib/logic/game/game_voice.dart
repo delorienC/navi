@@ -45,7 +45,7 @@ class GameVoice {
   Future<bool Function(int length)?> report(ReportSigns command, {int? meters, DateTime? spokenAt, int? length}) async {
     final game = _actions.game;
     await game.load();
-    if (!game.on) return null;
+    if (!game.shows) return null;
     // Without "minus", too, the sign is where the driver began to speak.
     final here = _actions.here(meters ?? (spokenAt == null ? null : 0), spokenAt: spokenAt);
     if (here == null) {
@@ -199,7 +199,7 @@ class GameVoice {
     final game = _actions.game;
     if (here == null) return;
     await game.load();
-    if (!game.on) return;
+    if (!game.on || !game.scores) return;
     final entry = await game.count(key, here.at, here.bearing);
     if (entry != null) _actions.alsoUndo(before, () => game.uncount(entry));
   }

@@ -1,3 +1,4 @@
+import '../texts_camera.dart';
 import 'navi_controller.dart';
 import 'own_limit.dart';
 import 'time_window.dart';
@@ -13,14 +14,17 @@ class LimitActions {
   final NaviController _c;
   LimitActions(this._c);
 
+  /// The camera has read it, the driver has not said it.
+  bool get seenNow => _c.tripInputs.heardNow == CameraTexts.heard;
+
   /// A limit ([liftSign] lifts). [toggle]: tapping the value in force switches
   /// it off, as a tap on the sign does; by voice it stays on. Returns false if
   /// nothing could be set.
-  bool setLimit(int sign, {bool toggle = true, TimeWindow? window}) {
+  bool setLimit(int sign, {bool toggle = true, TimeWindow? window, bool seen = false}) {
     final own = _c.limits.own;
     if (!toggle && own.active && own.sign == sign && own.window == window) return true;
     _c.limitRanking.count(sign);
-    _c.limits.tapSign(sign, window: window);
+    _c.limits.tapSign(sign, window: window, seen: seen || seenNow);
     final me = _c.me;
     if (me != null && !_c.limits.repeats && _c.limits.own.active && _c.limits.own.sign == sign) {
       _c.tripInputs.add(TripKind.limit, _c.limits.ownStart ?? me, _c.heading, sign: sign);
@@ -37,12 +41,17 @@ class LimitActions {
   bool setRoadworks(int sign) {
     _c.limitRanking.count(sign);
     final own = _c.limits.own;
-    if (!(own.active && own.sign == sign)) _c.limits.tapSign(sign);
+    if (!(own.active && own.sign == sign)) _c.limits.tapSign(sign, seen: seenNow);
     return _mark(sign == liftSign ? null : sign);
   }
 
   /// Roadworks without touching the own limit (by voice: "Baustelle").
-  bool startRoadworks() => _mark(_c.reports.openRoadworks?.kmh);
+  /// [meters]: how long they are, as their sign says.
+  bool startRoadworks([int? meters]) {
+    final ok = _mark(_c.reports.openRoadworks?.kmh);
+    if (ok && meters != null) _c.reports.lasts(meters);
+    return ok;
+  }
 
   bool _mark(int? kmh) {
     final me = _c.me;
@@ -66,7 +75,7 @@ class LimitActions {
   bool endRoadworks() {
     final me = _c.me;
     if (me == null || _c.reports.openRoadworks == null) return false;
-    _c.reports.endRoadworks(me);
+    _c.reports.endRoadworks(me, kmh: _c.reporter.works.limit);
     _c.limits.release();
     return true;
   }

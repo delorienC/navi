@@ -78,7 +78,6 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
   final _storage = StorageService();
   MapViewSettings _view = const MapViewSettings();
   double? _zoom; // the zoom while navigating, glides towards the target
-
   @override
   void initState() {
     super.initState();
@@ -200,19 +199,11 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
 
   double _navZoom() {
     final target = navZoom(mode: _c.engine?.route.mode ?? _c.mode, kmh: _c.speed * 3.6, choice: _view.zoom);
-    final wanted = _c.parkWays.on ? parkingZoom(target) : target, now = _zoom;
-    return now == null ? wanted : glideZoom(current: now, target: wanted);
+    final wanted = _c.parkWays.on ? parkingZoom(target) : target;
+    return glideZoom(current: _zoom ?? wanted, target: wanted);
   }
 
-  void _openMapView() => showMapViewSheet(
-    context,
-    settings: _view,
-    night: widget.night,
-    me: _c.me,
-    notes: _c.noteSettings,
-    onNotes: _c.setNoteSettings,
-    onChanged: _setView,
-  );
+  void _openMapView() => showMapViewSheet(context, settings: _view, night: widget.night, c: _c, onChanged: _setView);
 
   void _setView(MapViewSettings v) {
     setState(() => _view = v);
@@ -302,6 +293,7 @@ class _MapScreenState extends State<MapScreen> with SingleTickerProviderStateMix
                     onTap: _mapTapped,
                     onTrafficTap: _openTraffic,
                     style: _view.style,
+                    signDots: _view.signDots,
                     night: widget.night,
                     glide: _glide,
                   ),

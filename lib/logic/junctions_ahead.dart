@@ -32,22 +32,35 @@ class JunctionsAhead {
     if (far == null || said == null) return null;
     final past = kind == SignKind.priorityRoad ? _pastPriorityRoad : _past;
     double? best;
-    for (final w in ways) {
-      if (!w.open) continue;
-      for (var i = 0; i < w.points.length; i++) {
-        final p = w.points[i];
-        if (distanceMeters(p, at) > far + 5) continue;
-        final m = way.along(p, null, within: 3);
-        if (m == null || m < said - past || m > said + far) continue;
-        if (best != null && (m - said).abs() >= (best - said).abs()) continue;
-        if (_armLeaves(w, i, 1, way) || _armLeaves(w, i, -1, way)) best = m;
-      }
+    for (final m in _along(at, said - past, said + far, way, ways)) {
+      if (best == null || (m - said).abs() < (best - said).abs()) best = m;
     }
     if (best == null) return null;
     final m = math.max(0.0, best - before);
     final to = way.pointAt(m), from = way.pointAt(math.max(0, m - 10));
     return (at: to, bearing: distanceMeters(from, to) < 1 ? null : bearingDegrees(from, to));
   }
+
+  /// Metres from [at] on the way to the next junction behind it, null if none is known
+  /// within [_next].
+  static double? after(LatLng at, WayAhead way, Iterable<SpeedWay> ways) {
+    final here = way.along(at, null);
+    if (here == null) return null;
+    final all = _along(at, here, here + _next, way, ways);
+    return all.isEmpty ? null : all.reduce(math.min) - here;
+  }
+
+  static const _next = 250.0;
+
+  /// The junctions from metre [from] to metre [to] of the way, all near [at].
+  static List<double> _along(LatLng at, double from, double to, WayAhead way, Iterable<SpeedWay> ways) => [
+    for (final w in ways)
+      if (w.open)
+        for (var i = 0; i < w.points.length; i++)
+          if (distanceMeters(w.points[i], at) <= to - from + 5)
+            if (way.along(w.points[i], null, within: 3) case final m? when m >= from && m <= to)
+              if (_armLeaves(w, i, 1, way) || _armLeaves(w, i, -1, way)) m,
+  ];
 
   /// True if the road, followed from its point [i] in direction [step], runs
   /// away from the way: a road that joins, not the next piece of the same one.

@@ -36,10 +36,7 @@ class TownTexts {
       'Navi merkt sich den Ortsrand. Auf dem Rückweg beginnt und endet die Ortschaft von selbst.';
   static const townStartedAutoSemantics = 'Ortschaft beginnt';
   static const townEndedAutoSemantics = 'Ortschaft zu Ende';
-  static const legendBorder =
-      'Kleine gelbe Tafel an der Ortsgrenze: hier beginnt oder endet der Ort, je nach Fahrtrichtung. Durchgestrichen: Ende.';
   static const borderStartSemantics = 'Ortsgrenze, Anfang';
   static const borderEndSemantics = 'Ortsgrenze, Ende';
-  static const legendTown = 'Gelbes Ortsschild: Ortschaft, hier gilt 50.';
-  static const legendTownEnded = 'Gelbe Tafel, durchgestrichen: Ortschaft zu Ende.';
+  static const legendTown = 'Gelbes Ortsschild am Tacho: Ortschaft, hier gilt 50.';
 }

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../services/battery_service.dart';
 import '../services/storage_service.dart';
 import 'battery_use.dart';
+import 'camera_watch.dart';
 import 'navi_controller.dart';
 import 'test_log.dart';
 
@@ -26,7 +27,7 @@ class BatteryWatch extends ChangeNotifier {
   AppLifecycleListener? _lifecycle;
   bool _hidden = false;
   DateTime? _taken;
-  UseState _state = (view: UseView.map, mic: false);
+  UseState _state = (view: UseView.map, mic: false, camera: false);
   Future<void> _work = Future.value();
   int _readings = 0;
 
@@ -76,6 +77,7 @@ class BatteryWatch extends ChangeNotifier {
             ? UseView.headUp
             : UseView.map,
         mic: c.mic.on,
+        camera: CameraWatch.instance.running,
       );
       if (current == null) return _begin(state);
       // The fixes of the GPS come every second: no timer of its own is needed.
@@ -124,6 +126,7 @@ class BatteryWatch extends ChangeNotifier {
         'plugged': r.plugged,
         'view': state.view.name,
         'mic': state.mic,
+        'camera': state.camera,
       });
       // Now and then, so that a drive is not lost if the app is closed in it.
       if (++_readings % 10 == 0 && drive.wholeSeconds >= UsePart.enough.inSeconds) {

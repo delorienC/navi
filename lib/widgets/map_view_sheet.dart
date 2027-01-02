@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/day_night.dart';
 import '../logic/map_view.dart';
+import '../logic/navi_controller.dart';
 import '../logic/note_center.dart';
 import '../logic/note_settings.dart';
 import '../logic/road_data.dart';
+import '../logic/signs_reset.dart';
 import '../services/format.dart';
 import '../services/headset_mic.dart';
 import '../texts.dart';
@@ -13,11 +15,16 @@ import '../texts_battery.dart';
 import '../texts_caution.dart';
 import '../texts_mic.dart';
 import '../texts_road_data.dart';
+import '../texts_sign_dots.dart';
 import 'app_theme.dart';
 import 'battery_page.dart';
+import 'camera_switch.dart';
 import 'note_settings_group.dart';
 import 'permit_row.dart';
+import 'review_menu_entry.dart';
 import 'road_data_page.dart';
+import 'signs_reset_group.dart';
+import 'training_switch.dart';
 
 /// The sheet to set the map view: three rows
 /// of segmented buttons, every choice works at once, the map stays visible.
@@ -26,9 +33,7 @@ Future<void> showMapViewSheet(
   required MapViewSettings settings,
   required ValueChanged<MapViewSettings> onChanged,
   DayNight? night,
-  LatLng? me,
-  NoteSettings notes = const NoteSettings(),
-  ValueChanged<NoteSettings>? onNotes,
+  required NaviController c,
 }) {
   final size = MediaQuery.sizeOf(context);
   final landscape = size.width > size.height;
@@ -40,8 +45,16 @@ Future<void> showMapViewSheet(
       maxWidth: landscape ? size.width * 0.6 : size.width,
       maxHeight: size.height * (landscape ? 0.9 : 0.55),
     ),
-    builder: (_) =>
-        MapViewPanel(settings: settings, onChanged: onChanged, night: night, me: me, notes: notes, onNotes: onNotes),
+    builder: (_) => MapViewPanel(
+      settings: settings,
+      onChanged: onChanged,
+      night: night,
+      me: c.me,
+      notes: c.noteSettings,
+      onNotes: c.setNoteSettings,
+      review: ReviewSheetButton(c),
+      reset: SignsResetGroup(SignsReset(c)),
+    ),
   );
 }
 
@@ -57,6 +70,12 @@ class MapViewPanel extends StatefulWidget {
   final NoteSettings notes;
   final ValueChanged<NoteSettings>? onNotes;
 
+  /// Leads to the signs of the last days.
+  final ReviewSheetButton? review;
+
+  /// Forgets what was marked; the last thing in the sheet.
+  final SignsResetGroup? reset;
+
   const MapViewPanel({
     super.key,
     required this.settings,
@@ -65,6 +84,8 @@ class MapViewPanel extends StatefulWidget {
     this.me,
     this.notes = const NoteSettings(),
     this.onNotes,
+    this.review,
+    this.reset,
   });
 
   @override
@@ -191,6 +212,13 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     (v) => _set(_s.copyWith(style: v)),
                   ),
                   _note(Texts.mapStyleNote),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(SignDotTexts.switchTitle),
+                    subtitle: const Text(SignDotTexts.switchNote),
+                    value: _s.signDots,
+                    onChanged: (v) => _set(_s.copyWith(signDots: v)),
+                  ),
                   _heading(Texts.mapNightHeading),
                   _segments(
                     [
@@ -232,28 +260,18 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     onTap: () => BatteryPage.open(context),
                   ),
                   PermitRow(me: widget.me),
-                  Semantics(
-                    label: Texts.fineSwitchSemantics,
-                    excludeSemantics: true,
-                    container: true,
-                    child: SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(Texts.fineSwitchTitle),
-                      value: _s.showFine,
-                      onChanged: (v) => _set(_s.copyWith(showFine: v)),
-                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(Texts.fineSwitchTitle, semanticsLabel: Texts.fineSwitchSemantics),
+                    value: _s.showFine,
+                    onChanged: (v) => _set(_s.copyWith(showFine: v)),
                   ),
                   _note(Texts.fineSwitchNote),
-                  Semantics(
-                    label: CautionTexts.switchSemantics,
-                    excludeSemantics: true,
-                    container: true,
-                    child: SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(CautionTexts.switchTitle),
-                      value: _s.caution,
-                      onChanged: (v) => _set(_s.copyWith(caution: v)),
-                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(CautionTexts.switchTitle, semanticsLabel: CautionTexts.switchSemantics),
+                    value: _s.caution,
+                    onChanged: (v) => _set(_s.copyWith(caution: v)),
                   ),
                   _note(CautionTexts.switchNote),
                   if (_bluetooth) ...[
@@ -265,6 +283,18 @@ class _MapViewPanelState extends State<MapViewPanel> {
                     ),
                     _note(MicTexts.bluetoothNote),
                   ],
+                  CameraSwitch(
+                    on: _s.cameraTest,
+                    onChanged: (v) => _set(_s.copyWith(cameraTest: v, training: v && _s.training)),
+                    all: _s.allSigns,
+                    onAll: (v) => _set(_s.copyWith(allSigns: v)),
+                    training: TrainingSwitch(
+                      on: _s.training,
+                      onChanged: (v) => _set(_s.copyWith(training: v)),
+                      note: _note,
+                    ),
+                    note: _note,
+                  ),
                   if (widget.onNotes != null && NoteCenter.enabled)
                     NoteSettingsGroup(
                       settings: _n,
@@ -273,6 +303,8 @@ class _MapViewPanelState extends State<MapViewPanel> {
                         widget.onNotes!(n);
                       },
                     ),
+                  ?widget.review,
+                  ?widget.reset,
                 ],
               ),
             ),

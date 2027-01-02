@@ -188,12 +188,12 @@ void main() {
       expect(again.all.single.end, const LatLng(1, 1));
     });
 
-    test('the end of the navigation keeps roadworks and ends them there', () {
+    test('the end of the navigation keeps roadworks; how long they are is not guessed', () {
       reports.add(ReportKind.roadworks, _start, kmh: 60);
       reports.add(ReportKind.jam, _start);
-      reports.clear(at: const LatLng(3, 3));
+      reports.clear();
       expect(reports.all.single.kind, ReportKind.roadworks);
-      expect(reports.all.single.end, const LatLng(3, 3));
+      expect(reports.all.single.end, _start);
     });
 
     test('closures and jams are points to avoid, roadworks are not', () {

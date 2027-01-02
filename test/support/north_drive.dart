@@ -28,6 +28,9 @@ class NorthDrive {
 
   static LatLng at(double m) => LatLng(50 + m * _metre, 10);
 
+  /// Metres driven so far.
+  double get driven => _at;
+
   void _fix(double ms) {
     now = now.add(const Duration(seconds: 1));
     c.applyPosition(at(_at), speed: ms, accuracy: 5, heading: 0, time: now);
@@ -58,7 +61,11 @@ class NorthDrive {
 }
 
 /// Runs [body] in a free drive that has begun, with the game mode on.
-void northDrive(void Function(NaviController c, NorthDrive d, FakeAsync a) body, {OverpassService? overpass}) {
+void northDrive(
+  void Function(NaviController c, NorthDrive d, FakeAsync a) body, {
+  OverpassService? overpass,
+  StorageService Function()? storage,
+}) {
   SharedPreferences.setMockInitialValues({});
   fakeAsync((async) {
     final voice = TestVoice();
@@ -68,7 +75,7 @@ void northDrive(void Function(NaviController c, NorthDrive d, FakeAsync a) body,
       (d) => NaviController(
         location: TestLocation(),
         geocoder: GeocodingService(client: MockClient((_) async => jsonResponse({'features': []}))),
-        storage: StorageService(),
+        storage: storage?.call() ?? StorageService(),
         voice: voice,
         speech: d.speech,
         keepAwake: TestKeepAwake(),

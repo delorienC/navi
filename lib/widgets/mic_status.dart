@@ -6,6 +6,7 @@ import '../logic/test_log.dart';
 import '../logic/voice_control.dart';
 import '../texts_mic.dart';
 import '../texts_screen.dart';
+import 'camera_badges.dart';
 import 'map_menu.dart';
 import 'mic_banner.dart';
 import 'palette.dart';
@@ -112,6 +113,7 @@ class MicPills extends StatelessWidget {
                 ),
               ),
             if (problem != null) _pill(Icons.info_outline, problem, mic.dismissProblem),
+            const CameraPill(),
           ],
         );
       },

@@ -92,6 +92,53 @@ void main() {
     expect(way.holds(_p(114, 0), 180), isFalse);
   });
 
+  group('free drive: where the road is not known', () {
+    WayWatch watch(List<LatLng> Function() roads) => WayWatch(
+      OverpassService(client: MockClient((_) async => jsonResponse({'elements': []})), wait: (_) async {}),
+      () {},
+      run: (_) async => roads(),
+      files: () async => const [],
+    );
+    Future<void> looked(WayWatch way) async {
+      for (var i = 0; i < 50 && way.busy; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    }
+
+    test('only signs close by are on it', () async {
+      final way = watch(() => const [])..feedFree(_p(100), 0);
+      await looked(way);
+      way.feedFree(_p(114), 0);
+      expect(way.holds(_p(180), 0), isTrue);
+      expect(way.holds(_p(400), 0), isFalse, reason: 'perhaps on another road');
+    });
+
+    test('behind the junction where the known road ends nothing counts', () async {
+      final way = watch(() => [_p(0), _p(300)])..feedFree(_p(100), 0);
+      await looked(way);
+      for (final car in [110.0, 250.0, 298.0]) {
+        way.feedFree(_p(car), 0);
+        expect(way.holds(_p(360), 0), isFalse, reason: 'car at $car m');
+      }
+    });
+
+    test('after a turn the new road counts once three fixes are on it', () async {
+      var roads = [_p(0), _p(900)];
+      final way = watch(() => roads)..feedFree(_p(285), 0);
+      await looked(way);
+      way.feedFree(_p(295), 0);
+      expect(way.holds(_p(600), 0), isTrue);
+      roads = [_p(300), _p(300, 900)];
+      for (final east in [10.0, 20.0, 30.0]) {
+        way.feedFree(_p(300, east), 90);
+      }
+      await looked(way);
+      way.feedFree(_p(300, 44), 90);
+      expect(way.holds(_p(600), 0), isFalse, reason: 'the old road');
+      expect(way.holds(_p(300, 400), 90), isTrue);
+    });
+  });
+
   test('a sign said again within this distance is the same one', () {
     expect(repeatWithin(14), 50);
     expect(repeatWithin(33), closeTo(116, 1));

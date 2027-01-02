@@ -86,6 +86,8 @@ class _Router extends RoutingService {
 }
 
 class _Host implements ReporterHost {
+  @override
+  int? get ownLimit => null;
   RouteResult? adopted;
   final NavigationEngine _engine = NavigationEngine(_straight, onAnnounce: (_) {});
   @override

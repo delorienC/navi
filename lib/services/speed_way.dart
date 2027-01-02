@@ -76,7 +76,13 @@ class SpeedWay {
 
   /// How big the road is; exits and slip roads count below every real road
   /// they leave, 0 is unknown.
-  int get rank => kind.endsWith('_link') ? 2 : _ranks[kind] ?? 0;
+  int get rank => isSlipRoad ? 2 : _ranks[kind] ?? 0;
+
+  /// An exit, a ramp or another road between two roads.
+  bool get isSlipRoad => kind.endsWith('_link');
+
+  /// The points in the order they are driven; those of a road for both ways as they are.
+  List<LatLng> get line => direction == WayDirection.backward ? points.reversed.toList() : points;
 
   static const _closed = {'no', 'private', 'agricultural', 'forestry', 'delivery', 'customers'};
 

@@ -123,7 +123,7 @@ class _SignColumnState extends State<SignColumn> {
     // The limit ahead is the first place below the limit, also with the game off.
     final ahead = slots > 0 ? c.ahead.listed : null;
     final off = ahead == null ? 0 : 1;
-    final places = c.game.on ? slots : off;
+    final places = c.game.shows ? slots : off;
     var spots = listedSpots(c, places - off);
     // Signs just put behind the car stand in the first free place, the lowest
     // one if all are taken, and not a second time among the others.
@@ -303,6 +303,10 @@ class _Spot extends StatelessWidget {
     final names = spot.signs.map((s) => s.kind.semantics).join(GameTexts.and);
     final left = spot.left;
     if (left != null) return LengthTexts.restSemantics(names, restSpokenMeters(left));
+    // See signSpotsNear: 0 m stands for what holds here, and for what is read right now.
+    if (spot.behind && spot.meters == 0) {
+      return spot.signs.first.id < 0 ? GameTexts.signComesSemantics(names) : GameTexts.signHoldsSemantics(names);
+    }
     return spot.behind
         ? GameTexts.signMapBehindSemantics(names)
         : GameTexts.signMapSemantics(names, formatDistance(spot.meters));

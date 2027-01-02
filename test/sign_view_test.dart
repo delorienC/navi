@@ -11,13 +11,14 @@ import 'package:navi/services/storage_service.dart';
 import 'package:navi/texts_game.dart';
 import 'package:navi/widgets/sign_column.dart';
 import 'package:navi/widgets/sign_icon.dart';
-import 'package:navi/widgets/sign_groups_layer.dart';
+import 'package:navi/widgets/sign_dots_layer.dart';
 import 'package:navi/widgets/speed_widgets.dart';
 import 'package:navi/widgets/speedometer.dart';
 import 'package:navi/widgets/trip_score_window.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/harness.dart';
+import 'support/known_roads.dart';
 
 Position _at(int second) => Position(
   latitude: 50.0 + second * 0.00012,
@@ -60,6 +61,9 @@ Map<String, Object> _stored({bool on = true}) => {
 Finder get _inColumn => find.descendant(of: find.byType(SignColumn), matching: find.byType(SignIcon));
 
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   test('how many signs fit: below the limit, in places of one height', () {
     const plain = TextScaler.noScaling;
     expect(signSlotHeight(plain, 48), 70);
@@ -130,7 +134,7 @@ void main() {
       await _freeDrive(gps, settle);
       expect(find.byType(MapLimitSign), findsOneWidget);
       expect(find.byType(SignIcon), findsNothing);
-      expect(tester.widget<SignGroupsLayer>(find.byType(SignGroupsLayer)).signs, isEmpty);
+      expect(tester.widget<SignDotsLayer>(find.byType(SignDotsLayer)).signs, isEmpty);
     });
   });
 
@@ -191,14 +195,12 @@ void main() {
     });
   });
 
-  testWidgets('map: signs of one place stand side by side, the light first', (tester) async {
+  testWidgets('map: signs are dots without pictures', (tester) async {
     await runNavi(tester, const Size(412, 915), FakeServers(), prefs: _stored(), (gps, settle) async {
       await _freeDrive(gps, settle);
-      final onMap = tester
-          .widgetList<SignIcon>(find.descendant(of: find.byType(SignGroupsLayer), matching: find.byType(SignIcon)))
-          .map((s) => (s.kind, s.size))
-          .toList();
-      expect(onMap, containsAllInOrder([(SignKind.trafficLight, 32.0), (SignKind.priorityRoad, 32.0)]));
+      final layer = find.byType(SignDotsLayer);
+      expect(find.descendant(of: layer, matching: find.byType(SignDot)), findsWidgets);
+      expect(find.descendant(of: layer, matching: find.byType(SignIcon)), findsNothing);
     });
   });
 

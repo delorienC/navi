@@ -128,7 +128,7 @@ class _ReviewGateState extends State<ReviewGate> {
     _busy = true;
     await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => ReviewPage(_c)));
     _busy = false;
-    _c.tripInputs.dropChecked();
+    _c.tripInputs.dropOld();
     if (mounted) _drop();
   }
 

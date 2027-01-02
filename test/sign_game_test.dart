@@ -428,26 +428,26 @@ void main() {
 
   test('the column shows the places ahead within reach and shortly behind, the traffic light first', () {
     run((async, driveTo, say) {
-      say('Schild Vorfahrtsstraße, Ampel');
+      say('Schild Rechts vor links, Ampel');
       driveTo(700);
-      say('Stoppschild');
+      say('Schild Kreisverkehr');
       List<List<SignKind>> spots(double m, {double heading = 0, bool town = false}) => [
         for (final p in c.game.spotsNear(_at(m), heading, inTown: town)) [for (final s in p.signs) s.kind],
       ];
       expect(spots(0), [
-        [SignKind.trafficLightHere, SignKind.priorityRoad],
+        [SignKind.trafficLightHere, SignKind.rightBeforeLeft],
       ]);
       expect(spots(250), [
-        [SignKind.trafficLightHere, SignKind.priorityRoad],
-        [SignKind.stop],
+        [SignKind.trafficLightHere, SignKind.rightBeforeLeft],
+        [SignKind.roundabout],
       ]);
       expect(spots(0, town: true), isEmpty);
       expect(spots(480), [
-        [SignKind.trafficLightHere, SignKind.priorityRoad],
-        [SignKind.stop],
+        [SignKind.trafficLightHere, SignKind.rightBeforeLeft],
+        [SignKind.roundabout],
       ], reason: '80 m behind the first place');
       expect(spots(550), [
-        [SignKind.stop],
+        [SignKind.roundabout],
       ]);
       expect(spots(250, heading: 180), isEmpty, reason: 'other direction');
     });

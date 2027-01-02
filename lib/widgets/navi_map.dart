@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/geo_math.dart';
 import '../logic/map_view.dart';
-import '../logic/detour.dart';
+import '../logic/works_line.dart';
 import '../logic/navi_controller.dart';
 import '../logic/road_report.dart';
 import '../services/api_config.dart';
@@ -22,7 +22,7 @@ import 'parking_list.dart';
 import 'parking_ways_layer.dart';
 import 'report_marker.dart';
 import 'sights_layer.dart';
-import 'sign_groups_layer.dart';
+import 'sign_dots_layer.dart';
 import 'traffic_sheet.dart';
 import 'traffic_symbols.dart';
 
@@ -49,6 +49,9 @@ class NaviMap extends StatelessWidget {
   /// How the tiles look by day (blass, normal).
   final MapStyle style;
 
+  /// Show where signs stand.
+  final bool signDots;
+
   /// True while the map is dark.
   final ValueListenable<bool>? night;
 
@@ -64,6 +67,7 @@ class NaviMap extends StatelessWidget {
     required this.onTap,
     required this.onTrafficTap,
     this.style = MapStyle.pale,
+    this.signDots = true,
     this.night,
     this.glide,
   });
@@ -133,7 +137,10 @@ class NaviMap extends StatelessWidget {
       if (blue != null) {
         polylines.add(
           Polyline(
-            points: blue.points,
+            // What is driven goes. The arrow glides after the last fix: a second more stays.
+            points: c.navigating && identical(blue, r)
+                ? restOfLine(r.points, r.cumulative, c.along - c.speed)
+                : blue.points,
             strokeWidth: 8,
             color: routeBlue,
             borderStrokeWidth: 2.5,
@@ -144,20 +151,22 @@ class NaviMap extends StatelessWidget {
       if (!c.parkWays.roaming) polylines.addAll(parkingLines(c.parkWays, dark, driven: true));
     }
 
-    // Roadworks of the driver: a dashed amber line up to the mark while they
-    // go on, from the mark to their end once ended; only along the route.
+    // Roadworks of the driver: a dashed amber line from their mark to their
+    // end, or as far as the car has driven while that is not known.
     final reports = [
       for (final w in c.reports.all)
         if (_concerns(w)) w,
     ];
     for (final w in reports.where((x) => x.kind == ReportKind.roadworks)) {
-      final line = roadworksLine(w, r);
+      final line = roadworksLine(w, r, driven: c.reports.driven(c.me));
       if (line.length < 2) continue;
       polylines.add(
         Polyline(
           points: line,
           strokeWidth: 6,
           color: warnAmber,
+          borderStrokeWidth: 1.5, // seen on yellow and orange roads, too
+          borderColor: ink,
           pattern: StrokePattern.dashed(segments: const [14, 10]),
         ),
       );
@@ -188,7 +197,7 @@ class NaviMap extends StatelessWidget {
         PolylineLayer(polylines: polylines),
         SightsLayer(controller: c),
         // Signs only while navigating or driving: nothing is computed otherwise.
-        if (c.navigating || c.free.active) SignGroupsLayer(signs: mapSigns(c), car: me),
+        if (signDots && (c.navigating || c.free.active)) SignDotsLayer(signs: mapSigns(c)),
         MarkerLayer(
           markers: [
             for (final r in trafficMarks(c.traffic.ahead(c.along, withDismissed: true)))

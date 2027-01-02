@@ -6,6 +6,7 @@ import 'package:navi/logic/sentence_collector.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/services/osm_points.dart';
 
+import 'support/known_roads.dart';
 import 'support/north_drive.dart';
 
 /// The lights of the map, without the file.
@@ -18,13 +19,16 @@ class _Lights extends OsmPoints {
   Future<void> load() async {}
   @override
   List<OsmPoint> around({required double south, required double west, required double north, required double east}) => [
-    for (final p in at) (kind: OsmPointKind.light, at: p),
+    for (final p in at) (kind: OsmPointKind.light, at: p, bearing: null),
   ];
 }
 
 const _gone = RemoveSign(SignKind.trafficLightHere, absent: true);
 
 void main() {
+  setUp(knowNorthRoad);
+  tearDown(forgetRoads);
+
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => OsmPoints.instance = _Lights([NorthDrive.at(600), NorthDrive.at(900)]));
   tearDown(() => OsmPoints.instance = OsmPoints());

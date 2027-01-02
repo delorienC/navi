@@ -8,7 +8,14 @@ import 'listen_health.dart';
 import 'mic_state.dart';
 import '../texts_game.dart';
 import '../texts_length.dart';
+import '../services/sign_reader/sign_plate.dart';
+import '../services/sign_reader/sign_reader.dart' show Seen;
+import '../texts_camera.dart';
+import 'game/sign_game.dart';
 import 'game/sign_kind.dart';
+import 'seen_questions.dart';
+import 'seen_signs.dart';
+import 'sign_reading.dart';
 import '../texts_mic.dart';
 import '../texts_signs.dart';
 import '../texts_voice_ahead.dart';
@@ -30,6 +37,7 @@ import 'voice_command.dart';
 export 'mic_state.dart';
 
 part 'voice_control_advance.dart';
+part 'voice_control_camera.dart';
 part 'voice_control_inputs.dart';
 part 'voice_control_length.dart';
 part 'voice_control_signs.dart';
@@ -221,6 +229,7 @@ class VoiceControl extends ChangeNotifier {
       }
     }
     if (testRun.waiting && command is! TestCall) return; // only the test word counts
+    if (command is Answer) return _answered(command);
     if (command == null && (isLimitWordAlone(sentence) || (_actions.game.on && isSignWordAlone(sentence)))) {
       return _awaitRest(sentence);
     }
@@ -253,28 +262,6 @@ class VoiceControl extends ChangeNotifier {
     final before = _actions.inputs;
     await _actions.heardFrom(sentence, () => _run(command!));
     _noteFirstPart(sentence, before);
-  }
-
-  /// The same sentence with the same meaning came just now.
-  bool _repeated(String command, String sentence) {
-    final key = '$command ${sentence.trim().toLowerCase()}';
-    final at = _now(), before = _lastAt;
-    if (_lastText == key && before != null && at.difference(before) < sameSentenceWithin) return true;
-    _lastText = key;
-    _lastAt = at;
-    return false;
-  }
-
-  /// The button: Navi waits for "Testansage". A switched-off microphone is
-  /// switched on for it and off again after.
-  Future<void> startTestCall() async {
-    if (testRun.waiting) return;
-    _testTurnedOn = false;
-    if (!_on) {
-      if (await enable(announce: false) != MicResult.on) return;
-      _testTurnedOn = true;
-    }
-    testRun.begin(() => _answerTest(clear: false));
   }
 
   Future<void> _run(VoiceCommand command) async {
@@ -327,8 +314,8 @@ class VoiceControl extends ChangeNotifier {
         unawaited(_game.score('town end', _actions.endTown));
         _cueOf(CueKind.townEnd);
         _show(TownTexts.pillEnd);
-      case StartRoadworks(:final kmh):
-        unawaited(_game.score('works $kmh', () => _actions.startRoadworks(kmh)));
+      case StartRoadworks(:final kmh, :final meters):
+        unawaited(_game.score('works $kmh', () => _actions.startRoadworks(kmh, meters)));
         _cueOf(CueKind.roadworks, kmh);
         _confirm(kmh == null ? Texts.roadworks : '${Texts.roadworks} $kmh');
       case EndRoadworks():
@@ -352,35 +339,48 @@ class VoiceControl extends ChangeNotifier {
       case RoadworksAhead(:final meters, :final tooFar, :final kmh):
         _worksAhead(meters, tooFar, kmh);
       case RoadworksGone():
-        final before = _actions.inputs;
-        if (_actions.roadworksGone()) {
-          _show(AheadVoiceTexts.roadworksGoneBanner);
-          unawaited(_game.correction(before));
-        } else {
-          _show(AheadVoiceTexts.roadworksNoneBanner);
-        }
+        _worksGone();
+      case Answer():
+        break; // answered before
     }
   }
 
-  void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign);
+  /// What the camera has just put in, else null, and how to take it back.
+  Future<void> Function()? _seenBack, _acceptAsked, _refuseAsked;
+  Seen? _asked, _read;
+  SignPlate? _askedPlate;
+  String? _aimTold;
+  final _questions = SeenQuestions();
+  bool _seeing = false, _readKnown = false, _glimpsed = false;
+
+  void _cueOf(CueKind kind, [int? kmh, SignKind? sign]) => _cue = VoiceCue(++_cueCount, kind, kmh, sign, _seeing);
 
   void _confirm(String what) => _show(MicTexts.heardBanner(what));
 
-  void _show(String text, {bool unclear = false, Duration? stays}) {
+  void _show(
+    String text, {
+    bool unclear = false,
+    Duration? stays,
+    Future<void> Function()? back,
+    Seen? asks,
+    Seen? reads,
+    SeenQuestion? question,
+  }) {
+    if (_seeing) return; // the camera has its own words
+    _questions.next(question, _now());
+    _seenBack = back;
+    _asked = asks;
+    _read = reads;
     _bannerUnclear = unclear;
     _banner = _joining && _joined != null ? MicTexts.joined(_joined!, text) : text;
     if (_joining) _joined = _banner;
     _bannerTimer?.cancel();
     _bannerTimer = Timer(stays ?? (unclear ? VoiceControlAdvance.unclearFor : bannerFor), () {
-      _banner = null;
+      _banner = _seenBack = null;
+      _questions.ends(_now());
       _changed();
     });
     _changed();
-  }
-
-  void _clearBanner() {
-    _bannerTimer?.cancel();
-    _banner = null;
   }
 
   void _changed() {

@@ -4,7 +4,7 @@ import '../services/battery_service.dart';
 enum UseView { map, headUp, hidden }
 
 /// What runs while the battery is measured; each combination is counted on its own.
-typedef UseState = ({UseView view, bool mic});
+typedef UseState = ({UseView view, bool mic, bool camera});
 
 /// Time without a cable and what the battery lost in it.
 class UsePart {
@@ -80,7 +80,7 @@ class DriveUse {
     'plugged': pluggedSeconds,
     'parts': [
       for (final MapEntry(key: k, value: v) in parts.entries)
-        {'view': k.view.name, 'mic': k.mic, 's': v.seconds, 'p': v.percent},
+        {'view': k.view.name, 'mic': k.mic, 'camera': k.camera, 's': v.seconds, 'p': v.percent},
     ],
   };
 
@@ -89,7 +89,7 @@ class DriveUse {
     pluggedSeconds: (j['plugged'] as num).toDouble(),
     parts: {
       for (final p in (j['parts'] as List).cast<Map<String, dynamic>>())
-        (view: UseView.values.byName(p['view'] as String), mic: p['mic'] as bool): UsePart(
+        (view: UseView.values.byName(p['view'] as String), mic: p['mic'] as bool, camera: p['camera'] == true): UsePart(
           (p['s'] as num).toDouble(),
           (p['p'] as num).toDouble(),
         ),

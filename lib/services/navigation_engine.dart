@@ -31,6 +31,9 @@ class NavState {
   final bool quietNext;
   final bool quietAfter;
 
+  /// The car is still in a car park or a yard: no turns until the street.
+  final bool waiting;
+
   /// In m/s: the faster, the earlier the manoeuvre after the next is shown.
   final double speed;
 
@@ -47,6 +50,7 @@ class NavState {
     required this.arrived,
     this.quietNext = false,
     this.quietAfter = false,
+    this.waiting = false,
     this.speed = 0,
   });
 }
@@ -104,6 +108,33 @@ class NavigationEngine {
     return at.offset <= 25 + math.min(accuracy, 50) ? at : null;
   }
 
+  /// While true nothing is said or followed: the car is not on the street yet.
+  bool waiting = false;
+
+  /// On the street at last: the guidance begins [at] its place on the route.
+  /// Null if it is not on it: then no turn of this route is said.
+  void setOff(LineProjection? at) {
+    waiting = false;
+    if (at == null) _offRouteCount = _confirmations;
+    _along = at?.along ?? 0;
+    _segment = at?.segment ?? 0;
+  }
+
+  NavState _waitingAt(LatLng position, double speed) => NavState(
+    nextStep: null,
+    stepAfter: null,
+    distanceToNext: 0,
+    remainingDistance: route.lineLength,
+    remainingDuration: route.duration.toDouble(),
+    snappedPosition: position,
+    routeBearing: 0,
+    offRoute: false,
+    beside: true,
+    arrived: false,
+    waiting: true,
+    speed: speed,
+  );
+
   /// Takes a newly calculated route. [at]: where the car is on it.
   void replaceRoute(RouteResult r, {LineProjection? at}) {
     route = r;
@@ -139,6 +170,7 @@ class NavigationEngine {
   ///
   /// [heading] is the driving direction if known, [time] the time of the fix.
   NavState update(LatLng position, {double accuracy = 10, double speed = 0, double? heading, DateTime? time}) {
+    if (waiting) return _waitingAt(position, speed);
     final pts = route.points;
     final cum = route.cumulative;
     final limit = _offRouteLimit + math.min(accuracy, 50);

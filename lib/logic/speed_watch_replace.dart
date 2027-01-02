@@ -30,6 +30,10 @@ extension SpeedWatchReplace on SpeedWatch {
   /// The road the car is on, null if unknown.
   int? wayId(LatLng pos, double? heading) => _limits?.wayIdAt(pos, heading);
 
+  /// Whether the car is on a public road and not in a car park or a yard;
+  /// null if the roads around are not known.
+  bool? onStreet(LatLng pos, double? heading) => _limits?.openAt(pos, heading);
+
   /// Looks at the way driven with the limit in force: replaces what it covers.
   void _replaceOld() {
     final t = _trail, here = _pos;

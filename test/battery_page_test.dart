@@ -16,9 +16,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/flutter_fonts.dart';
 
-const UseState _map = (view: UseView.map, mic: false);
-const UseState _mapMic = (view: UseView.map, mic: true);
-const UseState _head = (view: UseView.headUp, mic: true);
+const UseState _map = (view: UseView.map, mic: false, camera: false);
+const UseState _mapMic = (view: UseView.map, mic: true, camera: false);
+const UseState _head = (view: UseView.headUp, mic: true, camera: false);
 
 final _shots = Platform.environment['NAVI_SHOTS'];
 

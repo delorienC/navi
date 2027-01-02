@@ -28,7 +28,12 @@ class WorksAhead {
   LatLng? _last;
   final void Function() _onChange;
 
-  WorksAhead(this._reports, this._onChange);
+  /// The limit of the driver that holds now.
+  final int? Function() _limit;
+
+  WorksAhead(this._reports, this._onChange, [this._limit = _none]);
+  static int? _none() => null;
+  int? get limit => _limit();
 
   /// Roadworks noted without a route, [meters] still to drive; null if none.
   double? get noted => _note == null ? null : _note!.meters - _note!.driven;
@@ -76,6 +81,7 @@ class WorksAhead {
       }
       if (reached) _reports.reach(r.id);
     }
+    _reports.drive(pos, speedMs, wayId: wayId, kmh: _limit());
     final n = _note;
     if (n == null) return;
     final last = _last;

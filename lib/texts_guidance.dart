@@ -5,6 +5,10 @@ class GuidanceTexts {
   static const drive = 'Fahren';
   static const goOn = 'Weiter';
 
+  // The drive begins in a car park or a yard.
+  static const firstToStreet = 'Erst zur Straße';
+  static const firstToStreetSpoken = 'Fahr erst zur Straße. Dort führe ich dich weiter.';
+
   // Where a manoeuvre goes.
   static const uTurn = 'wenden';
   static const sharpRight = 'scharf rechts abbiegen';

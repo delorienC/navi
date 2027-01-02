@@ -29,6 +29,8 @@ class BatteryTexts {
   static const viewHidden = 'Hintergrund oder Bildschirm aus';
   static const micOn = 'Mikrofon an';
   static const micOff = 'Mikrofon aus';
+  static const cameraOn = 'Schilder-Kamera an';
+  static const cameraOff = 'Schilder-Kamera aus';
 
   static const empty =
       'Noch keine Fahrt gespeichert. Navi misst von selbst. '

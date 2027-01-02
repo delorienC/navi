@@ -15,7 +15,10 @@ class VoiceCue {
   /// The saved sign of the game, for [CueKind.sign].
   final SignKind? sign;
 
-  const VoiceCue(this.id, this.kind, [this.kmh, this.sign]);
+  /// The camera saw it.
+  final bool seen;
+
+  const VoiceCue(this.id, this.kind, [this.kmh, this.sign, this.seen = false]);
 
   @override
   String toString() => 'VoiceCue($id, $kind, $kmh)';

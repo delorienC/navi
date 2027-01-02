@@ -20,6 +20,9 @@ class AheadPlan {
   final List<SignKind> signs;
   final int meters;
   final bool onRoute;
+
+  /// The camera has read it, see SeenLimit.
+  final bool seen;
   double driven;
 
   /// What was said, where the driver began to speak and when: if the
@@ -38,6 +41,7 @@ class AheadPlan {
     this.window,
     this.signs = const [],
     this.onRoute = false,
+    this.seen = false,
     this.heard = '',
     this.said,
     this.saidBearing,
@@ -108,6 +112,7 @@ class AheadPlans extends ChangeNotifier {
     TimeWindow? window,
     List<SignKind> signs = const [],
     bool onRoute = false,
+    bool seen = false,
     LatLng? at,
     String heard = '',
     LatLng? said,
@@ -123,6 +128,7 @@ class AheadPlans extends ChangeNotifier {
       window: window,
       signs: signs,
       onRoute: onRoute,
+      seen: seen,
       heard: heard,
       said: said,
       saidBearing: saidBearing,

@@ -156,6 +156,14 @@ class RouteSpeedLimits {
   /// The id of the road under the car, null where none is loaded or matched.
   int? wayIdAt(LatLng position, double? heading) => _index.match(position, heading)?.way.id;
 
+  /// Whether the road under the car is a public one; false also where none is
+  /// near, null while no roads around are loaded.
+  bool? openAt(LatLng position, double? heading) {
+    final at = _index.match(position, heading);
+    if (at != null) return at.way.open;
+    return _index.ways.any((w) => w.points.any((p) => distanceMeters(p, position) < 300)) ? false : null;
+  }
+
   /// How many roads are loaded; grows while pieces arrive.
   int get loadedWays => _index.length;
 
@@ -164,6 +172,9 @@ class RouteSpeedLimits {
 
   /// True while the car is on an exit or another slip road.
   bool get onSlipRoad => _tracker.onSlipRoad;
+
+  /// The same, null while the road under the car is not known.
+  bool? get slipRoad => _tracker.slipRoad;
 
   /// Stops loading (new route or navigation ended).
   void cancel() {

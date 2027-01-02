@@ -66,6 +66,9 @@ extension AppColors on BuildContext {
   /// Green of the arrival time: lighter in the dark, to stay readable.
   Color get etaColor => isDark ? const Color(0xFF81C995) : navGreen;
 
+  /// Words and edges of a button that deletes.
+  Color get dangerColor => isDark ? const Color(0xFFF28B82) : hazardRed;
+
   /// Blue text on a panel (distance to a report).
   Color get linkColor => isDark ? const Color(0xFF8AB4F8) : routeBlue;
 

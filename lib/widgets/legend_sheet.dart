@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../logic/own_marks.dart';
-import '../logic/provided_signs.dart';
 import '../logic/time_window.dart';
 import '../logic/voice_control.dart';
 import '../texts.dart';
@@ -15,11 +14,12 @@ import '../texts_commands.dart';
 import '../texts_local_route.dart';
 import '../texts_mic.dart';
 import '../texts_own_marks.dart';
+import '../texts_sign_dots.dart';
 import '../traffic_models.dart';
 import 'app_theme.dart';
 import 'drive_hint_badge.dart';
 import 'own_mark.dart';
-import 'provided_sign.dart';
+import 'sign_dots_layer.dart';
 import 'town_sign.dart';
 import '../texts_town.dart';
 import 'tempo_sign.dart';
@@ -53,17 +53,10 @@ Future<void> showLegend(BuildContext context, {required bool trafficUnavailable,
             _row(const TrafficSymbol(kind: TrafficKind.closure), Texts.closure),
             _row(_limitSign(), Texts.legendSpeedLimit),
             _row(_manualSign(), Texts.legendManualSigns),
-            _row(_ownSign(), OwnMarkTexts.legend),
-            _row(_timedSign(off: false), OwnMarkTexts.legendTimed),
-            _row(_timedSign(off: true), OwnMarkTexts.legendTimedOff),
+            _row(const ExcludeSemantics(child: SignDot(label: '')), SignDotTexts.legend),
+            _row(_timedSign(), OwnMarkTexts.legendTimed),
             _row(_endedSign(), OwnMarkTexts.legendEnded),
-            _row(
-              const ExcludeSemantics(child: ProvidedSignBoard(provided: ProvidedSign.limit(LatLng(0, 0), 70))),
-              OwnMarkTexts.legendProvided,
-            ),
             _row(const TownSign(width: 32), TownTexts.legendTown),
-            _row(const TownSign(width: 32, ended: true), TownTexts.legendTownEnded),
-            _row(const TownSign(width: 32), TownTexts.legendBorder),
             _row(const DriveHintBadge(hint: DriveHint.curve, size: 40, pulse: false), Texts.legendCurve),
             _row(const DriveHintBadge(hint: DriveHint.brake, size: 40, pulse: false), Texts.legendBrake),
             _note(ctx, Texts.legendSensorNote),
@@ -152,18 +145,14 @@ Widget _manualSign() => Container(
   ),
 );
 
-/// The sign of an own limit on the map, as an example.
-Widget _ownSign() => const ExcludeSemantics(child: OwnMarkSign(mark: OwnMark(LatLng(0, 0), 50)));
-
-/// An own limit with hours as an example; [off]: its hours are not now.
-Widget _timedSign({required bool off}) => ExcludeSemantics(
+/// An own limit with hours as an example.
+Widget _timedSign() => ExcludeSemantics(
   child: SizedBox(
     height: 56,
     child: OverflowBox(
       maxHeight: 76,
       child: OwnMarkSign(
-        // 0:00 to 23:59 holds all day, 0:00 to 0:01 almost never.
-        mark: OwnMark(const LatLng(0, 0), 50, window: off ? const TimeWindow(0, 1) : const TimeWindow(0, 1439)),
+        mark: OwnMark(LatLng(0, 0), 50, window: TimeWindow(0, 1439)), // all day
       ),
     ),
   ),

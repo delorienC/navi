@@ -11,6 +11,7 @@ import '../services/osm_notes_service.dart';
 import '../services/exit_service.dart';
 import '../services/overpass_service.dart';
 import '../services/routing_service.dart';
+import '../services/sign_pictures.dart';
 import '../services/speech_listener.dart';
 import '../services/storage_service.dart';
 import '../services/traffic_service.dart';
@@ -57,7 +58,6 @@ class NaviController extends ChangeNotifier {
   final VoiceService _voice;
   final KeepAwake _awake;
   late final SpeechListener _speech;
-  final OsmNotesService _osmNotes;
   final DateTime Function() _now;
 
   /// How long the navigation stays on after arriving before it ends itself.
@@ -75,6 +75,7 @@ class NaviController extends ChangeNotifier {
     OverpassService? overpass,
     TrafficService? traffic,
     OsmNotesService? osmNotes,
+    SignPictures? pictures,
     DateTime Function()? now,
     this.arrivalTimeout = const Duration(seconds: 20),
   }) : _geocoder = geocoder ?? GeocodingService(),
@@ -82,7 +83,6 @@ class NaviController extends ChangeNotifier {
        _storage = storage ?? StorageService(),
        _voice = voice ?? VoiceService(),
        _awake = keepAwake ?? KeepAwake(),
-       _osmNotes = osmNotes ?? OsmNotesService(),
        _now = now ?? DateTime.now {
     gps = GpsTracker(
       location ?? LocationService(),
@@ -94,7 +94,7 @@ class NaviController extends ChangeNotifier {
     );
     _rerouter = Rerouter(_router, _now);
     prefs = DrivePrefs(_storage, _voice, _changed);
-    noteCenter = NoteCenter(service: _osmNotes, storage: _storage, now: _now, onChange: _changed);
+    noteCenter = NoteCenter(service: osmNotes ?? OsmNotesService(), storage: _storage, now: _now, onChange: _changed);
     _speech = speech ?? PlatformSpeechListener(voice: _voice);
     ahead = AheadWatch(
       echo: EchoGuard(_now, _voice),
@@ -170,7 +170,7 @@ class NaviController extends ChangeNotifier {
       disposed: () => _disposed,
       where: () => (me: _me, heading: _heading, accuracy: _accuracy, speed: _speed),
     );
-    tripInputs = TripInputs(storage: _storage, now: _now)..addListener(_changed);
+    tripInputs = TripInputs(storage: _storage, pictures: pictures, now: _now)..addListener(_changed);
     TripReview(this).listen();
     unawaited(limits.loadMarks());
   }
@@ -277,14 +277,14 @@ class NaviController extends ChangeNotifier {
     _me = pos;
     _speed = speed;
     _accuracy = accuracy;
-    if (heading != null) _heading = heading;
+    // In a car park the map does not turn with every ramp.
+    if (!session.inYard(pos, speed, heading) && heading != null) _heading = heading;
     gps.watch();
 
     final engine = session.engine;
     reporter.works.feed(pos, route: engine?.route, along: along, speedMs: speed, wayId: limits.wayId(pos, heading));
     if (engine != null) {
-      final st = engine.update(pos, accuracy: accuracy, speed: speed, heading: heading, time: time);
-      session.moved(st, pos);
+      final st = session.follow(pos, accuracy: accuracy, speed: speed, heading: heading, time: time);
       // On the route the arrow and the map follow the road: steadier than
       // the GPS course, which some phones send as 0 (north) when unsure.
       if (!st.offRoute && !st.beside) _heading = st.routeBearing;
@@ -292,9 +292,9 @@ class NaviController extends ChangeNotifier {
       limits.onRouteState(offRoute: st.offRoute);
       limits.update(pos, heading, speed, along: along);
       if (!st.arrived) ahead.feed(this);
-      sideRoads.drive(this, heading);
+      if (!st.waiting) sideRoads.drive(this, heading);
       reporter.dropPassed(engine.route, along);
-      if (!parkWays.drive(st, heading)) {
+      if (!st.waiting && !parkWays.drive(st, heading)) {
         if (engine.needsReroute) session.reroute();
         if (st.arrived) _handleArrival();
       }
@@ -342,6 +342,7 @@ class NaviController extends ChangeNotifier {
     _follow = true;
     plan.showSteps = false;
     _awake.set(true);
+    if (!simulate) session.setOut();
     if (_me != null) applyPosition(_me!, heading: _heading, speed: _speed, accuracy: _accuracy);
     if (simulate) {
       session.simulate(r, (p, h, s) {
