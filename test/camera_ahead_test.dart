@@ -113,6 +113,35 @@ void main() {
     });
   });
 
+  test('a bend sign of the exit beside the motorway does not begin when the car drives by', () {
+    Map<String, Object> way(int id, String kind, List<(double, double)> line) => {
+      'type': 'way',
+      'id': id,
+      'geometry': [
+        for (final (north, east) in line) {'lat': 50 + north / 111195, 'lon': 10 + east / 71475},
+      ],
+      'tags': {'highway': kind, 'oneway': 'yes'},
+    };
+    for (final exit in [true, false]) {
+      final roads = OverpassService(
+        client: MockClient(
+          (_) async => jsonResponse({
+            'elements': [
+              way(1, 'motorway', [(-500, 0), (3000, 0)]),
+              if (exit) way(2, 'motorway_link', [(300, 0), (500, 20), (700, 28), (760, 60), (780, 300)]),
+            ],
+          }),
+        ),
+      );
+      drive(roads: roads, (c, d, a, w) {
+        c.game.insert(SignKind.curveLeft, const LatLng(50 + 700 / 111195, 10 + 28 / 71475), 20);
+        d.to(650);
+        d.to(760);
+        expect(kinds(c), exit ? isEmpty : [SignKind.curveLeft]);
+      });
+    }
+  });
+
   test('a ban on overtaking stays until its end', () {
     drive((c, d, a, w) {
       pass(d, a, 700, shape(SeenSign.noOvertaking));

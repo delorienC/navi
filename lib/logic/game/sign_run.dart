@@ -64,6 +64,9 @@ class SignRuns {
   /// The metres from a place on the way to the next junction, null if none is known.
   double? Function(LatLng at)? junctionAfter;
 
+  /// True for a sign that stands at another road beside the car: it is not passed.
+  bool Function(RoadSign sign)? elsewhere;
+
   final _runs = <int, _Run>{};
   final _passed = <int, LatLng>{};
   final _turns = TurnDetector();
@@ -216,7 +219,7 @@ class SignRuns {
       if (off > along.last + reach) continue;
       // Still ahead: it begins when the car is there.
       if (off > 5 && angleBetween(bearingDegrees(from, to), bearingDegrees(to, s.at)) < 90) continue;
-      if (projectOnLine(s.at, line, along).offset > reach) continue;
+      if (projectOnLine(s.at, line, along).offset > reach || (elsewhere?.call(s) ?? false)) continue;
       if (s.kind.ends.isEmpty) {
         start(s, begins: s.begins);
       } else {

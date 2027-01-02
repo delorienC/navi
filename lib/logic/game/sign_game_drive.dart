@@ -24,6 +24,7 @@ extension SignGameDrive on SignGame {
     _speed = c.speed;
     if (!shows || pos == null) return;
     _runs.junctionAfter = (at) => c.way.junctionAfter(at, c.limits.routeLimits?.ways ?? const []);
+    _runs.elsewhere = (s) => c.way.onSlipRoad(s.at, s.bearing);
     _runs.drive(
       _signs,
       pos,

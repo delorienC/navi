@@ -106,8 +106,14 @@ class WayWatch {
   double? ahead(LatLng at, double? bearing, {double within = WayAhead.beside}) {
     final m = _way?.along(at, bearing, within: within);
     if (m == null || m < _along - WayAhead.behind) return null;
-    if (bearing != null && within == WayAhead.beside && slips.elsewhere(at, bearing, _way!)) return null;
+    if (within == WayAhead.beside && onSlipRoad(at, bearing)) return null;
     return m - _along;
+  }
+
+  /// True for a sign of an exit or another slip road the car does not take.
+  bool onSlipRoad(LatLng at, double? bearing) {
+    final way = _way;
+    return way != null && bearing != null && slips.elsewhere(at, bearing, way);
   }
 
   /// True if the sign concerns the driver.
