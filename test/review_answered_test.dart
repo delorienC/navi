@@ -244,8 +244,10 @@ void main() {
       expect(find.text('Blaue Linie: so bist du gefahren. Die Pfeilspitzen zeigen die Richtung.'), findsOneWidget);
       await tester.tap(find.text('Ja'));
       await settle(tester);
-      // Before the way was kept: straight on, with the arrow as before.
-      expect(line, findsOneWidget);
+      // Before the way was kept: only the arrow for the direction, no line and no words about it.
+      expect(line, findsNothing);
+      expect(tip, findsNothing);
+      expect(find.textContaining('Blaue Linie'), findsNothing);
       expect(find.byKey(const ValueKey('came-from')), findsOneWidget);
 
       await tester.ensureVisible(question(0));

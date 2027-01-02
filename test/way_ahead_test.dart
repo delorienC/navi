@@ -122,17 +122,19 @@ void main() {
       }
     });
 
-    test('after a turn the new road counts at once', () async {
+    test('after a turn the new road counts once three fixes are on it', () async {
       var roads = [_p(0), _p(900)];
       final way = watch(() => roads)..feedFree(_p(285), 0);
       await looked(way);
       way.feedFree(_p(295), 0);
       expect(way.holds(_p(600), 0), isTrue);
       roads = [_p(300), _p(300, 900)];
-      way.feedFree(_p(300, 30), 90);
-      expect(way.holds(_p(600), 0), isFalse, reason: 'the old road');
+      for (final east in [10.0, 20.0, 30.0]) {
+        way.feedFree(_p(300, east), 90);
+      }
       await looked(way);
       way.feedFree(_p(300, 44), 90);
+      expect(way.holds(_p(600), 0), isFalse, reason: 'the old road');
       expect(way.holds(_p(300, 400), 90), isTrue);
     });
   });

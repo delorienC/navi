@@ -3,16 +3,10 @@ import 'package:latlong2/latlong.dart';
 import '../services/geo_math.dart';
 import 'trip_item.dart';
 import 'trip_moves.dart';
-import 'trip_track.dart';
 
-/// The way the car drove past [item], to draw it; for an older entry a straight line in
-/// its direction. Empty if nothing is known.
-List<LatLng> drivenWay(TripItem item) {
-  final e = item.entry, bearing = e.bearing;
-  if (e.way.length > 1) return e.way;
-  if (bearing == null || item.stale) return const [];
-  return [pointAhead(e.at, bearing, -TripTrack.before), pointAhead(e.at, bearing, TripTrack.after)];
-}
+/// The way the car drove past [item], to draw it. Empty for an entry without one: a line
+/// in its direction would show a way nobody drove.
+List<LatLng> drivenWay(TripItem item) => item.entry.way.length > 1 ? item.entry.way : const [];
 
 /// Where arrowheads stand on [way], [apart] metres from each other, the last one ([tip])
 /// at its end, each with the direction driven there.

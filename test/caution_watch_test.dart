@@ -4,6 +4,7 @@ import 'package:navi/logic/ahead_tracker.dart';
 import 'package:navi/logic/caution_watch.dart';
 import 'package:navi/logic/map_view.dart';
 import 'package:navi/logic/navi_controller.dart';
+import 'package:navi/logic/own_road.dart';
 import 'package:navi/logic/voice_command.dart';
 import 'package:navi/logic/voice_level.dart';
 import 'package:navi/models.dart';
@@ -69,11 +70,16 @@ void main() {
       d.to(1340);
       expect(c.ahead.caution.hint, isNotNull);
       aside();
-      expect(c.way.ahead(NorthDrive.at(1500), null), isNull, reason: 'the way is not known now');
+      expect(c.way.ahead(NorthDrive.at(1500), null), closeTo(160, 2), reason: 'the car stays on its road');
       expect(c.ahead.caution.hint, isNotNull);
       d.to(1380);
       expect(c.ahead.caution.hint!.shownMeters, 120);
-      for (var i = 0; i <= CautionWatch.patience; i++) {
+      for (var i = 1; i < OwnRoad.leaves + CautionWatch.patience; i++) {
+        aside();
+      }
+      expect(c.way.ahead(NorthDrive.at(1500), null), isNull, reason: 'the way is not known now');
+      expect(c.ahead.caution.hint, isNotNull);
+      for (var i = 0; i < 2; i++) {
         aside();
       }
       expect(c.ahead.caution.hint, isNull);

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:navi/logic/drive_actions.dart';
 import 'package:navi/logic/game/sign_kind.dart';
 import 'package:navi/logic/plate_memory.dart';
@@ -101,15 +102,15 @@ void main() {
     });
   });
 
-  test('without a way a straight line in the direction driven, without that none', () {
-    TripItem item(double? bearing) => TripItem(
-      TripEntry(id: 0, kind: TripKind.limit, at: NorthDrive.at(0), when: DateTime(2026), bearing: bearing),
+  test('an entry without the way driven gets no line: nobody drove straight on for sure', () {
+    TripItem item(List<LatLng> way) => TripItem(
+      TripEntry(id: 0, kind: TripKind.limit, at: NorthDrive.at(0), when: DateTime(2026), bearing: 0, way: way),
       const TripWhat.limit(70),
       NorthDrive.at(0),
     );
-    expect(distanceMeters(drivenWay(item(0)).first, NorthDrive.at(-90)), lessThan(2));
-    expect(distanceMeters(drivenWay(item(0)).last, NorthDrive.at(30)), lessThan(2));
-    expect(drivenWay(item(null)), isEmpty);
+    final way = [NorthDrive.at(-90), NorthDrive.at(30)];
+    expect(drivenWay(item(way)), way);
+    expect(drivenWay(item(const [])), isEmpty);
     expect(wayArrows(const [], 37), isEmpty);
   });
 

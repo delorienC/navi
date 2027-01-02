@@ -37,6 +37,9 @@ class WayAhead {
   double get length => _lengths.last;
   LatLng pointAt(double m) => pointAlong(line, _lengths, m);
 
+  /// How far (m) [at] is from the line.
+  double offset(LatLng at) => projectOnLine(at, line, _lengths).offset;
+
   /// Metres along the line of a sign at [at] seen when driving [bearing] (null:
   /// unknown); null if it does not stand on this way in this direction, give or take [turn] degrees.
   double? along(LatLng at, double? bearing, {double within = beside, double turn = sameWay}) {
