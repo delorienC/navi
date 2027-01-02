@@ -92,7 +92,7 @@ void main() {
     final pictures = _Pictures();
     await tester.runAsync(() async {
       pictures.kept['cut'] = await _png(192, 288);
-      pictures.kept['photo'] = await _png(300, 200);
+      pictures.kept['photo'] = await _png(1500, 1000);
     });
     await http.runWithClient(() async {
       final c = NaviController(
@@ -208,10 +208,14 @@ void main() {
       // The frame has the size of the photo, so that it lies around the sign.
       final frame = tester.getSize(find.byKey(const ValueKey('sign-frame')));
       expect(frame.width / frame.height, closeTo(1.5, .01));
+      // As wide as the phone: it was as narrow as "Schließen", also when pulled apart.
+      expect(frame.width, 412);
+      expect(tester.getSize(find.byType(InteractiveViewer)).width, 412);
       // Lying, "Schließen" takes no height from the photo.
       tester.view.physicalSize = const Size(915, 412) * tester.view.devicePixelRatio;
       await settle(tester);
       expect(tester.getSize(find.byType(InteractiveViewer)).height, greaterThan(300));
+      expect(tester.getSize(find.byType(InteractiveViewer)).width, 915);
       tester.view.physicalSize = const Size(412, 915) * tester.view.devicePixelRatio;
       await settle(tester);
       await tester.tap(find.byTooltip('Schließen'));

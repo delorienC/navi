@@ -30,6 +30,8 @@ class ReviewPhotoPage extends StatelessWidget {
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Column(
+          // Else the photo is only as wide as the button over it.
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: Stack(
